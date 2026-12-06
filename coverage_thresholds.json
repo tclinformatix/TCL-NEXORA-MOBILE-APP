@@ -1,12 +1,12 @@
 {
-  "total": 69.7,
-  "models": 90.6,
-  "utils": 88.5,
-  "repositories": 87.0,
+  "total": 72.5,
+  "models": 91.0,
+  "utils": 89.3,
+  "repositories": 87.1,
   "services": 74.3,
-  "providers": 61.1,
+  "providers": 64.2,
   "routes": 91.5,
-  "screens": 66.7,
-  "widgets": 78.0,
-  "modals": 94.6
+  "screens": 70.3,
+  "widgets": 78.1,
+  "modals": 94.7
 }

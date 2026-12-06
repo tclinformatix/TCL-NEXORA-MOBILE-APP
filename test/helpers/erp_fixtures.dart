@@ -2,6 +2,8 @@
 // every key their fromJson reads without a null check, generated from
 // lib/models. Nested models are filled with their own minimal body.
 
+import 'asset_fixtures.dart' show erpCompany;
+
 const voucherModelBasic = <String, dynamic>{
   'id': 'x',
   'company': 'x',
@@ -53,7 +55,7 @@ const voucherLineModel = <String, dynamic>{
   'account': 1,
   'account_code': 'x',
   'account_name': 'x',
-  'cost_center': 'x',
+  'cost_center': '100.00',
   'cost_center_name': 'x',
   'debit': '1',
   'credit': '1',
@@ -74,7 +76,7 @@ const voucherTypeModel = <String, dynamic>{
 };
 const accountingVoucherUtilsModel = <String, dynamic>{
   'journal_entry_statuses': <dynamic>[],
-  'companies': <dynamic>[],
+  'companies': <dynamic>[erpCompany],
   'company_journals': <dynamic>[],
   'company_fiscal_period': <dynamic>[],
   'company_currency': <dynamic>[],
@@ -96,7 +98,7 @@ const voucherLinesUtilsAccountModel = <String, dynamic>{
   'is_active': false,
   'is_header': false,
   'level': 1,
-  'normal_balance': 'x',
+  'normal_balance': '100.00',
 };
 const voucherLinesUtilsCostCenterModel = <String, dynamic>{
   'id': 'x',
@@ -156,7 +158,7 @@ const fxRateModel = <String, dynamic>{
   'to_currency': 1,
   'from_currency_code': 'x',
   'to_currency_code': 'x',
-  'rate': 'x',
+  'rate': '100.00',
   'date': '2026-01-01',
   'company': 'x',
 };
@@ -167,7 +169,7 @@ const fiscalPeriodHistoryByIdResponse = <String, dynamic>{};
 const accountingConfig = <String, dynamic>{};
 const accountingConfigsResponseModel = <String, dynamic>{};
 const accountingConfigUtilsModel = <String, dynamic>{
-  'companies': <dynamic>[],
+  'companies': <dynamic>[erpCompany],
   'fiscal_years': <dynamic>[],
   'entity_types': <dynamic>[],
 };
@@ -198,8 +200,8 @@ const boqLineItemListItem = <String, dynamic>{
   'rate': '1',
   'estimated_cost': '1',
   'item_name': 'x',
-  'created_at': 'x',
-  'updated_at': 'x',
+  'created_at': '2026-03-01T09:00:00Z',
+  'updated_at': '2026-03-01T09:00:00Z',
 };
 const boqLineItemDetail = <String, dynamic>{
   'id': 1,
@@ -214,8 +216,8 @@ const boqLineItemDetail = <String, dynamic>{
   'rate': '1',
   'estimated_cost': '1',
   'item_name': 'x',
-  'created_at': 'x',
-  'updated_at': 'x',
+  'created_at': '2026-03-01T09:00:00Z',
+  'updated_at': '2026-03-01T09:00:00Z',
 };
 const boqLineItemHistoryByIdData = <String, dynamic>{
   'boq_header_title': 'x',
@@ -237,7 +239,7 @@ const boqLineItemBoqHeader = <String, dynamic>{
   'code': 'x',
 };
 const boqLineItemUtils = <String, dynamic>{
-  'companies': <dynamic>[],
+  'companies': <dynamic>[erpCompany],
   'work_breakdown': <dynamic>[],
   'units': <dynamic>[],
 };
@@ -245,7 +247,7 @@ const fetchBoqLineItemsResponse = <String, dynamic>{
   'count': 1,
   'total_pages': 1,
   'current_page': 1,
-  'results': <dynamic>[],
+  'results': <dynamic>[boqLineItemListItem],
 };
 const boqHeaderListItem = <String, dynamic>{
   'id': 1,
@@ -258,14 +260,14 @@ const boqHeaderListItem = <String, dynamic>{
   'project_code': 'x',
   'project_work_name': 'x',
   'project_work_id': 'x',
-  'created_at': 'x',
-  'updated_at': 'x',
+  'created_at': '2026-03-01T09:00:00Z',
+  'updated_at': '2026-03-01T09:00:00Z',
 };
 const fetchBoqHeadersResponse = <String, dynamic>{
   'count': 1,
   'total_pages': 1,
   'current_page': 1,
-  'results': <dynamic>[],
+  'results': <dynamic>[boqHeaderListItem],
 };
 const boqHeaderDetailProject = <String, dynamic>{
   'project_code': 'x',
@@ -287,8 +289,8 @@ const boqHeaderDetail = <String, dynamic>{
   'status_display': 'x',
   'project': boqHeaderDetailProject,
   'project_work': boqHeaderDetailProjectWork,
-  'created_at': 'x',
-  'updated_at': 'x',
+  'created_at': '2026-03-01T09:00:00Z',
+  'updated_at': '2026-03-01T09:00:00Z',
 };
 const boqHeaderHistoryByIdData = <String, dynamic>{
   'code': 'x',
@@ -315,7 +317,7 @@ const boqUtilsProjectWorkModel = <String, dynamic>{
   'status_display': 'x',
 };
 const boqHeaderUtilsModel = <String, dynamic>{
-  'companies': <dynamic>[],
+  'companies': <dynamic>[erpCompany],
   'boq_header_statuses': <dynamic>[],
   'projects': <dynamic>[],
   'project_works': <dynamic>[],
@@ -327,7 +329,7 @@ const boqWorkBreakdownUtilsModel = <String, dynamic>{
 };
 const budgetLineHistoryByIdData = <String, dynamic>{
   'id': 'x',
-  'boq_budgeting_header': 'x',
+  'boq_budgeting_header': '100.00',
   'version_id': 1,
   'boq_item': 'x',
   'unit': 'x',
@@ -357,8 +359,8 @@ const budgetLineItemType = <String, dynamic>{
 const budgetLineItemTypeCategory = <String, dynamic>{};
 const budgetLineListDetail = <String, dynamic>{
   'id': 'x',
-  'budget_header_title': 'x',
-  'budget_header_version': 'x',
+  'budget_header_title': '100.00',
+  'budget_header_version': '100.00',
   'boq_item': budgetLineBoqItem,
   'boq_item_category': budgetBoqItemCategory,
   'boq_item_sub_category': budgetBoqItemSubCategory,
@@ -392,7 +394,7 @@ const budgetLineBoqItem = <String, dynamic>{
   'is_producible': false,
   'is_tool': false,
   'min_stock_level': 'x',
-  'reorder_qty': 'x',
+  'reorder_qty': '100.00',
   'is_batch_tracked': false,
   'is_serial_tracked': false,
   'is_active': false,
@@ -407,8 +409,8 @@ const budgetBoqItemSubCategory = <String, dynamic>{
 };
 const budgetLineDetail = <String, dynamic>{
   'id': 'x',
-  'budget_header_title': 'x',
-  'budget_header_version': 'x',
+  'budget_header_title': '100.00',
+  'budget_header_version': '100.00',
   'boq_item_type': 'x',
   'boq_item': budgetLineBoqItemDetail,
   'unit': budgetLineUnitDetail,
@@ -440,7 +442,7 @@ const budgetLineBoqItemDetail = <String, dynamic>{
   'is_producible': false,
   'is_tool': false,
   'min_stock_level': 'x',
-  'reorder_qty': 'x',
+  'reorder_qty': '100.00',
   'is_batch_tracked': false,
   'is_serial_tracked': false,
   'is_active': false,
@@ -494,7 +496,7 @@ const budgetHeaderListItem = <String, dynamic>{
 };
 const budgetVersion = <String, dynamic>{
   'id': 1,
-  'budget_header_title': 'x',
+  'budget_header_title': '100.00',
   'version_no': 1,
   'created_at': '2026-01-01',
 };
@@ -505,7 +507,7 @@ const createdByDetail = <String, dynamic>{
 };
 const budgetVersionDetail = <String, dynamic>{
   'id': 1,
-  'budget_header_title': 'x',
+  'budget_header_title': '100.00',
   'version_no': 1,
   'created_by': createdByDetail,
   'created_at': '2026-01-01',
@@ -514,12 +516,12 @@ const fetchBudgetHeadersResponse = <String, dynamic>{
   'count': 1,
   'total_pages': 1,
   'current_page': 1,
-  'results': <dynamic>[],
+  'results': <dynamic>[budgetHeaderListItem],
 };
-const budgetHeaderUtilsResponse = <String, dynamic>{'companies': <dynamic>[]};
+const budgetHeaderUtilsResponse = <String, dynamic>{'companies': <dynamic>[erpCompany]};
 const budgetLineUtilsResponse = <String, dynamic>{
   'boq_item_types': <String, dynamic>{},
-  'companies': <dynamic>[],
+  'companies': <dynamic>[erpCompany],
 };
 const budgetLineUtilsItemType = <String, dynamic>{};
 const budgetLineUtilsItemCategory = <String, dynamic>{
@@ -554,7 +556,7 @@ const budgetLineUtilsLineItem = <String, dynamic>{
   'boq_header_line_item_code': 'x',
 };
 const budgetLineUtilsBudgetHeader = <String, dynamic>{
-  'boq_budgeting_header_pk': 'x',
+  'boq_budgeting_header_pk': '100.00',
   'title': 'x',
 };
 const budgetLineUtilsBudgetVersion = <String, dynamic>{
@@ -578,7 +580,7 @@ const projectUtilsEmployee = <String, dynamic>{
   'employee_full_name': 'x',
 };
 const projectsUtilsModel = <String, dynamic>{
-  'companies': <dynamic>[],
+  'companies': <dynamic>[erpCompany],
   'project_types': <dynamic>[],
   'location': <dynamic>[],
   'employees': <dynamic>[],
@@ -589,19 +591,19 @@ const projectListItem = <String, dynamic>{
   'project_type_name': 'x',
   'company_name': 'x',
   'works_count': 1,
-  'created_at': 'x',
+  'created_at': '2026-03-01T09:00:00Z',
 };
 const fetchProjectsResponse = <String, dynamic>{
   'count': 1,
   'total_pages': 1,
   'current_page': 1,
-  'results': <dynamic>[],
+  'results': <dynamic>[projectListItem],
 };
 const projectDetailWork = <String, dynamic>{
   'project_work_id': 'x',
   'project_work_name': 'x',
   'project_work_status': 'x',
-  'created_at': 'x',
+  'created_at': '2026-03-01T09:00:00Z',
 };
 const projectStatistics = <String, dynamic>{
   'total_works': 1,
@@ -650,7 +652,7 @@ const fetchProjectTypesResponse = <String, dynamic>{
   'count': 1,
   'total_pages': 1,
   'current_page': 1,
-  'results': <dynamic>[],
+  'results': <dynamic>[projectTypeListItem],
 };
 const projectTypeListItem = <String, dynamic>{
   'id': 'x',
@@ -687,14 +689,14 @@ const projectWorkListItem = <String, dynamic>{
   'project_code': 'x',
   'project_work_status': 'x',
   'status_display': 'x',
-  'created_at': 'x',
+  'created_at': '2026-03-01T09:00:00Z',
   'is_overdue': false,
 };
 const fetchProjectWorksResponse = <String, dynamic>{
   'count': 1,
   'total_pages': 1,
   'current_page': 1,
-  'results': <dynamic>[],
+  'results': <dynamic>[projectWorkListItem],
 };
 const projectWorkDetailProject = <String, dynamic>{
   'project_code': 'x',
@@ -709,7 +711,7 @@ const projectWorkDetail = <String, dynamic>{
   'project_work_status': 'x',
   'status_display': 'x',
   'sub_works': <dynamic>[],
-  'created_at': 'x',
+  'created_at': '2026-03-01T09:00:00Z',
 };
 const projectWorkHistoryByIdData = <String, dynamic>{
   'project_work_id': 'x',
@@ -775,8 +777,8 @@ const requisitionListItemModel = <String, dynamic>{
   'requested_by_name': 'x',
   'created_by': 'x',
   'created_by_name': 'x',
-  'created_at': 'x',
-  'total_amount': 'x',
+  'created_at': '2026-03-01T09:00:00Z',
+  'total_amount': '100.00',
   'raised_for_purchase_order': false,
   'can_raise_for_po': canRaiseForPoModel,
   'line_item_count': 1,
@@ -856,11 +858,11 @@ const requisitionDetailModel = <String, dynamic>{
   'created_by': 'x',
   'created_by_id': 'x',
   'created_by_name': 'x',
-  'created_at': 'x',
+  'created_at': '2026-03-01T09:00:00Z',
   'requisition_status': 'x',
   'status_display': 'x',
   'raised_for_purchase_order': false,
-  'total_amount': 'x',
+  'total_amount': '100.00',
   'line_item_count': 1,
   'total_quantity': 1.0,
   'can_edit': false,
@@ -884,15 +886,15 @@ const requisitionLineItemModel = <String, dynamic>{
   'item_sub_category': 'x',
   'requisition_item_type': 'x',
   'item_type_display': 'x',
-  'requisition_quantity': 'x',
+  'requisition_quantity': '100.00',
   'unit': 'x',
   'unit_name': 'x',
   'unit_symbol': 'x',
   'unit_price': 'x',
-  'line_total': 'x',
+  'line_total': '100.00',
   'is_over_budget': false,
-  'ordered_quantity': 'x',
-  'received_quantity': 'x',
+  'ordered_quantity': '100.00',
+  'received_quantity': '100.00',
   'order_status': 'x',
   'order_status_display': 'x',
   'receive_status': 'x',
@@ -903,8 +905,8 @@ const requisitionLineItemModel = <String, dynamic>{
   'transfer_status_display': 'x',
   'requisition_remarks': 'x',
   'specification': 'x',
-  'created_at': 'x',
-  'updated_at': 'x',
+  'created_at': '2026-03-01T09:00:00Z',
+  'updated_at': '2026-03-01T09:00:00Z',
   'can_add_to_summary': false,
 };
 const requisitionLinesUtilsModel = <String, dynamic>{
@@ -923,10 +925,10 @@ const raisedForPoResponse = <String, dynamic>{
   'created_by': 'x',
   'created_by_name': 'x',
   'created_by_employee_id': 'x',
-  'created_at': 'x',
-  'last_updated_by': 'x',
-  'last_updated_by_name': 'x',
-  'last_updated_at': 'x',
+  'created_at': '2026-03-01T09:00:00Z',
+  'last_updated_by': '2026-03-01',
+  'last_updated_by_name': '2026-03-01',
+  'last_updated_at': '2026-03-01T09:00:00Z',
   'can_edit': false,
   'can_delete': false,
   'can_raise_for_rfq': false,
@@ -953,14 +955,14 @@ const requisitionLineItemForPoRaiseResponse = <String, dynamic>{
   'item_sku': 'x',
   'requisition_item_type': 'x',
   'item_type_display': 'x',
-  'requisition_quantity': 'x',
+  'requisition_quantity': '100.00',
   'unit': 'x',
   'unit_name': 'x',
   'unit_symbol': 'x',
   'unit_price': 'x',
-  'line_total': 'x',
-  'ordered_quantity': 'x',
-  'received_quantity': 'x',
+  'line_total': '100.00',
+  'ordered_quantity': '100.00',
+  'received_quantity': '100.00',
   'order_status': 'x',
   'order_status_display': 'x',
   'receive_status': 'x',

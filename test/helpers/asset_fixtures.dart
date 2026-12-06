@@ -2,6 +2,13 @@
 // without a null check, generated from lib/models/assetManagement.
 // ignore_for_file: constant_identifier_names
 
+/// One company the ERP utils answers offer, so lists have one to show.
+const erpCompany = <String, dynamic>{
+  'id': 'c-1',
+  'reference_id': '1',
+  'company_name': 'Tanvir Constructions',
+};
+
 const assetCategoryListItem = <String, dynamic>{
   'id': 1,
   'name': 'x',
@@ -15,7 +22,7 @@ const assetCategoryListFetchResponse = <String, dynamic>{
   'count': 1,
   'total_pages': 1,
   'current_page': 1,
-  'results': <dynamic>[],
+  'results': <dynamic>[assetCategoryListItem],
 };
 const assetCategoryDetail = <String, dynamic>{
   'company': 'x',
@@ -38,7 +45,7 @@ const assetCategoryUtilsResponse = <String, dynamic>{
   'asset_field_requirement_level': <String, dynamic>{},
   'asset_depreciation_method': <String, dynamic>{},
   'asset_depreciation_convention': <String, dynamic>{},
-  'companies': <dynamic>[],
+  'companies': <dynamic>[erpCompany],
 };
 const assetCategoryHistoryByIdData = <String, dynamic>{
   'asset_category_id': 1,
@@ -56,7 +63,7 @@ const assetCategoryFieldRequirementHistoryData = <String, dynamic>{
 const assetFuelLogUtils = <String, dynamic>{
   'fuel_type': <String, dynamic>{},
   'fuel_unit': <String, dynamic>{},
-  'companies': <dynamic>[],
+  'companies': <dynamic>[erpCompany],
 };
 const assetFuelLogUtilsAsset = <String, dynamic>{
   'id': 1,
@@ -84,7 +91,7 @@ const assetFuelLogListResponse = <String, dynamic>{
   'count': 1,
   'total_pages': 1,
   'current_page': 1,
-  'results': <dynamic>[],
+  'results': <dynamic>[assetFuelLogListItem],
   'grand_total_cost': 1.0,
   'filtered_total_cost': 1.0,
 };
@@ -103,7 +110,7 @@ const assetFuelLogDetail = <String, dynamic>{
 };
 const assetFuelLogHistoryData = <String, dynamic>{'fuel_log_pk': 1};
 const assetMaintenancePlanUtils = <String, dynamic>{
-  'companies': <dynamic>[],
+  'companies': <dynamic>[erpCompany],
   'assets': <dynamic>[],
   'asset_maintainance_plan_status': <String, dynamic>{},
 };
@@ -124,7 +131,7 @@ const assetMaintenancePlanListResponse = <String, dynamic>{
   'count': 1,
   'total_pages': 1,
   'current_page': 1,
-  'results': <dynamic>[],
+  'results': <dynamic>[assetMaintenancePlanListItem],
 };
 const assetMaintenancePlanDetail = <String, dynamic>{
   'id': 1,
@@ -138,7 +145,7 @@ const assetMaintenancePlanDetail = <String, dynamic>{
   'updated_at': '2026-01-01',
 };
 const assetMaintenancePlanHistoryData = <String, dynamic>{'plan_pk': 1};
-const assetMeterReadingUtils = <String, dynamic>{'companies': <dynamic>[]};
+const assetMeterReadingUtils = <String, dynamic>{'companies': <dynamic>[erpCompany]};
 const assetMeterReadingUtilsAsset = <String, dynamic>{
   'id': 1,
   'asset_code': 'x',
@@ -158,7 +165,7 @@ const assetMeterReadingListResponse = <String, dynamic>{
   'count': 1,
   'total_pages': 1,
   'current_page': 1,
-  'results': <dynamic>[],
+  'results': <dynamic>[assetMeterReadingListItem],
 };
 const assetMeterReadingDetail = <String, dynamic>{
   'id': 1,
@@ -185,7 +192,7 @@ const assetListFetchResponse = <String, dynamic>{
   'count': 1,
   'total_pages': 1,
   'current_page': 1,
-  'results': <dynamic>[],
+  'results': <dynamic>[assetListItem],
 };
 const assetHistoryByIdData = <String, dynamic>{
   'asset_id': 1,
@@ -236,7 +243,7 @@ const assetAssignmentHistoryModel = <String, dynamic>{
   'assigned_from': '2026-01-01',
 };
 const assetUtilsResponse = <String, dynamic>{
-  'companies': <dynamic>[],
+  'companies': <dynamic>[erpCompany],
   'land_area_units': <String, dynamic>{},
   'asset_status': <String, dynamic>{},
 };
@@ -264,7 +271,7 @@ const assetSubCategoryListFetchResponse = <String, dynamic>{
   'count': 1,
   'total_pages': 1,
   'current_page': 1,
-  'results': <dynamic>[],
+  'results': <dynamic>[assetSubCategoryListItem],
 };
 const assetSubCategoryDetailModel = <String, dynamic>{
   'id': 1,
@@ -289,7 +296,7 @@ const assetSubCategoryHistoryByIdData = <String, dynamic>{
   'asset_subcategory_code_prefix': 'x',
 };
 const assetSubcategoryUtilsResponse = <String, dynamic>{
-  'companies': <dynamic>[],
+  'companies': <dynamic>[erpCompany],
   'asset_field_choices': <String, dynamic>{},
   'asset_field_requirement_level': <String, dynamic>{},
 };
@@ -299,7 +306,7 @@ const assetSubcategoryUtilsCategory = <String, dynamic>{
   'code_prefix': 'x',
 };
 const assetWorkLogUtils = <String, dynamic>{
-  'companies': <dynamic>[],
+  'companies': <dynamic>[erpCompany],
   'assets': <dynamic>[],
   'projects': <dynamic>[],
   'cost_centers': <dynamic>[],
@@ -326,15 +333,15 @@ const assetWorkLogListItem = <String, dynamic>{
   'asset_code': 'x',
   'asset_name': 'x',
   'work_date': '2026-01-01',
-  'start_time': 'x',
-  'end_time': 'x',
+  'start_time': '08:30:00',
+  'end_time': '08:30:00',
   'run_hours': 1.0,
 };
 const assetWorkLogListResponse = <String, dynamic>{
   'count': 1,
   'total_pages': 1,
   'current_page': 1,
-  'results': <dynamic>[],
+  'results': <dynamic>[assetWorkLogListItem],
   'grand_total_run_hours': 1.0,
   'filtered_total_run_hours': 1.0,
 };
@@ -344,8 +351,8 @@ const assetWorkLogDetail = <String, dynamic>{
   'asset_code': 'x',
   'asset_name': 'x',
   'work_date': '2026-01-01',
-  'start_time': 'x',
-  'end_time': 'x',
+  'start_time': '08:30:00',
+  'end_time': '08:30:00',
   'run_hours': 1.0,
 };
 const assetWorkLogHistoryData = <String, dynamic>{'work_log_pk': 1};

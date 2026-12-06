@@ -115,13 +115,25 @@
  "DELETE /api/service_payroll/salary-structures/{id}/delete/": {},
  "DELETE /api/service_permission/role/{id}/delete/": {},
  "GET /api/accounting/accounting-utils/accounting-configuration/utils/": {
-  "companies": [],
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": "1",
+    "company_name": "Tanvir Constructions"
+   }
+  ],
   "fiscal_years": [],
   "entity_types": []
  },
  "GET /api/accounting/accounting-utils/journal-entries/utils/": {
   "journal_entry_statuses": [],
-  "companies": [],
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": "1",
+    "company_name": "Tanvir Constructions"
+   }
+  ],
   "company_journals": [],
   "company_fiscal_period": [],
   "company_currency": [],
@@ -160,7 +172,7 @@
   "to_currency": 1,
   "from_currency_code": "x",
   "to_currency_code": "x",
-  "rate": "x",
+  "rate": "100.00",
   "date": "2026-01-01",
   "company": "x"
  },
@@ -239,7 +251,21 @@
   "count": 1,
   "total_pages": 1,
   "current_page": 1,
-  "results": [],
+  "results": [
+   {
+    "id": 1,
+    "asset": 1,
+    "asset_code": "x",
+    "asset_name": "x",
+    "fuel_date": "2026-01-01",
+    "fuel_type": "x",
+    "quantity": 1.0,
+    "unit": "x",
+    "rate_per_unit": 1.0,
+    "total_cost": 1.0,
+    "can_delete": false
+   }
+  ],
   "grand_total_cost": 1.0,
   "filtered_total_cost": 1.0
  },
@@ -263,7 +289,16 @@
   "count": 1,
   "total_pages": 1,
   "current_page": 1,
-  "results": []
+  "results": [
+   {
+    "id": 1,
+    "asset": 1,
+    "asset_code": "x",
+    "asset_name": "x",
+    "name": "x",
+    "active": false
+   }
+  ]
  },
  "GET /api/asset-management/asset-meter-log/L1/details/": {
   "id": 1,
@@ -283,7 +318,18 @@
   "count": 1,
   "total_pages": 1,
   "current_page": 1,
-  "results": []
+  "results": [
+   {
+    "id": 1,
+    "asset": 1,
+    "asset_name": "x",
+    "asset_code": "x",
+    "meter_type": "x",
+    "reading_value": 1.0,
+    "reading_at": "2026-01-01",
+    "can_delete": false
+   }
+  ]
  },
  "GET /api/asset-management/asset-work-log/L1/details/": {
   "id": 1,
@@ -291,8 +337,8 @@
   "asset_code": "x",
   "asset_name": "x",
   "work_date": "2026-01-01",
-  "start_time": "x",
-  "end_time": "x",
+  "start_time": "08:30:00",
+  "end_time": "08:30:00",
   "run_hours": 1.0
  },
  "GET /api/asset-management/asset-work-log/L1/get-asset-work-log-history/": {
@@ -304,7 +350,18 @@
   "count": 1,
   "total_pages": 1,
   "current_page": 1,
-  "results": [],
+  "results": [
+   {
+    "id": 1,
+    "asset": 1,
+    "asset_code": "x",
+    "asset_name": "x",
+    "work_date": "2026-01-01",
+    "start_time": "08:30:00",
+    "end_time": "08:30:00",
+    "run_hours": 1.0
+   }
+  ],
   "grand_total_run_hours": 1.0,
   "filtered_total_run_hours": 1.0
  },
@@ -348,7 +405,19 @@
   "count": 1,
   "total_pages": 1,
   "current_page": 1,
-  "results": []
+  "results": [
+   {
+    "id": 1,
+    "asset_code": "x",
+    "name": "x",
+    "category": 1,
+    "category_name": "x",
+    "sub_category": 1,
+    "sub_category_name": "x",
+    "status": "x",
+    "purchase_cost": 1.0
+   }
+  ]
  },
  "GET /api/asset-management/category/K1/detail/": {
   "company": "x",
@@ -380,19 +449,50 @@
   "count": 1,
   "total_pages": 1,
   "current_page": 1,
-  "results": []
+  "results": [
+   {
+    "id": 1,
+    "asset_code": "x",
+    "name": "x",
+    "category": 1,
+    "category_name": "x",
+    "sub_category": 1,
+    "sub_category_name": "x",
+    "status": "x",
+    "purchase_cost": 1.0
+   }
+  ]
  },
  "GET /api/asset-management/category/K1/list-sub-categories/": {
   "count": 1,
   "total_pages": 1,
   "current_page": 1,
-  "results": []
+  "results": [
+   {
+    "id": 1,
+    "category": 1,
+    "category_name": "x",
+    "name": "x",
+    "code_prefix": "x",
+    "asset_count": 1
+   }
+  ]
  },
  "GET /api/asset-management/category/list/": {
   "count": 1,
   "total_pages": 1,
   "current_page": 1,
-  "results": []
+  "results": [
+   {
+    "id": 1,
+    "name": "x",
+    "code_prefix": "x",
+    "default_is_depreciable": false,
+    "default_depreciation_method": "x",
+    "sub_category_counts": 1,
+    "asset_count": 1
+   }
+  ]
  },
  "GET /api/asset-management/sub-category/F1/get-asset-field-requirement-history/": {
   "history": [],
@@ -423,29 +523,74 @@
   "count": 1,
   "total_pages": 1,
   "current_page": 1,
-  "results": []
+  "results": [
+   {
+    "id": 1,
+    "asset_code": "x",
+    "name": "x",
+    "category": 1,
+    "category_name": "x",
+    "sub_category": 1,
+    "sub_category_name": "x",
+    "status": "x",
+    "purchase_cost": 1.0
+   }
+  ]
  },
  "GET /api/asset-management/sub-category/list/": {
   "count": 1,
   "total_pages": 1,
   "current_page": 1,
-  "results": []
+  "results": [
+   {
+    "id": 1,
+    "category": 1,
+    "category_name": "x",
+    "name": "x",
+    "code_prefix": "x",
+    "asset_count": 1
+   }
+  ]
  },
  "GET /api/asset-management/utils/asset-fuel-log/utils/": {
   "fuel_type": {},
   "fuel_unit": {},
-  "companies": []
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": "1",
+    "company_name": "Tanvir Constructions"
+   }
+  ]
  },
  "GET /api/asset-management/utils/asset-maintainance-plan/utils/": {
-  "companies": [],
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": "1",
+    "company_name": "Tanvir Constructions"
+   }
+  ],
   "assets": [],
   "asset_maintainance_plan_status": {}
  },
  "GET /api/asset-management/utils/asset-meter-log/utils/": {
-  "companies": []
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": "1",
+    "company_name": "Tanvir Constructions"
+   }
+  ]
  },
  "GET /api/asset-management/utils/asset-work-log/utils/": {
-  "companies": [],
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": "1",
+    "company_name": "Tanvir Constructions"
+   }
+  ],
   "assets": [],
   "projects": [],
   "cost_centers": [],
@@ -454,7 +599,13 @@
   "asset_fuel_log": []
  },
  "GET /api/asset-management/utils/asset/utils/": {
-  "companies": [],
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": "1",
+    "company_name": "Tanvir Constructions"
+   }
+  ],
   "land_area_units": {},
   "asset_status": {}
  },
@@ -463,10 +614,22 @@
   "asset_field_requirement_level": {},
   "asset_depreciation_method": {},
   "asset_depreciation_convention": {},
-  "companies": []
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": "1",
+    "company_name": "Tanvir Constructions"
+   }
+  ]
  },
  "GET /api/asset-management/utils/sub-category/utils/": {
-  "companies": [],
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": "1",
+    "company_name": "Tanvir Constructions"
+   }
+  ],
   "asset_field_choices": {},
   "asset_field_requirement_level": {}
  },
@@ -838,13 +1001,47 @@
   "count": 1,
   "total_pages": 1,
   "current_page": 1,
-  "results": []
+  "results": [
+   {
+    "id": 1,
+    "boq_header_title": "x",
+    "work_type": "x",
+    "work_breakdown_name": "x",
+    "work_breakdown_code": "x",
+    "code": "x",
+    "description": "x",
+    "unit": "x",
+    "quantity": "1",
+    "rate": "1",
+    "estimated_cost": "1",
+    "item_name": "x",
+    "created_at": "2026-03-01T09:00:00Z",
+    "updated_at": "2026-03-01T09:00:00Z"
+   }
+  ]
  },
  "GET /api/project-management/boq-management/boq-header-line-items/fetch-company-boq-header-line-items/": {
   "count": 1,
   "total_pages": 1,
   "current_page": 1,
-  "results": []
+  "results": [
+   {
+    "id": 1,
+    "boq_header_title": "x",
+    "work_type": "x",
+    "work_breakdown_name": "x",
+    "work_breakdown_code": "x",
+    "code": "x",
+    "description": "x",
+    "unit": "x",
+    "quantity": "1",
+    "rate": "1",
+    "estimated_cost": "1",
+    "item_name": "x",
+    "created_at": "2026-03-01T09:00:00Z",
+    "updated_at": "2026-03-01T09:00:00Z"
+   }
+  ]
  },
  "GET /api/project-management/boq-management/boq-header-line-items/{id}/get-boq-header-line-item-history/": {
   "history": [],
@@ -870,14 +1067,29 @@
   "rate": "1",
   "estimated_cost": "1",
   "item_name": "x",
-  "created_at": "x",
-  "updated_at": "x"
+  "created_at": "2026-03-01T09:00:00Z",
+  "updated_at": "2026-03-01T09:00:00Z"
  },
  "GET /api/project-management/boq-management/boq-header/fetch-boq-header/": {
   "count": 1,
   "total_pages": 1,
   "current_page": 1,
-  "results": []
+  "results": [
+   {
+    "id": 1,
+    "code": "x",
+    "title": "x",
+    "version": 1,
+    "status": "x",
+    "status_display": "x",
+    "project_name": "x",
+    "project_code": "x",
+    "project_work_name": "x",
+    "project_work_id": "x",
+    "created_at": "2026-03-01T09:00:00Z",
+    "updated_at": "2026-03-01T09:00:00Z"
+   }
+  ]
  },
  "GET /api/project-management/boq-management/boq-header/{id}/get-boq-header-history/": {
   "history": [],
@@ -908,8 +1120,8 @@
    "project_work_status": "x",
    "status_display": "x"
   },
-  "created_at": "x",
-  "updated_at": "x"
+  "created_at": "2026-03-01T09:00:00Z",
+  "updated_at": "2026-03-01T09:00:00Z"
  },
  "GET /api/project-management/budgeting-and-estimation/boq-budgeting-header/B1/get-boq-budgeting-header-history/": {
   "history": [],
@@ -944,13 +1156,24 @@
   "count": 1,
   "total_pages": 1,
   "current_page": 1,
-  "results": []
+  "results": [
+   {
+    "id": "x",
+    "title": "x",
+    "boq_header_pk": "x",
+    "boq_header_code": "x",
+    "boq_header_project_code": "x",
+    "status_display": "x",
+    "created_at": "2026-01-01",
+    "boq_budget_versions": []
+   }
+  ]
  },
  "GET /api/project-management/budgeting-and-estimation/boq-budgeting-line/BL1/get-boq-budgeting-line-history/": {
   "history": [],
   "total_changes": 0,
   "id": "x",
-  "boq_budgeting_header": "x",
+  "boq_budgeting_header": "100.00",
   "version_id": 1,
   "boq_item": "x",
   "unit": "x",
@@ -961,8 +1184,8 @@
  },
  "GET /api/project-management/budgeting-and-estimation/boq-budgeting-line/BL1/get-boq-budgeting-line/": {
   "id": "x",
-  "budget_header_title": "x",
-  "budget_header_version": "x",
+  "budget_header_title": "100.00",
+  "budget_header_version": "100.00",
   "boq_item_type": "x",
   "boq_item": {
    "id": "x",
@@ -999,7 +1222,7 @@
    "is_producible": false,
    "is_tool": false,
    "min_stock_level": "x",
-   "reorder_qty": "x",
+   "reorder_qty": "100.00",
    "is_batch_tracked": false,
    "is_serial_tracked": false,
    "is_active": false
@@ -1049,26 +1272,56 @@
   }
  },
  "GET /api/project-management/project-management-utils/boq-budgeting-header/utils/": {
-  "companies": []
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": "1",
+    "company_name": "Tanvir Constructions"
+   }
+  ]
  },
  "GET /api/project-management/project-management-utils/boq-budgeting-line/utils/": {
   "boq_item_types": {},
-  "companies": []
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": "1",
+    "company_name": "Tanvir Constructions"
+   }
+  ]
  },
  "GET /api/project-management/project-management-utils/boq-header-line-items/utils/": {
-  "companies": [],
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": "1",
+    "company_name": "Tanvir Constructions"
+   }
+  ],
   "work_breakdown": [],
   "units": []
  },
  "GET /api/project-management/project-management-utils/boq-header/utils/": {
-  "companies": [],
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": "1",
+    "company_name": "Tanvir Constructions"
+   }
+  ],
   "boq_header_statuses": [],
   "projects": [],
   "project_works": []
  },
  "GET /api/project-management/project-management-utils/project-type/utils/": {},
  "GET /api/project-management/project-management-utils/project/utils/": {
-  "companies": [],
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": "1",
+    "company_name": "Tanvir Constructions"
+   }
+  ],
   "project_types": [],
   "location": [],
   "employees": []
@@ -1095,7 +1348,15 @@
   "count": 1,
   "total_pages": 1,
   "current_page": 1,
-  "results": []
+  "results": [
+   {
+    "id": "x",
+    "type_name": "x",
+    "company_name": "x",
+    "company_reference_id": "x",
+    "project_count": 1
+   }
+  ]
  },
  "GET /api/project-management/project-works/W1/get-project-work/": {
   "project_work_id": "x",
@@ -1109,7 +1370,7 @@
   "project_work_status": "x",
   "status_display": "x",
   "sub_works": [],
-  "created_at": "x"
+  "created_at": "2026-03-01T09:00:00Z"
  },
  "GET /api/project-management/project-works/W1/get-project-works-history/": {
   "history": [],
@@ -1124,7 +1385,18 @@
   "count": 1,
   "total_pages": 1,
   "current_page": 1,
-  "results": []
+  "results": [
+   {
+    "project_work_id": "x",
+    "project_work_name": "x",
+    "project_name": "x",
+    "project_code": "x",
+    "project_work_status": "x",
+    "status_display": "x",
+    "created_at": "2026-03-01T09:00:00Z",
+    "is_overdue": false
+   }
+  ]
  },
  "GET /api/project-management/projects/P-1/get-project-history/": {
   "history": [],
@@ -1169,7 +1441,16 @@
   "count": 1,
   "total_pages": 1,
   "current_page": 1,
-  "results": []
+  "results": [
+   {
+    "project_code": "x",
+    "project_name": "x",
+    "project_type_name": "x",
+    "company_name": "x",
+    "works_count": 1,
+    "created_at": "2026-03-01T09:00:00Z"
+   }
+  ]
  },
  "GET /api/requisition-management/line-items/L1/get-line-item-history/": {
   "history": [],
@@ -1223,11 +1504,11 @@
   "created_by": "x",
   "created_by_id": "x",
   "created_by_name": "x",
-  "created_at": "x",
+  "created_at": "2026-03-01T09:00:00Z",
   "requisition_status": "x",
   "status_display": "x",
   "raised_for_purchase_order": false,
-  "total_amount": "x",
+  "total_amount": "100.00",
   "line_item_count": 1,
   "total_quantity": 1.0,
   "can_edit": false,
@@ -2059,8 +2340,8 @@
   "asset_code": "x",
   "asset_name": "x",
   "work_date": "2026-01-01",
-  "start_time": "x",
-  "end_time": "x",
+  "start_time": "08:30:00",
+  "end_time": "08:30:00",
   "run_hours": 1.0
  },
  "PATCH /api/asset-management/category/K1/field-requirement/F1/update/": {
@@ -2203,7 +2484,7 @@
   "to_currency": 1,
   "from_currency_code": "x",
   "to_currency_code": "x",
-  "rate": "x",
+  "rate": "100.00",
   "date": "2026-01-01",
   "company": "x"
  },
@@ -2213,7 +2494,7 @@
   "account": 1,
   "account_code": "x",
   "account_name": "x",
-  "cost_center": "x",
+  "cost_center": "100.00",
   "cost_center_name": "x",
   "debit": "1",
   "credit": "1"
@@ -2233,7 +2514,7 @@
   "account": 1,
   "account_code": "x",
   "account_name": "x",
-  "cost_center": "x",
+  "cost_center": "100.00",
   "cost_center_name": "x",
   "debit": "1",
   "credit": "1"
@@ -2303,8 +2584,8 @@
   "asset_code": "x",
   "asset_name": "x",
   "work_date": "2026-01-01",
-  "start_time": "x",
-  "end_time": "x",
+  "start_time": "08:30:00",
+  "end_time": "08:30:00",
   "run_hours": 1.0
  },
  "POST /api/asset-management/asset/A1/change-status/": {},
@@ -2517,10 +2798,10 @@
   "created_by": "x",
   "created_by_name": "x",
   "created_by_employee_id": "x",
-  "created_at": "x",
-  "last_updated_by": "x",
-  "last_updated_by_name": "x",
-  "last_updated_at": "x",
+  "created_at": "2026-03-01T09:00:00Z",
+  "last_updated_by": "2026-03-01",
+  "last_updated_by_name": "2026-03-01",
+  "last_updated_at": "2026-03-01T09:00:00Z",
   "can_edit": false,
   "can_delete": false,
   "can_raise_for_rfq": false
@@ -2543,8 +2824,8 @@
   "rate": "1",
   "estimated_cost": "1",
   "item_name": "x",
-  "created_at": "x",
-  "updated_at": "x"
+  "created_at": "2026-03-01T09:00:00Z",
+  "updated_at": "2026-03-01T09:00:00Z"
  },
  "POST /api/project-management/boq-management/boq-header/create-boq-header/": {
   "id": 1,
@@ -2564,8 +2845,8 @@
    "project_work_status": "x",
    "status_display": "x"
   },
-  "created_at": "x",
-  "updated_at": "x"
+  "created_at": "2026-03-01T09:00:00Z",
+  "updated_at": "2026-03-01T09:00:00Z"
  },
  "POST /api/project-management/boq-management/boq-header/preview-boq-header-code/": {
   "code": "BOQ-1"
@@ -2599,8 +2880,8 @@
  },
  "POST /api/project-management/budgeting-and-estimation/boq-budgeting-line/create-boq-budgeting-line/": {
   "id": "x",
-  "budget_header_title": "x",
-  "budget_header_version": "x",
+  "budget_header_title": "100.00",
+  "budget_header_version": "100.00",
   "boq_item_type": "x",
   "boq_item": {
    "id": "x",
@@ -2637,7 +2918,7 @@
    "is_producible": false,
    "is_tool": false,
    "min_stock_level": "x",
-   "reorder_qty": "x",
+   "reorder_qty": "100.00",
    "is_batch_tracked": false,
    "is_serial_tracked": false,
    "is_active": false
@@ -2677,7 +2958,7 @@
   "project_work_status": "x",
   "status_display": "x",
   "sub_works": [],
-  "created_at": "x"
+  "created_at": "2026-03-01T09:00:00Z"
  },
  "POST /api/project-management/projects/create-project/": {
   "project_code": "x",
@@ -2736,11 +3017,11 @@
    "created_by": "x",
    "created_by_id": "x",
    "created_by_name": "x",
-   "created_at": "x",
+   "created_at": "2026-03-01T09:00:00Z",
    "requisition_status": "x",
    "status_display": "x",
    "raised_for_purchase_order": false,
-   "total_amount": "x",
+   "total_amount": "100.00",
    "line_item_count": 1,
    "total_quantity": 1.0,
    "can_edit": false,
@@ -2788,11 +3069,11 @@
   "created_by": "x",
   "created_by_id": "x",
   "created_by_name": "x",
-  "created_at": "x",
+  "created_at": "2026-03-01T09:00:00Z",
   "requisition_status": "x",
   "status_display": "x",
   "raised_for_purchase_order": false,
-  "total_amount": "x",
+  "total_amount": "100.00",
   "line_item_count": 1,
   "total_quantity": 1.0,
   "can_edit": false,
@@ -3033,7 +3314,7 @@
   "to_currency": 1,
   "from_currency_code": "x",
   "to_currency_code": "x",
-  "rate": "x",
+  "rate": "100.00",
   "date": "2026-01-01",
   "company": "x"
  },
@@ -3108,8 +3389,8 @@
   "rate": "1",
   "estimated_cost": "1",
   "item_name": "x",
-  "created_at": "x",
-  "updated_at": "x"
+  "created_at": "2026-03-01T09:00:00Z",
+  "updated_at": "2026-03-01T09:00:00Z"
  },
  "PUT /api/project-management/boq-management/boq-header/{id}/update-boq-header/": {
   "id": 1,
@@ -3129,8 +3410,8 @@
    "project_work_status": "x",
    "status_display": "x"
   },
-  "created_at": "x",
-  "updated_at": "x"
+  "created_at": "2026-03-01T09:00:00Z",
+  "updated_at": "2026-03-01T09:00:00Z"
  },
  "PUT /api/project-management/budgeting-and-estimation/boq-budgeting-header/B1/update-boq-budgeting-header/": {
   "id": "x",
@@ -3155,8 +3436,8 @@
  },
  "PUT /api/project-management/budgeting-and-estimation/boq-budgeting-line/BL1/update-boq-budgeting-line/": {
   "id": "x",
-  "budget_header_title": "x",
-  "budget_header_version": "x",
+  "budget_header_title": "100.00",
+  "budget_header_version": "100.00",
   "boq_item_type": "x",
   "boq_item": {
    "id": "x",
@@ -3193,7 +3474,7 @@
    "is_producible": false,
    "is_tool": false,
    "min_stock_level": "x",
-   "reorder_qty": "x",
+   "reorder_qty": "100.00",
    "is_batch_tracked": false,
    "is_serial_tracked": false,
    "is_active": false
@@ -3233,7 +3514,7 @@
   "project_work_status": "x",
   "status_display": "x",
   "sub_works": [],
-  "created_at": "x"
+  "created_at": "2026-03-01T09:00:00Z"
  },
  "PUT /api/project-management/projects/P-1/update-project/": {
   "project_code": "x",
@@ -3291,11 +3572,11 @@
   "created_by": "x",
   "created_by_id": "x",
   "created_by_name": "x",
-  "created_at": "x",
+  "created_at": "2026-03-01T09:00:00Z",
   "requisition_status": "x",
   "status_display": "x",
   "raised_for_purchase_order": false,
-  "total_amount": "x",
+  "total_amount": "100.00",
   "line_item_count": 1,
   "total_quantity": 1.0,
   "can_edit": false,
