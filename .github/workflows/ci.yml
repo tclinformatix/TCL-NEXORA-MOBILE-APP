@@ -152,7 +152,7 @@ jobs:
   # The app's journeys (integration_test/) on an Android emulator, against the
   # fake server. Slow, so not on every feature-branch push.
   integration-android:
-    name: App flows on Android emulator
+    name: App flows and native UI on Android emulator
     if: github.event_name != 'push' || github.ref_name == 'staging' || github.ref_name == 'production'
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -181,10 +181,15 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get --enforce-lockfile
+      # Drives Android's own UI too (permission prompt, notification shade,
+      # file picker): patrol_test/.
+      - run: dart pub global activate patrol_cli 4.10.0
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: flutter test integration_test --dart-define-from-file=config/staging.json
+          script: |
+            flutter test integration_test --dart-define-from-file=config/staging.json
+            $HOME/.pub-cache/bin/patrol test --dart-define-from-file=config/staging.json
