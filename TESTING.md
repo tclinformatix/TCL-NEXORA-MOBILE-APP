@@ -1,0 +1,69 @@
+# Testing the Nexora app
+
+Use the pinned SDK (`.fvmrc`, Flutter 3.50.x). Tests assume Dhaka time, so
+prefix commands with `TZ=Asia/Dhaka` on Linux and macOS.
+
+| What | Where | Run it with | In CI |
+|---|---|---|---|
+| Models, utils, services, providers, widgets, screens | `test/` | `flutter test` | every push, 4 shards |
+| Repositories: every endpoint's request and answer | `test/repositories/` | `flutter test test/repositories` | every push |
+| Every page opens in five server states | `test/routes/every_route_opens_test.dart` | `flutter test test/routes` | every push |
+| Every control on every page is pressed | `test/crawl/` | `flutter test test/crawl` | every push |
+| Golden images (same on every OS) | `test/goldens/` | `flutter test test/goldens` | every push |
+| App routes exist on the deployed backends | `test/contract/backend_routes_test.dart` | `flutter test test/contract` | every push |
+| Journeys: sign-in, leave, payroll | `integration_test/flows/` | `flutter test test/flows` (host), `flutter test integration_test -d <device>` | host every push; emulator on PRs and nightly |
+| Android's own UI: permission prompt, notification shade, file picker, Downloads | `patrol_test/` | `patrol test -d <device>` | emulator on PRs and nightly |
+| The app against a real API (read-only) | `test/contract/live_api_test.dart` | see the file | nightly, once staging credentials exist |
+
+## Fakes
+
+- `test/helpers/fake_server.dart` answers HTTP from Dart. Hand it to the app
+  with `buildApp(dio: server.dio())`; every repository then talks to it.
+- `test/helpers/sample_backend.dart` serves `test/fixtures/sample_backend.json`:
+  the answers the repository tests read. After changing a repository test,
+  rebuild it:
+
+  ```sh
+  NEXORA_RECORD_BACKEND=/tmp/rec flutter test test/repositories
+  dart run tool/build_sample_backend.dart /tmp/rec
+  ```
+
+  This also rewrites `test/contract/app_endpoints.json`.
+
+## Backend route snapshots
+
+`test/contract/{hrm,erp}_routes.json` are the URL tables of the backends'
+`production` branches. Refresh them when a backend's URLs change, from the
+backend repo with its own venv (only the code is imported; no database is
+touched):
+
+```sh
+DJANGO_SETTINGS_MODULE=tcl_hrm_api.settings.true_test PYTHONPATH=. \
+  .venv/bin/python "../Nexora - App/tool/dump_django_routes.py" "../Nexora - App/test/contract/hrm_routes.json"
+```
+
+## Goldens
+
+```sh
+flutter test --update-goldens test/goldens   # after an intended UI change
+```
+
+A mismatch leaves expected, actual and diff images in `test/goldens/failures/`.
+
+## Coverage
+
+```sh
+dart run tool/gen_coverage_imports.dart && flutter test --coverage
+dart run tool/check_coverage.dart            # fails below coverage_thresholds.json
+dart run tool/check_coverage.dart --update   # raise the floors after adding tests
+```
+
+## Patrol on a device
+
+```sh
+dart pub global activate patrol_cli 4.10.0
+patrol test -d <device id>                   # adb must be on PATH
+```
+
+The test runner settings in `android/app/build.gradle.kts` only affect these
+instrumentation tests; the app's own builds are unchanged.
