@@ -8,7 +8,7 @@ prefix commands with `TZ=Asia/Dhaka` on Linux and macOS.
 | Models, utils, services, providers, widgets, screens | `test/` | `flutter test` | every push, 4 shards |
 | Repositories: every endpoint's request and answer | `test/repositories/` | `flutter test test/repositories` | every push |
 | Every page opens in five server states | `test/routes/every_route_opens_test.dart` | `flutter test test/routes` | every push |
-| Every control on every page is pressed | `test/crawl/` | `flutter test test/crawl` | every push |
+| Every control on every page is pressed, at phone and tablet width | `test/crawl/` | `flutter test test/crawl` | every push |
 | Golden images (same on every OS) | `test/goldens/` | `flutter test test/goldens` | every push |
 | App routes exist on the deployed backends | `test/contract/backend_routes_test.dart` | `flutter test test/contract` | every push |
 | Journeys: sign-in, leave, payroll | `integration_test/flows/` | `flutter test test/flows` (host), `flutter test integration_test -d <device>` | host every push; emulator on PRs and nightly |

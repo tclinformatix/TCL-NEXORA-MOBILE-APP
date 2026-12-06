@@ -52,11 +52,17 @@ String _describe(WidgetTester tester, Element e) {
 }
 
 /// Crawls the named pages whose index falls in [shard] of [shards].
-void crawlPages({required int shard, required int shards}) {
+///
+/// A phone by default; [tablet] lays pages out as a tablet does, where many
+/// show their wide layout.
+void crawlPages({required int shard, required int shards, bool tablet = false}) {
   final names = AppRoutes.routes.keys.where((n) => !notOpenedByName.contains(n)).toList()..sort();
   final mine = [for (var i = 0; i < names.length; i++) if (i % shards == shard) names[i]];
 
-  testWidgets('pressing everything on ${mine.length} pages throws nothing (part ${shard + 1}/$shards)', (tester) async {
+  final device = tablet ? 'tablet' : 'phone';
+  testWidgets('pressing everything on ${mine.length} pages throws nothing on a $device (part ${shard + 1}/$shards)', (
+    tester,
+  ) async {
     FlutterSecureStorage.setMockInitialValues({
       'access_token': 'access',
       'refresh_token': 'refresh',
@@ -74,8 +80,8 @@ void crawlPages({required int shard, required int shards}) {
       }),
     });
     FilePickerPlatform.instance = CancelledFilePicker();
-    tester.view.physicalSize = const Size(1170, 2532);
-    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = tablet ? const Size(2048, 2732) : const Size(1170, 2532);
+    tester.view.devicePixelRatio = tablet ? 2 : 3;
     addTearDown(tester.view.reset);
 
     // The test font is far wider than the app's; layout has its own tests.
@@ -199,7 +205,10 @@ void crawlPages({required int shard, required int shards}) {
         // afresh each time.
         final opened = top();
         if (opened == null || opened == page) continue;
-        for (var j = 0; j < _perOpened; j++) {
+        // A page reached from this one (a record's details) gets a page's
+        // share; a sheet or dialog less.
+        final budget = opened is PageRoute ? _perPage : _perOpened;
+        for (var j = 0; j < budget; j++) {
           if (!await reset()) break;
           if (await press(i, name) == null) break;
           if (top() == page) break;
