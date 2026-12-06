@@ -930,16 +930,16 @@ class _AppDrawerState extends State<AppDrawer> {
       Color? color,
       required VoidCallback onPressed,
       bool selected = false,
-    }) => IconButton.filledTonal(
+    }) => IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
       isSelected: selected,
       icon: icon,
-      color: color ?? Theme.of(context).colorScheme.inverseSurface,
+      color: color,
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
@@ -947,7 +947,7 @@ class _AppDrawerState extends State<AppDrawer> {
             action(
               tooltip: dark ? 'Switch to light theme' : 'Switch to dark theme',
               icon: Icon(
-                dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
               ),
               color: dark ? Colors.amber : AppTheme.primaryColor,
               onPressed: () => theme.toggleTheme(!dark),
@@ -955,14 +955,14 @@ class _AppDrawerState extends State<AppDrawer> {
           if (_showNexoraAi)
             action(
               tooltip: 'Nexora AI',
-              icon: const Icon(Icons.auto_awesome_outlined),
-              color: AppTheme.primaryColor,
+              icon: const Icon(Icons.auto_awesome_rounded),
+              color: AppTheme.secondaryColor,
               onPressed: () => _openNexoraAi(context),
             ),
           action(
             tooltip: 'Settings',
             selected: onSettings,
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icon(Icons.settings_rounded),
             onPressed: () => _navigate(context, AppRoutes.settings),
           ),
           action(
@@ -973,7 +973,7 @@ class _AppDrawerState extends State<AppDrawer> {
             icon: Badge(
               isLabelVisible: unread > 0,
               label: Text(unread > 99 ? '99+' : '$unread'),
-              child: const Icon(Icons.notifications_outlined),
+              child: const Icon(Icons.notifications_rounded),
             ),
             onPressed: () => _navigate(context, AppRoutes.notifications),
           ),

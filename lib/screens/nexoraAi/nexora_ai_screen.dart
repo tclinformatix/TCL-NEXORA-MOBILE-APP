@@ -282,7 +282,7 @@ class _NexoraAiScreenState extends State<NexoraAiScreen> {
               children: [
                 Text(
                   'Nexora AI',
-                  style: theme.textTheme.titleMedium?.copyWith(
+                  style: theme.textTheme.bodyLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -594,7 +594,7 @@ class _EmptyStateState extends State<_EmptyState>
           'Your assistant inside Nexora. Ask about your leave, attendance, payroll '
           'or the documents you work with, in plain language.',
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
+          style: theme.textTheme.bodySmall?.copyWith(
             color: scheme.onSurfaceVariant,
             height: 1.4,
           ),
@@ -642,7 +642,8 @@ class _EmptyStateState extends State<_EmptyState>
                         Expanded(
                           child: Text(
                             _suggestions[i].text,
-                            style: theme.textTheme.bodyMedium?.copyWith(
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.textTheme.bodyMedium?.color,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -663,7 +664,7 @@ class _EmptyStateState extends State<_EmptyState>
         Text(
           'Nexora AI can make mistakes. It always asks before changing anything.',
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(
+          style: theme.textTheme.labelLarge?.copyWith(
             color: scheme.onSurfaceVariant,
           ),
         ),

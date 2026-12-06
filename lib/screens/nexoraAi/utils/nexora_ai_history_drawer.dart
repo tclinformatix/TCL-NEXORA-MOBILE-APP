@@ -58,7 +58,7 @@ class NexoraAiHistoryDrawer extends StatelessWidget {
                       Expanded(
                         child: Text(
                           'Your conversations',
-                          style: theme.textTheme.titleMedium?.copyWith(
+                          style: theme.textTheme.bodyLarge?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -73,7 +73,7 @@ class NexoraAiHistoryDrawer extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-                  child: FilledButton.tonalIcon(
+                  child: ElevatedButton.icon(
                     onPressed: provider.isStreaming
                         ? null
                         : () {
@@ -331,7 +331,7 @@ class _RenameDialogState extends State<_RenameDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final small = theme.textTheme.labelSmall?.copyWith(
+    final small = theme.textTheme.labelLarge?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
     return AlertDialog(

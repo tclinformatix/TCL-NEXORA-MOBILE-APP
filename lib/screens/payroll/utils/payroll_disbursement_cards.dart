@@ -52,7 +52,8 @@ class PayrollRunCard extends StatelessWidget {
                       children: [
                         Text(
                           run.runName,
-                          style: theme.textTheme.bodyMedium?.copyWith(
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.textTheme.bodyMedium?.color,
                             fontWeight: FontWeight.bold,
                           ),
                           maxLines: 2,

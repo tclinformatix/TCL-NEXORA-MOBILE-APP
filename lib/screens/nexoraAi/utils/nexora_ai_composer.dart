@@ -86,7 +86,7 @@ class NexoraAiComposer extends StatelessWidget {
                     color: scheme.outlineVariant.withAlpha(110),
                   ),
                 ),
-                padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
+                padding: const EdgeInsets.all(4),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -101,10 +101,10 @@ class NexoraAiComposer extends StatelessWidget {
                         controller: controller,
                         focusNode: focusNode,
                         minLines: 1,
-                        maxLines: 5,
+                        maxLines: 7,
                         keyboardType: TextInputType.multiline,
                         textCapitalization: TextCapitalization.sentences,
-                        style: theme.textTheme.bodyMedium,
+                        style: theme.textTheme.bodySmall,
                         decoration: InputDecoration(
                           isCollapsed: true,
                           filled: false,
@@ -117,7 +117,7 @@ class NexoraAiComposer extends StatelessWidget {
                           hintText: waiting
                               ? 'Waiting for the assistant to free up…'
                               : 'Ask Nexora AI anything…',
-                          hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                          hintStyle: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant.withAlpha(170),
                           ),
                         ),
@@ -161,8 +161,8 @@ class _SendButton extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       curve: Curves.easeOut,
-      width: 44,
-      height: 44,
+      width: 48,
+      height: 48,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: streaming
