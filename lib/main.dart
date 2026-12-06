@@ -22,7 +22,9 @@ import 'package:nexora/repositories/assetManagementRepositories/asset_work_log_r
 import 'package:nexora/repositories/assetManagementRepositories/asset_maintenance_plan_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_meter_reading_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_repository.dart';
+import 'package:nexora/providers/pageFinderProviders/page_finder_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
+import 'package:nexora/services/page_visit_store.dart';
 import 'package:nexora/widgets/general/live_sync.dart';
 import 'package:nexora/widgets/general/push_sync.dart';
 import 'package:nexora/providers/notificationProviders/notifications_provider.dart';
@@ -919,6 +921,18 @@ Future<void> main() async {
           create: (context) => PermissionsProvider(
             repository: context.read<PermissionsRepository>(),
           ),
+        ),
+        // Listening to every page switch from the start (the finder's recent
+        // and frequent pages), hence not lazy.
+        ChangeNotifierProvider(
+          lazy: false,
+          create: (context) {
+            final auth = context.read<AuthProvider>();
+            return PageFinderProvider(
+              store: const SecurePageVisitStore(),
+              userId: () => auth.currentUser?.id,
+            );
+          },
         ),
         ChangeNotifierProvider(
           create: (context) =>

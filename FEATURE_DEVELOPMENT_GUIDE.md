@@ -311,6 +311,53 @@ Advances) already keeps its filters and needs nothing.
   capture) and `test/widgets/employee_list_navigation_state_test.dart` (the whole back journey) are the
   references; `test/widgets/navigation_state_test.dart` covers the mechanism.
 
+### Page finder (search for a page)
+
+Built 2026-12-06, after the web's top-bar page search (`HRM-SITE/.../TopNavigationBar/components/PageSearch.jsx`).
+The drawer's search icon opens `PageFinderScreen` (`lib/screens/pageFinder/`): a search bar; with it empty, **Recent**
+(last 8 opened) and **Frequently used** (top 6 by frecency, 2+ visits); typing lists matches grouped by drawer
+group. Picking one pops the finder with the `FinderPage`; **`AppDrawer._openPageFinder` then opens it** (after the
+same `confirmLeave` question a drawer tap asks, and doing nothing for the page already shown). The finder is a
+pushed page, like Nexora AI, not a destination in the navigation history.
+
+- **No list of its own.** `PageFinderIndex.fromFeatures` (`lib/models/pageFinder/page_finder_models.dart`) walks
+  `PermissionsProvider.features` and asks `AppRoutes.resolveRoute` — exactly what the drawer does — so a new
+  `resolveRoute` case makes a page searchable with no further step. Left out: features the user may not see, and
+  features with no screen (`AppRoutes.isUnknownRoute`; the drawer shows those as "not found", search should not).
+  Two features opening one screen are one page (first in drawer order). Four account pages (My Profile, Change
+  Password, Notifications, Settings) are added because they are not features.
+- **Identity is the route**, not the slug or label: visits are stored by route, so renaming a label loses nothing,
+  and a route that no longer resolves to a page is silently dropped from the lists.
+- **Ranking** is the web's: whole query = label 100 / label prefix 60 / label contains 40, each query word found
+  in label + group + feature name as words +15 (+10 in the label, +5 in the group), **every word must match**; ties
+  go to the page used more lately, then drawer order. Frecency = visits × (3 within 24 h, 2 within 3 days, 1.5
+  within a week, 1, 0.5 beyond 30 days).
+- **Recording** hooks one place: `AppNavigation.destinationObserver`, called by `switchTo` only (not back, launch or
+  `replaceCurrent`, which are not the user choosing a page). So drawer taps, notification links and finder picks
+  all count. `PageFinderProvider` registers itself (`lazy: false` in `main.dart`) and unregisters only if the
+  observer is still its own, as a rebuilt `SessionScope` registers the new one first.
+- **Storage:** one JSON value per user in `flutter_secure_storage` (`page_finder_visits_<userId>`, capped at 100
+  pages by last visit), through `PageVisitStore` so tests use a memory fake. No SQL package: it is a hundred small
+  records read whole. The provider exists before sign-in, so it loads the user's history on first use
+  (`ensureLoaded`) and keeps a separate history per user id.
+- **Not covered: tabs.** The web also finds a tab inside a page (a hand-written `QUICK_SUPPLEMENTARY_ITEMS` list of
+  ~200 entries). Only four screens take an initial tab (`employee_details`, `asset_details`, `role_details`,
+  `employee_access_details`), and tabs are not in any feature list here, so there is nothing to derive them from.
+  When a screen can open on a given tab, add it as another `FinderPage` source (route + arguments) rather than a
+  second list in the finder.
+
+**Where a feature's name lives (and what keeps them in step).** There are four registries, each for its own job:
+`featurePriorities` (`feature_models.dart`: which backend features the drawer shows, their order, icon and
+fallback label), `AppRoutes.resolveRoute` (backend `(group, feature)` → route constant), `AppRoutes.routes` (route →
+screen), and `AppLinks` (a **web URL path segment** → route; web paths are not always the feature key). Known
+differences that are deliberate: `employee-allowances` (feature) vs `employee-benefits` (web path), `role-management`
+and `role-permissions` (one screen). Nothing checks them against each other except what a test of yours does:
+see `test/routes/page_registry_consistency_test.dart`.
+
+Tests: `test/models/page_finder_models_test.dart` (index, ranking, frecency), `test/providers/page_finder_provider_test.dart`
+(history, per-user, load race, observer, store), `test/widgets/page_finder_screen_test.dart` (the screen and the
+whole drawer → finder → page flow).
+
 ### Push notifications and the notifications screen
 
 Built 2026-12-02. The server pushes through FCM; the app shows every push as a system notification in the
@@ -386,8 +433,9 @@ the page a notification's web link names. Backend: `HRM-API/notification/` (`uti
   read. A Filters icon (badge = dates set) opens the end drawer (`FeatureFilterDrawer`: Start Date, End Date, Reset
   Filters) like other list pages. Style mapping (icon/colour by type and title wording) is the web's, in
   `notification_widgets.dart`.
-- Entry points: the drawer's icon row under the branding header (theme switcher, settings, notifications, in
-  that order; `AppDrawer._buildQuickActions`, providers read nullable so it works wherever the drawer does) and a
+- Entry points: the drawer's icon row under the branding header (theme switcher, find-a-page, Nexora AI when
+  allowed, settings, notifications, in that order; `AppDrawer._buildQuickActions`, providers read nullable so it
+  works wherever the drawer does) and a
   bell with the unread badge beside the approvals button in `WorkspaceTopBar`.
 
 **Link mapping.** `AppLinks.resolve(link, apiHost:)` (`lib/routes/app_links.dart`) is the one mapper, shared

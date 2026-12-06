@@ -73,6 +73,12 @@ class AppNavigation {
     _clearStateBindings();
   }
 
+  /// Told the route of every destination [switchTo] opens, for what keeps
+  /// track of the pages the user goes to (the page finder's recents). Not told
+  /// of a back, of [launch], or of [replaceCurrent]: none of them is the user
+  /// choosing a page.
+  static void Function(String route)? destinationObserver;
+
   /// Opens a top-level destination, recording it so back can return to the
   /// current one. A no-op when [route] with [args] is already the current
   /// destination.
@@ -82,6 +88,7 @@ class AppNavigation {
     _captureCurrentState();
     if (!history.push(entry)) return;
     _show(entry);
+    destinationObserver?.call(entry.route);
   }
 
   /// Like [switchTo], but the current destination is swapped out of the

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_app_minimizer_plus/flutter_app_minimizer_plus.dart';
 import 'package:nexora/providers/common_properties_provider.dart';
+import 'package:nexora/models/pageFinder/page_finder_models.dart';
 import 'package:nexora/providers/notificationProviders/notifications_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/routes/app_navigation.dart';
@@ -952,6 +953,11 @@ class _AppDrawerState extends State<AppDrawer> {
               color: dark ? Colors.amber : AppTheme.primaryColor,
               onPressed: () => theme.toggleTheme(!dark),
             ),
+          action(
+            tooltip: 'Find a page',
+            icon: const Icon(Icons.search_rounded),
+            onPressed: () => _openPageFinder(context),
+          ),
           if (_showNexoraAi)
             action(
               tooltip: 'Nexora AI',
@@ -1200,6 +1206,21 @@ class _AppDrawerState extends State<AppDrawer> {
     if (mounted && allowed != _nexoraAiAllowed) {
       setState(() => _nexoraAiAllowed = allowed);
     }
+  }
+
+  /// The finder goes over the current page like the chat, so backing out of it
+  /// returns here. A page picked in it is opened as a drawer tap would open it,
+  /// including the "discard unsaved changes?" question; both are taken from the
+  /// widget first, as the drawer is gone by the time the finder answers.
+  Future<void> _openPageFinder(BuildContext context) async {
+    final current = widget.currentRoute;
+    final confirmLeave = widget.confirmLeave;
+    final navigator = AppRoutes.navigatorKey.currentState;
+    Navigator.pop(context);
+    final page = await navigator?.pushNamed<FinderPage>(AppRoutes.pageFinder);
+    if (page == null || page.route == current) return;
+    if (confirmLeave != null && !await confirmLeave()) return;
+    AppNavigation.switchTo(page.route);
   }
 
   /// The chat goes over the current page, so closing it returns here.
