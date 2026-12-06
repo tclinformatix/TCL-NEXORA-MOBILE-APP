@@ -8,6 +8,7 @@ import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/permission_models.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_repository.dart';
 import 'package:nexora/utils/api_exception.dart';
+import 'package:nexora/utils/error_message.dart';
 import 'package:nexora/utils/common_primitives.dart';
 import 'package:nexora/utils/permission_registry.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
@@ -528,14 +529,13 @@ class AssetProvider extends ChangeNotifier {
       _historyByIdStatus = DataUiStatus.error;
       _historyByIdError = e.message ?? 'Failed to load history';
       notifyListeners();
+    } catch (e) {
+      log(e.toString(), name: 'AssetProvider.fetchHistoryById.Exception');
+      _historyById = null;
+      _historyByIdStatus = DataUiStatus.error;
+      _historyByIdError = describeError(e);
+      notifyListeners();
     }
-    // catch (e) {
-    //   log(e.toString(), name: 'AssetProvider.fetchHistoryById.Exception');
-    //   _historyById = null;
-    //   _historyByIdStatus = DataUiStatus.error;
-    //   _historyByIdError = 'Network error. Please check your connection and try again.';
-    //   notifyListeners();
-    // }
   }
 
   void resetDataAndState() {

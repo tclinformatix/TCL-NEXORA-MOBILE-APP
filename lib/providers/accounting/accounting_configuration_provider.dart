@@ -1038,6 +1038,8 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _fiscalPeriodsStatus = DataUiStatus.loaded;
       CustomToast.showToast(describeError(error), type: ToastType.error);
       notifyListeners();
+      // The form stays open: it was not saved.
+      rethrow;
     }
   }
 
@@ -1074,6 +1076,8 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _fiscalPeriodsStatus = DataUiStatus.loaded;
       CustomToast.showToast(describeError(error), type: ToastType.error);
       notifyListeners();
+      // The form stays open: it was not saved.
+      rethrow;
     }
   }
 

@@ -10,6 +10,8 @@ import '../models/feature_models.dart';
 import '../models/permission_models.dart';
 import '../utils/api_exception.dart';
 import '../utils/common_primitives.dart';
+import '../utils/error_message.dart';
+import '../widgets/general/show_toast_message.dart';
 
 class PermissionsProvider extends ChangeNotifier {
   final PermissionsRepository _repository;
@@ -328,13 +330,37 @@ class PermissionsProvider extends ChangeNotifier {
     }
 
     final generation = _generation;
-    final result = await _repository.checkPermission(
-      request: PermissionCheckRequest(feature, action),
-      userId: userId,
-      companyId: companyId,
-    );
+    final PermissionResult result;
+    try {
+      result = await _repository.checkPermission(
+        request: PermissionCheckRequest(feature, action),
+        userId: userId,
+        companyId: companyId,
+      );
+    } catch (error) {
+      _checkFailed(error);
+      return false;
+    }
+    _lastCheckError = null;
     if (generation == _generation) _cachePermissionResult(result);
     return result.allowed;
+  }
+
+  String? _lastCheckError;
+
+  /// Why the last permission check could not be answered, until one is.
+  ///
+  /// A check that fails is a denial, never cached: the page shows what it
+  /// shows to someone without access, and asks again when next opened.
+  String? get lastCheckError => _lastCheckError;
+
+  void _checkFailed(Object error) {
+    _lastCheckError = describeError(
+      error,
+      fallback: 'Could not check your permissions.',
+    );
+    log(error.toString(), name: 'PermissionsProvider.checkFailed');
+    CustomToast.showToast(_lastCheckError!, type: ToastType.error);
   }
 
   Future<List<PermissionResult>> bulkCheckPermissions({
@@ -403,11 +429,35 @@ class PermissionsProvider extends ChangeNotifier {
 
     if (missing.isNotEmpty) {
       final generation = _generation;
-      final fetched = await _repository.bulkCheckPermissions(
-        requests: missing,
-        userId: userId,
-        companyId: companyId,
-      );
+      List<PermissionResult> fetched;
+      try {
+        fetched = await _repository.bulkCheckPermissions(
+          requests: missing,
+          userId: userId,
+          companyId: companyId,
+        );
+        _lastCheckError = null;
+      } catch (error) {
+        // Unanswered checks deny, uncached, so the page still loads what the
+        // user may see and the next open asks again.
+        _checkFailed(error);
+        for (final i in missingIndexes) {
+          final req = requests[i];
+          results[i] = PermissionResult(
+            feature: req.feature,
+            action: req.action,
+            allowed: false,
+            companyId: companyId,
+            details: PermissionResultDetails(
+              source: 'unavailable',
+              roleName: null,
+              permissionName: null,
+              reason: _lastCheckError,
+            ),
+          );
+        }
+        return results.whereType<PermissionResult>().toList(growable: false);
+      }
 
       for (var i = 0; i < fetched.length && i < missingIndexes.length; i++) {
         final r = fetched[i];

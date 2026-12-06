@@ -10,6 +10,7 @@ import '../../models/projectManagement/budget/budget_items_models.dart';
 import '../../models/projectManagement/budget/budget_utils_models.dart';
 import '../../models/utils_company_model.dart';
 import '../../utils/api_exception.dart';
+import '../../utils/error_message.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
@@ -571,13 +572,12 @@ class BudgetItemsProvider extends ChangeNotifier {
       _utilsStatus = DataUiStatus.error;
       _utilsError = e.message ?? 'Failed to load utils';
       notifyListeners();
+    } catch (e) {
+      log(e.toString(), name: 'BudgetItemsProvider.fetchUtils.Exception');
+      _utilsStatus = DataUiStatus.error;
+      _utilsError = describeError(e);
+      notifyListeners();
     }
-    // catch (e) {
-    //   log(e.toString(), name: 'BudgetItemsProvider.fetchUtils.Exception');
-    //   _utilsStatus = DataUiStatus.error;
-    //   _utilsError = 'Network error. Please check your connection and try again.';
-    //   notifyListeners();
-    // }
   }
 
   Future<void> fetchModalUtils() async {

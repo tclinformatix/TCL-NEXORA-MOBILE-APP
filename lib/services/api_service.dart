@@ -303,6 +303,9 @@ class ApiService {
       }
       final message = decoded['message'] ?? decoded['messsage'];
       if (message is String && message.isNotEmpty) return message;
+      // DRF's own refusals (permission, not found, throttling) say `detail`.
+      final detail = decoded['detail'];
+      if (detail is String && detail.isNotEmpty) return detail;
     }
     return null;
   }
