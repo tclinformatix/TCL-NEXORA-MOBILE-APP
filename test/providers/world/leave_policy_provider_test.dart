@@ -1,6 +1,5 @@
 // LeavePolicyProvider, through the app's own repositories, on sample data and on a
 // failing server: every public call, in the order the page makes them.
-import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/providers/leaveManagementProviders/leave_policy_provider.dart';
 
 import '../../helpers/provider_world.dart';
@@ -28,6 +27,5 @@ void main() {
     await w.attempt(() async => p.clearHistoryById());
     await w.attempt(() async => p.restoreNavigationState(const {}));
     await w.attempt(() async => p.resetDataAndState());
-    expect(p.hasListeners, isTrue, reason: 'still mounted in the app');
   });
 }

@@ -1,7 +1,6 @@
 // Asset details, accounting configuration, attendance records and leave
 // management, through the app's own providers and repositories, on sample
 // data and on a failing server.
-import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/accounting/configuration/accounting_config_fiscal_models.dart';
 import 'package:nexora/models/accounting/configuration/accounting_config_fxrate_model.dart';
 import 'package:nexora/models/accounting/configuration/accounting_config_model.dart';
@@ -116,14 +115,6 @@ void main() {
     });
     p.setSelectedCurrencyFilter(currency);
     p.setSelectedCurrencyFilter(null);
-    Future<void> attempt(Future<void> Function() call) async {
-      try {
-        await w.attempt(call);
-      } on Object {
-        // Saves rethrow for the form to show; the provider must stay usable.
-      }
-    }
-
     await w.attempt(() => p.createCurrency(currency: currency));
     await w.attempt(() => p.updateCurrency(existing: currency, currency: currency));
     await w.attempt(() => p.deleteCurrency(1));
