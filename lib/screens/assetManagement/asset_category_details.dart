@@ -409,6 +409,14 @@ class _FieldRequirementCreateDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (assetFieldChoices.isEmpty || assetFieldRequirementLevels.isEmpty) {
+      return AlertDialog(
+        title: const Text('Create Field Requirement'),
+        titleTextStyle: Theme.of(context).textTheme.titleSmall,
+        content: const Text('No asset fields or requirement levels are set up for this company.'),
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close'))],
+      );
+    }
     String defaultFieldName = assetFieldChoices.values.first;
     String defaultFieldRequirement = assetFieldRequirementLevels.values.first;
 
@@ -545,13 +553,13 @@ class _AssetFieldRequirementCard extends StatelessWidget {
                       existingFieldRequirement: fieldRequirement.requirement,
                       requirementOptions: [...provider.utils?.assetFieldRequirementLevel.values ?? []],
                       onChanged: (value) {
-                        fieldRequirementKey = provider.utils?.assetFieldChoices.keys.firstWhere((key) {
+                        fieldRequirementKey = provider.utils?.assetFieldChoices.keys.where((key) {
                           return provider.utils?.assetFieldChoices[key] == fieldRequirement.fieldName;
-                        });
+                        }).firstOrNull;
 
-                        fieldRequirementValue = provider.utils?.assetFieldRequirementLevel.keys.firstWhere((key) {
+                        fieldRequirementValue = provider.utils?.assetFieldRequirementLevel.keys.where((key) {
                           return provider.utils?.assetFieldRequirementLevel[key] == value;
-                        });
+                        }).firstOrNull;
 
                       }
                     ),

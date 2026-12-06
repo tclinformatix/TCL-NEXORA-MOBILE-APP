@@ -781,8 +781,8 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
       _defaultDepreciationRateController.text = widget.existing?.defaultDepreciationRate?.toString() ?? '';
     }
     else {
-      _selectedDepreciationMethodKey = widget.depreciationMethods.keys.first;
-      _selectedDefaultConventionKey = widget.depreciationConventions.keys.first;
+      _selectedDepreciationMethodKey = widget.depreciationMethods.keys.firstOrNull;
+      _selectedDefaultConventionKey = widget.depreciationConventions.keys.firstOrNull;
       _defaultUsefulLifeMonthsController.text = '60';
       _defaultResidualPercentController.text = '10';
       // _defaultDepreciationRateController.text = '600';
@@ -801,7 +801,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
 
   @override
   Widget build(BuildContext context) {
-    final defaultDepreciationMethodKey = widget.depreciationMethods.keys.first;
+    final defaultDepreciationMethodKey = widget.depreciationMethods.keys.firstOrNull;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
@@ -884,7 +884,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
                       isDense: false,
                       label: 'Depreciation Method',
                       values: [...widget.depreciationMethods.values],
-                      defaultValue: widget.depreciationMethods[defaultDepreciationMethodKey],
+                      defaultValue: widget.depreciationMethods[defaultDepreciationMethodKey] ?? '',
                       selectedValue: widget.depreciationMethods[_selectedDepreciationMethodKey],
                       onChanged: (v) {
                         if (v == null) {
@@ -918,12 +918,12 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
                       isDense: false,
                       label: 'Default Convention',
                       values: [...widget.depreciationConventions.values],
-                      defaultValue: widget.depreciationConventions[widget.depreciationConventions.keys.first],
+                      defaultValue: widget.depreciationConventions[widget.depreciationConventions.keys.firstOrNull] ?? '',
                       selectedValue: widget.depreciationConventions[_selectedDefaultConventionKey],
                       onChanged: (v) {
                         if (v == null) {
                           setState(() {
-                            _selectedDefaultConventionKey = widget.depreciationConventions.keys.first;
+                            _selectedDefaultConventionKey = widget.depreciationConventions.keys.firstOrNull;
                           });
                         }
                         setState(() {
