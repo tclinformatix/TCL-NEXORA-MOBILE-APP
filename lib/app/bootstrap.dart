@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
@@ -55,13 +56,15 @@ Future<void> bootstrap() async {
 
 /// The whole app, with every provider of a session.
 ///
-/// [overrides] come after the app's own providers, so a widget below reads
-/// an override in place of the provider of the same type: integration tests
-/// hand in an [ApiService] whose Dio fakes the server.
+/// [dio] is the HTTP client every repository talks through; tests hand in one
+/// whose adapter fakes the server. [overrides] come after the app's own
+/// providers, so a widget below reads an override in place of the provider of
+/// the same type (providers above it, such as the repositories, do not).
 Widget buildApp({
   required ThemeProvider themeProvider,
   required NotificationService notificationService,
   required PushService pushService,
+  Dio? dio,
   List<SingleChildWidget> overrides = const [],
 }) =>
     // Everything below is rebuilt on sign-out (see SessionScope).
@@ -72,6 +75,7 @@ Widget buildApp({
             themeProvider: themeProvider,
             notificationService: notificationService,
             pushService: pushService,
+            dio: dio,
           ),
           ...overrides,
         ],

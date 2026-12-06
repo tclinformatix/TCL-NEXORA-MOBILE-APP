@@ -1,0 +1,3 @@
+tags:
+  # Boots the whole app against a fake server and opens every page.
+  smoke:

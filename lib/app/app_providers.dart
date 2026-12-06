@@ -272,16 +272,19 @@ import '../repositories/projectManagementRepositories/boq_management_and_items_r
 import '../repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import '../services/notification_service.dart';
 import '../widgets/general/session_scope.dart';
+import 'package:dio/dio.dart';
 import 'package:provider/single_child_widget.dart';
 
 /// Every provider of a signed-in session, in dependency order: a provider
 /// reads only those above it. Rebuilt from scratch on sign-out (see
 /// [SessionScope]); the three device-wide services are made outside and
-/// handed in, so they outlive the session.
+/// handed in, so they outlive the session. [dio] replaces the app's own HTTP
+/// client, for every repository at once: tests pass one that fakes the server.
 List<SingleChildWidget> appProviders({
   required ThemeProvider themeProvider,
   required NotificationService notificationService,
   required PushService pushService,
+  Dio? dio,
 }) => [
     ChangeNotifierProvider.value(value: themeProvider),
     Provider(create: (_) => AuthStorage()),
@@ -291,6 +294,7 @@ List<SingleChildWidget> appProviders({
       create: (context) => ApiService(
         authStorage: context.read<AuthStorage>(),
         device: context.read<PushService>(),
+        dio: dio,
       ),
       dispose: (_, apiService) => apiService.dispose(),
     ),

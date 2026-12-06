@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/app/bootstrap.dart';
 import 'package:nexora/screens/auth/login_screen.dart';
 import 'package:nexora/services/api_service.dart';
-import 'package:nexora/services/auth_storage.dart';
 import 'package:nexora/services/push/push_service.dart';
 import 'package:nexora/theme/theme_provider.dart';
 import 'package:provider/provider.dart';
@@ -25,15 +24,7 @@ void main() {
       themeProvider: ThemeProvider(),
       notificationService: notifications,
       pushService: PushService(transport: OffPushTransport(), notifications: notifications),
-      overrides: [
-        Provider<ApiService>(
-          create: (context) => ApiService(
-            authStorage: context.read<AuthStorage>(),
-            dio: server.dio(),
-          ),
-          dispose: (_, api) => api.dispose(),
-        ),
-      ],
+      dio: server.dio(),
     ));
     // The splash waits a second, then the login screen fades in.
     await tester.pump(const Duration(seconds: 1));
@@ -41,7 +32,8 @@ void main() {
 
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
-    // The override, not the app's own ApiService, is what screens read.
+    // The app's own ApiService talks through the Dio handed in, and the
+    // splash's session check went to the fake server.
     final api = tester.element(find.byType(LoginScreen)).read<ApiService>();
     expect(api.dio.httpClientAdapter, same(server));
   });
