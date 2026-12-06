@@ -1,0 +1,46 @@
+name: Nightly
+
+# Checks that need a real backend or a device, once a night and by hand.
+on:
+  schedule:
+    - cron: '0 20 * * *' # 02:00 in Dhaka
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TZ: Asia/Dhaka
+
+jobs:
+  live-contract:
+    name: App against staging API (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Set up once staging exists: repository secrets NEXORA_CONTRACT_USER and
+    # NEXORA_CONTRACT_PASSWORD, a seeded staging account.
+    env:
+      NEXORA_CONTRACT_USER: ${{ secrets.NEXORA_CONTRACT_USER }}
+      NEXORA_CONTRACT_PASSWORD: ${{ secrets.NEXORA_CONTRACT_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: sdk
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.sdk.outputs.version }}
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Live contract (skipped without credentials)
+        run: |
+          if [ -z "$NEXORA_CONTRACT_USER" ]; then
+            echo "::notice::No staging credentials yet; live contract skipped."
+            exit 0
+          fi
+          flutter test test/contract --tags live --dart-define-from-file=config/staging.json
+
+  # The whole CI, emulator flows included (they are off for branch pushes).
+  full-ci:
+    name: Full CI with emulator flows
+    uses: ./.github/workflows/ci.yml

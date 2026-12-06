@@ -1,0 +1,3327 @@
+{
+ "DELETE /api/accounting/configuration/K1/delete-config/": {
+  "message": "Done"
+ },
+ "DELETE /api/accounting/currencies/delete-currency/{id}/": {
+  "message": "Done"
+ },
+ "DELETE /api/accounting/fiscal-period/delete-fiscal-period/P1/": {
+  "message": "Done"
+ },
+ "DELETE /api/accounting/fiscal-year/delete-fiscal-year/Y1/": {
+  "message": "Done"
+ },
+ "DELETE /api/accounting/fx-rate/F1/delete-fxrate/": {
+  "message": "Done"
+ },
+ "DELETE /api/accounting/journal-entry/L1/delete-journal-line/": {
+  "message": "Done"
+ },
+ "DELETE /api/accounting/journal/T1/delete-journal/": {
+  "message": "Done"
+ },
+ "DELETE /api/asset-management/asset-fuel-log/L1/delete/": {},
+ "DELETE /api/asset-management/asset-maintainance-plan/L1/delete/": {},
+ "DELETE /api/asset-management/asset-meter-log/L1/delete/": {},
+ "DELETE /api/asset-management/asset-work-log/L1/delete/": {},
+ "DELETE /api/asset-management/asset/A1/delete/": {},
+ "DELETE /api/asset-management/category/K1/delete/": {},
+ "DELETE /api/asset-management/category/K1/field-requirement/F1/delete/": {},
+ "DELETE /api/asset-management/sub-category/S1/delete/": {},
+ "DELETE /api/asset-management/sub-category/S1/field-requirement/F1/delete/": {},
+ "DELETE /api/business_company/company-department-type/{id}/delete/": {},
+ "DELETE /api/business_company/company-department/{id}/delete/": {},
+ "DELETE /api/business_company/company-employee-id-settings/{id}/delete/": {},
+ "DELETE /api/business_company/company-group/{id}/delete/": {},
+ "DELETE /api/business_company/company-location/{id}/delete/": {},
+ "DELETE /api/business_company/company-relationship/{id}/delete/": {},
+ "DELETE /api/business_company/industry/{id}/delete/": {},
+ "DELETE /api/employee/employee-hierarchy/{id}/delete/": {},
+ "DELETE /api/employee/employee/E1/delete/": {},
+ "DELETE /api/employee/employee/bank-information/{id}/delete/": {},
+ "DELETE /api/employee/employee/company-resignation-policy-settings/{id}/delete/": {},
+ "DELETE /api/employee/employee/company-termination-policy-settings/{id}/delete/": {},
+ "DELETE /api/mess-fooding/mess-fooding-credited/{id}/delete/": {},
+ "DELETE /api/mess-fooding/mess-fooding-debited/{id}/delete/": {},
+ "DELETE /api/mess-fooding/mess-fooding-header/{id}/delete/": {},
+ "DELETE /api/mess-fooding/mess-fooding/{id}/delete/": {},
+ "DELETE /api/project-management/boq-management/boq-header-line-items/{id}/delete-boq-header-line-item/": {
+  "message": "Done"
+ },
+ "DELETE /api/project-management/boq-management/boq-header/{id}/delete-boq-header/": {
+  "message": "Done"
+ },
+ "DELETE /api/project-management/budgeting-and-estimation/boq-budgeting-header/B1/delete-boq-budgeting-header/": {
+  "message": "Done"
+ },
+ "DELETE /api/project-management/budgeting-and-estimation/boq-budgeting-line/BL1/delete-boq-budgeting-line/": {
+  "message": "Done"
+ },
+ "DELETE /api/project-management/project-types/T1/delete-project-type/": {
+  "message": "Done"
+ },
+ "DELETE /api/project-management/project-works/W1/delete-project-work/": {
+  "message": "Done"
+ },
+ "DELETE /api/project-management/projects/P-1/delete-project/": {
+  "message": "Done"
+ },
+ "DELETE /api/requisition-management/line-items/L1/delete-line-item/": {
+  "message": "Done"
+ },
+ "DELETE /api/requisition-management/requisitions/R1/delete-requisition/": {
+  "message": "Done"
+ },
+ "DELETE /api/salary_appraisal/company-salary-appraisal-settings/{id}/delete/": {},
+ "DELETE /api/salary_appraisal/company-salary-appraisal/{id}/delete/": {},
+ "DELETE /api/salary_appraisal/hr-salary-appraisal/{id}/delete/": {},
+ "DELETE /api/service_attendance/attendance-location-settings/{id}/delete/": {},
+ "DELETE /api/service_attendance/attendance-settings/{id}/delete/": {},
+ "DELETE /api/service_attendance/company-holiday/{id}/delete/": {
+  "success": "Deleted"
+ },
+ "DELETE /api/service_attendance/employee-specific-holiday/{id}/delete-employee-specific-holidays/": {},
+ "DELETE /api/service_attendance/my-regularization-request/{id}/delete/": {},
+ "DELETE /api/service_attendance/overtime-record/{id}/delete/": {},
+ "DELETE /api/service_attendance/overtime-type/{id}/delete/": {},
+ "DELETE /api/service_attendance/workshifts/{id}/delete/": {},
+ "DELETE /api/service_leave_management/leave-policies/{id}/delete/": {},
+ "DELETE /api/service_leave_management/leave-signatory-layers/{id}/delete/": {},
+ "DELETE /api/service_payroll/allowance-types/{id}/delete/": {},
+ "DELETE /api/service_payroll/application-templates/{id}/": {},
+ "DELETE /api/service_payroll/bonus-records/{id}/delete/": {},
+ "DELETE /api/service_payroll/bonus-types/{id}/delete/": {},
+ "DELETE /api/service_payroll/deduction-types/{id}/delete/": {},
+ "DELETE /api/service_payroll/emergency-advance-payouts/{id}/delete/": {},
+ "DELETE /api/service_payroll/employee-allowances/{id}/delete/": {},
+ "DELETE /api/service_payroll/employee-deductions/{id}/delete/": {},
+ "DELETE /api/service_payroll/employee-salary-structures/{id}/delete/": {},
+ "DELETE /api/service_payroll/loan-types/{id}/delete/": {},
+ "DELETE /api/service_payroll/loan/employee/{id}/delete/": "",
+ "DELETE /api/service_payroll/loan/settings/{id}/delete/": {},
+ "DELETE /api/service_payroll/loan/{id}/delete/": "",
+ "DELETE /api/service_payroll/my-payroll-payment-collection/{id}/delete/": "",
+ "DELETE /api/service_payroll/pay-periods/{id}/delete/": {},
+ "DELETE /api/service_payroll/payroll-groups/{id}/delete/": {},
+ "DELETE /api/service_payroll/payroll-payment-collection/{id}/delete/": "",
+ "DELETE /api/service_payroll/payroll-records/{id}/delete/": {},
+ "DELETE /api/service_payroll/payroll-runs/simulations/{id}/": {},
+ "DELETE /api/service_payroll/payroll-runs/{id}/delete/": {},
+ "DELETE /api/service_payroll/payroll/bank-advice-templates/{id}/": {},
+ "DELETE /api/service_payroll/payroll/bank-advice/{id}/": {},
+ "DELETE /api/service_payroll/salary-advances/employee/{id}/delete/": "",
+ "DELETE /api/service_payroll/salary-advances/{id}/delete/": "",
+ "DELETE /api/service_payroll/salary-grades/{id}/delete/": {},
+ "DELETE /api/service_payroll/salary-structures/{id}/delete/": {},
+ "DELETE /api/service_permission/role/{id}/delete/": {},
+ "GET /api/accounting/accounting-utils/accounting-configuration/utils/": {
+  "companies": [],
+  "fiscal_years": [],
+  "entity_types": []
+ },
+ "GET /api/accounting/accounting-utils/journal-entries/utils/": {
+  "journal_entry_statuses": [],
+  "companies": [],
+  "company_journals": [],
+  "company_fiscal_period": [],
+  "company_currency": [],
+  "accounting_condigurations": {
+   "entity_types": []
+  }
+ },
+ "GET /api/accounting/accounting-utils/journal-lines/utils/": {
+  "accounts": [],
+  "cost_centers": []
+ },
+ "GET /api/accounting/configuration/K1/get-config/": {},
+ "GET /api/accounting/configuration/get-configs/": {},
+ "GET /api/accounting/currencies/": [],
+ "GET /api/accounting/currencies/get-currency-history/{id}/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/accounting/fiscal-period/": [],
+ "GET /api/accounting/fiscal-period/get-fiscal-period-history/P1/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/accounting/fiscal-year/": [],
+ "GET /api/accounting/fiscal-year/get-fiscal-year-history/Y1/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/accounting/fx-rate/F1/get-fxrate-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/accounting/fx-rate/F1/get-fxrate/": {
+  "id": "x",
+  "from_currency": 1,
+  "to_currency": 1,
+  "from_currency_code": "x",
+  "to_currency_code": "x",
+  "rate": "x",
+  "date": "2026-01-01",
+  "company": "x"
+ },
+ "GET /api/accounting/fx-rate/get-fxrates/": [],
+ "GET /api/accounting/journal-entry/V1/can-resubmit-journal-entry/": {
+  "can_resubmit": true
+ },
+ "GET /api/accounting/journal-entry/V1/fetch-journal-entry-history/": {
+  "history": [],
+  "total_changes": 0,
+  "journal_entry_id": "x",
+  "company": "x",
+  "journal_name": "x",
+  "doc_no": "x",
+  "status": "x"
+ },
+ "GET /api/accounting/journal-entry/V1/fetch-journal-entry/": {
+  "id": "x",
+  "company": "x",
+  "journal": "x",
+  "journal_code": "x",
+  "journal_name": "x",
+  "date": "2026-01-01",
+  "period": "x",
+  "period_name": "x",
+  "doc_no": "x",
+  "status": "x",
+  "reference": "x",
+  "narration": "x",
+  "currency": 1,
+  "currency_code": "x",
+  "coa_entity_type": "x",
+  "coa_entity_id": "x",
+  "coa_entity_name": "x",
+  "reference_id": "x",
+  "lines": [],
+  "signatory_details": {}
+ },
+ "GET /api/accounting/journal-entry/fetch-journal-entries/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": []
+ },
+ "GET /api/accounting/journal/T1/get-journal-history/": {
+  "history": [],
+  "total_changes": 0,
+  "id": "x",
+  "journal_code": "x",
+  "journal_name": "x",
+  "journal_sequence_prefix": "x",
+  "company_name": "x"
+ },
+ "GET /api/accounting/journal/fetch-journals/": [],
+ "GET /api/accounting/payroll-employee-cost-center/fetch-assignments/": [],
+ "GET /api/accounting/payroll-employee-cost-center/unassigned-employees/": {},
+ "GET /api/asset-management/asset-fuel-log/L1/details/": {
+  "id": 1,
+  "asset": 1,
+  "asset_code": "x",
+  "asset_name": "x",
+  "fuel_date": "2026-01-01",
+  "fuel_type": "x",
+  "quantity": 1.0,
+  "unit": "x",
+  "rate_per_unit": 1.0,
+  "total_cost": 1.0,
+  "can_delete": false
+ },
+ "GET /api/asset-management/asset-fuel-log/L1/get-asset-fuel-history/": {
+  "history": [],
+  "total_changes": 0,
+  "fuel_log_pk": 1
+ },
+ "GET /api/asset-management/asset-fuel-log/list/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": [],
+  "grand_total_cost": 1.0,
+  "filtered_total_cost": 1.0
+ },
+ "GET /api/asset-management/asset-maintainance-plan/L1/details/": {
+  "id": 1,
+  "asset": 1,
+  "asset_code": "x",
+  "asset_name": "x",
+  "name": "x",
+  "active": false,
+  "status": "x",
+  "created_at": "2026-01-01",
+  "updated_at": "2026-01-01"
+ },
+ "GET /api/asset-management/asset-maintainance-plan/L1/get-maintenance-plan-history/": {
+  "history": [],
+  "total_changes": 0,
+  "plan_pk": 1
+ },
+ "GET /api/asset-management/asset-maintainance-plan/list/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": []
+ },
+ "GET /api/asset-management/asset-meter-log/L1/details/": {
+  "id": 1,
+  "asset": 1,
+  "asset_code": "x",
+  "meter_type": "x",
+  "reading_value": 1.0,
+  "reading_at": "2026-01-01",
+  "can_delete": false
+ },
+ "GET /api/asset-management/asset-meter-log/L1/get-asset-meter-history/": {
+  "history": [],
+  "total_changes": 0,
+  "asset_meter_pk": 1
+ },
+ "GET /api/asset-management/asset-meter-log/list/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": []
+ },
+ "GET /api/asset-management/asset-work-log/L1/details/": {
+  "id": 1,
+  "asset": 1,
+  "asset_code": "x",
+  "asset_name": "x",
+  "work_date": "2026-01-01",
+  "start_time": "x",
+  "end_time": "x",
+  "run_hours": 1.0
+ },
+ "GET /api/asset-management/asset-work-log/L1/get-asset-work-log-history/": {
+  "history": [],
+  "total_changes": 0,
+  "work_log_pk": 1
+ },
+ "GET /api/asset-management/asset-work-log/list/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": [],
+  "grand_total_run_hours": 1.0,
+  "filtered_total_run_hours": 1.0
+ },
+ "GET /api/asset-management/asset/A1/detail/": {
+  "id": 1,
+  "company_id": "x",
+  "company_name": "x",
+  "asset_code": "x",
+  "name": "x",
+  "category": 1,
+  "category_name": "x",
+  "sub_category": 1,
+  "sub_category_name": "x",
+  "status": "x",
+  "status_display": "x",
+  "asset_depreciation": {
+   "is_depreciable": false,
+   "depreciation_method": "x",
+   "useful_life_months": 1,
+   "residual_percent": 1.0,
+   "convention": "x"
+  },
+  "created_at": "2026-01-01",
+  "updated_at": "2026-01-01",
+  "asset_custodian_history": [],
+  "asset_status_history": [],
+  "asset_assignment_history": [],
+  "field_requirements": {}
+ },
+ "GET /api/asset-management/asset/A1/get-asset-history/": {
+  "history": [],
+  "total_changes": 0,
+  "asset_id": 1,
+  "asset_code": "x",
+  "asset_status": "x",
+  "asset_name": "x",
+  "asset_category": "x",
+  "asset_subcategory": "x"
+ },
+ "GET /api/asset-management/asset/C1/list/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": []
+ },
+ "GET /api/asset-management/category/K1/detail/": {
+  "company": "x",
+  "name": "x",
+  "description": "x",
+  "code_prefix": "x",
+  "default_is_depreciable": false,
+  "default_depreciation_method": "x",
+  "asset_field_requirements": []
+ },
+ "GET /api/asset-management/category/K1/field-requirement/F1/get-asset-field-requirement-history/": {
+  "history": [],
+  "total_changes": 0,
+  "asset_field_requirement_id": 1,
+  "category": "x",
+  "field_name": "x",
+  "requirement": "x"
+ },
+ "GET /api/asset-management/category/K1/get-asset-category-history/": {
+  "history": [],
+  "total_changes": 0,
+  "asset_category_id": 1,
+  "asset_category_name": "x",
+  "asset_category_code_prefix": "x",
+  "asset_category_default_is_depreciable": false,
+  "asset_category_default_depreciation_method": "x"
+ },
+ "GET /api/asset-management/category/K1/list-asset/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": []
+ },
+ "GET /api/asset-management/category/K1/list-sub-categories/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": []
+ },
+ "GET /api/asset-management/category/list/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": []
+ },
+ "GET /api/asset-management/sub-category/F1/get-asset-field-requirement-history/": {
+  "history": [],
+  "total_changes": 0,
+  "asset_field_requirement_id": 1,
+  "category": "x",
+  "field_name": "x",
+  "requirement": "x"
+ },
+ "GET /api/asset-management/sub-category/S1/detail/": {
+  "id": 1,
+  "name": "x",
+  "category_name": "x",
+  "category_id": "x",
+  "code_prefix": "x",
+  "description": "x",
+  "inherited_field_requirements": [],
+  "asset_sub_category_field_requirements": []
+ },
+ "GET /api/asset-management/sub-category/S1/get-asset-sub-category-history/": {
+  "history": [],
+  "total_changes": 0,
+  "asset_subcategory_id": 1,
+  "asset_subcategory_name": "x",
+  "asset_subcategory_code_prefix": "x"
+ },
+ "GET /api/asset-management/sub-category/S1/list-asset/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": []
+ },
+ "GET /api/asset-management/sub-category/list/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": []
+ },
+ "GET /api/asset-management/utils/asset-fuel-log/utils/": {
+  "fuel_type": {},
+  "fuel_unit": {},
+  "companies": []
+ },
+ "GET /api/asset-management/utils/asset-maintainance-plan/utils/": {
+  "companies": [],
+  "assets": [],
+  "asset_maintainance_plan_status": {}
+ },
+ "GET /api/asset-management/utils/asset-meter-log/utils/": {
+  "companies": []
+ },
+ "GET /api/asset-management/utils/asset-work-log/utils/": {
+  "companies": [],
+  "assets": [],
+  "projects": [],
+  "cost_centers": [],
+  "operators": [],
+  "asset_meter_reading": [],
+  "asset_fuel_log": []
+ },
+ "GET /api/asset-management/utils/asset/utils/": {
+  "companies": [],
+  "land_area_units": {},
+  "asset_status": {}
+ },
+ "GET /api/asset-management/utils/category/utils/": {
+  "asset_field_choices": {},
+  "asset_field_requirement_level": {},
+  "asset_depreciation_method": {},
+  "asset_depreciation_convention": {},
+  "companies": []
+ },
+ "GET /api/asset-management/utils/sub-category/utils/": {
+  "companies": [],
+  "asset_field_choices": {},
+  "asset_field_requirement_level": {}
+ },
+ "GET /api/business_company/company-department-type/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/business_company/company-department-type/utils/": {},
+ "GET /api/business_company/company-department-type/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/business_company/company-department/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/business_company/company-department/history/": {
+  "data": {
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  }
+ },
+ "GET /api/business_company/company-department/options/": {
+  "data": []
+ },
+ "GET /api/business_company/company-department/utils/": {},
+ "GET /api/business_company/company-department/{id}/details/": {},
+ "GET /api/business_company/company-department/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/business_company/company-department/{id}/rows/": {
+  "data": {
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  }
+ },
+ "GET /api/business_company/company-department/{id}/status/": {
+  "data": {}
+ },
+ "GET /api/business_company/company-designation/fetch-all/": [],
+ "GET /api/business_company/company-designation/history/": {
+  "data": {
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  }
+ },
+ "GET /api/business_company/company-designation/options/": {
+  "data": []
+ },
+ "GET /api/business_company/company-designation/{id}/rows/": {
+  "data": {
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  }
+ },
+ "GET /api/business_company/company-designation/{id}/status/": {
+  "data": {}
+ },
+ "GET /api/business_company/company-employee-id-settings/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/business_company/company-employee-id-settings/utils/": {},
+ "GET /api/business_company/company-employee-id-settings/{id}/analyze-existing-ids/": {},
+ "GET /api/business_company/company-employee-id-settings/{id}/details/": {},
+ "GET /api/business_company/company-employee-id-settings/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/business_company/company-group/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/business_company/company-group/{id}/detail/": {},
+ "GET /api/business_company/company-group/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/business_company/company-location/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/business_company/company-location/utils/": {},
+ "GET /api/business_company/company-location/{id}/details/": {},
+ "GET /api/business_company/company-location/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/business_company/company-relationship/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/business_company/company-relationship/hierarchy/{id}/": {},
+ "GET /api/business_company/company-relationship/utils/": {},
+ "GET /api/business_company/company-relationship/{id}/details/": {},
+ "GET /api/business_company/company-relationship/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/business_company/company/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/business_company/company/utils/": {},
+ "GET /api/business_company/company/{id}/details/": {},
+ "GET /api/business_company/company/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/business_company/industry/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/business_company/industry/utils/": {},
+ "GET /api/business_company/industry/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/employee/employee-hierarchy/analytics/": {},
+ "GET /api/employee/employee-hierarchy/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/employee/employee-hierarchy/graph/": {},
+ "GET /api/employee/employee-hierarchy/integrity/": {},
+ "GET /api/employee/employee-hierarchy/utils/": {},
+ "GET /api/employee/employee-hierarchy/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/employee/employee/E1/detail/": {},
+ "GET /api/employee/employee/E1/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/employee/employee/E1/status-change-history/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/employee/employee/auto-generate-id/": {},
+ "GET /api/employee/employee/bulk/history/": {
+  "data": {
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  }
+ },
+ "GET /api/employee/employee/bulk/options/": {
+  "data": []
+ },
+ "GET /api/employee/employee/bulk/{id}/rows/": {
+  "data": {
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  }
+ },
+ "GET /api/employee/employee/bulk/{id}/status/": {
+  "data": {}
+ },
+ "GET /api/employee/employee/company-resignation-policy-settings/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/employee/employee/company-resignation-policy-settings/utils/": {},
+ "GET /api/employee/employee/company-resignation-policy-settings/{id}/details/": {},
+ "GET /api/employee/employee/company-resignation-policy-settings/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/employee/employee/company-termination-policy-settings/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/employee/employee/company-termination-policy-settings/utils/": {},
+ "GET /api/employee/employee/company-termination-policy-settings/{id}/details/": {},
+ "GET /api/employee/employee/company-termination-policy-settings/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/employee/employee/emergency-contact-information/E1/list/": [],
+ "GET /api/employee/employee/employee-basic-utils/": {},
+ "GET /api/employee/employee/employee-investment-management/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/employee/employee/employee-investment-management/utils/": {},
+ "GET /api/employee/employee/employee-investment-management/{id}/details/": {},
+ "GET /api/employee/employee/employee-investment-management/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/employee/employee/employee-investment-requests/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/employee/employee/employee-investment-requests/utils/": {},
+ "GET /api/employee/employee/employee-investment-requests/{id}/details/": {},
+ "GET /api/employee/employee/employee-resignation-management/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/employee/employee/employee-resignation-management/utils/": {},
+ "GET /api/employee/employee/employee-resignation-management/{id}/details/": {},
+ "GET /api/employee/employee/employee-resignation-management/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/employee/employee/employee-resignation-requests/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/employee/employee/employee-resignation-requests/utils/": {},
+ "GET /api/employee/employee/employee-resignation-requests/{id}/details/": {},
+ "GET /api/employee/employee/employee-termination-management/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/employee/employee/employee-termination-management/utils/": {},
+ "GET /api/employee/employee/employee-termination-management/{id}/details/": {},
+ "GET /api/employee/employee/employee-termination-management/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/employee/employee/employee-working-location-transfer-management/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/employee/employee/employee-working-location-transfer-management/utils/": {},
+ "GET /api/employee/employee/employee-working-location-transfer-management/{id}/details/": {},
+ "GET /api/employee/employee/employee-working-location-transfer-management/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/employee/employee/employee-working-location-transfer-requests/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/employee/employee/employee-working-location-transfer-requests/utils/": {},
+ "GET /api/employee/employee/employee-working-location-transfer-requests/{id}/details/": {},
+ "GET /api/employee/employee/fetch-employees/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/employee/employee/personal-information/E1/detail/": {},
+ "GET /api/employee/employee/personal-information/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/employee/employee/salary-structure/utils/": {},
+ "GET /api/mess-fooding/mess-fooding-credited/list/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/mess-fooding/mess-fooding-credited/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/mess-fooding/mess-fooding-debited/bulk/history/": {
+  "data": {
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  }
+ },
+ "GET /api/mess-fooding/mess-fooding-debited/bulk/options/": {
+  "data": []
+ },
+ "GET /api/mess-fooding/mess-fooding-debited/bulk/{id}/rows/": {
+  "data": {
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  }
+ },
+ "GET /api/mess-fooding/mess-fooding-debited/bulk/{id}/status/": {
+  "data": {}
+ },
+ "GET /api/mess-fooding/mess-fooding-debited/list/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/mess-fooding/mess-fooding-debited/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/mess-fooding/mess-fooding-header/list/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/mess-fooding/mess-fooding-header/{id}/details/": {},
+ "GET /api/mess-fooding/mess-fooding-header/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/mess-fooding/mess-fooding-util/mess-fooding-debited-util/": {},
+ "GET /api/mess-fooding/mess-fooding-util/mess-fooding-header-util/": {},
+ "GET /api/mess-fooding/mess-fooding-util/util/": {},
+ "GET /api/mess-fooding/mess-fooding/list/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/mess-fooding/mess-fooding/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/project-management/boq-management/boq-header-line-items/fetch-boq-header-line-items/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": []
+ },
+ "GET /api/project-management/boq-management/boq-header-line-items/fetch-company-boq-header-line-items/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": []
+ },
+ "GET /api/project-management/boq-management/boq-header-line-items/{id}/get-boq-header-line-item-history/": {
+  "history": [],
+  "total_changes": 0,
+  "boq_header_title": "x",
+  "boq_header_version": 1
+ },
+ "GET /api/project-management/boq-management/boq-header-line-items/{id}/get-boq-header-line-item/": {
+  "id": 1,
+  "boq_header_pk": "x",
+  "project_code": "x",
+  "boq_header_title": "x",
+  "boq_header_version": "x",
+  "work_breakdown": {
+   "pk": 1,
+   "work_type": "x",
+   "name": "x",
+   "code": "x"
+  },
+  "code": "x",
+  "unit": "x",
+  "quantity": "1",
+  "rate": "1",
+  "estimated_cost": "1",
+  "item_name": "x",
+  "created_at": "x",
+  "updated_at": "x"
+ },
+ "GET /api/project-management/boq-management/boq-header/fetch-boq-header/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": []
+ },
+ "GET /api/project-management/boq-management/boq-header/{id}/get-boq-header-history/": {
+  "history": [],
+  "total_changes": 0,
+  "code": "x",
+  "boq_header_status": "x",
+  "project_name": "x",
+  "project_code": "x",
+  "project_work_name": "x",
+  "title": "x",
+  "version": 1
+ },
+ "GET /api/project-management/boq-management/boq-header/{id}/get-boq-header/": {
+  "id": 1,
+  "code": "x",
+  "title": "x",
+  "version": 1,
+  "status": "x",
+  "status_display": "x",
+  "project": {
+   "project_code": "x",
+   "project_name": "x",
+   "project_type": "x"
+  },
+  "project_work": {
+   "project_work_id": "x",
+   "project_work_name": "x",
+   "project_work_status": "x",
+   "status_display": "x"
+  },
+  "created_at": "x",
+  "updated_at": "x"
+ },
+ "GET /api/project-management/budgeting-and-estimation/boq-budgeting-header/B1/get-boq-budgeting-header-history/": {
+  "history": [],
+  "total_changes": 0,
+  "id": "x",
+  "boq_code": "x",
+  "title": "x",
+  "status": "x"
+ },
+ "GET /api/project-management/budgeting-and-estimation/boq-budgeting-header/B1/get-boq-budgeting-header/": {
+  "id": "x",
+  "title": "x",
+  "boq_header_pk": "x",
+  "boq_header_code": "x",
+  "boq_header_project_code": "x",
+  "boq_header_project_name": "x",
+  "status_display": "x",
+  "can_submit": false,
+  "can_resubmit": false,
+  "boq_budget_latest_version_pk": 1,
+  "boq_budget_versions": [],
+  "signatory_details": {},
+  "created_at": "2026-01-01",
+  "created_by": {
+   "employee_id": "x",
+   "employee_full_name": "x",
+   "company_name": "x"
+  },
+  "boq_header_line_estimated_cost": 1.0
+ },
+ "GET /api/project-management/budgeting-and-estimation/boq-budgeting-header/fetch-boq-budgeting-header/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": []
+ },
+ "GET /api/project-management/budgeting-and-estimation/boq-budgeting-line/BL1/get-boq-budgeting-line-history/": {
+  "history": [],
+  "total_changes": 0,
+  "id": "x",
+  "boq_budgeting_header": "x",
+  "version_id": 1,
+  "boq_item": "x",
+  "unit": "x",
+  "planned_quantity": 1.0,
+  "planned_rate": 1.0,
+  "planned_cost": 1.0,
+  "consumption": 1.0
+ },
+ "GET /api/project-management/budgeting-and-estimation/boq-budgeting-line/BL1/get-boq-budgeting-line/": {
+  "id": "x",
+  "budget_header_title": "x",
+  "budget_header_version": "x",
+  "boq_item_type": "x",
+  "boq_item": {
+   "id": "x",
+   "company": "x",
+   "company_name": "x",
+   "category": {
+    "id": "x",
+    "code": "x",
+    "name": "x"
+   },
+   "sub_category_detail": {
+    "id": "x",
+    "name": "x"
+   },
+   "base_uom_detail": {
+    "id": "x",
+    "name": "x",
+    "symbol": "x"
+   },
+   "purchase_uom_detail": {
+    "id": "x",
+    "name": "x",
+    "symbol": "x"
+   },
+   "sale_uom_detail": {
+    "id": "x",
+    "name": "x",
+    "symbol": "x"
+   },
+   "name": "x",
+   "sku": "x",
+   "is_stock_item": false,
+   "is_service": false,
+   "is_producible": false,
+   "is_tool": false,
+   "min_stock_level": "x",
+   "reorder_qty": "x",
+   "is_batch_tracked": false,
+   "is_serial_tracked": false,
+   "is_active": false
+  },
+  "unit": {
+   "id": "x",
+   "company_id": "x",
+   "company_name": "x",
+   "name": "x",
+   "symbol": "x"
+  },
+  "planned_quantity": "1",
+  "planned_rate": "1",
+  "planned_cost": "1",
+  "consumption": "1"
+ },
+ "GET /api/project-management/budgeting-and-estimation/boq-budgeting-line/fetch-boq-budgeting-line/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": {
+   "item_types": [],
+   "grand_total": {
+    "total_cost": 1.0,
+    "total_quantity": 1.0
+   },
+   "page_total": {
+    "total_cost": 1.0,
+    "total_quantity": 1.0
+   }
+  }
+ },
+ "GET /api/project-management/budgeting-and-estimation/boq-budgeting-line/fetch-company-boq-budgeting-line/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": {
+   "item_types": [],
+   "grand_total": {
+    "total_cost": 1.0,
+    "total_quantity": 1.0
+   },
+   "page_total": {
+    "total_cost": 1.0,
+    "total_quantity": 1.0
+   }
+  }
+ },
+ "GET /api/project-management/project-management-utils/boq-budgeting-header/utils/": {
+  "companies": []
+ },
+ "GET /api/project-management/project-management-utils/boq-budgeting-line/utils/": {
+  "boq_item_types": {},
+  "companies": []
+ },
+ "GET /api/project-management/project-management-utils/boq-header-line-items/utils/": {
+  "companies": [],
+  "work_breakdown": [],
+  "units": []
+ },
+ "GET /api/project-management/project-management-utils/boq-header/utils/": {
+  "companies": [],
+  "boq_header_statuses": [],
+  "projects": [],
+  "project_works": []
+ },
+ "GET /api/project-management/project-management-utils/project-type/utils/": {},
+ "GET /api/project-management/project-management-utils/project/utils/": {
+  "companies": [],
+  "project_types": [],
+  "location": [],
+  "employees": []
+ },
+ "GET /api/project-management/project-types/T1/get-project-type-history/": {
+  "history": [],
+  "total_changes": 0,
+  "project_type_id": "x",
+  "type_name": "x",
+  "company_name": "x"
+ },
+ "GET /api/project-management/project-types/T1/get-project-type/": {
+  "id": "x",
+  "type_name": "x",
+  "company": {
+   "id": "x",
+   "reference_id": "x",
+   "company_name": "x",
+   "company_short_name": "x",
+   "health": "x"
+  }
+ },
+ "GET /api/project-management/project-types/fetch-project-types/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": []
+ },
+ "GET /api/project-management/project-works/W1/get-project-work/": {
+  "project_work_id": "x",
+  "project_work_name": "x",
+  "project": {
+   "project_code": "x",
+   "project_name": "x",
+   "project_type": "x",
+   "company": "x"
+  },
+  "project_work_status": "x",
+  "status_display": "x",
+  "sub_works": [],
+  "created_at": "x"
+ },
+ "GET /api/project-management/project-works/W1/get-project-works-history/": {
+  "history": [],
+  "total_changes": 0,
+  "project_work_id": "x",
+  "project_name": "x",
+  "project_code": "x",
+  "project_work_name": "x",
+  "project_work_status": "x"
+ },
+ "GET /api/project-management/project-works/fetch-project-works/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": []
+ },
+ "GET /api/project-management/projects/P-1/get-project-history/": {
+  "history": [],
+  "total_changes": 0,
+  "project_code": "x",
+  "project_name": "x",
+  "company_name": "x"
+ },
+ "GET /api/project-management/projects/P-1/get-project/": {
+  "project_code": "x",
+  "project_name": "x",
+  "project_type": {
+   "id": "x",
+   "type_name": "x",
+   "company": {
+    "id": "x",
+    "reference_id": "x",
+    "company_name": "x"
+   }
+  },
+  "project_location": {
+   "id": "x",
+   "reference_id": "x",
+   "location_name": "x",
+   "location_code": "x",
+   "city": "x",
+   "country": "x"
+  },
+  "manager": {
+   "employee_id": "x",
+   "employee_full_name": "x",
+   "employee_status": "x",
+   "health": "x"
+  },
+  "works": [],
+  "statistics": {
+   "total_works": 1,
+   "status_breakdown": {}
+  }
+ },
+ "GET /api/project-management/projects/fetch-projects/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": []
+ },
+ "GET /api/requisition-management/line-items/L1/get-line-item-history/": {
+  "history": [],
+  "total_changes": 0,
+  "line_item_id": "x",
+  "item_name": "x",
+  "line_no": 1,
+  "requisition_no": "x"
+ },
+ "GET /api/requisition-management/line-items/by-requisition/R1/": {
+  "requisition_id": "x",
+  "requisition_no": "x",
+  "line_items": [],
+  "total_items": 1,
+  "total_amount": 1.0
+ },
+ "GET /api/requisition-management/requisition-management-utils/boq-header-line-items/": [],
+ "GET /api/requisition-management/requisition-management-utils/boq-headers/": [],
+ "GET /api/requisition-management/requisition-management-utils/informations/utils/": {
+  "requisition_status": {},
+  "requisition_priority": {}
+ },
+ "GET /api/requisition-management/requisition-management-utils/items-by-type/": [],
+ "GET /api/requisition-management/requisition-management-utils/lines/informations/utils/": {
+  "header_type": {}
+ },
+ "GET /api/requisition-management/requisitions/R1/get-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/requisition-management/requisitions/R1/get-requisition/": {
+  "id": "x",
+  "company_id": "x",
+  "requisition_no": "x",
+  "project": "x",
+  "project_code": "x",
+  "project_name": "x",
+  "from_store": "x",
+  "from_store_code": "x",
+  "from_store_name": "x",
+  "from_store_type": "x",
+  "to_store": "x",
+  "to_store_code": "x",
+  "to_store_name": "x",
+  "to_store_type": "x",
+  "priority": "x",
+  "priority_display": "x",
+  "requested_by": "x",
+  "requested_by_id": "x",
+  "requested_by_name": "x",
+  "created_by": "x",
+  "created_by_id": "x",
+  "created_by_name": "x",
+  "created_at": "x",
+  "requisition_status": "x",
+  "status_display": "x",
+  "raised_for_purchase_order": false,
+  "total_amount": "x",
+  "line_item_count": 1,
+  "total_quantity": 1.0,
+  "can_edit": false,
+  "can_delete": false,
+  "can_submit": false,
+  "signatory_details": {},
+  "can_raise_for_po": {
+   "can": false
+  },
+  "budget_summary": {
+   "requisition_id": "x",
+   "requisition_no": "x",
+   "total_line_items": 1,
+   "items_with_budget": 1,
+   "items_without_budget": 1,
+   "over_budget_items_count": 1,
+   "total_requested_value": 1.0,
+   "total_budget_value": 1.0,
+   "has_budget_warnings": false,
+   "over_budget_items": [],
+   "items_without_budget_list": []
+  }
+ },
+ "GET /api/requisition-management/requisitions/fetch-requisitions/": {
+  "pagination": {
+   "current_page": 1,
+   "total_pages": 1,
+   "page_size": 1,
+   "total_count": 1,
+   "has_next": false,
+   "has_previous": false
+  },
+  "results": [],
+  "statistics": {
+   "total_count": 1,
+   "total_amount": 1.0,
+   "status_breakdown": {},
+   "priority_breakdown": {},
+   "po_stats": {
+    "raised_for_po": {
+     "count": 1,
+     "total_amount": 1.0
+    },
+    "not_raised_for_po": {
+     "count": 1,
+     "total_amount": 1.0
+    }
+   },
+   "project_breakdown": [],
+   "overdue_stats": {
+    "count": 1,
+    "total_amount": 1.0,
+    "project_breakdown": []
+   }
+  }
+ },
+ "GET /api/salary_appraisal/company-salary-appraisal-settings/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/salary_appraisal/company-salary-appraisal-settings/utils/": {},
+ "GET /api/salary_appraisal/company-salary-appraisal-settings/{id}/details/": {},
+ "GET /api/salary_appraisal/company-salary-appraisal-settings/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/salary_appraisal/company-salary-appraisal/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/salary_appraisal/company-salary-appraisal/utils/": {},
+ "GET /api/salary_appraisal/company-salary-appraisal/{id}/details/": {},
+ "GET /api/salary_appraisal/company-salary-appraisal/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/salary_appraisal/hr-salary-appraisal/current-salary/": {},
+ "GET /api/salary_appraisal/hr-salary-appraisal/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/salary_appraisal/hr-salary-appraisal/utils/": {},
+ "GET /api/salary_appraisal/hr-salary-appraisal/{id}/details/": {},
+ "GET /api/salary_appraisal/hr-salary-appraisal/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/salary_appraisal/salary-appraisal/current-salary/": {},
+ "GET /api/salary_appraisal/salary-appraisal/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/salary_appraisal/salary-appraisal/utils/": {},
+ "GET /api/salary_appraisal/salary-appraisal/{id}/details/": {},
+ "GET /api/salary_appraisal/salary-increment-management/current-salary/": {},
+ "GET /api/salary_appraisal/salary-increment-management/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/salary_appraisal/salary-increment-management/utils/": {},
+ "GET /api/salary_appraisal/salary-increment-management/{id}/details/": {},
+ "GET /api/salary_appraisal/salary-increment-management/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_attendance/attendance-location-settings/list/": [],
+ "GET /api/service_attendance/attendance-records/analytics/": {},
+ "GET /api/service_attendance/attendance-records/ingest-health/": {},
+ "GET /api/service_attendance/attendance-records/list-attendance-records/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_attendance/attendance-records/utils/": {},
+ "GET /api/service_attendance/attendance-records/{id}/detail/": {},
+ "GET /api/service_attendance/attendance-records/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_attendance/attendance-settings/get-attendance-settings/": {},
+ "GET /api/service_attendance/attendance-settings/utils/": {},
+ "GET /api/service_attendance/attendance-settings/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_attendance/company-holiday/fetch-all/": {},
+ "GET /api/service_attendance/company-holiday/utils/": {},
+ "GET /api/service_attendance/company-holiday/{id}/details/": {},
+ "GET /api/service_attendance/company-holiday/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_attendance/employee-regularization/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_attendance/employee-regularization/utils/": {},
+ "GET /api/service_attendance/employee-regularization/{id}/details/": {},
+ "GET /api/service_attendance/employee-regularization/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_attendance/employee-specific-holiday/fetch-employee-specific-holidays/": {},
+ "GET /api/service_attendance/employee-specific-holiday/utils/": {},
+ "GET /api/service_attendance/manual-attendance/list-employees/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_attendance/manual-attendance/utils/": {},
+ "GET /api/service_attendance/my-regularization-request/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_attendance/my-regularization-request/fetch-attendance/": {},
+ "GET /api/service_attendance/my-regularization-request/utils/": {},
+ "GET /api/service_attendance/my-regularization-request/{id}/details/": {},
+ "GET /api/service_attendance/my-regularization-request/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_attendance/overtime-record/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_attendance/overtime-record/utils/": {},
+ "GET /api/service_attendance/overtime-record/{id}/detail/": {},
+ "GET /api/service_attendance/overtime-record/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_attendance/overtime-type/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_attendance/overtime-type/utils/": {},
+ "GET /api/service_attendance/overtime-type/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_attendance/workshifts/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_attendance/workshifts/get-workshifts/": [],
+ "GET /api/service_attendance/workshifts/utils/": {},
+ "GET /api/service_attendance/workshifts/{id}/details/": {},
+ "GET /api/service_attendance/workshifts/{id}/fetch-workshift-employees/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_attendance/workshifts/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_leave_management/employee-leave-balances/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_leave_management/employee-leave-balances/utils/": {},
+ "GET /api/service_leave_management/employee-leave-balances/{id}/detail/": {},
+ "GET /api/service_leave_management/employee-leave-balances/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_leave_management/employee-leave-request/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_leave_management/employee-leave-request/leave-balance/": [],
+ "GET /api/service_leave_management/employee-leave-request/leave-policy-breakdown/": {},
+ "GET /api/service_leave_management/employee-leave-request/leave-request-preview/": {},
+ "GET /api/service_leave_management/employee-leave-request/utils/": {},
+ "GET /api/service_leave_management/employee-leave-request/{id}/detail/": {},
+ "GET /api/service_leave_management/leave-encashment-management/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_leave_management/leave-encashment-management/utils/": {
+  "encashable": {}
+ },
+ "GET /api/service_leave_management/leave-encashment-management/{id}/details/": {},
+ "GET /api/service_leave_management/leave-encashment-management/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_leave_management/leave-encashment-requests/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_leave_management/leave-encashment-requests/utils/": {
+  "encashable": {}
+ },
+ "GET /api/service_leave_management/leave-encashment-requests/{id}/details/": {},
+ "GET /api/service_leave_management/leave-management/eligible-leave-policies/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_leave_management/leave-management/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_leave_management/leave-management/leave-policy-breakdown/": {},
+ "GET /api/service_leave_management/leave-management/leave-request-preview/": {},
+ "GET /api/service_leave_management/leave-management/utils/": {},
+ "GET /api/service_leave_management/leave-management/{id}/detail/": {},
+ "GET /api/service_leave_management/leave-management/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_leave_management/leave-policies/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_leave_management/leave-policies/utils/": {},
+ "GET /api/service_leave_management/leave-policies/{id}/detail/": {},
+ "GET /api/service_leave_management/leave-policies/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_leave_management/leave-signatory-layers/fetch-companies/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_leave_management/leave-signatory-layers/fetch-leave-types/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_leave_management/leave-signatory-layers/fetch-locations/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_leave_management/leave-signatory-layers/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_leave_management/leave-signatory-layers/utils/": {},
+ "GET /api/service_leave_management/leave-signatory-layers/{id}/detail/": {},
+ "GET /api/service_leave_management/leave-signatory-layers/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/allowance-types/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/allowance-types/utils/": {},
+ "GET /api/service_payroll/allowance-types/{id}/details/": {},
+ "GET /api/service_payroll/allowance-types/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/application-templates/": [],
+ "GET /api/service_payroll/application-templates/placeholders/": {},
+ "GET /api/service_payroll/bonus-records/calculate-amount/": {},
+ "GET /api/service_payroll/bonus-records/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/bonus-records/utils/": {},
+ "GET /api/service_payroll/bonus-records/{id}/details/": {},
+ "GET /api/service_payroll/bonus-records/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/bonus-types/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/bonus-types/utils/": {},
+ "GET /api/service_payroll/bonus-types/{id}/details/": {},
+ "GET /api/service_payroll/bonus-types/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/calculator/utils/": {},
+ "GET /api/service_payroll/deduction-types/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/deduction-types/utils/": {},
+ "GET /api/service_payroll/deduction-types/{id}/details/": {},
+ "GET /api/service_payroll/deduction-types/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/emergency-advance-payouts/creation-state/": {},
+ "GET /api/service_payroll/emergency-advance-payouts/employee-context/": {},
+ "GET /api/service_payroll/emergency-advance-payouts/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/emergency-advance-payouts/for-run/": {},
+ "GET /api/service_payroll/emergency-advance-payouts/summary/": {},
+ "GET /api/service_payroll/emergency-advance-payouts/utils/": {},
+ "GET /api/service_payroll/emergency-advance-payouts/{id}/fetch/": {},
+ "GET /api/service_payroll/emergency-advance-payouts/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/employee-allowances/bulk/history/": {
+  "data": {
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  }
+ },
+ "GET /api/service_payroll/employee-allowances/bulk/options/": {
+  "data": []
+ },
+ "GET /api/service_payroll/employee-allowances/bulk/{id}/rows/": {
+  "data": {
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  }
+ },
+ "GET /api/service_payroll/employee-allowances/bulk/{id}/status/": {
+  "data": {}
+ },
+ "GET /api/service_payroll/employee-allowances/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/employee-allowances/utils/": {},
+ "GET /api/service_payroll/employee-allowances/{id}/details/": {},
+ "GET /api/service_payroll/employee-allowances/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/employee-deductions/bulk/history/": {
+  "data": {
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  }
+ },
+ "GET /api/service_payroll/employee-deductions/bulk/options/": {
+  "data": []
+ },
+ "GET /api/service_payroll/employee-deductions/bulk/{id}/rows/": {
+  "data": {
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  }
+ },
+ "GET /api/service_payroll/employee-deductions/bulk/{id}/status/": {
+  "data": {}
+ },
+ "GET /api/service_payroll/employee-deductions/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/employee-deductions/utils/": {},
+ "GET /api/service_payroll/employee-deductions/{id}/details/": {},
+ "GET /api/service_payroll/employee-deductions/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/employee-salary-structures/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/employee-salary-structures/utils/": {},
+ "GET /api/service_payroll/employee-salary-structures/{id}/details/": {},
+ "GET /api/service_payroll/employee-salary-structures/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/loan-types/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/loan-types/utils/": {},
+ "GET /api/service_payroll/loan-types/{id}/details/": {},
+ "GET /api/service_payroll/loan-types/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/loan/company-statistics/": {},
+ "GET /api/service_payroll/loan/dashboard/company-summary/": {},
+ "GET /api/service_payroll/loan/employee-statistics/": {},
+ "GET /api/service_payroll/loan/employee/my-portfolio/": {},
+ "GET /api/service_payroll/loan/employee/suggestive-recovery/": {},
+ "GET /api/service_payroll/loan/employee/utils/": {},
+ "GET /api/service_payroll/loan/employee/{id}/application/templates/": {},
+ "GET /api/service_payroll/loan/employee/{id}/details/": {},
+ "GET /api/service_payroll/loan/employee/{id}/installment-schedule/": {},
+ "GET /api/service_payroll/loan/erp-bank-accounts/": {},
+ "GET /api/service_payroll/loan/erp-cash-accounts/": {},
+ "GET /api/service_payroll/loan/erp-cheque-books/": {},
+ "GET /api/service_payroll/loan/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/loan/settings/": {},
+ "GET /api/service_payroll/loan/settings/utils/": {
+  "companies": []
+ },
+ "GET /api/service_payroll/loan/suggestive-recovery/": {},
+ "GET /api/service_payroll/loan/utils/": {},
+ "GET /api/service_payroll/loan/{id}/application/templates/": {},
+ "GET /api/service_payroll/loan/{id}/detail/": {},
+ "GET /api/service_payroll/loan/{id}/disbursements/": {},
+ "GET /api/service_payroll/loan/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/loan/{id}/installment-schedule/": {},
+ "GET /api/service_payroll/my-payroll-payment-collection/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/my-payroll-payment-collection/utils/": {},
+ "GET /api/service_payroll/my-payroll-payment-collection/{id}/fetch/": {},
+ "GET /api/service_payroll/pay-periods/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/pay-periods/utils/": {},
+ "GET /api/service_payroll/pay-periods/{id}/dashboard/": {},
+ "GET /api/service_payroll/pay-periods/{id}/fetch-pay-period/": {},
+ "GET /api/service_payroll/pay-periods/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/payroll-calculation-skips/for-run/": {},
+ "GET /api/service_payroll/payroll-groups/employees/": [],
+ "GET /api/service_payroll/payroll-groups/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/payroll-groups/options/": [],
+ "GET /api/service_payroll/payroll-groups/utils/": {},
+ "GET /api/service_payroll/payroll-groups/{id}/": {},
+ "GET /api/service_payroll/payroll-groups/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/payroll-payment-collection/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/payroll-payment-collection/utils/": {},
+ "GET /api/service_payroll/payroll-payment-collection/{id}/fetch/": {},
+ "GET /api/service_payroll/payroll-payment-collection/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/payroll-records/bulk/history/": {
+  "data": {
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  }
+ },
+ "GET /api/service_payroll/payroll-records/bulk/options/": {
+  "data": []
+ },
+ "GET /api/service_payroll/payroll-records/bulk/{id}/rows/": {
+  "data": {
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  }
+ },
+ "GET /api/service_payroll/payroll-records/bulk/{id}/status/": {
+  "data": {}
+ },
+ "GET /api/service_payroll/payroll-records/fetch-all/": [],
+ "GET /api/service_payroll/payroll-runs/erp-accounting-status/": {},
+ "GET /api/service_payroll/payroll-runs/erp-bank-accounts/": {},
+ "GET /api/service_payroll/payroll-runs/erp-cash-accounts/": {},
+ "GET /api/service_payroll/payroll-runs/erp-cheque-books/": {},
+ "GET /api/service_payroll/payroll-runs/erp-cheque-leaves/": {},
+ "GET /api/service_payroll/payroll-runs/fetch/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/payroll-runs/payroll-employees/": [],
+ "GET /api/service_payroll/payroll-runs/simulations/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/payroll-runs/simulations/{id}/": {},
+ "GET /api/service_payroll/payroll-runs/status-summary/": {},
+ "GET /api/service_payroll/payroll-runs/utils/": {},
+ "GET /api/service_payroll/payroll-runs/verify/": {},
+ "GET /api/service_payroll/payroll-runs/verify/excluded/": {},
+ "GET /api/service_payroll/payroll-runs/{id}/addable-employees/": [],
+ "GET /api/service_payroll/payroll-runs/{id}/cost-center-coverage/": {},
+ "GET /api/service_payroll/payroll-runs/{id}/detail/": {},
+ "GET /api/service_payroll/payroll-runs/{id}/erp-vouchers/": {},
+ "GET /api/service_payroll/payroll-runs/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/payroll-runs/{id}/recovery-preview/": {},
+ "GET /api/service_payroll/payroll-runs/{id}/run-summary/": {},
+ "GET /api/service_payroll/payroll-sync-issues/for-run/": {},
+ "GET /api/service_payroll/payroll/bank-advice-templates/": [],
+ "GET /api/service_payroll/payroll/bank-advice-templates/placeholders/": {},
+ "GET /api/service_payroll/payroll/bank-advice/": [],
+ "GET /api/service_payroll/payroll/bank-advice/eligible-employees/": {},
+ "GET /api/service_payroll/payroll/bank-advice/erp-bank-accounts/": [],
+ "GET /api/service_payroll/payroll/bank-advice/templates/": {},
+ "GET /api/service_payroll/payroll/bank-advice/{id}/": {},
+ "GET /api/service_payroll/payroll/disbursement-settings/utils/": {
+  "companies": []
+ },
+ "GET /api/service_payroll/payroll/disbursement/hold-categories/": [],
+ "GET /api/service_payroll/payroll/disbursement/holds/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/payroll/disbursement/runs/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/payroll/disbursement/settings/": {},
+ "GET /api/service_payroll/payroll/disbursement/summary/": {},
+ "GET /api/service_payroll/payroll/disbursement/utils/": {},
+ "GET /api/service_payroll/payroll/disbursement/{id}/": {},
+ "GET /api/service_payroll/payroll/disbursement/{id}/payments/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/payroll/disbursement/{id}/records/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/payroll/reports/catalogue/list/": {},
+ "GET /api/service_payroll/salary-advances/advance-headroom/": {
+  "scenario": "within_cap"
+ },
+ "GET /api/service_payroll/salary-advances/company-statistics/": {},
+ "GET /api/service_payroll/salary-advances/dashboard/company-summary/": {},
+ "GET /api/service_payroll/salary-advances/employee-statistics/": {},
+ "GET /api/service_payroll/salary-advances/employee/advance-headroom/": {
+  "scenario": "within_cap"
+ },
+ "GET /api/service_payroll/salary-advances/employee/fetch-employee-utils/": {},
+ "GET /api/service_payroll/salary-advances/employee/my-portfolio/": {},
+ "GET /api/service_payroll/salary-advances/employee/{id}/application/templates/": {},
+ "GET /api/service_payroll/salary-advances/employee/{id}/fetch_advance/": {},
+ "GET /api/service_payroll/salary-advances/erp-bank-accounts/": {},
+ "GET /api/service_payroll/salary-advances/erp-cash-accounts/": {},
+ "GET /api/service_payroll/salary-advances/erp-cheque-books/": {},
+ "GET /api/service_payroll/salary-advances/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/salary-advances/utils/": {},
+ "GET /api/service_payroll/salary-advances/{id}/application/templates/": {},
+ "GET /api/service_payroll/salary-advances/{id}/disbursements/": {},
+ "GET /api/service_payroll/salary-advances/{id}/fetch-advance/": {},
+ "GET /api/service_payroll/salary-advances/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/salary-grades/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/salary-grades/utils/": {},
+ "GET /api/service_payroll/salary-grades/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/salary-structures/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/salary-structures/summary/": {},
+ "GET /api/service_payroll/salary-structures/utils/": {},
+ "GET /api/service_payroll/salary-structures/{id}/breakdown/": {},
+ "GET /api/service_payroll/salary-structures/{id}/details/": {},
+ "GET /api/service_payroll/salary-structures/{id}/employees/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/salary-structures/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_payroll/salary-structures/{id}/validate/": {},
+ "GET /api/service_permission/bulk-operation/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_permission/default-permission/matrix/": {},
+ "GET /api/service_permission/default-permission/operations/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_permission/default-permission/summary/": {},
+ "GET /api/service_permission/permission-check/access-log/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_permission/permission-check/effective/U1/": {},
+ "GET /api/service_permission/permission-check/feature-permissions/": {},
+ "GET /api/service_permission/permission/directory/": {},
+ "GET /api/service_permission/permission/directory/U1/": {},
+ "GET /api/service_permission/permission/matrix/": {},
+ "GET /api/service_permission/permission/scope-options/": {},
+ "GET /api/service_permission/role-extended-permission/by-role/{id}/": {},
+ "GET /api/service_permission/role/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_permission/role/{id}/delete-impact/": {},
+ "GET /api/service_permission/role/{id}/get-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/service_permission/user-extended-permission/by-user/U1/": {},
+ "GET /api/service_permission/user-permission/U1/get-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/system_manager/common-properties/common-properties/": {},
+ "GET /api/system_manager/common-properties/my-profile/": {},
+ "PATCH /api/accounting/journal-entry/V1/archive-journal-entry/": {
+  "message": "Done"
+ },
+ "PATCH /api/accounting/journal-entry/V1/update-journal-entry/": {
+  "id": "x",
+  "company": "x",
+  "journal": "x",
+  "journal_code": "x",
+  "journal_name": "x",
+  "date": "2026-01-01",
+  "period": "x",
+  "period_name": "x",
+  "doc_no": "x",
+  "status": "x",
+  "currency_code": "x",
+  "line_count": 1,
+  "total_debit": 1.0,
+  "total_credit": 1.0,
+  "can_be_resubmitted": false
+ },
+ "PATCH /api/asset-management/asset-fuel-log/L1/update/": {
+  "id": 1,
+  "asset": 1,
+  "asset_code": "x",
+  "asset_name": "x",
+  "fuel_date": "2026-01-01",
+  "fuel_type": "x",
+  "quantity": 1.0,
+  "unit": "x",
+  "rate_per_unit": 1.0,
+  "total_cost": 1.0,
+  "can_delete": false
+ },
+ "PATCH /api/asset-management/asset-maintainance-plan/L1/update/": {
+  "id": 1,
+  "asset": 1,
+  "asset_code": "x",
+  "asset_name": "x",
+  "name": "x",
+  "active": false,
+  "status": "x",
+  "created_at": "2026-01-01",
+  "updated_at": "2026-01-01"
+ },
+ "PATCH /api/asset-management/asset-meter-log/L1/update/": {
+  "id": 1,
+  "asset": 1,
+  "asset_code": "x",
+  "meter_type": "x",
+  "reading_value": 1.0,
+  "reading_at": "2026-01-01",
+  "can_delete": false
+ },
+ "PATCH /api/asset-management/asset-work-log/L1/update/": {
+  "id": 1,
+  "asset": 1,
+  "asset_code": "x",
+  "asset_name": "x",
+  "work_date": "2026-01-01",
+  "start_time": "x",
+  "end_time": "x",
+  "run_hours": 1.0
+ },
+ "PATCH /api/asset-management/category/K1/field-requirement/F1/update/": {
+  "id": 1,
+  "category": 1,
+  "category_name": "x",
+  "field_name": "x",
+  "requirement": "x"
+ },
+ "PATCH /api/asset-management/sub-category/S1/field-requirement/F1/update/": {
+  "id": 1,
+  "sub_category": 1,
+  "sub_category_name": "x",
+  "field_name": "x",
+  "requirement": "x"
+ },
+ "PATCH /api/business_company/company-department-type/{id}/update/": {},
+ "PATCH /api/business_company/company-department/{id}/update/": {},
+ "PATCH /api/business_company/company-employee-id-settings/{id}/update/": {},
+ "PATCH /api/business_company/company-group/{id}/update/": {},
+ "PATCH /api/business_company/company-location/{id}/update/": {},
+ "PATCH /api/business_company/company-relationship/{id}/update/": {},
+ "PATCH /api/business_company/company/{id}/update/": {},
+ "PATCH /api/business_company/industry/{id}/update/": {},
+ "PATCH /api/employee/employee-hierarchy/{id}/update/": {},
+ "PATCH /api/employee/employee/E1/update/": {},
+ "PATCH /api/employee/employee/bank-information/{id}/update/": {},
+ "PATCH /api/employee/employee/company-resignation-policy-settings/{id}/update/": {},
+ "PATCH /api/employee/employee/company-termination-policy-settings/{id}/update/": {},
+ "PATCH /api/employee/employee/employee-investment-management/{id}/cancel/": {},
+ "PATCH /api/employee/employee/employee-investment-management/{id}/update/": {},
+ "PATCH /api/employee/employee/employee-investment-requests/{id}/cancel/": {},
+ "PATCH /api/employee/employee/employee-investment-requests/{id}/update/": {},
+ "PATCH /api/employee/employee/employee-resignation-management/{id}/cancel/": {},
+ "PATCH /api/employee/employee/employee-resignation-management/{id}/update/": {},
+ "PATCH /api/employee/employee/employee-resignation-requests/{id}/cancel/": {},
+ "PATCH /api/employee/employee/employee-resignation-requests/{id}/update/": {},
+ "PATCH /api/employee/employee/employee-termination-management/{id}/cancel/": {},
+ "PATCH /api/employee/employee/employee-termination-management/{id}/update/": {},
+ "PATCH /api/employee/employee/employee-working-location-transfer-management/{id}/cancel/": {},
+ "PATCH /api/employee/employee/employee-working-location-transfer-management/{id}/update/": {},
+ "PATCH /api/employee/employee/employee-working-location-transfer-requests/{id}/cancel/": {},
+ "PATCH /api/employee/employee/employee-working-location-transfer-requests/{id}/update/": {},
+ "PATCH /api/mess-fooding/mess-fooding-credited/{id}/update/": {},
+ "PATCH /api/mess-fooding/mess-fooding-debited/{id}/update/": {},
+ "PATCH /api/mess-fooding/mess-fooding-header/{id}/update/": {},
+ "PATCH /api/salary_appraisal/company-salary-appraisal-settings/{id}/update/": {},
+ "PATCH /api/salary_appraisal/company-salary-appraisal/{id}/approve/": {},
+ "PATCH /api/salary_appraisal/company-salary-appraisal/{id}/reject/": {},
+ "PATCH /api/salary_appraisal/hr-salary-appraisal/{id}/update/": {},
+ "PATCH /api/salary_appraisal/salary-appraisal/{id}/cancel/": {},
+ "PATCH /api/salary_appraisal/salary-appraisal/{id}/update/": {},
+ "PATCH /api/salary_appraisal/salary-increment-management/{id}/cancel/": {},
+ "PATCH /api/salary_appraisal/salary-increment-management/{id}/update/": {},
+ "PATCH /api/service_attendance/attendance-location-settings/{id}/update/": {},
+ "PATCH /api/service_attendance/attendance-records/lock-attendance/": {
+  "success": "Locked"
+ },
+ "PATCH /api/service_attendance/attendance-records/unlock-attendance/": {
+  "message": "Unlocked"
+ },
+ "PATCH /api/service_attendance/attendance-settings/{id}/update/": {},
+ "PATCH /api/service_attendance/company-holiday/{id}/update/": {},
+ "PATCH /api/service_attendance/employee-regularization/{id}/update/": {},
+ "PATCH /api/service_attendance/employee-specific-holiday/{id}/update-employee-specific-holidays/": {},
+ "PATCH /api/service_attendance/manual-attendance/bulk-update/": {},
+ "PATCH /api/service_attendance/manual-attendance/employee-bulk-save/": {},
+ "PATCH /api/service_attendance/manual-attendance/update/": {},
+ "PATCH /api/service_attendance/my-regularization-request/{id}/submit/": {},
+ "PATCH /api/service_attendance/my-regularization-request/{id}/update/": {},
+ "PATCH /api/service_attendance/overtime-record/{id}/approve/": {},
+ "PATCH /api/service_attendance/overtime-record/{id}/update/": {},
+ "PATCH /api/service_attendance/overtime-type/{id}/update/": {},
+ "PATCH /api/service_attendance/workshifts/{id}/update/": {},
+ "PATCH /api/service_leave_management/employee-leave-balances/{id}/update/": {},
+ "PATCH /api/service_leave_management/employee-leave-request/{id}/cancel/": {},
+ "PATCH /api/service_leave_management/employee-leave-request/{id}/update/": {},
+ "PATCH /api/service_leave_management/leave-encashment-management/{id}/cancel/": {},
+ "PATCH /api/service_leave_management/leave-encashment-management/{id}/update/": {},
+ "PATCH /api/service_leave_management/leave-encashment-requests/{id}/cancel/": {},
+ "PATCH /api/service_leave_management/leave-encashment-requests/{id}/update/": {},
+ "PATCH /api/service_leave_management/leave-management/{id}/cancel/": {},
+ "PATCH /api/service_leave_management/leave-management/{id}/update/": {},
+ "PATCH /api/service_leave_management/leave-policies/{id}/update/": {},
+ "PATCH /api/service_payroll/allowance-types/{id}/update/": {},
+ "PATCH /api/service_payroll/application-templates/{id}/": {},
+ "PATCH /api/service_payroll/bonus-records/{id}/update/": {},
+ "PATCH /api/service_payroll/bonus-types/{id}/update/": {},
+ "PATCH /api/service_payroll/deduction-types/{id}/update/": {},
+ "PATCH /api/service_payroll/emergency-advance-payouts/{id}/update/": {},
+ "PATCH /api/service_payroll/employee-allowances/{id}/update/": {},
+ "PATCH /api/service_payroll/employee-deductions/{id}/update/": {},
+ "PATCH /api/service_payroll/employee-salary-structures/{id}/update/": {},
+ "PATCH /api/service_payroll/loan-types/{id}/update/": {},
+ "PATCH /api/service_payroll/loan/employee/{id}/update/": {},
+ "PATCH /api/service_payroll/loan/settings/{id}/update/": {},
+ "PATCH /api/service_payroll/loan/{id}/update/": {},
+ "PATCH /api/service_payroll/my-payroll-payment-collection/{id}/update/": {},
+ "PATCH /api/service_payroll/pay-periods/bulk-status-update/": {},
+ "PATCH /api/service_payroll/payroll-groups/{id}/update/": {},
+ "PATCH /api/service_payroll/payroll-payment-collection/{id}/update/": {},
+ "PATCH /api/service_payroll/payroll-records/update/": [],
+ "PATCH /api/service_payroll/payroll-runs/{id}/update/": {},
+ "PATCH /api/service_payroll/payroll/bank-advice-templates/{id}/": {},
+ "PATCH /api/service_payroll/salary-grades/{id}/update/": {},
+ "PATCH /api/service_payroll/salary-structures/{id}/update/": {},
+ "PATCH /api/system_manager/common-properties/my-profile/picture/": {
+  "picture": "https://cdn.test/me.png"
+ },
+ "POST /api/accounting/configuration/create-config/": {},
+ "POST /api/accounting/currencies/create-currency/": {
+  "id": 1,
+  "company": "x",
+  "code": "x",
+  "name": "x",
+  "symbol": "x",
+  "precision": 1
+ },
+ "POST /api/accounting/fiscal-period/create-fiscal-period/": {
+  "id": "x",
+  "fiscal_year": "x",
+  "name": "x",
+  "start_date": "2026-01-01",
+  "end_date": "2026-01-01",
+  "status": {}
+ },
+ "POST /api/accounting/fiscal-year/create-fiscal-year/": {
+  "id": "x",
+  "company": "x",
+  "company_name": "x",
+  "start_date": "2026-01-01",
+  "end_date": "2026-01-01",
+  "is_active": false,
+  "is_closed": false,
+  "fiscal_periods": []
+ },
+ "POST /api/accounting/fx-rate/create-fxrate/": {
+  "id": "x",
+  "from_currency": 1,
+  "to_currency": 1,
+  "from_currency_code": "x",
+  "to_currency_code": "x",
+  "rate": "x",
+  "date": "2026-01-01",
+  "company": "x"
+ },
+ "POST /api/accounting/journal-entry/L1/update-journal-line/": {
+  "id": "x",
+  "line_no": 1,
+  "account": 1,
+  "account_code": "x",
+  "account_name": "x",
+  "cost_center": "x",
+  "cost_center_name": "x",
+  "debit": "1",
+  "credit": "1"
+ },
+ "POST /api/accounting/journal-entry/V1/resubmit-journal-entry/": {
+  "message": "Done"
+ },
+ "POST /api/accounting/journal-entry/V1/reverse-journal-entry/": {
+  "message": "Done"
+ },
+ "POST /api/accounting/journal-entry/V1/submit-journal-entry/": {
+  "message": "Done"
+ },
+ "POST /api/accounting/journal-entry/add-journal-line/": {
+  "id": "x",
+  "line_no": 1,
+  "account": 1,
+  "account_code": "x",
+  "account_name": "x",
+  "cost_center": "x",
+  "cost_center_name": "x",
+  "debit": "1",
+  "credit": "1"
+ },
+ "POST /api/accounting/journal-entry/create-journal-entry/": {
+  "id": "x",
+  "company": "x",
+  "journal": "x",
+  "journal_code": "x",
+  "journal_name": "x",
+  "date": "2026-01-01",
+  "period": "x",
+  "period_name": "x",
+  "doc_no": "x",
+  "status": "x",
+  "currency_code": "x",
+  "line_count": 1,
+  "total_debit": 1.0,
+  "total_credit": 1.0,
+  "can_be_resubmitted": false
+ },
+ "POST /api/accounting/journal/create-journal/": {
+  "company": "x",
+  "name": "x",
+  "category": "x",
+  "allow_manual": false,
+  "default_currency": 1
+ },
+ "POST /api/accounting/payroll-employee-cost-center/A1/deactivate-assignment/": {},
+ "POST /api/accounting/payroll-employee-cost-center/bulk-assign/": {},
+ "POST /api/asset-management/asset-fuel-log/create/": {
+  "id": 1,
+  "asset": 1,
+  "asset_code": "x",
+  "asset_name": "x",
+  "fuel_date": "2026-01-01",
+  "fuel_type": "x",
+  "quantity": 1.0,
+  "unit": "x",
+  "rate_per_unit": 1.0,
+  "total_cost": 1.0,
+  "can_delete": false
+ },
+ "POST /api/asset-management/asset-maintainance-plan/create/": {
+  "id": 1,
+  "asset": 1,
+  "asset_code": "x",
+  "asset_name": "x",
+  "name": "x",
+  "active": false,
+  "status": "x",
+  "created_at": "2026-01-01",
+  "updated_at": "2026-01-01"
+ },
+ "POST /api/asset-management/asset-meter-log/create/": {
+  "id": 1,
+  "asset": 1,
+  "asset_code": "x",
+  "meter_type": "x",
+  "reading_value": 1.0,
+  "reading_at": "2026-01-01",
+  "can_delete": false
+ },
+ "POST /api/asset-management/asset-work-log/create/": {
+  "id": 1,
+  "asset": 1,
+  "asset_code": "x",
+  "asset_name": "x",
+  "work_date": "2026-01-01",
+  "start_time": "x",
+  "end_time": "x",
+  "run_hours": 1.0
+ },
+ "POST /api/asset-management/asset/A1/change-status/": {},
+ "POST /api/asset-management/asset/create/": {
+  "id": 1,
+  "company_id": "x",
+  "company_name": "x",
+  "asset_code": "x",
+  "name": "x",
+  "category": 1,
+  "category_name": "x",
+  "sub_category": 1,
+  "sub_category_name": "x",
+  "status": "x",
+  "status_display": "x",
+  "asset_depreciation": {
+   "is_depreciable": false,
+   "depreciation_method": "x",
+   "useful_life_months": 1,
+   "residual_percent": 1.0,
+   "convention": "x"
+  },
+  "created_at": "2026-01-01",
+  "updated_at": "2026-01-01",
+  "asset_custodian_history": [],
+  "asset_status_history": [],
+  "asset_assignment_history": [],
+  "field_requirements": {}
+ },
+ "POST /api/asset-management/category/K1/field-requirement/set/": {
+  "id": 1,
+  "category": 1,
+  "category_name": "x",
+  "field_name": "x",
+  "requirement": "x"
+ },
+ "POST /api/asset-management/category/create/": {
+  "company": "x",
+  "name": "x",
+  "description": "x",
+  "code_prefix": "x",
+  "default_is_depreciable": false,
+  "default_depreciation_method": "x",
+  "asset_field_requirements": []
+ },
+ "POST /api/asset-management/sub-category/S1/field-requirement/set/": {
+  "id": 1,
+  "sub_category": 1,
+  "sub_category_name": "x",
+  "field_name": "x",
+  "requirement": "x"
+ },
+ "POST /api/asset-management/sub-category/create/": {
+  "id": 1,
+  "name": "x",
+  "category_name": "x",
+  "category_id": "x",
+  "code_prefix": "x",
+  "description": "x",
+  "inherited_field_requirements": [],
+  "asset_sub_category_field_requirements": []
+ },
+ "POST /api/auth/change-password/": {
+  "access": "access-1",
+  "refresh": "refresh-1",
+  "user": {
+   "id": "u-1",
+   "employee_id": "EMP-001",
+   "company_id": 1,
+   "username": "EMP-001",
+   "email": "rafi@example.test",
+   "is_staff": false,
+   "is_active": true,
+   "is_verified": true,
+   "date_joined": "2026-11-30T10:00:00+06:00",
+   "last_login": null,
+   "is_employee": true
+  },
+  "super_user": false
+ },
+ "POST /api/auth/password-reset/request/": {},
+ "POST /api/auth/resend-verification/": {},
+ "POST /api/auth/signup/": {
+  "user_id": "u-1"
+ },
+ "POST /api/auth/verify-email/": {
+  "access": "access-1",
+  "refresh": "refresh-1",
+  "user": {
+   "id": "u-1",
+   "employee_id": "EMP-001",
+   "company_id": 1,
+   "username": "EMP-001",
+   "email": "rafi@example.test",
+   "is_staff": false,
+   "is_active": true,
+   "is_verified": true,
+   "date_joined": "2026-11-30T10:00:00+06:00",
+   "last_login": null,
+   "is_employee": true
+  },
+  "super_user": false
+ },
+ "POST /api/business_company/company-department-type/create/": {},
+ "POST /api/business_company/company-department/bulk-assign/": {},
+ "POST /api/business_company/company-department/bulk-create/": {},
+ "POST /api/business_company/company-department/create/": {},
+ "POST /api/business_company/company-department/remove-employees/": {},
+ "POST /api/business_company/company-department/upload/excel/": {
+  "data": {}
+ },
+ "POST /api/business_company/company-department/{id}/cancel/": {
+  "data": {}
+ },
+ "POST /api/business_company/company-department/{id}/commit/": {
+  "data": {}
+ },
+ "POST /api/business_company/company-designation/upload/excel/": {
+  "data": {}
+ },
+ "POST /api/business_company/company-designation/{id}/cancel/": {
+  "data": {}
+ },
+ "POST /api/business_company/company-designation/{id}/commit/": {
+  "data": {}
+ },
+ "POST /api/business_company/company-employee-id-settings/analyze-specific-combination/": {},
+ "POST /api/business_company/company-employee-id-settings/create/": {},
+ "POST /api/business_company/company-employee-id-settings/generate-employee-id/": {},
+ "POST /api/business_company/company-employee-id-settings/preview/": {},
+ "POST /api/business_company/company-employee-id-settings/{id}/sync-with-existing-data/": {},
+ "POST /api/business_company/company-employee-id-settings/{id}/validate-settings/": {},
+ "POST /api/business_company/company-group/create/": {},
+ "POST /api/business_company/company-location/create/": {},
+ "POST /api/business_company/company-relationship/create/": {},
+ "POST /api/business_company/company/create/": {},
+ "POST /api/business_company/industry/create/": {},
+ "POST /api/employee/employee-hierarchy/bulk-assign/": {},
+ "POST /api/employee/employee-hierarchy/create/": {},
+ "POST /api/employee/employee-hierarchy/reassign-manager/": {},
+ "POST /api/employee/employee-hierarchy/{id}/deactivate/": {},
+ "POST /api/employee/employee/bank-information/create/": {},
+ "POST /api/employee/employee/bulk/upload/excel/": {
+  "data": {}
+ },
+ "POST /api/employee/employee/bulk/{id}/cancel/": {
+  "data": {}
+ },
+ "POST /api/employee/employee/bulk/{id}/commit/": {
+  "data": {}
+ },
+ "POST /api/employee/employee/company-resignation-policy-settings/create/": {},
+ "POST /api/employee/employee/company-termination-policy-settings/create/": {},
+ "POST /api/employee/employee/create-employee/": {},
+ "POST /api/employee/employee/emergency-contact-information/create/": {},
+ "POST /api/employee/employee/employee-investment-management/create/": {},
+ "POST /api/employee/employee/employee-investment-management/{id}/submit/": {},
+ "POST /api/employee/employee/employee-investment-requests/create/": {},
+ "POST /api/employee/employee/employee-investment-requests/{id}/submit/": {},
+ "POST /api/employee/employee/employee-resignation-management/create/": {},
+ "POST /api/employee/employee/employee-resignation-management/{id}/submit/": {},
+ "POST /api/employee/employee/employee-resignation-requests/create/": {},
+ "POST /api/employee/employee/employee-resignation-requests/{id}/submit/": {},
+ "POST /api/employee/employee/employee-termination-management/create/": {},
+ "POST /api/employee/employee/employee-termination-management/{id}/submit/": {},
+ "POST /api/employee/employee/employee-working-location-transfer-management/create/": {},
+ "POST /api/employee/employee/employee-working-location-transfer-management/{id}/submit/": {},
+ "POST /api/employee/employee/employee-working-location-transfer-requests/create/": {},
+ "POST /api/employee/employee/employee-working-location-transfer-requests/{id}/submit/": {},
+ "POST /api/mess-fooding/mess-fooding-credited/create/": {},
+ "POST /api/mess-fooding/mess-fooding-debited/bulk/upload/excel/": {
+  "data": {}
+ },
+ "POST /api/mess-fooding/mess-fooding-debited/bulk/{id}/cancel/": {
+  "data": {}
+ },
+ "POST /api/mess-fooding/mess-fooding-debited/bulk/{id}/commit/": {
+  "data": {}
+ },
+ "POST /api/mess-fooding/mess-fooding-debited/create/": {},
+ "POST /api/mess-fooding/mess-fooding-header/bulk-finalize/": {},
+ "POST /api/mess-fooding/mess-fooding-header/bulk-submit/": {},
+ "POST /api/mess-fooding/mess-fooding-header/create/": {},
+ "POST /api/mess-fooding/mess-fooding-header/{id}/finalize/": {},
+ "POST /api/mess-fooding/mess-fooding-header/{id}/submit/": {},
+ "POST /api/mess-fooding/mess-fooding/create/": {},
+ "POST /api/procurement/purchase-order/raised-for-po/raise-for-po/": {
+  "id": "x",
+  "requisition_no": "x",
+  "requisition_no_display": "x",
+  "requisition_id": "x",
+  "requisition_info": {
+   "id": "x",
+   "requisition_no": "x",
+   "project": "x",
+   "project_code": "x",
+   "project_name": "x",
+   "requisition_status": "x",
+   "status_display": "x",
+   "total_amount": 1.0,
+   "required_by_date": "2026-01-01",
+   "raised_for_purchase_order": false,
+   "requested_by": "x",
+   "requested_by_name": "x"
+  },
+  "status": "x",
+  "status_display": "x",
+  "remarks": "x",
+  "line_items": [],
+  "created_by": "x",
+  "created_by_name": "x",
+  "created_by_employee_id": "x",
+  "created_at": "x",
+  "last_updated_by": "x",
+  "last_updated_by_name": "x",
+  "last_updated_at": "x",
+  "can_edit": false,
+  "can_delete": false,
+  "can_raise_for_rfq": false
+ },
+ "POST /api/project-management/boq-management/boq-header-line-items/create-boq-header-line-item/": {
+  "id": 1,
+  "boq_header_pk": "x",
+  "project_code": "x",
+  "boq_header_title": "x",
+  "boq_header_version": "x",
+  "work_breakdown": {
+   "pk": 1,
+   "work_type": "x",
+   "name": "x",
+   "code": "x"
+  },
+  "code": "x",
+  "unit": "x",
+  "quantity": "1",
+  "rate": "1",
+  "estimated_cost": "1",
+  "item_name": "x",
+  "created_at": "x",
+  "updated_at": "x"
+ },
+ "POST /api/project-management/boq-management/boq-header/create-boq-header/": {
+  "id": 1,
+  "code": "x",
+  "title": "x",
+  "version": 1,
+  "status": "x",
+  "status_display": "x",
+  "project": {
+   "project_code": "x",
+   "project_name": "x",
+   "project_type": "x"
+  },
+  "project_work": {
+   "project_work_id": "x",
+   "project_work_name": "x",
+   "project_work_status": "x",
+   "status_display": "x"
+  },
+  "created_at": "x",
+  "updated_at": "x"
+ },
+ "POST /api/project-management/boq-management/boq-header/preview-boq-header-code/": {
+  "code": "BOQ-1"
+ },
+ "POST /api/project-management/budgeting-and-estimation/boq-budgeting-header/B1/resubmit-approval/": {
+  "message": "Done"
+ },
+ "POST /api/project-management/budgeting-and-estimation/boq-budgeting-header/B1/submit-for-approval/": {
+  "message": "Done"
+ },
+ "POST /api/project-management/budgeting-and-estimation/boq-budgeting-header/create-boq-budgeting-header/": {
+  "id": "x",
+  "title": "x",
+  "boq_header_pk": "x",
+  "boq_header_code": "x",
+  "boq_header_project_code": "x",
+  "boq_header_project_name": "x",
+  "status_display": "x",
+  "can_submit": false,
+  "can_resubmit": false,
+  "boq_budget_latest_version_pk": 1,
+  "boq_budget_versions": [],
+  "signatory_details": {},
+  "created_at": "2026-01-01",
+  "created_by": {
+   "employee_id": "x",
+   "employee_full_name": "x",
+   "company_name": "x"
+  },
+  "boq_header_line_estimated_cost": 1.0
+ },
+ "POST /api/project-management/budgeting-and-estimation/boq-budgeting-line/create-boq-budgeting-line/": {
+  "id": "x",
+  "budget_header_title": "x",
+  "budget_header_version": "x",
+  "boq_item_type": "x",
+  "boq_item": {
+   "id": "x",
+   "company": "x",
+   "company_name": "x",
+   "category": {
+    "id": "x",
+    "code": "x",
+    "name": "x"
+   },
+   "sub_category_detail": {
+    "id": "x",
+    "name": "x"
+   },
+   "base_uom_detail": {
+    "id": "x",
+    "name": "x",
+    "symbol": "x"
+   },
+   "purchase_uom_detail": {
+    "id": "x",
+    "name": "x",
+    "symbol": "x"
+   },
+   "sale_uom_detail": {
+    "id": "x",
+    "name": "x",
+    "symbol": "x"
+   },
+   "name": "x",
+   "sku": "x",
+   "is_stock_item": false,
+   "is_service": false,
+   "is_producible": false,
+   "is_tool": false,
+   "min_stock_level": "x",
+   "reorder_qty": "x",
+   "is_batch_tracked": false,
+   "is_serial_tracked": false,
+   "is_active": false
+  },
+  "unit": {
+   "id": "x",
+   "company_id": "x",
+   "company_name": "x",
+   "name": "x",
+   "symbol": "x"
+  },
+  "planned_quantity": "1",
+  "planned_rate": "1",
+  "planned_cost": "1",
+  "consumption": "1"
+ },
+ "POST /api/project-management/project-types/create-project-type/": {
+  "id": "x",
+  "type_name": "x",
+  "company": {
+   "id": "x",
+   "reference_id": "x",
+   "company_name": "x",
+   "company_short_name": "x",
+   "health": "x"
+  }
+ },
+ "POST /api/project-management/project-works/create-project-work/": {
+  "project_work_id": "x",
+  "project_work_name": "x",
+  "project": {
+   "project_code": "x",
+   "project_name": "x",
+   "project_type": "x",
+   "company": "x"
+  },
+  "project_work_status": "x",
+  "status_display": "x",
+  "sub_works": [],
+  "created_at": "x"
+ },
+ "POST /api/project-management/projects/create-project/": {
+  "project_code": "x",
+  "project_name": "x",
+  "project_type": {
+   "id": "x",
+   "type_name": "x",
+   "company": {
+    "id": "x",
+    "reference_id": "x",
+    "company_name": "x"
+   }
+  },
+  "project_location": {
+   "id": "x",
+   "reference_id": "x",
+   "location_name": "x",
+   "location_code": "x",
+   "city": "x",
+   "country": "x"
+  },
+  "manager": {
+   "employee_id": "x",
+   "employee_full_name": "x",
+   "employee_status": "x",
+   "health": "x"
+  },
+  "works": [],
+  "statistics": {
+   "total_works": 1,
+   "status_breakdown": {}
+  }
+ },
+ "POST /api/requisition-management/line-items/create-line-item/": {},
+ "POST /api/requisition-management/requisitions/R1/submit-requisition/": {
+  "data": {
+   "id": "x",
+   "company_id": "x",
+   "requisition_no": "x",
+   "project": "x",
+   "project_code": "x",
+   "project_name": "x",
+   "from_store": "x",
+   "from_store_code": "x",
+   "from_store_name": "x",
+   "from_store_type": "x",
+   "to_store": "x",
+   "to_store_code": "x",
+   "to_store_name": "x",
+   "to_store_type": "x",
+   "priority": "x",
+   "priority_display": "x",
+   "requested_by": "x",
+   "requested_by_id": "x",
+   "requested_by_name": "x",
+   "created_by": "x",
+   "created_by_id": "x",
+   "created_by_name": "x",
+   "created_at": "x",
+   "requisition_status": "x",
+   "status_display": "x",
+   "raised_for_purchase_order": false,
+   "total_amount": "x",
+   "line_item_count": 1,
+   "total_quantity": 1.0,
+   "can_edit": false,
+   "can_delete": false,
+   "can_submit": false,
+   "signatory_details": {},
+   "can_raise_for_po": {
+    "can": false
+   },
+   "budget_summary": {
+    "requisition_id": "x",
+    "requisition_no": "x",
+    "total_line_items": 1,
+    "items_with_budget": 1,
+    "items_without_budget": 1,
+    "over_budget_items_count": 1,
+    "total_requested_value": 1.0,
+    "total_budget_value": 1.0,
+    "has_budget_warnings": false,
+    "over_budget_items": [],
+    "items_without_budget_list": []
+   }
+  }
+ },
+ "POST /api/requisition-management/requisitions/create-requisition/": {
+  "id": "x",
+  "company_id": "x",
+  "requisition_no": "x",
+  "project": "x",
+  "project_code": "x",
+  "project_name": "x",
+  "from_store": "x",
+  "from_store_code": "x",
+  "from_store_name": "x",
+  "from_store_type": "x",
+  "to_store": "x",
+  "to_store_code": "x",
+  "to_store_name": "x",
+  "to_store_type": "x",
+  "priority": "x",
+  "priority_display": "x",
+  "requested_by": "x",
+  "requested_by_id": "x",
+  "requested_by_name": "x",
+  "created_by": "x",
+  "created_by_id": "x",
+  "created_by_name": "x",
+  "created_at": "x",
+  "requisition_status": "x",
+  "status_display": "x",
+  "raised_for_purchase_order": false,
+  "total_amount": "x",
+  "line_item_count": 1,
+  "total_quantity": 1.0,
+  "can_edit": false,
+  "can_delete": false,
+  "can_submit": false,
+  "signatory_details": {},
+  "can_raise_for_po": {
+   "can": false
+  },
+  "budget_summary": {
+   "requisition_id": "x",
+   "requisition_no": "x",
+   "total_line_items": 1,
+   "items_with_budget": 1,
+   "items_without_budget": 1,
+   "over_budget_items_count": 1,
+   "total_requested_value": 1.0,
+   "total_budget_value": 1.0,
+   "has_budget_warnings": false,
+   "over_budget_items": [],
+   "items_without_budget_list": []
+  }
+ },
+ "POST /api/salary_appraisal/company-salary-appraisal-settings/create/": {},
+ "POST /api/salary_appraisal/hr-salary-appraisal/create/": {},
+ "POST /api/salary_appraisal/salary-appraisal/create/": {},
+ "POST /api/salary_appraisal/salary-appraisal/{id}/submit/": {},
+ "POST /api/salary_appraisal/salary-increment-management/create/": {},
+ "POST /api/salary_appraisal/salary-increment-management/{id}/submit/": {},
+ "POST /api/service_attendance/attendance-location-settings/create/": {},
+ "POST /api/service_attendance/attendance-records/sync-biotime/": {},
+ "POST /api/service_attendance/attendance-settings/create/": {},
+ "POST /api/service_attendance/company-holiday/create/": {},
+ "POST /api/service_attendance/employee-specific-holiday/bulk-update/": {},
+ "POST /api/service_attendance/employee-specific-holiday/create-employee-specific-holidays/": {},
+ "POST /api/service_attendance/manual-attendance/create/": {},
+ "POST /api/service_attendance/my-regularization-request/create/": {},
+ "POST /api/service_attendance/overtime-record/create/": {},
+ "POST /api/service_attendance/overtime-type/create/": {},
+ "POST /api/service_attendance/workshifts/create/": {},
+ "POST /api/service_leave_management/employee-leave-balances/bulk-carry-forward/": {},
+ "POST /api/service_leave_management/employee-leave-balances/create/": {},
+ "POST /api/service_leave_management/employee-leave-balances/{id}/carry-forward/": {},
+ "POST /api/service_leave_management/employee-leave-request/create/": {},
+ "POST /api/service_leave_management/leave-encashment-management/create/": {},
+ "POST /api/service_leave_management/leave-encashment-management/{id}/submit/": {},
+ "POST /api/service_leave_management/leave-encashment-requests/create/": {},
+ "POST /api/service_leave_management/leave-encashment-requests/{id}/submit/": {},
+ "POST /api/service_leave_management/leave-management/bulk-action/": {},
+ "POST /api/service_leave_management/leave-management/create/": {},
+ "POST /api/service_leave_management/leave-management/{id}/approve/": {},
+ "POST /api/service_leave_management/leave-management/{id}/override-approve/": {},
+ "POST /api/service_leave_management/leave-management/{id}/override-reject/": {},
+ "POST /api/service_leave_management/leave-management/{id}/reject/": {},
+ "POST /api/service_leave_management/leave-policies/create/": {},
+ "POST /api/service_leave_management/leave-signatory-layers/bulk-create/": {},
+ "POST /api/service_leave_management/leave-signatory-layers/create/": {},
+ "POST /api/service_payroll/allowance-types/create/": {},
+ "POST /api/service_payroll/application-templates/": {},
+ "POST /api/service_payroll/application-templates/preview/": {},
+ "POST /api/service_payroll/application-templates/{id}/duplicate/": {},
+ "POST /api/service_payroll/application-templates/{id}/set-default/": {},
+ "POST /api/service_payroll/bonus-records/bulk-action/": {},
+ "POST /api/service_payroll/bonus-records/create/": {},
+ "POST /api/service_payroll/bonus-records/{id}/approve/": {},
+ "POST /api/service_payroll/bonus-records/{id}/mark-as-paid/": {},
+ "POST /api/service_payroll/bonus-records/{id}/reject/": {},
+ "POST /api/service_payroll/bonus-types/create/": {},
+ "POST /api/service_payroll/calculator/calculate-installment/": {},
+ "POST /api/service_payroll/calculator/check-eligibility/": {},
+ "POST /api/service_payroll/calculator/generate-schedule/": {},
+ "POST /api/service_payroll/calculator/{id}/early-settlement/": {},
+ "POST /api/service_payroll/deduction-types/create/": {},
+ "POST /api/service_payroll/emergency-advance-payouts/bulk-create/": {},
+ "POST /api/service_payroll/emergency-advance-payouts/create/": {},
+ "POST /api/service_payroll/emergency-advance-payouts/{id}/resolve/advance/": {},
+ "POST /api/service_payroll/emergency-advance-payouts/{id}/resolve/payroll/": {},
+ "POST /api/service_payroll/employee-allowances/bulk-create/": {},
+ "POST /api/service_payroll/employee-allowances/bulk/upload/excel/": {
+  "data": {}
+ },
+ "POST /api/service_payroll/employee-allowances/bulk/{id}/cancel/": {
+  "data": {}
+ },
+ "POST /api/service_payroll/employee-allowances/bulk/{id}/commit/": {
+  "data": {}
+ },
+ "POST /api/service_payroll/employee-allowances/create/": {},
+ "POST /api/service_payroll/employee-deductions/bulk-create/": {},
+ "POST /api/service_payroll/employee-deductions/bulk/upload/excel/": {
+  "data": {}
+ },
+ "POST /api/service_payroll/employee-deductions/bulk/{id}/cancel/": {
+  "data": {}
+ },
+ "POST /api/service_payroll/employee-deductions/bulk/{id}/commit/": {
+  "data": {}
+ },
+ "POST /api/service_payroll/employee-deductions/create/": {},
+ "POST /api/service_payroll/employee-salary-structures/create/": {},
+ "POST /api/service_payroll/loan-types/create/": {},
+ "POST /api/service_payroll/loan/create/": {},
+ "POST /api/service_payroll/loan/disburse-batch/": {},
+ "POST /api/service_payroll/loan/employee/create/": {},
+ "POST /api/service_payroll/loan/employee/{id}/submit/": {},
+ "POST /api/service_payroll/loan/settings/create/": {},
+ "POST /api/service_payroll/loan/{id}/disburse/": {},
+ "POST /api/service_payroll/loan/{id}/submit/": {},
+ "POST /api/service_payroll/loan/{id}/void-disbursement/": {},
+ "POST /api/service_payroll/my-payroll-payment-collection/create/": {},
+ "POST /api/service_payroll/my-payroll-payment-collection/{id}/submit/": {},
+ "POST /api/service_payroll/pay-periods/create/": {},
+ "POST /api/service_payroll/pay-periods/generate-periods/": {},
+ "POST /api/service_payroll/payroll-calculation-skips/{id}/dismiss/": {},
+ "POST /api/service_payroll/payroll-groups/create/": {},
+ "POST /api/service_payroll/payroll-payment-collection/create/": {},
+ "POST /api/service_payroll/payroll-payment-collection/{id}/mark-as-paid/": {},
+ "POST /api/service_payroll/payroll-payment-collection/{id}/submit/": {},
+ "POST /api/service_payroll/payroll-records/bulk/upload/excel/": {
+  "data": {}
+ },
+ "POST /api/service_payroll/payroll-records/bulk/{id}/cancel/": {
+  "data": {}
+ },
+ "POST /api/service_payroll/payroll-records/bulk/{id}/commit/": {
+  "data": {}
+ },
+ "POST /api/service_payroll/payroll-records/recalculate/": {},
+ "POST /api/service_payroll/payroll-runs/create/": {
+  "id": 4
+ },
+ "POST /api/service_payroll/payroll-runs/simulations/": {},
+ "POST /api/service_payroll/payroll-runs/simulations/simulate/": {},
+ "POST /api/service_payroll/payroll-runs/{id}/add-employees/": {},
+ "POST /api/service_payroll/payroll-runs/{id}/calculate/": {},
+ "POST /api/service_payroll/payroll-runs/{id}/finalize/": {},
+ "POST /api/service_payroll/payroll-runs/{id}/retry-vouchers/": {},
+ "POST /api/service_payroll/payroll-sync-issues/{id}/dismiss/": {},
+ "POST /api/service_payroll/payroll/bank-advice-templates/": {},
+ "POST /api/service_payroll/payroll/bank-advice-templates/preview/": {},
+ "POST /api/service_payroll/payroll/bank-advice-templates/{id}/duplicate/": {},
+ "POST /api/service_payroll/payroll/bank-advice-templates/{id}/set-default/": {},
+ "POST /api/service_payroll/payroll/bank-advice/generate/": {},
+ "POST /api/service_payroll/payroll/bank-advice/{id}/cancel/": {},
+ "POST /api/service_payroll/payroll/bank-advice/{id}/issue/": {},
+ "POST /api/service_payroll/payroll/disbursement/holds/release/": {
+  "message": "Released"
+ },
+ "POST /api/service_payroll/payroll/disbursement/{id}/disburse/": {},
+ "POST /api/service_payroll/payroll/disbursement/{id}/hold/": {
+  "message": "Held"
+ },
+ "POST /api/service_payroll/salary-advances/create/": {},
+ "POST /api/service_payroll/salary-advances/disburse-batch/": {},
+ "POST /api/service_payroll/salary-advances/employee/create/": {},
+ "POST /api/service_payroll/salary-advances/employee/{id}/submit/": {},
+ "POST /api/service_payroll/salary-advances/{id}/convert-to-salary-payment/": {},
+ "POST /api/service_payroll/salary-advances/{id}/disburse/": {},
+ "POST /api/service_payroll/salary-advances/{id}/submit/": {},
+ "POST /api/service_payroll/salary-advances/{id}/void-disbursement/": {},
+ "POST /api/service_payroll/salary-grades/create/": {},
+ "POST /api/service_payroll/salary-grades/{id}/clone/": {},
+ "POST /api/service_payroll/salary-structures/compare/": {},
+ "POST /api/service_payroll/salary-structures/create/": {},
+ "POST /api/service_payroll/salary-structures/{id}/assign-employees/": {},
+ "POST /api/service_payroll/salary-structures/{id}/clone/": {},
+ "POST /api/service_payroll/salary-structures/{id}/remove-employees/": {},
+ "POST /api/service_permission/bulk-operation/{id}/undo/": {},
+ "POST /api/service_permission/default-permission/apply/": {},
+ "POST /api/service_permission/default-permission/set-matrix/": {},
+ "POST /api/service_permission/default-permission/{id}/undo/": {},
+ "POST /api/service_permission/permission-check/bulk-check/": {
+  "results": [
+   {
+    "feature": "payroll",
+    "action": "view",
+    "has_permission": true,
+    "company_id": "3",
+    "details": {
+     "source": "role",
+     "role_name": "HR",
+     "permission_name": "payroll.view",
+     "reason": "granted"
+    }
+   }
+  ]
+ },
+ "POST /api/service_permission/permission-check/check-permission/": {
+  "feature": "payroll",
+  "action": "view",
+  "has_permission": true,
+  "company_id": "3",
+  "details": {
+   "source": "role",
+   "role_name": "HR",
+   "permission_name": "payroll.view",
+   "reason": "granted"
+  }
+ },
+ "POST /api/service_permission/role-extended-permission/assign/": {},
+ "POST /api/service_permission/role-extended-permission/remove/": {},
+ "POST /api/service_permission/role-permission/set-matrix/": {},
+ "POST /api/service_permission/role/create/": {},
+ "POST /api/service_permission/user-extended-permission/assign/": {},
+ "POST /api/service_permission/user-extended-permission/remove/": {},
+ "POST /api/service_permission/user-permission/set-matrix/": {},
+ "POST /api/service_permission/user-role/bulk-assign/": {},
+ "PUT /api/accounting/configuration/update-config/K1/": {},
+ "PUT /api/accounting/currencies/update-currency/{id}/": {
+  "id": 1,
+  "company": "x",
+  "code": "x",
+  "name": "x",
+  "symbol": "x",
+  "precision": 1
+ },
+ "PUT /api/accounting/fiscal-period/update-fiscal-period/P1/": {
+  "id": "x",
+  "fiscal_year": "x",
+  "name": "x",
+  "start_date": "2026-01-01",
+  "end_date": "2026-01-01",
+  "status": {}
+ },
+ "PUT /api/accounting/fiscal-year/update-fiscal-year/Y1/": {
+  "id": "x",
+  "company": "x",
+  "company_name": "x",
+  "start_date": "2026-01-01",
+  "end_date": "2026-01-01",
+  "is_active": false,
+  "is_closed": false,
+  "fiscal_periods": []
+ },
+ "PUT /api/accounting/fx-rate/update-fxrate/F1/": {
+  "id": "x",
+  "from_currency": 1,
+  "to_currency": 1,
+  "from_currency_code": "x",
+  "to_currency_code": "x",
+  "rate": "x",
+  "date": "2026-01-01",
+  "company": "x"
+ },
+ "PUT /api/accounting/journal/T1/update-journal/": {
+  "company": "x",
+  "name": "x",
+  "category": "x",
+  "allow_manual": false,
+  "default_currency": 1
+ },
+ "PUT /api/accounting/payroll-employee-cost-center/A1/update-assignment/": {},
+ "PUT /api/asset-management/asset/A1/update/": {
+  "id": 1,
+  "company_id": "x",
+  "company_name": "x",
+  "asset_code": "x",
+  "name": "x",
+  "category": 1,
+  "category_name": "x",
+  "sub_category": 1,
+  "sub_category_name": "x",
+  "status": "x",
+  "status_display": "x",
+  "asset_depreciation": {
+   "is_depreciable": false,
+   "depreciation_method": "x",
+   "useful_life_months": 1,
+   "residual_percent": 1.0,
+   "convention": "x"
+  },
+  "created_at": "2026-01-01",
+  "updated_at": "2026-01-01",
+  "asset_custodian_history": [],
+  "asset_status_history": [],
+  "asset_assignment_history": [],
+  "field_requirements": {}
+ },
+ "PUT /api/asset-management/category/K1/update/": {
+  "company": "x",
+  "name": "x",
+  "description": "x",
+  "code_prefix": "x",
+  "default_is_depreciable": false,
+  "default_depreciation_method": "x",
+  "asset_field_requirements": []
+ },
+ "PUT /api/asset-management/sub-category/S1/update/": {
+  "id": 1,
+  "name": "x",
+  "category_name": "x",
+  "category_id": "x",
+  "code_prefix": "x",
+  "description": "x",
+  "inherited_field_requirements": [],
+  "asset_sub_category_field_requirements": []
+ },
+ "PUT /api/project-management/boq-management/boq-header-line-items/{id}/update-boq-header-line-item/": {
+  "id": 1,
+  "boq_header_pk": "x",
+  "project_code": "x",
+  "boq_header_title": "x",
+  "boq_header_version": "x",
+  "work_breakdown": {
+   "pk": 1,
+   "work_type": "x",
+   "name": "x",
+   "code": "x"
+  },
+  "code": "x",
+  "unit": "x",
+  "quantity": "1",
+  "rate": "1",
+  "estimated_cost": "1",
+  "item_name": "x",
+  "created_at": "x",
+  "updated_at": "x"
+ },
+ "PUT /api/project-management/boq-management/boq-header/{id}/update-boq-header/": {
+  "id": 1,
+  "code": "x",
+  "title": "x",
+  "version": 1,
+  "status": "x",
+  "status_display": "x",
+  "project": {
+   "project_code": "x",
+   "project_name": "x",
+   "project_type": "x"
+  },
+  "project_work": {
+   "project_work_id": "x",
+   "project_work_name": "x",
+   "project_work_status": "x",
+   "status_display": "x"
+  },
+  "created_at": "x",
+  "updated_at": "x"
+ },
+ "PUT /api/project-management/budgeting-and-estimation/boq-budgeting-header/B1/update-boq-budgeting-header/": {
+  "id": "x",
+  "title": "x",
+  "boq_header_pk": "x",
+  "boq_header_code": "x",
+  "boq_header_project_code": "x",
+  "boq_header_project_name": "x",
+  "status_display": "x",
+  "can_submit": false,
+  "can_resubmit": false,
+  "boq_budget_latest_version_pk": 1,
+  "boq_budget_versions": [],
+  "signatory_details": {},
+  "created_at": "2026-01-01",
+  "created_by": {
+   "employee_id": "x",
+   "employee_full_name": "x",
+   "company_name": "x"
+  },
+  "boq_header_line_estimated_cost": 1.0
+ },
+ "PUT /api/project-management/budgeting-and-estimation/boq-budgeting-line/BL1/update-boq-budgeting-line/": {
+  "id": "x",
+  "budget_header_title": "x",
+  "budget_header_version": "x",
+  "boq_item_type": "x",
+  "boq_item": {
+   "id": "x",
+   "company": "x",
+   "company_name": "x",
+   "category": {
+    "id": "x",
+    "code": "x",
+    "name": "x"
+   },
+   "sub_category_detail": {
+    "id": "x",
+    "name": "x"
+   },
+   "base_uom_detail": {
+    "id": "x",
+    "name": "x",
+    "symbol": "x"
+   },
+   "purchase_uom_detail": {
+    "id": "x",
+    "name": "x",
+    "symbol": "x"
+   },
+   "sale_uom_detail": {
+    "id": "x",
+    "name": "x",
+    "symbol": "x"
+   },
+   "name": "x",
+   "sku": "x",
+   "is_stock_item": false,
+   "is_service": false,
+   "is_producible": false,
+   "is_tool": false,
+   "min_stock_level": "x",
+   "reorder_qty": "x",
+   "is_batch_tracked": false,
+   "is_serial_tracked": false,
+   "is_active": false
+  },
+  "unit": {
+   "id": "x",
+   "company_id": "x",
+   "company_name": "x",
+   "name": "x",
+   "symbol": "x"
+  },
+  "planned_quantity": "1",
+  "planned_rate": "1",
+  "planned_cost": "1",
+  "consumption": "1"
+ },
+ "PUT /api/project-management/project-types/T1/update-project-type/": {
+  "id": "x",
+  "type_name": "x",
+  "company": {
+   "id": "x",
+   "reference_id": "x",
+   "company_name": "x",
+   "company_short_name": "x",
+   "health": "x"
+  }
+ },
+ "PUT /api/project-management/project-works/W1/update-project-work/": {
+  "project_work_id": "x",
+  "project_work_name": "x",
+  "project": {
+   "project_code": "x",
+   "project_name": "x",
+   "project_type": "x",
+   "company": "x"
+  },
+  "project_work_status": "x",
+  "status_display": "x",
+  "sub_works": [],
+  "created_at": "x"
+ },
+ "PUT /api/project-management/projects/P-1/update-project/": {
+  "project_code": "x",
+  "project_name": "x",
+  "project_type": {
+   "id": "x",
+   "type_name": "x",
+   "company": {
+    "id": "x",
+    "reference_id": "x",
+    "company_name": "x"
+   }
+  },
+  "project_location": {
+   "id": "x",
+   "reference_id": "x",
+   "location_name": "x",
+   "location_code": "x",
+   "city": "x",
+   "country": "x"
+  },
+  "manager": {
+   "employee_id": "x",
+   "employee_full_name": "x",
+   "employee_status": "x",
+   "health": "x"
+  },
+  "works": [],
+  "statistics": {
+   "total_works": 1,
+   "status_breakdown": {}
+  }
+ },
+ "PUT /api/requisition-management/line-items/L1/update-line-item/": {},
+ "PUT /api/requisition-management/requisitions/R1/update-requisition/": {
+  "id": "x",
+  "company_id": "x",
+  "requisition_no": "x",
+  "project": "x",
+  "project_code": "x",
+  "project_name": "x",
+  "from_store": "x",
+  "from_store_code": "x",
+  "from_store_name": "x",
+  "from_store_type": "x",
+  "to_store": "x",
+  "to_store_code": "x",
+  "to_store_name": "x",
+  "to_store_type": "x",
+  "priority": "x",
+  "priority_display": "x",
+  "requested_by": "x",
+  "requested_by_id": "x",
+  "requested_by_name": "x",
+  "created_by": "x",
+  "created_by_id": "x",
+  "created_by_name": "x",
+  "created_at": "x",
+  "requisition_status": "x",
+  "status_display": "x",
+  "raised_for_purchase_order": false,
+  "total_amount": "x",
+  "line_item_count": 1,
+  "total_quantity": 1.0,
+  "can_edit": false,
+  "can_delete": false,
+  "can_submit": false,
+  "signatory_details": {},
+  "can_raise_for_po": {
+   "can": false
+  },
+  "budget_summary": {
+   "requisition_id": "x",
+   "requisition_no": "x",
+   "total_line_items": 1,
+   "items_with_budget": 1,
+   "items_without_budget": 1,
+   "over_budget_items_count": 1,
+   "total_requested_value": 1.0,
+   "total_budget_value": 1.0,
+   "has_budget_warnings": false,
+   "over_budget_items": [],
+   "items_without_budget_list": []
+  }
+ },
+ "PUT /api/service_leave_management/leave-signatory-layers/{id}/update/": {},
+ "PUT /api/service_payroll/pay-periods/{id}/update/": {},
+ "PUT /api/service_payroll/salary-advances/employee/{id}/update/": {},
+ "PUT /api/service_payroll/salary-advances/{id}/update/": {},
+ "PUT /api/service_permission/role/{id}/update/": {}
+}

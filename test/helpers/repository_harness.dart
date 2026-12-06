@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -142,6 +143,7 @@ void testRepository<R>(
         expect(request.uri.port, _portOf(c.backend!), reason: 'backend');
       }
       c.expect?.call(result);
+      _record(c.method, request.uri, c.okStatus, c.ok);
     });
 
     if (c.refused != null) {
@@ -201,4 +203,24 @@ final class _TempFile extends PlatformFile {
   @override
   Stream<Uint8List> readAsByteStream() =>
       _file.openRead().map(Uint8List.fromList);
+}
+
+/// With NEXORA_RECORD_BACKEND set to a folder, every answer a repository test
+/// reads is written there, one JSON line per request; tool/build_sample_backend.dart
+/// turns them into the sample backend the page tests serve.
+void _record(String method, Uri uri, int status, Object? body) {
+  final dir = Platform.environment['NEXORA_RECORD_BACKEND'];
+  if (dir == null || dir.isEmpty || status >= 300) return;
+  final String line;
+  try {
+    line = jsonEncode({
+      'method': method,
+      'path': uri.path,
+      'backend': uri.port == _portOf(BackendSource.erp) ? 'erp' : 'hrm',
+      'body': body,
+    });
+  } on JsonUnsupportedObjectError {
+    return; // A file, not JSON.
+  }
+  File('$dir/$pid.jsonl').writeAsStringSync('$line\n', mode: FileMode.append, flush: true);
 }
