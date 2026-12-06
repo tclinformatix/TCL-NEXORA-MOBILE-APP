@@ -615,7 +615,7 @@ void main() {
   });
 
   group('ReportCatalogueRepository', () {
-    const endpoint = '/service_payroll/reports/catalogue/';
+    const endpoint = '/service_payroll/payroll/reports/catalogue/list/';
     testRepository<ReportCatalogueRepository>(
       (api) => ReportCatalogueRepository(
         apiService: api,
@@ -625,10 +625,10 @@ void main() {
         ApiCase(
           'fetchCatalogue',
           (r) =>
-              r.fetchCatalogue(endpoint: endpoint, backend: BackendSource.erp),
+              r.fetchCatalogue(endpoint: endpoint, backend: BackendSource.hrm),
           method: 'GET',
           path: endpoint,
-          backend: BackendSource.erp,
+          backend: BackendSource.hrm,
         ),
         ApiCase(
           'fetchUtils',

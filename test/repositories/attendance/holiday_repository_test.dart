@@ -7,7 +7,7 @@ import '../../helpers/repository_harness.dart';
 
 void main() {
   testRepository<HolidayRepository>(
-    (api) => HolidayRepository(apiService: api, backend: BackendSource.erp),
+    (api) => HolidayRepository(apiService: api, backend: BackendSource.hrm),
     [
       ApiCase(
         'fetchCompanyHolidayUtils',
@@ -20,7 +20,7 @@ void main() {
         ),
         method: 'GET',
         path: ApiEndpoints.companyHolidayUtils,
-        backend: BackendSource.erp,
+        backend: BackendSource.hrm,
         query: {
           'static': 'true',
           'company_id': '3',
@@ -40,7 +40,7 @@ void main() {
         ),
         method: 'GET',
         path: ApiEndpoints.companyHolidayFetch,
-        backend: BackendSource.erp,
+        backend: BackendSource.hrm,
         query: {
           'company_id': '3',
           'location_id': '4',
@@ -54,7 +54,7 @@ void main() {
         (r) => r.fetchCompanyHolidayDetails(7),
         method: 'GET',
         path: ApiEndpoints.companyHolidayDetails('7'),
-        backend: BackendSource.erp,
+        backend: BackendSource.hrm,
       ),
       ApiCase(
         'createCompanyHoliday',

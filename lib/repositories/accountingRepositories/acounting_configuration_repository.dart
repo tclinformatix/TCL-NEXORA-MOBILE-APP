@@ -194,7 +194,7 @@ class AcountingConfigurationRepository {
 
   Future<List<CurrencyModel>> fetchCurrencies(String companyUuid) async {
     final response = await _apiService.get(
-      "${ApiEndpoints.accountingCurrenciesBaseUrl}?company_uuid=$companyUuid",
+      "${ApiEndpoints.accountingCurrenciesBaseUrl}/?company_uuid=$companyUuid",
       requiresAuth: true,
       backend: backend
     );
@@ -530,7 +530,7 @@ class AcountingConfigurationRepository {
 
   Future<List<FiscalYearModel>> fetchFiscalYears({required String companyUuid}) async {
     final response = await _apiService.get(
-      "${ApiEndpoints.accountingFiscalYearFetchAll}?company_uuid=$companyUuid",
+      "${ApiEndpoints.accountingFiscalYearFetchAll}/?company_uuid=$companyUuid",
       requiresAuth: true,
       backend: backend,
     );
@@ -649,7 +649,7 @@ class AcountingConfigurationRepository {
   Future<List<FiscalPeriodModel>> fetchFiscalPeriods({required String companyUuid}) async {
     final response = await _apiService.get(
       "${ApiEndpoints
-          .accountingFiscalPeriodFetchAll}?company_uuid=$companyUuid",
+          .accountingFiscalPeriodFetchAll}/?company_uuid=$companyUuid",
       requiresAuth: true,
       backend: backend,
     );

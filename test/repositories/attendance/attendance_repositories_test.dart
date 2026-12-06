@@ -118,7 +118,7 @@ void main() {
     testRepository<AttendanceSettingsRepository>(
       (api) => AttendanceSettingsRepository(
         apiService: api,
-        backend: BackendSource.erp,
+        backend: BackendSource.hrm,
       ),
       [
         ApiCase(
@@ -126,7 +126,7 @@ void main() {
           (r) => r.fetchUtils(),
           method: 'GET',
           path: ApiEndpoints.attendanceSettingsUtils,
-          backend: BackendSource.erp,
+          backend: BackendSource.hrm,
           query: {'static': 'true'},
         ),
         ApiCase(

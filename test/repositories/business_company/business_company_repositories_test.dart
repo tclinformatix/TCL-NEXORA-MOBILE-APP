@@ -52,7 +52,7 @@ void main() {
     testRepository<BusinessCompanyRepository>(
       (api) => BusinessCompanyRepository(
         apiService: api,
-        backend: BackendSource.erp,
+        backend: BackendSource.hrm,
       ),
       [
         for (final (name, call, path) in [
@@ -82,7 +82,7 @@ void main() {
             call,
             method: 'GET',
             path: path,
-            backend: BackendSource.erp,
+            backend: BackendSource.hrm,
             ok: <dynamic>[],
             expect: (v) => expect(v, isEmpty),
           ),
