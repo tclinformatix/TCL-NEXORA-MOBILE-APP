@@ -250,50 +250,56 @@ class _ConversationTile extends StatelessWidget {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-      child: ListTile(
-        selected: active,
-        selectedTileColor: AppTheme.primaryColor.withAlpha(22),
-        selectedColor: AppTheme.primaryColor,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        contentPadding: const EdgeInsets.only(left: 12, right: 0),
-        enabled: enabled,
-        onTap: onOpen,
-        onLongPress: onRename,
-        title: Text(
-          conversation.displayTitle,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: active ? FontWeight.w700 : FontWeight.w600,
-            fontStyle: conversation.title.isEmpty ? FontStyle.italic : null,
-          ),
-        ),
-        subtitle: meta.isEmpty
-            ? null
-            : Text(meta, style: theme.textTheme.bodySmall),
-        trailing: PopupMenuButton<String>(
-          tooltip: 'More',
+      child: Material(
+        color: Colors.transparent,
+        child: ListTile(
+          selected: active,
+          selectedTileColor: AppTheme.secondaryColor.withAlpha(40),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          contentPadding: const EdgeInsets.only(left: 12, right: 0),
           enabled: enabled,
-          icon: const Icon(Icons.more_vert_rounded, size: 20),
-          onSelected: (choice) => choice == 'rename' ? onRename() : onRemove(),
-          itemBuilder: (context) => const [
-            PopupMenuItem(
-              value: 'rename',
-              child: ListTile(
-                leading: Icon(Icons.edit_outlined),
-                title: Text('Rename'),
-                contentPadding: EdgeInsets.zero,
+          onTap: onOpen,
+          onLongPress: onRename,
+          title: Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: Text(
+              conversation.displayTitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.textTheme.bodyMedium?.color,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                fontStyle: conversation.title.isEmpty ? FontStyle.italic : null,
               ),
             ),
-            PopupMenuItem(
-              value: 'remove',
-              child: ListTile(
-                leading: Icon(Icons.archive_outlined),
-                title: Text('Remove from list'),
-                contentPadding: EdgeInsets.zero,
+          ),
+          subtitle: meta.isEmpty
+              ? null
+              : Text(meta, style: theme.textTheme.labelLarge),
+          trailing: PopupMenuButton<String>(
+            tooltip: 'More',
+            enabled: enabled,
+            icon: const Icon(Icons.more_vert_rounded, size: 20),
+            onSelected: (choice) => choice == 'rename' ? onRename() : onRemove(),
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: 'rename',
+                child: ListTile(
+                  leading: Icon(Icons.edit_outlined),
+                  title: Text('Rename'),
+                  contentPadding: EdgeInsets.zero,
+                ),
               ),
-            ),
-          ],
+              PopupMenuItem(
+                value: 'remove',
+                child: ListTile(
+                  leading: Icon(Icons.archive_outlined),
+                  title: Text('Remove from list'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -892,18 +892,22 @@ class _AppDrawerState extends State<AppDrawer> {
     final onNotifications = widget.currentRoute == AppRoutes.notifications;
     final onSettings = widget.currentRoute == AppRoutes.settings;
 
+    // Flexible: at a large display size the drawer is too narrow for five
+    // full-width buttons, so they give up a little width each.
     Widget action({
       required String tooltip,
       required Widget icon,
       Color? color,
       required VoidCallback onPressed,
       bool selected = false,
-    }) => IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      isSelected: selected,
-      icon: icon,
-      color: color,
+    }) => Flexible(
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        isSelected: selected,
+        icon: icon,
+        color: color,
+      ),
     );
 
     return Padding(
