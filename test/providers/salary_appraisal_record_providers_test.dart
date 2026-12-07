@@ -51,6 +51,24 @@ void main() {
       expect(detail.canReject, isFalse);
     });
 
+    test('an HR appraisal reads its approval and where it stands', () {
+      final draft = appraisalDetail(signoff: 'draft', canSubmit: true);
+      expect(draft.signatoryStatus, 'draft');
+      expect(draft.workflowStatus, isNull);
+      expect(draft.canSubmit, isTrue);
+      expect(draft.signatoryDetails, isNull);
+
+      final approved = appraisalDetail(signoff: 'approved');
+      expect(approved.signatoryStatus, 'approved');
+      expect(approved.workflowStatus, 'scheduled');
+    });
+
+    test('without the approval fields the workflow follows is_applied', () {
+      final old = appraisalDetail(applied: true);
+      expect(old.signatoryStatus, isNull);
+      expect(old.workflowStatus, 'applied');
+    });
+
     test('only the moved assignments are flagged as changed', () {
       final byLabel = {for (final c in appraisalDetail().changes) c.label: c};
 
@@ -181,7 +199,7 @@ void main() {
     );
 
     test('each feature sends its status filter under its own name', () {
-      expect(SalaryAppraisalRecordEndpoints.hr.statusParam, 'is_applied');
+      expect(SalaryAppraisalRecordEndpoints.hr.statusParam, 'status');
       expect(
         SalaryAppraisalRecordEndpoints.automated.statusParam,
         'approval_status',
@@ -209,7 +227,14 @@ void main() {
           'decrement',
         ]);
         // HR's appraisals are applied or scheduled; there is no approval.
-        expect(choiceValues(provider.statuses), ['true', 'false']);
+        expect(choiceValues(provider.statuses), [
+          'draft',
+          'pending',
+          'approved',
+          'rejected',
+          'applied',
+          'scheduled',
+        ]);
       },
     );
 
@@ -221,14 +246,14 @@ void main() {
       await provider.selectEmployee('TCL002');
       await provider.selectAppraisalType('decrement');
       await provider.selectActionType('promotion');
-      await provider.selectStatus('true');
+      await provider.selectStatus('draft');
       await provider.handleSearch(' bilal ');
 
       final last = repo.listQueries.last;
       expect(last['employee_id'], 'TCL002');
       expect(last['appraisal_type'], 'decrement');
       expect(last['action_type'], 'promotion');
-      expect(last['status'], 'true');
+      expect(last['status'], 'draft');
       expect(last['search'], 'bilal');
       expect(provider.hasActiveFilters, isTrue);
     });
@@ -252,7 +277,7 @@ void main() {
       await provider.fetchUtils();
       await provider.selectCompany(2);
       await provider.selectAppraisalType('increment');
-      await provider.selectStatus('false');
+      await provider.selectStatus('scheduled');
       await provider.handleSearch('x');
 
       await provider.resetFilters();
@@ -499,6 +524,38 @@ void main() {
       final provider = HrSalaryAppraisalDetailsProvider(repository: repo);
 
       expect(await provider.deleteRecord(21), isFalse);
+      await _settleToasts(tester);
+    });
+  });
+
+  group('submitting an HR appraisal', () {
+    testWidgets('sends the draft and reloads the record', (tester) async {
+      await _withToasts(tester);
+      final repo = FakeHrSalaryAppraisalRepository()
+        ..detail = appraisalDetail(signoff: 'draft', canSubmit: true);
+      final provider = HrSalaryAppraisalDetailsProvider(repository: repo);
+      await provider.fetchDetails(21);
+
+      final ok = await provider.submitRecord(21);
+
+      expect(ok, isTrue);
+      expect(repo.submitted, [21]);
+      expect(provider.details?.signatoryStatus, 'pending');
+      await _settleToasts(tester);
+    });
+
+    testWidgets('a refusal leaves it a draft', (tester) async {
+      await _withToasts(tester);
+      final repo = FakeHrSalaryAppraisalRepository()
+        ..detail = appraisalDetail(signoff: 'draft', canSubmit: true);
+      final provider = HrSalaryAppraisalDetailsProvider(repository: repo);
+      await provider.fetchDetails(21);
+      repo.mutationError = apiError('No signatory layers are configured');
+
+      final ok = await provider.submitRecord(21);
+
+      expect(ok, isFalse);
+      expect(provider.details?.signatoryStatus, 'draft');
       await _settleToasts(tester);
     });
   });

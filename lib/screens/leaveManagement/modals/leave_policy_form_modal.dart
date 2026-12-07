@@ -70,7 +70,8 @@ class _LeavePolicyFormModalState extends State<LeavePolicyFormModal> {
     _companyId = data.companyId;
     _leaveTypeController.text = data.leaveType;
     _daysPerYearController.text = data.leaveDaysPerYear.toString();
-    _maxCarryForwardController.text = data.maxCarryForwardDays.toString();
+    _maxCarryForwardController.text = data.maxCarryForwardPercentage
+        .toString();
     _termsController.text = data.termsAndConditions;
     _eligibilityController.text = data.employeeEligibility?.toString() ?? '';
     _maxBalanceController.text = data.maxEarnedLeaveBalance?.toString() ?? '';
@@ -123,7 +124,6 @@ class _LeavePolicyFormModalState extends State<LeavePolicyFormModal> {
       _includeEarnedLeave = value ?? false;
       if (value == true) {
         _daysPerYearController.text = '0';
-        _maxCarryForwardController.text = '0';
       }
     });
   }
@@ -138,17 +138,16 @@ class _LeavePolicyFormModalState extends State<LeavePolicyFormModal> {
     if (daysPerYear == null || daysPerYear < 0) {
       return _warn('Days per year must be zero or greater');
     }
-    if (carryForward == null || carryForward < 0) {
-      return _warn('Max carry forward must be zero or greater');
+    if (!_isSpecialLeave &&
+        (carryForward == null || carryForward < 0 || carryForward > 100)) {
+      return _warn('Carry forward must be a percentage between 0 and 100');
     }
 
     final payload = <String, dynamic>{
       'company': _companyId,
       'leave_type': _leaveTypeController.text.trim(),
       'leave_days_per_year': _includeEarnedLeave ? 0 : daysPerYear,
-      'max_carry_forward_days': (_isSpecialLeave || _includeEarnedLeave)
-          ? 0
-          : carryForward,
+      'max_carry_forward_percentage': _isSpecialLeave ? 0 : carryForward,
       'is_paid': _isPaid,
       'terms_and_conditions': _termsController.text.trim(),
       'include_holidays': _includeHolidays,
@@ -401,8 +400,9 @@ class _LeavePolicyFormModalState extends State<LeavePolicyFormModal> {
       ),
       CustomTextFormField(
         controller: _maxCarryForwardController,
-        label: 'Max Carry Forward',
-        enabled: !_isSpecialLeave && !_includeEarnedLeave,
+        label: 'Carry Forward (%)',
+        hint: '0 to 100',
+        enabled: !_isSpecialLeave,
         textInputType: TextInputType.number,
         inputFormatters: [InputFormatting.digitsOnly],
       ),

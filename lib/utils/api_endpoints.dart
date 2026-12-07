@@ -1378,6 +1378,8 @@ class ApiEndpoints {
       '$hrSalaryAppraisalBaseUrl/$pk/update/';
   static String hrSalaryAppraisalDelete(String pk) =>
       '$hrSalaryAppraisalBaseUrl/$pk/delete/';
+  static String hrSalaryAppraisalSubmit(String pk) =>
+      '$hrSalaryAppraisalBaseUrl/$pk/submit/';
   static const String hrSalaryAppraisalModelHistory =
       '$hrSalaryAppraisalBaseUrl/model-history/';
   static String hrSalaryAppraisalHistoryById(String pk) =>

@@ -568,6 +568,11 @@ class FakeEmergencyAdvanceRepository
   Object? deleteError;
   Object? updateError;
 
+  /// What the create / edit form's pay period lookup answers.
+  List<EmergencyAdvancePayPeriodOption> periodResults = const [
+    emergencyPayPeriod,
+  ];
+
   @override
   Future<EmergencyAdvanceStaticUtils> fetchStaticUtils() async {
     return const EmergencyAdvanceStaticUtils(
@@ -645,10 +650,10 @@ class FakeEmergencyAdvanceRepository
       'employeeId': employeeId,
       'search': search,
     });
-    return const UtilsPaginatedList(
-      count: 1,
+    return UtilsPaginatedList(
+      count: periodResults.length,
       next: null,
-      results: [emergencyPayPeriod],
+      results: periodResults,
     );
   }
 
@@ -666,11 +671,13 @@ class FakeEmergencyAdvanceRepository
     required int companyId,
     required String employeeId,
     required int payPeriodId,
+    int? recordId,
   }) {
     stateCalls.add({
       'companyId': companyId,
       'employeeId': employeeId,
       'payPeriodId': payPeriodId,
+      'recordId': ?recordId,
     });
     final responder = stateResponder;
     if (responder != null) return responder(payPeriodId);
@@ -870,6 +877,7 @@ class FakeEmergencyAdvanceRepository
   @override
   Future<EmergencyAdvancePayoutDetail> update(
     int id, {
+    int? payPeriodId,
     double? amount,
     String? reason,
     String? remarks,
@@ -877,6 +885,7 @@ class FakeEmergencyAdvanceRepository
   }) async {
     updateCalls.add({
       'id': id,
+      'payPeriodId': ?payPeriodId,
       'amount': amount,
       'reason': reason,
       'remarks': remarks,

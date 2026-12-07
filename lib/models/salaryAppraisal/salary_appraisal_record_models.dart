@@ -4,6 +4,7 @@ import 'salary_increment_models.dart'
         SalaryIncrementEmployee,
         SalaryIncrementRef;
 import '../salary/salary_type_common_models.dart';
+import '../signatory_details_model.dart';
 
 // The models of the two salary appraisal record features, which share their
 // responses: Employee Promotion and Appraisals (`hr-salary-appraisal/`, the
@@ -103,12 +104,41 @@ const List<SalaryTypeChoice> defaultSalaryAppraisalApprovalStatuses = [
   SalaryTypeChoice(salaryAppraisalRejected, 'Rejected'),
 ];
 
-/// The HR list's status filter. `is_applied` is a boolean on the server, so the
-/// values are the strings it takes.
-const List<SalaryTypeChoice> salaryAppraisalAppliedStatuses = [
-  SalaryTypeChoice('true', 'Applied'),
-  SalaryTypeChoice('false', 'Scheduled'),
+/// Where an appraisal HR raised stands: its approval (`approval_status`), which
+/// is null for the ones the yearly policy makes and those older than the
+/// approval step, and then whether it is on the record (`workflow_status`),
+/// which is null until it has been approved.
+const String hrSalaryAppraisalDraft = 'draft';
+const String hrSalaryAppraisalPending = 'pending';
+const String hrSalaryAppraisalApproved = 'approved';
+const String hrSalaryAppraisalRejected = 'rejected';
+const String hrSalaryAppraisalApplied = 'applied';
+const String hrSalaryAppraisalScheduled = 'scheduled';
+
+/// The HR list's status filter (`status`): the approval statuses and the two
+/// workflow ones. The server refuses any other value.
+const List<SalaryTypeChoice> hrSalaryAppraisalStatuses = [
+  SalaryTypeChoice(hrSalaryAppraisalDraft, 'Draft'),
+  SalaryTypeChoice(hrSalaryAppraisalPending, 'Pending'),
+  SalaryTypeChoice(hrSalaryAppraisalApproved, 'Approved'),
+  SalaryTypeChoice(hrSalaryAppraisalRejected, 'Rejected'),
+  SalaryTypeChoice(hrSalaryAppraisalApplied, 'Applied'),
+  SalaryTypeChoice(hrSalaryAppraisalScheduled, 'Scheduled'),
 ];
+
+String? _status(dynamic v) {
+  final text = v?.toString().trim().toLowerCase() ?? '';
+  return text.isEmpty ? null : text;
+}
+
+/// A server that predates the approval step sends no `workflow_status`: its
+/// appraisals were all applied or scheduled.
+String? _workflowStatus(Map<String, dynamic> json) =>
+    json.containsKey('workflow_status')
+    ? _status(json['workflow_status'])
+    : _asBool(json['is_applied'])
+    ? hrSalaryAppraisalApplied
+    : hrSalaryAppraisalScheduled;
 
 /// `"INCREMENT"` → `"Increment"`: the backend sends the choice labels in
 /// capitals, the web shows them capitalised.
@@ -150,6 +180,10 @@ class SalaryAppraisalListItem {
   /// `Pending` / `Approved` / `Rejected`; only meaningful for an automated
   /// appraisal (an HR one keeps the column's default).
   final String approvalStatus;
+
+  /// An HR appraisal's own approval: see [hrSalaryAppraisalStatuses].
+  final String? signatoryStatus;
+  final String? workflowStatus;
   final DateTime? createdAt;
 
   const SalaryAppraisalListItem({
@@ -169,6 +203,8 @@ class SalaryAppraisalListItem {
     required this.isApplied,
     required this.autoCreated,
     required this.approvalStatus,
+    this.signatoryStatus,
+    this.workflowStatus,
     required this.createdAt,
   });
 
@@ -205,6 +241,8 @@ class SalaryAppraisalListItem {
       approvalStatus:
           json['auto_created_approval_status'] as String? ??
           salaryAppraisalPending,
+      signatoryStatus: _status(json['approval_status']),
+      workflowStatus: _workflowStatus(json),
       createdAt: _asDate(json['created_at']),
     );
   }
@@ -276,6 +314,14 @@ class SalaryAppraisalDetail {
   final bool autoCreated;
   final String approvalStatus;
 
+  /// An HR appraisal's own approval: see [hrSalaryAppraisalStatuses].
+  final String? signatoryStatus;
+  final String? workflowStatus;
+
+  /// The approval chain; null for a draft, an automated or an old appraisal.
+  final HrmSignatoryDetails? signatoryDetails;
+  final SignatoryHistory? signatoryHistory;
+
   /// Whether the employee is on the company's skip list, which keeps them out
   /// of the yearly automatic appraisal.
   final bool isSkippedFromPolicy;
@@ -286,6 +332,7 @@ class SalaryAppraisalDetail {
   final bool canDelete;
   final bool canApprove;
   final bool canReject;
+  final bool canSubmit;
 
   const SalaryAppraisalDetail({
     required this.id,
@@ -313,6 +360,10 @@ class SalaryAppraisalDetail {
     required this.appliedAt,
     required this.autoCreated,
     required this.approvalStatus,
+    this.signatoryStatus,
+    this.workflowStatus,
+    this.signatoryDetails,
+    this.signatoryHistory,
     required this.isSkippedFromPolicy,
     required this.createdAt,
     required this.updatedAt,
@@ -320,11 +371,13 @@ class SalaryAppraisalDetail {
     required this.canDelete,
     required this.canApprove,
     required this.canReject,
+    this.canSubmit = false,
   });
 
   factory SalaryAppraisalDetail.fromJson(Map<String, dynamic> json) {
     final employee = json['employee_details'];
     final company = json['company_details'];
+    final signatories = json['signatory_details'];
     final type = (json['appraisal_type'] as String? ?? '').toLowerCase();
     final actionType =
         (json['action_type'] as String?)?.toLowerCase() ??
@@ -390,6 +443,12 @@ class SalaryAppraisalDetail {
       approvalStatus:
           json['auto_created_approval_status'] as String? ??
           salaryAppraisalPending,
+      signatoryStatus: _status(json['approval_status']),
+      workflowStatus: _workflowStatus(json),
+      signatoryDetails: signatories is Map<String, dynamic>
+          ? HrmSignatoryDetails.fromJson(signatories)
+          : null,
+      signatoryHistory: SignatoryHistory.tryParse(json['signatory_history']),
       isSkippedFromPolicy: _asBool(json['is_skipped_from_policy']),
       createdAt: _asDate(json['created_at']),
       updatedAt: _asDate(json['updated_at']),
@@ -397,6 +456,7 @@ class SalaryAppraisalDetail {
       canDelete: _asBool(json['can_delete']),
       canApprove: _asBool(json['can_approve']),
       canReject: _asBool(json['can_reject']),
+      canSubmit: _asBool(json['can_submit']),
     );
   }
 

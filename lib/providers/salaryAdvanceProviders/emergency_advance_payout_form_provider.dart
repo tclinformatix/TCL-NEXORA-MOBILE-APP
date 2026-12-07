@@ -6,8 +6,8 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 
-/// State behind the create form of Emergency Advance & Early Payouts, owned by
-/// the form sheet (so the sheet works wherever it is opened from, and a sheet is
+/// State behind the create and edit forms of Emergency Advance & Early Payouts,
+/// owned by the form sheet (so the sheet works wherever it is opened from, and a sheet is
 /// built above the page that opened it).
 ///
 /// The form is a chain: Company → Employee → Pay Period, and the pay period is
@@ -18,6 +18,10 @@ import '../leaveManagementProviders/paged_option_list.dart';
 /// and whether anything can be recorded at all. Recording moves no money. Each
 /// step discards whatever hung off the one before, and a response for a pick the
 /// user has since changed is dropped.
+///
+/// The edit sheet ([EmergencyAdvancePayoutFormProvider.edit]) starts at the end
+/// of the chain, on an existing record, and can only change the pay period. The
+/// server is asked about a period the record would move to, not about its own.
 class EmergencyAdvancePayoutFormProvider extends ChangeNotifier {
   final EmergencyAdvancePayoutRepository _repository;
 
@@ -25,7 +29,39 @@ class EmergencyAdvancePayoutFormProvider extends ChangeNotifier {
     required EmergencyAdvancePayoutRepository repository,
     int? companyId,
   }) : _repository = repository,
-       _companyId = companyId;
+       _companyId = companyId,
+       recordId = null,
+       _ownPeriodId = null;
+
+  EmergencyAdvancePayoutFormProvider.edit({
+    required EmergencyAdvancePayoutRepository repository,
+    required int companyId,
+    required String employeeId,
+    required int this.recordId,
+    required int payPeriodId,
+  }) : _repository = repository,
+       _companyId = companyId,
+       _employeeId = employeeId,
+       _ownPeriodId = payPeriodId,
+       _periodId = payPeriodId;
+
+  /// The record being edited; null when creating one.
+  final int? recordId;
+  final int? _ownPeriodId;
+
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  // A sheet can be closed while its options are still on the way.
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
 
   // ── Company ───────────────────────────────────────────────────────────────
 
@@ -196,6 +232,14 @@ class EmergencyAdvancePayoutFormProvider extends ChangeNotifier {
     };
   }
 
+  /// The pay periods of the employee already chosen (the edit sheet).
+  Future<void> loadPeriods() async {
+    final companyId = _companyId;
+    final employeeId = _employeeId;
+    if (companyId == null || employeeId == null) return;
+    await _loadPeriods(companyId, employeeId);
+  }
+
   Future<void> _loadPeriods(int companyId, String employeeId) async {
     _periodsLoading = true;
     notifyListeners();
@@ -241,6 +285,7 @@ class EmergencyAdvancePayoutFormProvider extends ChangeNotifier {
     final companyId = _companyId;
     final employeeId = _employeeId;
     if (id == null || companyId == null || employeeId == null) return;
+    if (id == _ownPeriodId) return;
     await _loadCreationState(companyId, employeeId, id);
   }
 
@@ -279,6 +324,7 @@ class EmergencyAdvancePayoutFormProvider extends ChangeNotifier {
         companyId: companyId,
         employeeId: employeeId,
         payPeriodId: periodId,
+        recordId: recordId,
       );
       if (token != _stateToken) return;
       _state = result;

@@ -198,9 +198,11 @@ class EmergencyAdvancePayoutDetailsProvider extends ChangeNotifier
   /// Saves the edit and, on success, shows the record the server returned (the
   /// update answers with the full detail, so nothing needs re-fetching). Send
   /// only the fields that changed: a sent amount is re-checked against what the
-  /// record's flow can pay today.
+  /// record's flow can pay today. [payPeriodId] moves the record, and then the
+  /// amount goes with it.
   Future<bool> updateRecord(
     int id, {
+    int? payPeriodId,
     double? amount,
     String? reason,
     String? remarks,
@@ -209,6 +211,7 @@ class EmergencyAdvancePayoutDetailsProvider extends ChangeNotifier
     try {
       _details = await _repository.update(
         id,
+        payPeriodId: payPeriodId,
         amount: amount,
         reason: reason,
         remarks: remarks,

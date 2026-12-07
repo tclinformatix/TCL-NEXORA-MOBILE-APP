@@ -361,7 +361,7 @@ class _LeaveBalanceScreenState extends State<LeaveBalanceScreen> {
                             subtitle:
                                 'Carry ${balance.employee.fullName}’s unused '
                                 '${balance.leavePolicy.leaveType} balance from ${balance.year} '
-                                'to ${balance.year}?',
+                                'to ${balance.year + 1}?',
                             isIrreversible: false,
                             confirmLabel: 'Carry Forward',
                             confirmIcon: Icons.forward_rounded,

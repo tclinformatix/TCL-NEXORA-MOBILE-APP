@@ -161,7 +161,7 @@ class SalaryAppraisalSettingRepository {
     );
   }
 
-  /// `DELETE {pk}/delete/`. Refused once increment requests belong to it.
+  /// `DELETE {pk}/delete/`.
   Future<void> deleteSetting(int pk) async {
     final response = await _apiService.delete(
       ApiEndpoints.salaryAppraisalSettingDelete(pk.toString()),

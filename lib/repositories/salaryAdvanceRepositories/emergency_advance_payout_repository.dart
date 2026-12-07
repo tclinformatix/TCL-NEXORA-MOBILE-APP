@@ -123,13 +123,15 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
     );
   }
 
-  /// `creation-state/` — what the create form may record for this employee and
-  /// pay period: which flow will resolve it, how much that flow can pay, and why
-  /// nothing can be recorded when that is so.
+  /// `creation-state/` — what may be recorded for this employee and pay period:
+  /// which flow will resolve it, how much that flow can pay, and why nothing can
+  /// be recorded when that is so. [recordId] is the record being edited, so that
+  /// it does not block the period itself.
   Future<EmergencyAdvanceCreationState> fetchCreationState({
     required int companyId,
     required String employeeId,
     required int payPeriodId,
+    int? recordId,
   }) async {
     return EmergencyAdvanceCreationState.fromJson(
       await getJson(
@@ -138,6 +140,7 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
           'company_id': companyId,
           'employee_id': employeeId,
           'pay_period_id': payPeriodId,
+          'record_id': ?recordId,
         },
         failureMessage: 'Failed to read the payroll for this period',
       ),
@@ -347,8 +350,13 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
   /// `{id}/update/` — only an unresolved record with no advance in progress can
   /// be edited. Fields left out are untouched, so send only what changed: a sent
   /// amount is re-checked against what the record's flow can pay today.
+  ///
+  /// [payPeriodId] moves the record to another period, where it is checked as a
+  /// new one would be. Send [amount] with it: without one the server takes that
+  /// period's suggested amount.
   Future<EmergencyAdvancePayoutDetail> update(
     int id, {
+    int? payPeriodId,
     double? amount,
     String? reason,
     String? remarks,
@@ -357,6 +365,7 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
     final response = await apiService.patch(
       ApiEndpoints.emergencyAdvancePayoutUpdate(id.toString()),
       data: {
+        'pay_period': ?payPeriodId,
         if (amount != null) 'amount': _amountParam(amount),
         // Needed for an amount above the predicted maximum.
         if (amount != null && acknowledgeOverCap) 'acknowledge_over_cap': true,

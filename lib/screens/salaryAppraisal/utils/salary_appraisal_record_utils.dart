@@ -34,13 +34,19 @@ Color salaryAppraisalApprovalColor(String status) =>
       _ => Colors.grey,
     };
 
-/// Applied is on the employee's record; scheduled is waiting for its effective
-/// date.
-Color salaryAppraisalAppliedColor(bool applied) =>
-    applied ? Colors.green : Colors.blueGrey;
+/// The colour of one of [hrSalaryAppraisalStatuses]. Applied is on the
+/// employee's record; scheduled is waiting for its effective date.
+Color hrSalaryAppraisalStatusColor(String? status) => switch (status) {
+  hrSalaryAppraisalApplied => Colors.green,
+  hrSalaryAppraisalScheduled => Colors.blueGrey,
+  _ => salaryAppraisalApprovalColor(status ?? ''),
+};
 
-String salaryAppraisalAppliedLabel(bool applied) =>
-    applied ? 'Applied' : 'Scheduled';
+/// "—" for no status.
+String hrSalaryAppraisalStatusLabel(String? status) {
+  if (status == null) return '—';
+  return salaryTypeChoiceLabel(hrSalaryAppraisalStatuses, status);
+}
 
 /// The label of an approval status from [choices] (the utils list), falling
 /// back to the built-in names so a row still reads before utils has answered.
@@ -121,8 +127,9 @@ class SalaryAppraisalEmptySliver extends StatelessWidget {
 }
 
 /// One salary appraisal in a list: whose it is, what it does to the salary and
-/// when it applies. [automated] swaps HR's Applied / Scheduled status for the
-/// approval status the policy's appraisals wait on.
+/// when it applies. HR's own show where their approval stands (and, once
+/// approved, whether they are applied or scheduled); [automated] shows the
+/// approval status the policy's appraisals wait on instead.
 /// "Engineer → Senior Engineer", or null when the appraisal moves nobody.
 String? _designationMove(SalaryAppraisalListItem record) {
   final next = record.finalDesignationTitle?.trim() ?? '';
@@ -161,10 +168,14 @@ class SalaryAppraisalListCard extends StatelessWidget {
             record.approvalStatus,
             choices: approvalStatuses,
           )
-        : salaryAppraisalAppliedLabel(record.isApplied);
+        : hrSalaryAppraisalStatusLabel(
+            record.signatoryStatus ?? record.workflowStatus,
+          );
     final statusColor = automated
         ? salaryAppraisalApprovalColor(record.approvalStatus)
-        : salaryAppraisalAppliedColor(record.isApplied);
+        : hrSalaryAppraisalStatusColor(
+            record.signatoryStatus ?? record.workflowStatus,
+          );
 
     return InkWell(
       onTap: onTap,
@@ -315,8 +326,20 @@ class SalaryAppraisalListCard extends StatelessWidget {
                       color: typeColor,
                       fontSize: chipFontSize,
                     ),
-                    // An automated appraisal's status is its approval; whether
-                    // it has been applied is a second fact.
+                    // Where the top chip is the approval, whether it is on the
+                    // record is a second fact.
+                    if (!automated &&
+                        record.signatoryStatus != null &&
+                        record.workflowStatus != null)
+                      GenericChip(
+                        label: hrSalaryAppraisalStatusLabel(
+                          record.workflowStatus,
+                        ),
+                        color: hrSalaryAppraisalStatusColor(
+                          record.workflowStatus,
+                        ),
+                        fontSize: chipFontSize,
+                      ),
                     if (automated && record.isApplied)
                       GenericChip(
                         label: 'Applied',

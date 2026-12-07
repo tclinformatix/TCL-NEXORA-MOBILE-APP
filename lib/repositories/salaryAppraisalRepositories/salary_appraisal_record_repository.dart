@@ -24,7 +24,7 @@ class SalaryAppraisalRecordEndpoints {
   final String Function(String pk) delete;
   final String Function(String pk) historyById;
 
-  /// The query parameter the status filter travels in: `is_applied` for HR's
+  /// The query parameter the status filter travels in: `status` for HR's
   /// appraisals, `approval_status` for the automated ones.
   final String statusParam;
 
@@ -43,7 +43,7 @@ class SalaryAppraisalRecordEndpoints {
     detail: ApiEndpoints.hrSalaryAppraisalDetails,
     delete: ApiEndpoints.hrSalaryAppraisalDelete,
     historyById: ApiEndpoints.hrSalaryAppraisalHistoryById,
-    statusParam: 'is_applied',
+    statusParam: 'status',
   );
 
   static const automated = SalaryAppraisalRecordEndpoints(
@@ -171,7 +171,8 @@ abstract class SalaryAppraisalRecordRepositoryBase
     );
   }
 
-  /// `DELETE {pk}/delete/`. Refused once the appraisal has been applied.
+  /// `DELETE {pk}/delete/`. Refused once the appraisal has been applied, and for
+  /// one HR raised also once it has been submitted.
   Future<void> deleteRecord(int id) async {
     final response = await apiService.delete(
       endpoints.delete(id.toString()),
@@ -254,8 +255,9 @@ abstract class SalaryAppraisalRecordRepositoryBase
 }
 
 /// Employee Promotion and Appraisals (`hr-salary-appraisal`): the
-/// appraisals HR raises directly. Each is applied on its effective date as soon
-/// as it is saved — there is no signatory chain.
+/// appraisals HR raises directly. Each starts as a draft, goes through the
+/// signatory chain once submitted and is applied on its effective date after the
+/// chain approves it.
 class HrSalaryAppraisalRepository extends SalaryAppraisalRecordRepositoryBase
     implements SalaryIncrementCurrentSalarySource {
   final DownloadManager _downloadManager;
@@ -282,7 +284,7 @@ class HrSalaryAppraisalRepository extends SalaryAppraisalRecordRepositoryBase
     );
   }
 
-  /// `POST create/`. The appraisal is saved and scheduled at once.
+  /// `POST create/`. The appraisal is saved as a draft.
   Future<SalaryAppraisalDetail> createRecord(Map<String, dynamic> data) async {
     final response = await apiService.post(
       ApiEndpoints.hrSalaryAppraisalCreate,
@@ -299,7 +301,7 @@ class HrSalaryAppraisalRepository extends SalaryAppraisalRecordRepositoryBase
     );
   }
 
-  /// `PATCH {pk}/update/`. Partial; not once the appraisal has been applied.
+  /// `PATCH {pk}/update/`. Partial; drafts only.
   Future<SalaryAppraisalDetail> updateRecord(
     int id,
     Map<String, dynamic> data,
@@ -317,6 +319,16 @@ class HrSalaryAppraisalRepository extends SalaryAppraisalRecordRepositoryBase
         'update the salary appraisal',
       ),
     );
+  }
+
+  /// `POST {pk}/submit/` — sends a draft to the signatory chain.
+  Future<void> submitRecord(int id) async {
+    final response = await apiService.post(
+      ApiEndpoints.hrSalaryAppraisalSubmit(id.toString()),
+      requiresAuth: true,
+      backend: backend,
+    );
+    decoded(response.statusCode, response.data, 'submit the salary appraisal');
   }
 
   /// The salary change history report (`generate-report/export-pdf|excel/`).

@@ -2861,6 +2861,18 @@ and can be passed in.
 >   creating a record (it becomes a `warnings` entry, which the create sheet already shows); an open early payout request **no longer blocks**
 >   `PAY_FROM_PAYROLL` (its hint says paying here closes the request too); a payroll reversal now reopens a fully-paid record at once.
 
+> **2026-12-07 update (API `abb01fd5`, web `ac2aab311`) — an edit can move the record to another pay period.**
+> - `PATCH {id}/update/` takes `pay_period`. A changed one is checked **as a new record there**: blocked periods are refused, an amount above
+>   the prediction needs `acknowledge_over_cap`, an open salary advance of that period is taken over, and payroll run, suggested amount, basis
+>   and the over-cap flag are reset. **Always send `amount` with it** — without one the server takes that period's suggested amount.
+> - `creation-state/` takes `record_id` so the edited record doesn't block a period itself.
+> - The edit sheet shows the employee read-only and a **Pay Period** dropdown (the record's own period is put first if the lookup lacks it). On
+>   its own period nothing changed (limit from `resolution`, no `creation-state/` call, so a reason-only edit is never blocked). Another period
+>   shows *Moving from …*, the same route chips / payable or headroom card / amount / warnings as the create sheet, starts the amount from
+>   `suggested_amount`, and disables Save while loading, on an error or when blocked. The two sheets share these through
+>   `_periodDropdown` / `_periodStateSection` and `EmergencyAdvancePayoutFormProvider.edit`.
+> - Both sheets now refuse an amount below what a taken-over advance has already paid out (`adopt_advance.disbursed_amount`).
+
 Requests for money an employee needs before payday (`emergency-advance-payouts/` endpoints, HRM backend, permission feature
 `emergency-advance-payout` = `PermissionFeature.emergencyAdvancePayout`, sidebar entry under `salary-advance`, priority 8). **Record first,
 resolve after.** Creating a request moves no money; it starts `UNRESOLVED`. It is resolved from its own page by one of the two real payment
@@ -2868,7 +2880,7 @@ flows — **payroll disbursement** when the employee's payroll for the period is
 its status (`UNRESOLVED` / `IN_PROGRESS` / `RESOLVED`) is *derived by the server* from those flows, which also keep an event trail. The route
 is never the client's choice: `creation-state/` (create form) and `resolution` (details) say which is open. Files:
 `models/salaryAdvance/emergency_advance_payout_models.dart`, `EmergencyAdvancePayoutRepository`, `EmergencyAdvancePayoutsProvider` (list +
-KPI summary), `EmergencyAdvancePayoutDetailsProvider` (resolving steps), `EmergencyAdvancePayoutFormProvider` (owned by the create sheet),
+KPI summary), `EmergencyAdvancePayoutDetailsProvider` (resolving steps), `EmergencyAdvancePayoutFormProvider` (owned by the create and edit sheets),
 `EmergencyAdvanceHistoryMixin`, `modals/emergency_advance_payout_form_modal.dart` (create, edit **and** raise-advance sheets),
 `modals/emergency_advance_summary_modal.dart` (KPI tiles), `utils/emergency_advance_payout_widgets.dart`. Tests: `test/models/…_models_test`,
 `test/providers/emergency_advance_payouts_provider_test` (list, summary and details providers), `…_form_provider_test`,
@@ -2908,7 +2920,8 @@ KPI summary), `EmergencyAdvancePayoutDetailsProvider` (resolving steps), `Emerge
   it — and blocks saving above it; the web's edit modal has neither (a deliberate addition). On success the list
   toasts, refetches page one and **opens the new record** (resolving it is the next thing anyone does).
 - **Edit sends only what changed.** The server re-checks a sent `amount` against what the route can pay today, so an unchanged amount could
-  refuse an edit to the reason alone. The screen diffs against the loaded record and does nothing if nothing changed. Edit and delete stay
+  refuse an edit to the reason alone. The screen diffs against the loaded record and does nothing if nothing changed (a moved pay period is
+  the exception that always sends the amount, see the 2026-12-07 update). Edit and delete stay
   details-page-only, gated by their permission **and** `can_edit` / `can_delete` (true only while unresolved with no live advance).
 - **Resolving steps live on the details page** and follow `resolution.next_action.key`: `PAY_FROM_PAYROLL` → the **single pay window**
   (`PayrollSinglePayModal`, see *The single pay window* under Payroll Disbursement), then `resolve/payroll/` with its `{payment_date,
@@ -3356,7 +3369,8 @@ app-wide), `SalaryAppraisalEmployeePickerProvider` (owned by the sheet); screens
 - **Validation mirrors the serializer:** policy ≥ 0 (the form also caps it at 100, the web's input `max`); month 1–12; day within the
   month — **February counts as 28** (`salaryAppraisalDaysInMonth`); skip employees must belong to the company. A second setting for a
   company is refused ("Settings already exist…"); creating returns the new id and the list follows the company it was made for.
-- **Delete** is refused once increment requests belong to the setting; the dialog says so and the backend's message is toasted.
+- **Delete** is no longer refused when increment requests exist (API `4dd17874`, 2026-12-07; increments no longer need settings at all).
+  A refusal's message is still toasted.
 - **Test traps met here:** a non-scrollable two-tab `TabBar` overflows in the test font — the details screen uses a scrollable bar like
   Salary Structures; `DeleteDialog` has **two** `ElevatedButton`s (tap its `Delete` text), `ActionConfirmationDialog` has one
   (`Cancel` is an `OutlinedButton`); a `MultiSelectSearchableDropdown` panel stays open after a pick and covers the submit button —
@@ -3454,17 +3468,25 @@ current-salary / options-utils models are the **increment** models', imported); 
 Tests: `test/helpers/salary_appraisal_record_fixtures.dart` (a `FakeAppraisalApi` mixin behind both fake repositories),
 `test/providers/salary_appraisal_record_providers_test.dart`, `test/widgets/salary_appraisal_record_screens_test.dart`.
 
-- **There is no draft and no signatory chain.** An HR appraisal is saved **and scheduled** by `create/` (applied on its effective date by a
-  task); there is no submit / cancel and no Signatories icon. An automated one is `Pending` until HR `PATCH approve/` (which applies it
-  **at once**, optionally with a new `change_by` and final placement) or `PATCH reject/`. `can_edit` = not auto-created and not applied;
-  `can_delete` = not applied and (not auto-created or pending); `can_approve` / `can_reject` = auto-created and pending. Every action is
-  gated on its permission *and* its flag. (The web's HR api file has `approve`/`reject` on `hr-salary-appraisal` too — the viewset has none.)
+- **An HR appraisal is a draft, then goes through the ERP signatory chain** (API `4dd17874`, web `3876b15a4`, ERP `b77aa6e3`;
+  2026-12-07). `create/` saves a **draft** and schedules nothing; only a draft can be updated; `POST {pk}/submit/` (permission `submit`,
+  task type `salary_appraisal`) sends it for approval; after approval it applies on its effective date. Two server fields say where it is:
+  `approval_status` (`draft` / `pending` / `approved` / `rejected`; **null** for automated appraisals and those older than the step) and
+  `workflow_status` (`applied` / `scheduled`; null until approved). The model calls them `signatoryStatus` / `workflowStatus`, because
+  `approvalStatus` already holds `auto_created_approval_status`. `can_edit` = draft, `can_submit` = draft, `can_delete` = not applied and
+  approval status null or draft. Details add `signatory_details` / `signatory_history` (null for a draft): the app-bar **Signatories** icon
+  opens `SignatoryDetailsSection.hrm`, and a decision refetches the record and the list (`onSignatoryChange`). The record is a deep link
+  (`salary-appraisal/hr-salary-appraisal/{id}`). The server also refuses rejecting an appraisal or increment that is already applied.
+- **Automated appraisals have no draft and no chain.** One is `Pending` until HR `PATCH approve/` (which applies it **at once**, optionally
+  with a new `change_by` and final placement) or `PATCH reject/`. `can_delete` = not applied and pending; `can_approve` / `can_reject` =
+  pending. Every action is gated on its permission *and* its flag.
 - **One list screen, config + hooks** (`SalaryAppraisalRecordsScreen<P extends SalaryAppraisalRecordsProviderBase>`): the config names the
   title, routes, model-history endpoint and what the status filter means; the hooks add what only HR has (`appBarActions` = the report
-  menu, `extraFabActions` / `emptyAction` = create). The status filter is `is_applied` (Applied / Scheduled, values `true` / `false`) for HR
-  and `approval_status` (`Pending` / `Approved` / `Rejected`, from utils) for the automated list — one `status` in the provider,
-  `SalaryAppraisalRecordEndpoints.statusParam` picks the query name. The card shows the approval chip for automated rows (plus an
-  "Applied" chip once applied) and Applied / Scheduled for HR's.
+  menu, `extraFabActions` / `emptyAction` = create). The status filter is `status` for HR (`draft` / `pending` / `approved` / `rejected` /
+  `applied` / `scheduled`; the server answers 400 to anything else) and `approval_status` (`Pending` / `Approved` / `Rejected`, from utils)
+  for the automated list — one `status` in the provider, `SalaryAppraisalRecordEndpoints.statusParam` picks the query name. The card shows
+  the approval chip for automated rows (plus an "Applied" chip once applied). HR's shows the approval status (or, without one, the workflow
+  status) on top and the workflow status below when both exist.
 - **The record carries its company** (`company_details.id`), so the details route argument is a **bare record id** — unlike the increment
   details, which need `SalaryIncrementDetailsArgs`. The edit and approve forms read the company from the loaded record.
 - **The form provider is reused through two small interfaces** (`SalaryIncrementOptionsSource`, `SalaryIncrementCurrentSalarySource` in
@@ -3500,9 +3522,9 @@ Tests: `test/helpers/salary_appraisal_record_fixtures.dart` (a `FakeAppraisalApi
 - **Labels follow the web per page:** `appraisal_type` (increment / decrement / no change) is **Salary Change** on HR's list filter and
   details, and **Appraisal Type** on the automated pages (`config.automated` / the details view's `automated`). `action_type` is **Action
   Type** (HR only in the filter).
-- **`exclude` is the company's skip list**, not an eligibility check (the web's helper text says otherwise): `true` adds the employee to
-  `CompanySalaryAppraisalSettings.skip_employees` (a 400 if the company has no settings), `false` removes them. Create and update both send it;
-  edit starts from the detail's `is_skipped_from_policy`.
+- **`exclude` is the company's skip list**, not an eligibility check (the web's helper text says otherwise): `true` (a 400 if the company has
+  no settings) takes effect **when the appraisal is approved**, not when it is saved. Create and update both send it; edit starts from the
+  detail's `is_skipped_from_policy`, which reports the recorded choice until then.
 - **The PDF / Excel report is HR's only** (`generate-report/export-pdf|excel/`, permissions `export` / `excel_export` **of `hr-salary-appraisal`**).
   It lists `SalaryChangeHistory` (the *applied* changes), reads `company_id` and — of the list's filters — only `employee_id` (it also takes
   `location`, `department`, `start_date`, `end_date`, `fiscal_year`, which the app doesn't offer), ignores search / type / status, and answers 400
@@ -5488,6 +5510,26 @@ Heads after this sync: HRM-API `980d620b`, HRM-SITE `aab00970b`, ERP-API `bbd608
 **Not in production, so not mirrored — re-check at the next sync:** HRM-SITE `refactor/core-architecture` (still moving: employee
 profile, business-company, leave, investment, attendance-settings, accounting and salary modules rebuilt with tests, up to `2f6ac375a` on
 12-03); HRM-API `sifat_hrm` (a merge of the dashboard branch); ERP-API `sifat_erp`. Identified by title, not reviewed for contract changes.
+
+### Web / backend sync of 2026-12-06 → 12-07
+
+Checked 2026-12-07 across `origin/production` of HRM-API, HRM-SITE and ERP-API (nine commits since the heads above).
+
+| Change | In the app |
+|---|---|
+| Emergency record edit can move the pay period (API `abb01fd5`, web `ac2aab311`) | [Emergency Advance & Early Payouts](#emergency-advance--early-payouts-libscreenssalaryadvanceemergency_advance_payouts_screendart-emergency_advance_payout_details_screendart) (2026-12-07 update) |
+| HR appraisals: draft → submit → signatory chain; settings delete no longer refused (API `4dd17874`, web `3876b15a4`) | [Employee Promotion and Appraisals](#employee-promotion-and-appraisals--automated-salary-appraisals-libscreenssalaryappraisal) |
+| ERP task type `salary_appraisal`, Approval Center links and dashboard fix (ERP-API `b77aa6e3`) | Server-only; the links open through the feature catalog |
+| Leave carry forward is a percentage (API `b5a1d75a`, `78cbb8ab`; web `6fce9bdb1`, `645c540c6`) | Below |
+| Leave preview adds `expected_carry_forward` and a `next_year_commitment` reason | Nothing: the app shows the server's `blocking_reason` |
+
+**Leave carry forward.** `max_carry_forward_days` is now **`max_carry_forward_percentage`** (0-100) on the policy and in a balance's
+`leave_policy`: the share of the unused days (available less pending), rounded half up. Only **special** leave is forced to 0; earned leave may
+now carry (the server caps it at the maximum balance), so ticking *Include Earned Leave* no longer clears the field. The server runs the carry
+forward itself at 23:59 on 31 December, and a balance edit refuses a carry above 0 only for a policy that carries nothing. The same pass fixed
+the single carry-forward confirmation, which named the same year twice ("from 2026 to 2026").
+
+Heads after this sync: HRM-API `78cbb8ab`, HRM-SITE `645c540c6`, ERP-API `b77aa6e3`. Not exercised against a live backend.
 
 ### Nexora AI (`lib/screens/nexoraAi/`, built 2026-12-03)
 

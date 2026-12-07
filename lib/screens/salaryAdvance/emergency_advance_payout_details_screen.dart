@@ -146,20 +146,27 @@ class _EmergencyAdvancePayoutDetailsScreenState
     if (result == null || !mounted) return;
     // Only what changed is sent: a sent amount is re-checked against what the
     // record's flow can pay today, which would refuse an edit to the reason
-    // alone if the limit has fallen since.
+    // alone if the limit has fallen since. A moved record always takes its
+    // amount along, which the server would otherwise choose itself.
+    final periodChanged = result.payPeriodId != null;
     final amountChanged = (result.amount - details.amount).abs() >= 0.005;
     final reasonChanged = result.reason != details.reason;
     final remarksChanged = result.remarks != details.remarks;
-    if (!amountChanged && !reasonChanged && !remarksChanged) {
+    if (!periodChanged &&
+        !amountChanged &&
+        !reasonChanged &&
+        !remarksChanged) {
       CustomToast.showToast('Nothing was changed', type: ToastType.warning);
       return;
     }
     final success = await _provider.updateRecord(
       widget.recordId,
-      amount: amountChanged ? result.amount : null,
+      payPeriodId: result.payPeriodId,
+      amount: periodChanged || amountChanged ? result.amount : null,
       reason: reasonChanged ? result.reason : null,
       remarks: remarksChanged ? result.remarks : null,
-      acknowledgeOverCap: amountChanged && result.acknowledgeOverCap,
+      acknowledgeOverCap:
+          (periodChanged || amountChanged) && result.acknowledgeOverCap,
     );
     if (!success) return;
     await _syncList(listProvider);

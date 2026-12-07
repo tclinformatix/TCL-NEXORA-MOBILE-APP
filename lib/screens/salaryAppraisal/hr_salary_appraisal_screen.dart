@@ -17,9 +17,8 @@ import 'salary_appraisal_records_screen.dart';
 /// action, the PDF / Excel report and the audit history.
 ///
 /// The list is [SalaryAppraisalRecordsScreen], which Automated Salary
-/// Appraisals shares. An appraisal is saved and scheduled when created, so a
-/// freshly created one opens straight into its details page, where editing and
-/// deleting live.
+/// Appraisals shares. A new appraisal is saved as a draft and opens straight into
+/// its details page, where editing, submitting and deleting live.
 class HrSalaryAppraisalScreen extends StatelessWidget {
   const HrSalaryAppraisalScreen({super.key});
 
@@ -32,7 +31,7 @@ class HrSalaryAppraisalScreen extends StatelessWidget {
     statusFilterLabel: 'Status',
     statusFilterDefault: 'All Statuses',
     automated: false,
-    emptyMessage: 'There are no promotion/appraisalss for this company.',
+    emptyMessage: 'There are no promotions or appraisals for this company.',
   );
 
   @override

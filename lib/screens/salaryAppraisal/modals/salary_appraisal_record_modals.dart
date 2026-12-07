@@ -324,7 +324,8 @@ mixin _PlacementState<T extends StatefulWidget> on State<T> {
 /// shown with the live effect of the final salary); edit ([initial]) fixes both
 /// and shows the salary the appraisal was raised on. The PATCH body carries
 /// neither `employee` nor `company`. [exclude] adds the employee to the
-/// company's skip list for the yearly automatic appraisal.
+/// company's skip list for the yearly automatic appraisal once the appraisal is
+/// approved.
 class SalaryAppraisalFormModal extends StatelessWidget {
   final HrSalaryAppraisalRepository repository;
   final List<SalaryTypeCompanyModel> companies;
@@ -785,7 +786,7 @@ class _AppraisalFormState extends State<_AppraisalForm>
             title: const Text('Exclude from Salary Appraisal Policy'),
             subtitle: const Text(
               'Keeps the employee out of the yearly automatic appraisal, by '
-              "adding them to the company's skip list.",
+              "adding them to the company's skip list once this is approved.",
             ),
           ),
           const SizedBox(height: 16),
@@ -797,7 +798,7 @@ class _AppraisalFormState extends State<_AppraisalForm>
                 ? null
                 : _submit,
             icon: Icon(_isEdit ? Icons.save_rounded : Icons.add_rounded),
-            label: Text(_isEdit ? 'Save Changes' : 'Create Appraisal'),
+            label: Text(_isEdit ? 'Save Changes' : 'Save as Draft'),
           ),
         ],
       ),

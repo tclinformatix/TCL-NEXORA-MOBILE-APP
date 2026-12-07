@@ -254,8 +254,8 @@ class _LeavePolicyDetailsScreenState extends State<LeavePolicyDetailsScreen> {
         ),
         InfoRow(
           icon: Icons.forward_rounded,
-          label: 'Max Carry Forward',
-          value: details.maxCarryForwardDays.toString(),
+          label: 'Carry Forward',
+          value: '${details.maxCarryForwardPercentage}% of unused days',
         ),
         InfoRow(
           icon: Icons.payments_outlined,

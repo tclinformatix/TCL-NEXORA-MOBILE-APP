@@ -103,8 +103,7 @@ class _SalaryAppraisalSettingDetailsScreenState
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Salary Appraisal Setting',
         subtitle:
-            'Are you sure you want to delete this salary appraisal setting? '
-            'It cannot be deleted once salary increment requests belong to it.',
+            'Are you sure you want to delete this salary appraisal setting?',
         content: Text(
           details.company?.name ?? 'Salary appraisal setting',
           style: Theme.of(

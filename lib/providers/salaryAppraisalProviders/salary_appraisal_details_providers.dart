@@ -225,7 +225,7 @@ abstract class SalaryAppraisalDetailsProviderBase extends ChangeNotifier {
 }
 
 /// The details page of Employee Promotion and Appraisals (HR): the shared
-/// actions plus editing the appraisal until it is applied.
+/// actions plus editing a draft and submitting it for approval.
 class HrSalaryAppraisalDetailsProvider
     extends SalaryAppraisalDetailsProviderBase {
   final HrSalaryAppraisalRepository _hrRepository;
@@ -236,10 +236,23 @@ class HrSalaryAppraisalDetailsProvider
        super(
          repository: repository,
          permissionFeature: PermissionFeature.hrSalaryAppraisal,
-         extraPermissionActions: const [PermissionAction.update],
+         extraPermissionActions: const [
+           PermissionAction.update,
+           PermissionAction.submit,
+         ],
        );
 
   bool get hasUpdatePermission => hasPermission(PermissionAction.update);
+  bool get hasSubmitPermission => hasPermission(PermissionAction.submit);
+
+  Future<bool> submitRecord(int id) {
+    return runMutation(
+      id,
+      () => _hrRepository.submitRecord(id),
+      successMessage: 'Promotion/Appraisal submitted for approval',
+      failureMessage: 'Failed to submit Promotion/Appraisal',
+    );
+  }
 
   Future<bool> updateRecord(int id, Map<String, dynamic> data) {
     return runMutation(

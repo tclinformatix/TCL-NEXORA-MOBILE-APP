@@ -14,9 +14,10 @@ import 'utils/salary_appraisal_record_details_view.dart';
 
 /// Details page for one appraisal HR raised.
 ///
-/// Edit and delete are only available here (each gated on its permission *and*
-/// the response's `can_*` flag — an appraisal that has been applied is final),
-/// alongside the per-record audit history (`audit-view`). What is rendered lives
+/// Edit, submit and delete are only available here (each gated on its permission
+/// *and* the response's `can_*` flag — only a draft can be edited or submitted),
+/// alongside the per-record audit history (`audit-view`) and, once submitted, the
+/// signatory chain. What is rendered lives
 /// in [SalaryAppraisalRecordDetailsView], shared with Automated Salary
 /// Appraisals.
 class HrSalaryAppraisalDetailsScreen extends StatefulWidget {
@@ -76,18 +77,46 @@ class _HrSalaryAppraisalDetailsScreenState
     await _refreshList(context);
   }
 
+  Future<void> _confirmSubmit(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => ActionConfirmationDialog(
+        icon: Icons.send_rounded,
+        primaryColor: Colors.teal,
+        title: 'Submit for Approval',
+        subtitle:
+            'Submit this promotion/appraisal for approval? You will not be able '
+            'to edit or delete it afterwards.',
+        isIrreversible: true,
+        confirmLabel: 'Submit',
+        confirmIcon: Icons.send_rounded,
+        onConfirm: () => Navigator.pop(dialogContext, true),
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final success = await context
+        .read<HrSalaryAppraisalDetailsProvider>()
+        .submitRecord(_id);
+    if (!context.mounted || !success) return;
+    await _refreshList(context);
+  }
+
   Future<void> _confirmDelete(
     BuildContext context,
     SalaryAppraisalDetail details,
   ) async {
     var busy = false;
+    // Only an appraisal from before the approval step can be waiting to apply.
+    final scheduled = details.workflowStatus == hrSalaryAppraisalScheduled
+        ? ' A scheduled change to the salary will not happen.'
+        : '';
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Employee Promotion and Appraisal',
         subtitle:
-            'Are you sure you want to delete this employee promotion and appraisal? A '
-            'scheduled change to the salary will not happen.',
+            'Are you sure you want to delete this employee promotion and '
+            'appraisal?$scheduled',
         content: Text(
           details.employee == null
               ? 'Appraisal #${details.id}'
@@ -120,6 +149,9 @@ class _HrSalaryAppraisalDetailsScreenState
       provider: provider,
       recordId: _id,
       automated: false,
+      onSignatoryChange: () async {
+        if (mounted) await _refreshList(this.context);
+      },
       fabActions: details == null
           ? const []
           : [
@@ -150,6 +182,13 @@ class _HrSalaryAppraisalDetailsScreenState
                   icon: Icons.edit_rounded,
                   color: AppTheme.primaryColor,
                   tooltip: 'Edit Appraisal',
+                ),
+              if (provider.hasSubmitPermission && details.canSubmit)
+                ActionButton(
+                  onPressed: () => _confirmSubmit(context),
+                  icon: Icons.send_rounded,
+                  color: Colors.teal,
+                  tooltip: 'Submit for Approval',
                 ),
             ],
     );

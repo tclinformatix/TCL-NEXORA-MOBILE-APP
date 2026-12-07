@@ -14,9 +14,11 @@ import '../../../utils/permission_registry.dart';
 import '../../../widgets/cards/info_card.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/custom_sliver_app_bar.dart';
+import '../../../widgets/general/details_app_bar_actions.dart';
 import '../../../widgets/general/expandable_fab.dart';
 import '../../../widgets/general/no_permission.dart';
 import '../../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import '../../../widgets/sections/signatory_details_section.dart';
 import '../../salary/utils/salary_structure_utils.dart';
 import '../../salary/utils/salary_type_utils.dart';
 import 'salary_appraisal_record_utils.dart';
@@ -57,9 +59,10 @@ void showSalaryAppraisalRecordHistory<
 /// rendered lives here.
 ///
 /// [fabActions] are the floating actions the screen's permissions and the
-/// record's `can_*` flags allow. An appraisal has no signatory chain, so there
-/// is no Signatories icon. The screen must rebuild this when [provider]
-/// notifies (watch it).
+/// record's `can_*` flags allow. The Signatories icon appears when the record
+/// carries approval layers (an appraisal HR raised, once submitted); an approver
+/// decides from the modal, after which [onSignatoryChange] runs. The screen must
+/// rebuild this when [provider] notifies (watch it).
 class SalaryAppraisalRecordDetailsView extends StatelessWidget {
   final SalaryAppraisalDetailsProviderBase provider;
   final int recordId;
@@ -68,6 +71,7 @@ class SalaryAppraisalRecordDetailsView extends StatelessWidget {
   /// HR gives it.
   final bool automated;
   final List<ActionButton> fabActions;
+  final Future<void> Function()? onSignatoryChange;
 
   const SalaryAppraisalRecordDetailsView({
     super.key,
@@ -75,6 +79,7 @@ class SalaryAppraisalRecordDetailsView extends StatelessWidget {
     required this.recordId,
     required this.automated,
     this.fabActions = const [],
+    this.onSignatoryChange,
   });
 
   @override
@@ -106,6 +111,7 @@ class SalaryAppraisalRecordDetailsView extends StatelessWidget {
 
     final details = provider.details;
     final employee = details?.employee;
+    final signatories = details?.signatoryDetails;
     return Scaffold(
       body: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
@@ -121,6 +127,30 @@ class SalaryAppraisalRecordDetailsView extends StatelessWidget {
             subtitle: employee == null
                 ? null
                 : '${employee.displayName} (${employee.employeeId})',
+            actions: buildDetailsAppBarActions(
+              signatories: signatories?.layers.isNotEmpty == true
+                  ? DetailsBarAction(
+                      label: 'Signatories',
+                      icon: Icons.groups_rounded,
+                      onPressed: () => showSignatoryModal(
+                        context,
+                        SignatoryDetailsSection.hrm(
+                          details: signatories!,
+                          title: 'Salary Appraisal Signatories',
+                          history: details?.signatoryHistory,
+                          refreshData: () async {
+                            await provider.fetchDetails(
+                              recordId,
+                              force: true,
+                              silent: true,
+                            );
+                            await onSignatoryChange?.call();
+                          },
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
           ),
         ],
         body: _DetailsBody(
@@ -221,25 +251,40 @@ class _DetailsBody extends StatelessWidget {
     final fontSize = Theme.of(context).textTheme.labelLarge?.fontSize;
     final statusColor = automated
         ? salaryAppraisalApprovalColor(details.approvalStatus)
-        : salaryAppraisalAppliedColor(details.isApplied);
+        : hrSalaryAppraisalStatusColor(
+            details.signatoryStatus ?? details.workflowStatus,
+          );
     final typeColor = salaryAppraisalTypeColor(details.appraisalType);
     return InfoCardDetailed(
       icon: Icons.price_change_rounded,
       color: statusColor,
       title: 'Salary Appraisal',
       rows: [
-        InfoRow(
-          icon: Icons.flag_outlined,
-          iconColor: statusColor,
-          label: automated ? 'Approval' : 'Status',
-          valueWidget: SolidColorChip(
-            label: automated
-                ? salaryAppraisalApprovalLabel(details.approvalStatus)
-                : salaryAppraisalAppliedLabel(details.isApplied),
-            color: statusColor,
-            fontSize: fontSize,
+        if (automated)
+          InfoRow(
+            icon: Icons.flag_outlined,
+            iconColor: statusColor,
+            label: 'Approval',
+            valueWidget: SolidColorChip(
+              label: salaryAppraisalApprovalLabel(details.approvalStatus),
+              color: statusColor,
+              fontSize: fontSize,
+            ),
+          )
+        else ...[
+          _statusRow(
+            Icons.flag_outlined,
+            'Approval Status',
+            details.signatoryStatus,
+            fontSize,
           ),
-        ),
+          _statusRow(
+            Icons.timelapse_rounded,
+            'Workflow Status',
+            details.workflowStatus,
+            fontSize,
+          ),
+        ],
         InfoRow(
           icon: Icons.workspace_premium_outlined,
           label: 'Action Type',
@@ -285,6 +330,26 @@ class _DetailsBody extends StatelessWidget {
           value: details.autoCreated ? 'Yearly policy' : 'HR',
         ),
       ],
+    );
+  }
+
+  InfoRow _statusRow(
+    IconData icon,
+    String label,
+    String? status,
+    double? fontSize,
+  ) {
+    if (status == null) return InfoRow(icon: icon, label: label, value: '—');
+    final color = hrSalaryAppraisalStatusColor(status);
+    return InfoRow(
+      icon: icon,
+      iconColor: color,
+      label: label,
+      valueWidget: SolidColorChip(
+        label: hrSalaryAppraisalStatusLabel(status),
+        color: color,
+        fontSize: fontSize,
+      ),
     );
   }
 

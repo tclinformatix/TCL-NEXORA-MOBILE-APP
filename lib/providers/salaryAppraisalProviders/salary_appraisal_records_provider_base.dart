@@ -130,7 +130,7 @@ abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier
   List<SalaryTypeCompanyModel> get companies => _companies;
   List<SalaryTypeChoice> get appraisalTypes => _appraisalTypes;
 
-  /// The status filter's choices: Applied / Scheduled for HR's appraisals,
+  /// The status filter's choices: the approval and workflow states for HR's,
   /// the approval statuses for the automated ones.
   List<SalaryTypeChoice> get statuses => _statuses;
   int? get selectedCompanyId => _selectedCompanyId;

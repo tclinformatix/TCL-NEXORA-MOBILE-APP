@@ -582,6 +582,7 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
         'hr-salary-appraisal',
         'Employee Promotion and Appraisals',
         screen: (context) => const HrSalaryAppraisalScreen(),
+        record: RecordLink(AppRoutes.hrSalaryAppraisalDetails),
       ),
       FeatureSpec(
         'auto-created-appraisals',

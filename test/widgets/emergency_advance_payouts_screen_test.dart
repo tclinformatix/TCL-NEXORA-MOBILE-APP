@@ -661,6 +661,37 @@ void main() {
       expect(find.text('Surgery'), findsOneWidget);
     });
 
+    testWidgets('moving the period sends it with the amount', (tester) async {
+      final repo = await _openDetails(tester);
+      repo.periodResults = const [
+        emergencyPayPeriod,
+        EmergencyAdvancePayPeriodOption(id: 27, periodName: 'December 2026'),
+      ];
+
+      await tester.tap(find.byType(FloatingActionButton).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.edit_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('November 2026').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('December 2026'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+      await _settleToasts(tester);
+
+      expect(repo.updateCalls.single, {
+        'id': 8,
+        'payPeriodId': 27,
+        'amount': 48500.0,
+        'reason': null,
+        'remarks': null,
+        'acknowledgeOverCap': false,
+      });
+    });
+
     testWidgets('saving without changes sends nothing', (tester) async {
       final repo = await _openDetails(tester);
 

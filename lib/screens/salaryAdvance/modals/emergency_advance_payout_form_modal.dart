@@ -45,7 +45,11 @@ class EmergencyAdvanceEditResult {
   /// user confirmed keeping it.
   final bool acknowledgeOverCap;
 
+  /// The pay period the record moves to; null when it stays where it is.
+  final int? payPeriodId;
+
   const EmergencyAdvanceEditResult({
+    this.payPeriodId,
     required this.amount,
     required this.reason,
     required this.remarks,
@@ -260,21 +264,13 @@ class _CreateFormState extends State<_CreateForm> {
     return value != null && value > 0 ? value : null;
   }
 
-  /// Above the predicted maximum is allowed once the user confirms it.
-  bool _amountOk(EmergencyAdvanceCreationState state) {
-    final amount = _amount;
-    return amount != null &&
-        (state.overCapBy(amount) == 0 || _acknowledgedOverCap);
-  }
-
   bool _canSubmit(EmergencyAdvancePayoutFormProvider provider) {
     final state = provider.creationState;
     return !provider.isSubmitting &&
         provider.stateStatus == DataUiStatus.loaded &&
         state != null &&
-        !state.isBlocked &&
         _reasonController.text.trim().isNotEmpty &&
-        _amountOk(state);
+        _recordable(state, _amount, _acknowledgedOverCap);
   }
 
   Future<void> _submit() async {
@@ -327,10 +323,29 @@ class _CreateFormState extends State<_CreateForm> {
                           : null,
                     ),
                     const SizedBox(height: 16),
-                    _periodField(provider),
+                    _periodDropdown(
+                      provider,
+                      items: provider.periods,
+                      searchController: _periodSearchController,
+                      onChanged: _onPeriodChanged,
+                    ),
                     const SizedBox(height: 16),
                   ],
-                  if (provider.periodId != null) ..._periodSection(provider),
+                  if (provider.periodId != null)
+                    ..._periodStateSection(
+                      context,
+                      provider,
+                      amountController: _amountController,
+                      amount: _amount,
+                      acknowledgedOverCap: _acknowledgedOverCap,
+                      onAcknowledge: (value) =>
+                          setState(() => _acknowledgedOverCap = value),
+                      blockedTitle: 'Nothing can be recorded for this period',
+                      onOpenExisting: (id) => Navigator.pop(
+                        context,
+                        EmergencyAdvanceCreateResult.openExisting(id),
+                      ),
+                    ),
                   if (canFill) ...[
                     CustomTextFormField(
                       isRequired: true,
@@ -420,206 +435,281 @@ class _CreateFormState extends State<_CreateForm> {
       const SizedBox(height: 16),
     ];
   }
+}
 
-  Widget _periodField(EmergencyAdvancePayoutFormProvider provider) {
-    return EntityFilterDropdown<EmergencyAdvancePayPeriodOption>(
-      isRequired: true,
-      label: 'Pay Period',
-      icon: Icons.calendar_month_outlined,
-      defaultValue: 'Select the salary this is against',
-      items: provider.periods,
-      displayText: (period) => period.displayName,
-      idOf: (period) => period.id,
-      selectedId: provider.periodId,
-      searchController: _periodSearchController,
-      isLoading: provider.periodsLoading,
-      hasMore: provider.periodsHasMore,
-      isLoadingMore: provider.periodsLoadingMore,
-      onLoadMore: provider.loadMorePeriods,
-      onChanged: (id) => _onPeriodChanged(id as int?),
-    );
-  }
+// ── Shared by the create and edit sheets ─────────────────────────────────────
 
-  /// What the period allows: the route and payroll position, the card that says
-  /// what that route can pay, and the amount — or why nothing can be recorded.
-  List<Widget> _periodSection(EmergencyAdvancePayoutFormProvider provider) {
-    switch (provider.stateStatus) {
-      case DataUiStatus.initial:
-      case DataUiStatus.loading:
-        return const [
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Center(child: CircularProgressIndicator.adaptive()),
-          ),
-        ];
-      case DataUiStatus.error:
-        return [
+/// A record taking over an open advance cannot be for less than that advance has
+/// already paid out.
+bool _belowPaidOut(EmergencyAdvanceCreationState state, double? amount) {
+  final adopt = state.adoptAdvance;
+  return amount != null &&
+      state.isAdvance &&
+      adopt != null &&
+      amount < adopt.disbursedAmount - 0.005;
+}
+
+/// Whether [amount] can be recorded against [state]: above the predicted maximum
+/// is allowed once the user confirms it.
+bool _recordable(
+  EmergencyAdvanceCreationState state,
+  double? amount,
+  bool acknowledgedOverCap,
+) =>
+    !state.isBlocked &&
+    amount != null &&
+    !_belowPaidOut(state, amount) &&
+    (state.overCapBy(amount) == 0 || acknowledgedOverCap);
+
+Widget _periodDropdown(
+  EmergencyAdvancePayoutFormProvider provider, {
+  required List<EmergencyAdvancePayPeriodOption> items,
+  required TextEditingController searchController,
+  required ValueChanged<int?> onChanged,
+}) {
+  return EntityFilterDropdown<EmergencyAdvancePayPeriodOption>(
+    isRequired: true,
+    label: 'Pay Period',
+    icon: Icons.calendar_month_outlined,
+    defaultValue: 'Select the salary this is against',
+    items: items,
+    displayText: (period) => period.displayName,
+    idOf: (period) => period.id,
+    selectedId: provider.periodId,
+    searchController: searchController,
+    isLoading: provider.periodsLoading,
+    hasMore: provider.periodsHasMore,
+    isLoadingMore: provider.periodsLoadingMore,
+    onLoadMore: provider.loadMorePeriods,
+    onChanged: (id) => onChanged(id as int?),
+  );
+}
+
+/// What the period allows: the route and payroll position, the card that says
+/// what that route can pay, and the amount — or why nothing can be recorded.
+List<Widget> _periodStateSection(
+  BuildContext context,
+  EmergencyAdvancePayoutFormProvider provider, {
+  required TextEditingController amountController,
+  required double? amount,
+  required bool acknowledgedOverCap,
+  required ValueChanged<bool> onAcknowledge,
+  required String blockedTitle,
+  ValueChanged<int>? onOpenExisting,
+}) {
+  switch (provider.stateStatus) {
+    case DataUiStatus.initial:
+    case DataUiStatus.loading:
+      return const [
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: 16),
+          child: Center(child: CircularProgressIndicator.adaptive()),
+        ),
+      ];
+    case DataUiStatus.error:
+      return [
+        OutlinedErrorCard(
+          icon: Icons.error_outline_rounded,
+          message: provider.stateError,
+          isExpanded: true,
+        ),
+        const SizedBox(height: 16),
+      ];
+    case DataUiStatus.empty:
+      return const [];
+    case DataUiStatus.loaded:
+      final state = provider.creationState;
+      if (state == null) return const [];
+      final existing = state.existingRecordId;
+      return [
+        _routeChips(state),
+        const SizedBox(height: 12),
+        if (state.isBlocked) ...[
           OutlinedErrorCard(
-            icon: Icons.error_outline_rounded,
-            message: provider.stateError,
-            isExpanded: true,
-          ),
-          const SizedBox(height: 16),
-        ];
-      case DataUiStatus.empty:
-        return const [];
-      case DataUiStatus.loaded:
-        final state = provider.creationState;
-        if (state == null) return const [];
-        return [
-          _routeChips(state),
-          const SizedBox(height: 12),
-          if (state.isBlocked)
-            ..._blocked(state)
-          else ...[
-            if (state.isPayroll)
-              EmergencyAdvancePayableCard(
-                payroll: state.payroll,
-                periodName: state.payPeriodName,
-                amount: _amount ?? 0,
-                warnings: state.warnings,
-              )
-            else
-              EmergencyAdvanceHeadroomCard(
-                evaluation: state.headroom,
-                periodName: state.payPeriodName,
-                amount: _amount ?? 0,
-              ),
-            const SizedBox(height: 16),
-            _amountField(state),
-            if (state.isAdvance)
-              for (final warning in state.warnings)
-                OutlinedInfoCard(
-                  icon: Icons.warning_amber_rounded,
-                  color: Colors.orange,
-                  isExpanded: true,
-                  message: warning,
-                ),
-            const SizedBox(height: 16),
-          ],
-        ];
-    }
-  }
-
-  /// The payroll's position and the flow the request will go through.
-  Widget _routeChips(EmergencyAdvanceCreationState state) {
-    final route = state.route;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 4,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        GenericChip(
-          label: emergencyAdvancePayrollStatusLabel(state.payroll.status),
-          color: state.payroll.hasRun ? Colors.teal : Colors.blueGrey,
-        ),
-        if (route != null && !state.isBlocked)
-          GenericChip(
-            label:
-                'Resolves through ${emergencyAdvanceRouteLabel(route).toLowerCase()}',
-            color: emergencyAdvanceRouteColor(route),
-          ),
-      ],
-    );
-  }
-
-  List<Widget> _blocked(EmergencyAdvanceCreationState state) {
-    final existing = state.existingRecordId;
-    return [
-      OutlinedErrorCard(
-        icon: Icons.block_rounded,
-        title: 'Nothing can be recorded for this period',
-        message:
-            state.blockedReason ??
-            'Nothing can be recorded for this employee and pay period.',
-        isExpanded: true,
-      ),
-      if (existing != null)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => Navigator.pop(
-              context,
-              EmergencyAdvanceCreateResult.openExisting(existing),
-            ),
-            icon: const Icon(Icons.open_in_new_rounded),
-            label: Text('Open record #$existing'),
-          ),
-        ),
-      const SizedBox(height: 16),
-    ];
-  }
-
-  /// The Create Salary Advance form's amount field: typed, or set with the
-  /// slider and quick picks once the route's limit is known.
-  Widget _amountField(EmergencyAdvanceCreationState state) {
-    final max = state.maxAmount;
-    final amount = _amount;
-    final excess = amount == null ? 0.0 : state.overCapBy(amount);
-    final adopt = state.adoptAdvance;
-    final textTheme = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
-      children: [
-        if (adopt != null && state.isAdvance)
-          OutlinedInfoCard(
-            icon: Icons.link_rounded,
-            isExpanded: true,
+            icon: Icons.block_rounded,
+            title: blockedTitle,
             message:
-                'Salary advance #${adopt.id} '
-                '(${adopt.statusDisplay.toLowerCase()}) is already open for '
-                'this period. Recording this takes it over: it is linked here, '
-                'approved straight away and set to the recorded amount.',
+                state.blockedReason ??
+                'Nothing can be recorded for this employee and pay period.',
+            isExpanded: true,
           ),
-        // An advance the employee applied for is what they asked for, so the
-        // amount starts from it rather than from the predicted maximum.
-        if (state.suggestedFrom == 'ADVANCE' && max != null)
-          Text(
-            'Starts from the advance the employee applied for. The predicted '
-            'maximum is ${formatPayrollAmount(max)}.',
-            style: textTheme.labelLarge,
+          if (existing != null && onOpenExisting != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => onOpenExisting(existing),
+                icon: const Icon(Icons.open_in_new_rounded),
+                label: Text('Open record #$existing'),
+              ),
+            ),
+          const SizedBox(height: 16),
+        ] else ...[
+          if (state.isPayroll)
+            EmergencyAdvancePayableCard(
+              payroll: state.payroll,
+              periodName: state.payPeriodName,
+              amount: amount ?? 0,
+              warnings: state.warnings,
+            )
+          else
+            EmergencyAdvanceHeadroomCard(
+              evaluation: state.headroom,
+              periodName: state.payPeriodName,
+              amount: amount ?? 0,
+            ),
+          const SizedBox(height: 16),
+          _recordAmountField(
+            context,
+            state,
+            controller: amountController,
+            amount: amount,
+            acknowledgedOverCap: acknowledgedOverCap,
+            onAcknowledge: onAcknowledge,
           ),
-        AdvanceAmountField(
-          label: 'Amount Needed',
-          controller: _amountController,
-          maxRequestable: max,
-          netBinding: state.headroom?.figures?.isNetBinding ?? false,
-          // The predicted maximum is not a ceiling for an emergency: above it
-          // the amount is confirmed below instead of being refused.
-          allowOver: true,
-        ),
-        if (excess > 0)
-          EmergencyAdvanceOverCapConfirmation(
-            excess: excess,
-            cap: max!,
-            isPayroll: state.isPayroll,
-            confirmed: _acknowledgedOverCap,
-            onChanged: (value) => setState(() => _acknowledgedOverCap = value),
-          ),
-      ],
-    );
+          if (state.isAdvance)
+            for (final warning in state.warnings)
+              OutlinedInfoCard(
+                icon: Icons.warning_amber_rounded,
+                color: Colors.orange,
+                isExpanded: true,
+                message: warning,
+              ),
+          const SizedBox(height: 16),
+        ],
+      ];
   }
+}
+
+/// The payroll's position and the flow the request will go through.
+Widget _routeChips(EmergencyAdvanceCreationState state) {
+  final route = state.route;
+  return Wrap(
+    spacing: 8,
+    runSpacing: 4,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      GenericChip(
+        label: emergencyAdvancePayrollStatusLabel(state.payroll.status),
+        color: state.payroll.hasRun ? Colors.teal : Colors.blueGrey,
+      ),
+      if (route != null && !state.isBlocked)
+        GenericChip(
+          label:
+              'Resolves through ${emergencyAdvanceRouteLabel(route).toLowerCase()}',
+          color: emergencyAdvanceRouteColor(route),
+        ),
+    ],
+  );
+}
+
+/// The Create Salary Advance form's amount field: typed, or set with the slider
+/// and quick picks once the route's limit is known.
+Widget _recordAmountField(
+  BuildContext context,
+  EmergencyAdvanceCreationState state, {
+  required TextEditingController controller,
+  required double? amount,
+  required bool acknowledgedOverCap,
+  required ValueChanged<bool> onAcknowledge,
+}) {
+  final max = state.maxAmount;
+  final excess = amount == null ? 0.0 : state.overCapBy(amount);
+  final adopt = state.adoptAdvance;
+  final textTheme = Theme.of(context).textTheme;
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 8,
+    children: [
+      if (adopt != null && state.isAdvance)
+        OutlinedInfoCard(
+          icon: Icons.link_rounded,
+          isExpanded: true,
+          message:
+              'Salary advance #${adopt.id} '
+              '(${adopt.statusDisplay.toLowerCase()}) is already open for '
+              'this period. Recording this takes it over: it is linked here, '
+              'approved straight away and set to the recorded amount.',
+        ),
+      // An advance the employee applied for is what they asked for, so the
+      // amount starts from it rather than from the predicted maximum.
+      if (state.suggestedFrom == 'ADVANCE' && max != null)
+        Text(
+          'Starts from the advance the employee applied for. The predicted '
+          'maximum is ${formatPayrollAmount(max)}.',
+          style: textTheme.labelLarge,
+        ),
+      AdvanceAmountField(
+        label: 'Amount Needed',
+        controller: controller,
+        maxRequestable: max,
+        netBinding: state.headroom?.figures?.isNetBinding ?? false,
+        // The predicted maximum is not a ceiling for an emergency: above it
+        // the amount is confirmed below instead of being refused.
+        allowOver: true,
+      ),
+      if (_belowPaidOut(state, amount))
+        OutlinedErrorCard(
+          icon: Icons.error_outline_rounded,
+          message:
+              'Salary advance #${adopt!.id} has already paid out '
+              '${formatPayrollAmount(adopt.disbursedAmount)}; record at least '
+              'that.',
+          isExpanded: true,
+        ),
+      if (excess > 0)
+        EmergencyAdvanceOverCapConfirmation(
+          excess: excess,
+          cap: max!,
+          isPayroll: state.isPayroll,
+          confirmed: acknowledgedOverCap,
+          onChanged: onAcknowledge,
+        ),
+    ],
+  );
 }
 
 // ── Edit ──────────────────────────────────────────────────────────────────────
 
-/// The edit sheet for an unresolved request: amount, reason and remarks. The
-/// employee and pay period are fixed by the original record, so they are shown
-/// read-only. The server re-checks a changed amount against what the record's
-/// flow can pay today.
-class EmergencyAdvancePayoutEditModal extends StatefulWidget {
+/// The edit sheet for an unresolved request: pay period, amount, reason and
+/// remarks. The employee is fixed by the original record.
+///
+/// While the record stays in its period the amount is measured against what the
+/// record's own resolution says can be paid. Moved to another one, it is checked
+/// like a new request there: the sheet shows what that period allows, starts the
+/// amount from its suggestion and refuses a blocked period. The server re-checks
+/// either way.
+class EmergencyAdvancePayoutEditModal extends StatelessWidget {
   final EmergencyAdvancePayoutDetail details;
 
   const EmergencyAdvancePayoutEditModal({super.key, required this.details});
 
   @override
-  State<EmergencyAdvancePayoutEditModal> createState() =>
-      _EmergencyAdvancePayoutEditModalState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (context) => EmergencyAdvancePayoutFormProvider.edit(
+        repository: context.read<EmergencyAdvancePayoutRepository>(),
+        companyId: details.companyId,
+        employeeId: details.employeeId,
+        recordId: details.id,
+        payPeriodId: details.payPeriodId,
+      )..loadPeriods(),
+      child: _EditForm(details: details),
+    );
+  }
 }
 
-class _EmergencyAdvancePayoutEditModalState
-    extends State<EmergencyAdvancePayoutEditModal> {
+class _EditForm extends StatefulWidget {
+  final EmergencyAdvancePayoutDetail details;
+
+  const _EditForm({required this.details});
+
+  @override
+  State<_EditForm> createState() => _EditFormState();
+}
+
+class _EditFormState extends State<_EditForm> {
+  final _periodSearchController = TextEditingController();
+  Timer? _periodSearchDebounce;
   late final TextEditingController _amountController;
   late final TextEditingController _reasonController;
   late final TextEditingController _remarksController;
@@ -635,6 +725,7 @@ class _EmergencyAdvancePayoutEditModalState
     _remarksController = TextEditingController(text: details.remarks);
     _amountController.addListener(_rebuild);
     _reasonController.addListener(_rebuild);
+    _periodSearchController.addListener(_onPeriodSearchChanged);
   }
 
   @override
@@ -642,11 +733,62 @@ class _EmergencyAdvancePayoutEditModalState
     _amountController.dispose();
     _reasonController.dispose();
     _remarksController.dispose();
+    _periodSearchController.dispose();
+    _periodSearchDebounce?.cancel();
     super.dispose();
   }
 
   void _rebuild() {
     if (mounted) setState(() {});
+  }
+
+  void _onPeriodSearchChanged() {
+    _periodSearchDebounce?.cancel();
+    _periodSearchDebounce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      context.read<EmergencyAdvancePayoutFormProvider>().searchPeriods(
+        _periodSearchController.text,
+      );
+    });
+  }
+
+  /// Another period starts the amount from what it suggests; coming back
+  /// restores the record's own.
+  Future<void> _onPeriodChanged(int? id) async {
+    final provider = context.read<EmergencyAdvancePayoutFormProvider>();
+    final details = widget.details;
+    final target = id ?? details.payPeriodId;
+    if (target == provider.periodId) return;
+    final own = target == details.payPeriodId;
+    _amountController.text = own
+        ? emergencyAdvanceAmountText(details.amount)
+        : '';
+    _acknowledgedOverCap = own && details.overCapAcknowledged;
+    _periodSearchController.clear();
+    await provider.selectPeriod(target);
+    // A newer pick may have landed while this one loaded.
+    if (own || !mounted || provider.periodId != target) return;
+    _amountController.text = emergencyAdvanceAmountText(
+      provider.creationState?.suggestedAmount,
+    );
+  }
+
+  /// The loaded periods, with the record's own put first when they lack it (it
+  /// may be on another page, or closed to new requests).
+  List<EmergencyAdvancePayPeriodOption> _periods(
+    EmergencyAdvancePayoutFormProvider provider,
+  ) {
+    final details = widget.details;
+    if (provider.periods.any((p) => p.id == details.payPeriodId)) {
+      return provider.periods;
+    }
+    return [
+      EmergencyAdvancePayPeriodOption(
+        id: details.payPeriodId,
+        periodName: details.payPeriodName,
+      ),
+      ...provider.periods,
+    ];
   }
 
   double? get _amount {
@@ -677,23 +819,35 @@ class _EmergencyAdvancePayoutEditModalState
     return amount != null && !_withinMax(amount, _max);
   }
 
-  bool get _valid {
+  bool _moved(EmergencyAdvancePayoutFormProvider provider) =>
+      provider.periodId != widget.details.payPeriodId;
+
+  bool _valid(EmergencyAdvancePayoutFormProvider provider) {
     final amount = _amount;
-    return amount != null &&
-        (!_isOver || _acknowledgedOverCap) &&
-        _reasonController.text.trim().isNotEmpty;
+    if (amount == null || _reasonController.text.trim().isEmpty) return false;
+    if (!_moved(provider)) return !_isOver || _acknowledgedOverCap;
+    final state = provider.creationState;
+    return provider.stateStatus == DataUiStatus.loaded &&
+        state != null &&
+        _recordable(state, amount, _acknowledgedOverCap);
   }
 
   void _submit() {
+    final provider = context.read<EmergencyAdvancePayoutFormProvider>();
     final amount = _amount;
-    if (amount == null || !_valid) return;
+    if (amount == null || !_valid(provider)) return;
+    final moved = _moved(provider);
+    final over = moved
+        ? (provider.creationState?.overCapBy(amount) ?? 0) > 0
+        : _isOver;
     Navigator.pop(
       context,
       EmergencyAdvanceEditResult(
+        payPeriodId: moved ? provider.periodId : null,
         amount: amount,
         reason: _reasonController.text.trim(),
         remarks: _remarksController.text.trim(),
-        acknowledgeOverCap: _isOver && _acknowledgedOverCap,
+        acknowledgeOverCap: over && _acknowledgedOverCap,
       ),
     );
   }
@@ -702,6 +856,8 @@ class _EmergencyAdvancePayoutEditModalState
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final details = widget.details;
+    final provider = context.watch<EmergencyAdvancePayoutFormProvider>();
+    final moved = _moved(provider);
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
@@ -722,8 +878,35 @@ class _EmergencyAdvancePayoutEditModalState
               sliver: SliverList.list(
                 children: [
                   _fixedSummary(textTheme, details),
+                  _periodDropdown(
+                    provider,
+                    items: _periods(provider),
+                    searchController: _periodSearchController,
+                    onChanged: _onPeriodChanged,
+                  ),
+                  const SizedBox(height: 16),
+                  if (moved) ...[
+                    OutlinedInfoCard(
+                      icon: Icons.swap_horiz_rounded,
+                      isExpanded: true,
+                      message:
+                          'Moving from ${details.payPeriodName} — the amount '
+                          'now starts from what can be paid for the new period.',
+                    ),
+                    const SizedBox(height: 12),
+                    ..._periodStateSection(
+                      context,
+                      provider,
+                      amountController: _amountController,
+                      amount: _amount,
+                      acknowledgedOverCap: _acknowledgedOverCap,
+                      onAcknowledge: (value) =>
+                          setState(() => _acknowledgedOverCap = value),
+                      blockedTitle: 'The record cannot be moved to this period',
+                    ),
+                  ],
                   // What an advance can take now, when that is the next step.
-                  if (_headroom?.figures != null) ...[
+                  if (!moved && _headroom?.figures != null) ...[
                     EmergencyAdvanceHeadroomCard(
                       evaluation: _headroom,
                       periodName: details.payPeriodName,
@@ -731,14 +914,15 @@ class _EmergencyAdvancePayoutEditModalState
                     ),
                     const SizedBox(height: 16),
                   ],
-                  AdvanceAmountField(
-                    label: 'Amount',
-                    controller: _amountController,
-                    maxRequestable: _max,
-                    netBinding: _headroom?.figures?.isNetBinding ?? false,
-                    allowOver: true,
-                  ),
-                  if (_isOver && _max != null)
+                  if (!moved)
+                    AdvanceAmountField(
+                      label: 'Amount',
+                      controller: _amountController,
+                      maxRequestable: _max,
+                      netBinding: _headroom?.figures?.isNetBinding ?? false,
+                      allowOver: true,
+                    ),
+                  if (!moved && _isOver && _max != null)
                     EmergencyAdvanceOverCapConfirmation(
                       excess: (_amount ?? 0) - _max!,
                       cap: _max!,
@@ -747,7 +931,7 @@ class _EmergencyAdvancePayoutEditModalState
                       onChanged: (value) =>
                           setState(() => _acknowledgedOverCap = value),
                     ),
-                  if (details.suggestedAmount != null) ...[
+                  if (!moved && details.suggestedAmount != null) ...[
                     const SizedBox(height: 6),
                     Text(
                       'Up to ${formatPayrollAmount(details.suggestedAmount!)} '
@@ -775,7 +959,7 @@ class _EmergencyAdvancePayoutEditModalState
                   ),
                   const SizedBox(height: 24),
                   ElevatedButton.icon(
-                    onPressed: _valid ? _submit : null,
+                    onPressed: _valid(provider) ? _submit : null,
                     icon: const Icon(Icons.save_rounded),
                     label: const Text('Save Changes'),
                   ),
@@ -788,7 +972,7 @@ class _EmergencyAdvancePayoutEditModalState
     );
   }
 
-  /// The employee and pay period an edit can't change.
+  /// The employee, which an edit can't change.
   Widget _fixedSummary(
     TextTheme textTheme,
     EmergencyAdvancePayoutDetail details,
@@ -821,10 +1005,7 @@ class _EmergencyAdvancePayoutEditModalState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 8,
-          children: [
-            line('Employee', '$employeeName (${details.employeeId})'),
-            line('Pay Period', details.payPeriodName),
-          ],
+          children: [line('Employee', '$employeeName (${details.employeeId})')],
         ),
       ),
     );

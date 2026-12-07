@@ -540,8 +540,10 @@ class _BulkCarryForwardDialogState extends State<BulkCarryForwardDialog> {
                     Expanded(
                       child: Text(
                         'This will calculate and apply unused leave balances '
-                        'from the selected year to the subsequent year for all '
-                        'eligible employees in the company.',
+                        'from the year before the target year for all eligible '
+                        'employees in the company. Each leave type carries its '
+                        'Carry Forward (%) of the unused days (available less '
+                        'pending), rounded to the nearest whole day.',
                         style: Theme.of(context).textTheme.labelLarge
                             ?.copyWith(color: Colors.amber.shade800),
                       ),
