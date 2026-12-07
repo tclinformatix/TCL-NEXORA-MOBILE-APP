@@ -57,13 +57,13 @@ jobs:
             | xargs -0 -r dart format --output=none --set-exit-if-changed
 
   test:
-    name: Test (shard ${{ matrix.shard }}/4)
+    name: Test (shard ${{ matrix.shard }}/8)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v4
       - id: sdk
@@ -78,10 +78,10 @@ jobs:
         run: dart run tool/gen_coverage_imports.dart
       # Files, not tests, are split across jobs: each file compiles separately,
       # and compiling is most of the time.
-      - name: flutter test (every 4th file)
+      - name: flutter test (every 8th file)
         run: |
           find test -name '*_test.dart' | sort \
-            | awk -v n=4 -v k=${{ matrix.shard }} 'NR % n == k' > files.txt
+            | awk -v n=8 -v k=${{ matrix.shard }} 'NR % n == k' > files.txt
           wc -l < files.txt
           flutter test --coverage --reporter github $(cat files.txt)
       - uses: actions/upload-artifact@v4

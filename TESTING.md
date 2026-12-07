@@ -5,7 +5,7 @@ prefix commands with `TZ=Asia/Dhaka` on Linux and macOS.
 
 | What | Where | Run it with | In CI |
 |---|---|---|---|
-| Models, utils, services, providers, widgets, screens | `test/` | `flutter test` | every push, 4 shards |
+| Models, utils, services, providers, widgets, screens | `test/` | `flutter test` | every push, 8 shards |
 | Repositories: every endpoint's request and answer | `test/repositories/` | `flutter test test/repositories` | every push |
 | Every page opens in five server states | `test/routes/every_route_opens_test.dart` | `flutter test test/routes` | every push |
 | Every control on every page is pressed, at phone and tablet width; forms are filled in, and records are shown draft, approved, rejected and completed | `test/crawl/` | `flutter test test/crawl` | every push |
