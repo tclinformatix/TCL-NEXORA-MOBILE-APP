@@ -22,36 +22,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/feature_models.dart';
 import '../providers/authProviders/auth_provider.dart';
 import '../routes/app_routes.dart';
+import '../routes/feature_registry.dart';
 import '../utils/common_primitives.dart';
 import 'nexoraAi/utils/nexora_ai_access.dart';
 import '../widgets/loaders/image_spinner.dart';
-
-const _hrmSectionKeys = {
-  'dashboards',
-  'business-company',
-  'core-hr',
-  'employees',
-  'attendance',
-  'leave-management',
-  'payroll',
-  'salary',
-  'salary-appraisal',
-  'salary-advance',
-  'investment-management',
-  'loan'
-};
-
-const _erpSectionKeys = {
-  'accounting',
-  'project-management',
-  'requisition-management',
-  'asset-management',
-  'erp-signatory',
-};
-
-const _systemSectionKeys = {
-  'permissions',
-};
 
 /// Horizontal offset (from the drawer's left edge) at which a primary
 /// item's leading icon is centered. Child items align their left guide
@@ -735,13 +709,6 @@ class _AppDrawerState extends State<AppDrawer> {
     final items = <Widget>[];
     String? lastSection;
 
-    String sectionOf(String key) {
-      if (_hrmSectionKeys.contains(key)) return 'HRM';
-      if (_erpSectionKeys.contains(key)) return 'ERP';
-      if (_systemSectionKeys.contains(key)) return 'System';
-      return 'HRM';
-    }
-
     for (final primary in features) {
       if (primary.hasPermission != true) continue;
       if (primary.children == null) continue;
@@ -751,7 +718,7 @@ class _AppDrawerState extends State<AppDrawer> {
       }
 
       final groupKey = primary.key ?? '';
-      final section = sectionOf(groupKey);
+      final section = FeatureRegistry.sectionOf(groupKey).label;
 
       if (section != lastSection) {
         items.add(_buildSectionHeader(context, section));

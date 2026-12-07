@@ -101,28 +101,25 @@ optionally a tabbed details page). This is the exact sequence used to build the 
    `modals/` + `utils/` sub-folder split from the start rather than piling everything into one
    `<feature>_screen.dart` — see [§8](#8-screen-file-organization-splitting-large-screens).
 7. **Permissions:** check `lib/utils/permission_registry.dart` for an existing `PermissionFeature`
-   constant; add one if missing. Also check `lib/models/feature_models.dart` for the sidebar nav
-   entry — it's usually already there if the feature is visible in the sidebar. **You don't need to
-   touch `app_shell.dart`** — the sidebar is driven entirely by `PermissionsProvider.features`
-   (fetched from the backend), so adding a `PermissionFeature` + routing is all that's needed for a
-   feature to become reachable.
-8. **Sidebar priority / label:** the `featurePriorities` map in `lib/models/feature_models.dart`
-   controls which backend feature keys are actually rendered in the sidebar and in what order — a
-   `(group, feature)` pair the backend returns is only shown if it appears under
-   `featurePriorities[<groupKey>]['children'][<featureName>]` (with a `priority` int and a `label`).
-   **When adding a new sidebar-visible feature, add its entry here** under the right group, giving it
-   the next `priority` in that group (or renumbering siblings if it belongs in the middle). A feature
-   with a `PermissionFeature` + route but no `featurePriorities` entry will never appear in the
-   sidebar. `PrimaryFeatureModel.fromJsonWithKey` / `SecondaryFeatureModel.fromJson` read this map
-   directly. The sidebar shows the **server's** label; the map's `label` only stands in when the server
-   sends none (and names the entries a superuser's locally built list shows). To show the app's own name
-   instead, add `'useLocalLabel': true` to the entry, group or feature (`dashboards` → `analytics` is
-   *Employee Workspace*). Screen app-bar titles are written in each screen, so rename those too.
-9. **Routing:** add a route constant + `routes` map entry in `lib/routes/app_routes.dart`. If the
-   feature is reachable from the sidebar, also add a case to `resolveRoute()` for its
-   group/feature-name pair. A details screen reached only by pushing from a list card (never from
-   the sidebar) only needs the routes-map entry, not a `resolveRoute` case — see how
-   `requisitionDetails` / `attendanceWorkshiftDetails` are wired.
+   constant; add one if missing. **You don't need to touch `app_shell.dart`** — the sidebar is driven
+   entirely by `PermissionsProvider.features` (fetched from the backend) filtered through the feature
+   catalog (next item).
+8. **The feature catalog (the one place a feature is described):** `lib/routes/feature_catalog.dart`
+   lists every group and feature of the app, in drawer order. **A new page is one `FeatureSpec` entry**
+   under its group; the drawer, the route table, `resolveRoute`, web/notification deep links, the
+   permission list, the page finder and the labels all read it (`FeatureRegistry`, `feature_registry.dart`).
+   See [The feature catalog](#the-feature-catalog-one-entry-per-feature) for the fields. A backend
+   `(group, feature)` pair is only shown in the sidebar if the catalog lists it, in the catalog's order.
+   The sidebar shows the **server's** label; the entry's `label` only stands in when the server sends none
+   (and names the entries a superuser's locally built list shows); `useLocalLabel: true` shows the app's own
+   name instead (`dashboards` → `analytics` is *Employee Workspace*). Screen app-bar titles are written in
+   each screen, so rename those too.
+9. **Routing:** add a route constant in `lib/routes/app_routes.dart` (needed only if another screen
+   navigates to it by name; otherwise the catalog derives `/<group>/<slug>`). Put the screen builder in the
+   catalog entry's `screen:`. A details screen reached only by pushing from a list card (never from the
+   sidebar) is not a feature: give it a constant and a builder in `AppRoutes`' screen table (see
+   `requisitionDetails` / `attendanceWorkshiftDetails`), and name it from its list's entry with `record:` if
+   a link should open it.
 10. **Register** the Repository (`Provider`) and Provider (`ChangeNotifierProvider`) in `lib/main.dart`.
 11. **Verify:** run `flutter analyze --no-pub` and `dart format` on every touched file. Compare the
     issue count to the current baseline (see the note at the top of your session, or just re-run
@@ -187,15 +184,17 @@ optionally a tabbed details page). This is the exact sequence used to build the 
 
 ## 4. Routing & Navigation
 
-- `lib/routes/app_routes.dart`: one `static const String` route constant per screen, a
-  `Map<String, WidgetBuilder> routes` with one entry per route, and a `resolveRoute(groupKey, featureName)`
-  function that maps a backend `(group, feature)` pair to a route constant (falls back to a generic
-  `featureRoute()` composed path if no explicit case exists).
+- `lib/routes/app_routes.dart`: one `static const String` route constant per screen and the table of
+  **non-feature** screens (auth, details, forms, modal-like pages); `AppRoutes.routes` is that table plus the
+  screens of every catalog entry. `resolveRoute(groupKey, featureName)` is a thin call to
+  `FeatureRegistry.routeFor` (a pair the catalog does not know gets a generic `featureRoute()` path no screen
+  answers). Feature screens live in `lib/routes/feature_catalog.dart`, see
+  [The feature catalog](#the-feature-catalog-one-entry-per-feature).
 - The sidebar (built inside `AppShell`, driven by `PermissionsProvider.features`) calls
   `AppRoutes.resolveRoute(groupKey, featureName)` to get the route for each nav item and opens it
   with `AppNavigation.switchTo(route)` (never `pushReplacementNamed` / `pushNamed` — see
-  [Navigation history](#navigation-history-appnavigation)). You only need to add a `resolveRoute` case for
-  sidebar-reachable screens.
+  [Navigation history](#navigation-history-appnavigation)). Sidebar-reachable screens need only their
+  catalog entry.
 - Screens pushed by tapping something (a list card → its details screen) use
   `AppRoutes.navigatorKey.currentState?.pushNamed(AppRoutes.xDetails, arguments: item.id)` and the
   routes-map builder reads the argument back out:
@@ -311,6 +310,46 @@ Advances) already keeps its filters and needs nothing.
   capture) and `test/widgets/employee_list_navigation_state_test.dart` (the whole back journey) are the
   references; `test/widgets/navigation_state_test.dart` covers the mechanism.
 
+### The feature catalog (one entry per feature)
+
+`lib/routes/feature_catalog.dart` returns the app's `FeatureGroupSpec`s, each a drawer group holding
+`FeatureSpec`s in the order the drawer shows them. `FeatureRegistry` (`feature_registry.dart`) builds lookups
+over it once. **Adding a page to the app is one more `FeatureSpec`:**
+
+```dart
+FeatureSpec(
+  'my-loans',                       // the backend's feature slug (permission list key)
+  'My Loans',                       // label (server's wins unless useLocalLabel: true)
+  screen: (context) => const MyLoansScreen(),
+  record: RecordLink(               // a link /loan/my-loans/12 opens the details screen
+    AppRoutes.myLoanDetails,
+    args: (id, companyId) => MyLoanDetailsArgs(loanId: id, companyId: companyId),
+  ),
+),
+```
+
+What each field gives you, and what it defaults to:
+
+- **Order and priority** = position in the list (groups and features alike); no numbers to renumber.
+- **Route** = `/<group>/<slug>` for a built feature. Pass `route: AppRoutes.x` only when the path must differ
+  (the web's name for it, or a constant other screens navigate to). Without a `screen` and a `route` the entry is
+  "not built yet": the drawer opens "not found" and the page finder leaves it out.
+- **Screen** = `screen:`; it is wrapped in `PermissionReload` like every signed-in screen. One entry per route:
+  a second entry for the same route (an alias such as `role-permissions`) names `route:` and has no `screen`.
+- **Web links** = a listed, built feature answers to its slug. If the web calls it something else, or it has
+  several names, say `web: ['my-regularization-request']`. A page the drawer does not list is reachable by a
+  link only when it says `web:`. `record:` names the details page a link to one record opens (`stringId: true`
+  for ERP UUIDs; its own `web:` when the record's name differs from the page's). `listArguments:` pre-fills a
+  list from the link's query (My Early Payouts).
+- **Hidden** = `listed: false` on a feature or group: the app can open it (`resolveRoute` answers) but the
+  drawer and the finder do not show it. The ERP groups are hidden this way until they are shown.
+- **Drawer section** = the group's `section:` (`DrawerSection.hrm` default, `.erp`, `.system`).
+
+A feature that is **not** in the catalog is not in the drawer, even if the server returns it. A details screen
+that a list pushes to is not a feature: keep its builder in `AppRoutes`' table and reference it from `record:`.
+`test/routes/feature_registry_test.dart` fails if a listed feature opens no screen, two features open one
+screen, two features claim a web segment, or a `record:` route is not registered.
+
 ### Page finder (search for a page)
 
 Built 2026-12-06, after the web's top-bar page search (`HRM-SITE/.../TopNavigationBar/components/PageSearch.jsx`).
@@ -322,7 +361,7 @@ pushed page, like Nexora AI, not a destination in the navigation history.
 
 - **No list of its own.** `PageFinderIndex.fromFeatures` (`lib/models/pageFinder/page_finder_models.dart`) walks
   `PermissionsProvider.features` and asks `AppRoutes.resolveRoute` — exactly what the drawer does — so a new
-  `resolveRoute` case makes a page searchable with no further step. Left out: features the user may not see, and
+  catalog entry makes a page searchable with no further step. Left out: features the user may not see, and
   features with no screen (`AppRoutes.isUnknownRoute`; the drawer shows those as "not found", search should not).
   Two features opening one screen are one page (first in drawer order). Four account pages (My Profile, Change
   Password, Notifications, Settings) are added because they are not features.
@@ -346,13 +385,9 @@ pushed page, like Nexora AI, not a destination in the navigation history.
   When a screen can open on a given tab, add it as another `FinderPage` source (route + arguments) rather than a
   second list in the finder.
 
-**Where a feature's name lives (and what keeps them in step).** There are four registries, each for its own job:
-`featurePriorities` (`feature_models.dart`: which backend features the drawer shows, their order, icon and
-fallback label), `AppRoutes.resolveRoute` (backend `(group, feature)` → route constant), `AppRoutes.routes` (route →
-screen), and `AppLinks` (a **web URL path segment** → route; web paths are not always the feature key). Known
-differences that are deliberate: `employee-allowances` (feature) vs `employee-benefits` (web path), `role-management`
-and `role-permissions` (one screen). Nothing checks them against each other except what a test of yours does:
-see `test/routes/page_registry_consistency_test.dart`.
+**Where a feature's name lives.** In one place: `lib/routes/feature_catalog.dart`
+([below](#the-feature-catalog-one-entry-per-feature)). The finder, the drawer, the route table and the links all
+read it, so they cannot drift; `test/routes/feature_registry_test.dart` checks that every entry is consistent.
 
 Tests: `test/models/page_finder_models_test.dart` (index, ranking, frecency), `test/providers/page_finder_provider_test.dart`
 (history, per-user, load race, observer, store), `test/widgets/page_finder_screen_test.dart` (the screen and the
@@ -442,9 +477,11 @@ the page a notification's web link names. Backend: `HRM-API/notification/` (`uti
 with the Employee Workspace (`workspaceLink` is now a thin wrapper). Only path and query are read (the web host
 is irrelevant); the last segment is the record id and the one before it the page, a lone page name opens that
 list. Only `http(s)` or relative links are accepted (never `javascript:`/`intent:`/`file:`), links over 2048 chars
-are refused, and a `download-temp` link is followed **only** when it points at the app's own API host. To
-support a new notification link add its page to `_record` (detail, with the typed `*DetailsArgs` if the route
-takes one) and `_lists` (list) and extend `test/routes/app_links_test.dart`. Links the app cannot map
+are refused, and a `download-temp` link is followed **only** when it points at the app's own API host. Which
+segment names which page is **not** in `AppLinks`: it reads the catalog (`FeatureSpec.web`, `.record`,
+`.listArguments`). To support a new notification link, say so on the feature's entry (a `record:` for a details
+page, with `args:` building the typed `*DetailsArgs` if the route takes one) and extend
+`test/routes/app_links_test.dart`. Links the app cannot map
 (`payroll/payroll-approval?id=`, the working-location-transfer ones that are sent blank) fall back to opening the
 notifications screen.
 

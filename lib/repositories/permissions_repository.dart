@@ -3,6 +3,7 @@ import 'package:nexora/models/permission_models.dart';
 import 'package:nexora/utils/api_exception.dart';
 
 import '../models/feature_models.dart';
+import '../routes/feature_registry.dart';
 import '../services/api_service.dart';
 import '../utils/api_endpoints.dart';
 
@@ -20,36 +21,29 @@ class PermissionsRepository {
     int primaryCount = 0;
     int secondaryCount = 0;
     final primaryFeatures = <PrimaryFeatureModel>[];
-    for (final entry in featurePriorities.entries) {
-      final groupKey = entry.key;
-      final children = entry.value['children'];
-      if (children is Map) {
-        primaryCount++;
-        primaryFeatures.add(
-            PrimaryFeatureModel(
-                key: groupKey,
-                priority: entry.value['priority'],
-                icon: entry.value['icon'],
-                id: primaryCount,
-                label: entry.value['label'],
+    for (final group in FeatureRegistry.listedGroups) {
+      primaryCount++;
+      primaryFeatures.add(
+        PrimaryFeatureModel(
+          key: group.key,
+          priority: FeatureRegistry.groupPriority(group.key),
+          icon: group.icon,
+          id: primaryCount,
+          label: group.label,
+          hasPermission: true,
+          children: [
+            for (final (index, feature)
+                in FeatureRegistry.listedFeatures(group).indexed)
+              SecondaryFeatureModel(
+                id: ++secondaryCount,
+                priority: index + 1,
+                name: feature.slug,
                 hasPermission: true,
-                children: children.entries.map((entry) {
-                  secondaryCount++;
-                  final name = entry.key;
-                  final priority = entry.value['priority'] as int;
-                  final label = entry.value['label'] as String;
-
-                  return SecondaryFeatureModel(
-                    id: secondaryCount,
-                    priority: priority,
-                    name: name,
-                    hasPermission: true,
-                    label: label,
-                  );
-                }).toList()
-            )
-        );
-      }
+                label: feature.label,
+              ),
+          ],
+        ),
+      );
     }
 
     return primaryFeatures;
@@ -68,7 +62,7 @@ class PermissionsRepository {
       // log("$userId permissions:\n${response.data.toString()}", name: 'PermissionsRepository.fetchAllFeaturePermissions.success');
       final featurePermissions = _extractFeaturePermissions(decoded);
       List<PrimaryFeatureModel> primaryFeatures = featurePermissions.entries
-        .where((e) => featurePriorities.containsKey(e.key))
+        .where((e) => FeatureRegistry.listedGroup(e.key) != null)
         .map((e) {
         return PrimaryFeatureModel.fromJsonWithKey(e.key, e.value);
       }).toList();

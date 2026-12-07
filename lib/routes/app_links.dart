@@ -1,11 +1,4 @@
-import '../models/offboarding/termination_models.dart';
-import '../screens/employees/working_location_transfer_details_screen.dart';
-import '../screens/loan/utils/loan_utils.dart';
-import '../screens/salaryAdvance/utils/early_payout_prefill.dart';
-import '../screens/salaryAdvance/utils/my_advance_widgets.dart';
-import '../screens/salaryAdvance/utils/salary_advance_utils.dart';
-import '../screens/salaryAppraisal/utils/salary_increment_utils.dart';
-import 'app_routes.dart';
+import 'feature_registry.dart';
 
 /// Where a link the server sent leads inside the app.
 sealed class AppLink {
@@ -53,6 +46,10 @@ class DownloadLink extends AppLink {
 /// are read: the last segment names a record and the one before it the page.
 /// Anything that is not a plain web link, or that the app has no page for,
 /// resolves to null, never to a guess.
+///
+/// Which segment names which page is not decided here: every feature says so
+/// in the feature catalog (`feature_catalog.dart`, [FeatureSpec.web] and
+/// [FeatureSpec.record]) and this reads it through [FeatureRegistry].
 class AppLinks {
   AppLinks._();
 
@@ -77,14 +74,14 @@ class AppLinks {
       query['company_id'] ?? query['company'] ?? '',
     );
 
-    // The one link that names a list with a form to open, not a record.
-    if (segments.last == 'my-early-payouts') {
-      final runId = int.tryParse(query['early_payout_run'] ?? '');
+    final page = FeatureRegistry.byWebSegment[segments.last];
+
+    // A list a link can open pre-filled (a form to open, not a record).
+    final listArguments = page?.feature.listArguments;
+    if (page != null && listArguments != null) {
       return PageLink(
-        AppRoutes.myEarlyPayouts,
-        arguments: runId == null
-            ? null
-            : EarlyPayoutPrefill(payrollRunId: runId),
+        page.route,
+        arguments: listArguments(query),
         detail: false,
       );
     }
@@ -97,8 +94,7 @@ class AppLinks {
       );
       if (record != null) return record;
     }
-    final list = _lists[segments.last];
-    return list == null ? null : PageLink(list, detail: false);
+    return page == null ? null : PageLink(page.route, detail: false);
   }
 
   static Uri? _parse(String? link) {
@@ -118,137 +114,15 @@ class AppLinks {
     required String rawId,
     required int? companyId,
   }) {
+    final record = FeatureRegistry.recordByWebSegment[page]?.link;
+    if (record == null) return null;
     // ERP records are keyed by UUID.
-    switch (page) {
-      case 'voucher-details':
-        return PageLink(AppRoutes.accountingVoucherDetails, arguments: rawId);
-      case 'requisition-details':
-        return PageLink(AppRoutes.requisitionDetails, arguments: rawId);
-    }
+    if (record.stringId) return PageLink(record.route, arguments: rawId);
     final id = int.tryParse(rawId);
     if (id == null) return null;
-
-    PageLink to(String route, [Object? arguments]) =>
-        PageLink(route, arguments: arguments ?? id);
-
-    return switch (page) {
-      // The caller's own records.
-      'my-leave-requests' => to(AppRoutes.myLeaveRequestDetails),
-      'my-encashment-requests' => to(AppRoutes.myEncashmentRequestDetails),
-      'my-regularization-request' => to(
-        AppRoutes.attendanceMyRegularizationRequestDetails,
-      ),
-      'my-loans' => to(
-        AppRoutes.myLoanDetails,
-        MyLoanDetailsArgs(loanId: id, companyId: companyId),
-      ),
-      'my-advances' => to(
-        AppRoutes.myAdvanceDetails,
-        MyAdvanceDetailsArgs(advanceId: id, companyId: companyId),
-      ),
-      'my-early-payouts' => to(AppRoutes.myEarlyPayoutDetails),
-      'my-resignation-requests' => to(AppRoutes.myResignationRequestDetails),
-      'my-investment-requests' => to(AppRoutes.myInvestmentRequestDetails),
-      'working-location-transfer-requests' => to(
-        AppRoutes.myWorkingLocationTransferRequestDetails,
-      ),
-      'employee-salary-increment-request' => to(
-        AppRoutes.mySalaryIncrementDetails,
-        SalaryIncrementDetailsArgs(requestId: id, companyId: companyId),
-      ),
-      // What an approver acts on.
-      'employee-leave-management' => to(
-        AppRoutes.employeeLeaveManagementDetails,
-      ),
-      'employee-encashment' => to(AppRoutes.employeeEncashmentDetails),
-      'employee-regularization' => to(
-        AppRoutes.attendanceEmployeeRegularizationDetails,
-      ),
-      'salary-advance-management' => to(
-        AppRoutes.salaryAdvanceManagementDetails,
-        SalaryAdvanceDetailsArgs(advanceId: id, companyId: companyId),
-      ),
-      // The web's approval page for a loan request is the loan's own page.
-      'loan-management' || 'employee-loan-request' => to(
-        AppRoutes.loanManagementDetails,
-        LoanDetailsArgs(loanId: id, companyId: companyId),
-      ),
-      'payroll-run-management' => to(AppRoutes.payrollRunDetails),
-      'employee-early-payouts' => to(AppRoutes.employeeEarlyPayoutDetails),
-      'emergency-advance-payouts' => to(
-        AppRoutes.emergencyAdvancePayoutDetails,
-      ),
-      'mess-fooding-management' => to(AppRoutes.messFoodingManagementDetails),
-      'employee-resignation-management' => to(
-        AppRoutes.employeeResignationDetails,
-      ),
-      'employee-termination-management' => to(
-        AppRoutes.employeeTerminationDetails,
-        TerminationDetailsArgs(terminationId: id, companyId: companyId),
-      ),
-      'employee-working-location-transfer-management' => to(
-        AppRoutes.employeeWorkingLocationTransferDetails,
-        WorkingLocationTransferDetailsArgs(
-          transferId: id,
-          companyId: companyId,
-        ),
-      ),
-      'employee-investment-management' => to(
-        AppRoutes.employeeInvestmentDetails,
-      ),
-      'salary-increment-management' ||
-      'employee-salary-increment-management' => to(
-        AppRoutes.salaryIncrementManagementDetails,
-        SalaryIncrementDetailsArgs(requestId: id, companyId: companyId),
-      ),
-      _ => null,
-    };
+    return PageLink(
+      record.route,
+      arguments: record.args?.call(id, companyId) ?? id,
+    );
   }
-
-  /// Pages a link names without a record (the last segment alone).
-  static const Map<String, String> _lists = {
-    'record-attendance': AppRoutes.attendanceRecords,
-    'my-leave-requests': AppRoutes.myLeaveRequests,
-    'employee-leave-management': AppRoutes.employeeLeaveManagement,
-    'my-encashment-requests': AppRoutes.myEncashmentRequests,
-    'employee-encashment': AppRoutes.employeeEncashmentManagement,
-    'my-regularization-request': AppRoutes.attendanceMyRegularizationRequest,
-    'employee-regularization': AppRoutes.attendanceEmployeeRegularization,
-    'my-loans': AppRoutes.myLoans,
-    'loan-management': AppRoutes.loanManagement,
-    'my-advances': AppRoutes.myAdvances,
-    'salary-advance-management': AppRoutes.salaryAdvanceManagement,
-    'employee-early-payouts': AppRoutes.employeeEarlyPayouts,
-    'emergency-advance-payouts': AppRoutes.emergencyAdvancePayouts,
-    'bonus-records': AppRoutes.bonusRecords,
-    'payroll-run-management': AppRoutes.payrollRun,
-    'payroll-disbursement': AppRoutes.payrollDisbursement,
-    'my-resignation-requests': AppRoutes.myResignationRequests,
-    'employee-resignation-management': AppRoutes.employeeResignationManagement,
-    'employee-termination-management': AppRoutes.employeeTerminationManagement,
-    'my-investment-requests': AppRoutes.myInvestmentRequests,
-    'employee-investment-management': AppRoutes.employeeInvestmentManagement,
-    'mess-fooding-management': AppRoutes.messFoodingManagement,
-    'my-salary-increments': AppRoutes.mySalaryIncrements,
-    'employee-salary-increment-request': AppRoutes.mySalaryIncrements,
-    'employee-salary-increment-management': AppRoutes.salaryIncrementManagement,
-    'salary-increment-management': AppRoutes.salaryIncrementManagement,
-    'employee-working-location-transfer-management':
-        AppRoutes.employeeWorkingLocationTransferManagement,
-    'working-location-transfer-requests':
-        AppRoutes.myWorkingLocationTransferRequests,
-    'analytics': AppRoutes.dashboardsAnalytics,
-    // Pages Nexora AI points at (TCL-AGENTIC-AI `agent/links.py`). A report
-    // link names the report in `?report=`; the app opens the catalogue.
-    'leave-balance': AppRoutes.leaveBalance,
-    'leave-policy': AppRoutes.leavePolicy,
-    'attendance-reports': AppRoutes.attendanceReports,
-    'employee-reports': AppRoutes.employeeReports,
-    'payroll-reports': AppRoutes.payrollReports,
-    'project': AppRoutes.project,
-    'project-works': AppRoutes.projectWorks,
-    'boq-management': AppRoutes.boqManagement,
-    'budget-management': AppRoutes.budgetManagement,
-    'requisition-list': AppRoutes.requisitionList,
-  };
 }
