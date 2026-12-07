@@ -4,7 +4,7 @@
 - [x] App tests: crawls, goldens, sample data, crash fixes
 - [x] App coverage floors raised; pushed to `farhan`
 - [x] HRM/ERP baselines, staging code, CI workflows (uncommitted)
-- [ ] Commit + push HRM, ERP, Frontend, AI
+- [x] Commit + push HRM, ERP, Frontend, AI
 - [ ] Prove CI on a PR in each repo; run actionlint
 - [ ] Staging server set-up (needs go-ahead) + test account
 - [ ] Contract tests against staging

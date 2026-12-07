@@ -10,7 +10,7 @@ Finish the CI/CD pipeline plan (`~/.claude/plans/pasted-content-id-6be7-the-ap-s
 # Current State
 
 - App (`Nexora - App`, branch `farhan`): committed and pushed as `b3b70cd`. Full suite 7,533 pass, 5 skipped. 240 page goldens (Linux only). Desktop (Linux/macOS) apps, prod/staging flavors, build/staging/downloads/release/promote/rollout workflows, signing + packaging.
-- HRM, ERP, Frontend, AI: staging settings, CI + deploy-staging workflows, `deploy.yml needs: ci` exist but are UNCOMMITTED and UNPUSHED (see Repository State).
+- HRM, ERP, Frontend (`farhan_v2`) and AI (`farhan_nexora_ai`): staging settings, CI + deploy-staging workflows, `deploy.yml needs: ci` are committed and pushed.
 - Nothing was run on GitHub or on the staging server.
 
 # Completed
@@ -27,7 +27,6 @@ Finish the CI/CD pipeline plan (`~/.claude/plans/pasted-content-id-6be7-the-ap-s
 
 # Remaining
 
-- [ ] Commit + push HRM, ERP, Frontend, AI (branches differ: HRM/ERP/Frontend `farhan_v2`, AI `farhan_nexora_ai`). User said "to farhan"; confirm branch mapping first.
 - [ ] Prove CI on a PR in each repo BEFORE merging (`deploy.yml needs: ci` blocks prod deploys until CI is green)
 - [ ] Run actionlint on every workflow (never done)
 - [ ] Staging server set-up (`TCL HRM API/deploy/staging/`): needs the user's go-ahead; touches the production server
@@ -57,11 +56,8 @@ Finish the CI/CD pipeline plan (`~/.claude/plans/pasted-content-id-6be7-the-ap-s
 
 # Repository State
 
-- App: clean after `b3b70cd` on `farhan` (plus this handoff folder, uncommitted)
-- HRM (`farhan_v2`): 16 changed paths, uncommitted
-- ERP (`farhan_v2`): 13 changed paths, uncommitted
-- Frontend (`farhan_v2`): 7 changed paths, uncommitted
-- AI (`farhan_nexora_ai`): 6 changed paths, uncommitted
+- App `farhan`: `b3b70cd` + handoff `2ebc194`
+- HRM `farhan_v2`: `5530ee73`; ERP `farhan_v2`: `a52531d6`; Frontend `farhan_v2`: `955966021`; AI `farhan_nexora_ai`: `6231105`
 - User's own untracked files, never commit: HRM `.env.pre-truetest`, `dash_snap.yml`, `scratch_idsettings.yml`; Frontend `.env.local.pre-truetest`
 
 # Decisions
@@ -79,15 +75,13 @@ Finish the CI/CD pipeline plan (`~/.claude/plans/pasted-content-id-6be7-the-ap-s
 
 # Assumptions
 
-- "Push to farhan" meant the app's `farhan` branch; other repos not yet decided
 - Payroll records page shows its empty state although its sample answer has data: cause not found
 
 # Open Questions
 
-- Which branch for HRM/ERP/Frontend/AI (their current branches, or a `farhan` branch)?
 - Go-ahead for the staging server set-up? Staging test account?
 - Other findings: web `EditCompanySalaryAppraisalSettingModal.jsx` calls undefined `showToast`; ~300 old web lint findings; unreachable app files (home_screen, filter_util_methods, multi_select_dropdown, ...); no attendance check-in endpoint in the app
 
 # Next Action
 
-Ask the user for the branch of each backend/web repo, then commit and push them (separate messages per repo, no Claude trailer). Then open a PR in each and watch the first CI run.
+Open a PR in each repo and watch the first CI run (`deploy.yml needs: ci` blocks production deploys until CI is green); then run actionlint on every workflow.
