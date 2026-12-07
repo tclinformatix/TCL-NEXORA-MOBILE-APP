@@ -88,6 +88,8 @@ flutter_launcher_icons:
     image_path: "assets/logos/nexora_logo_no_text.png"
 
 flutter:
+  # Builds without --flavor are production ones, as before flavors existed.
+  default-flavor: prod
   uses-material-design: true
   assets:
     - assets/geo/
@@ -102,3 +104,4 @@ patrol:
   test_directory: patrol_test
   android:
     package_name: com.tclinformatix.nexora
+    flavor: prod

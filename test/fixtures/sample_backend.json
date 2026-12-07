@@ -1985,6 +1985,7 @@
   "history": [],
   "total_changes": 0
  },
+ "GET /api/service_payroll/loan-repayments/fetch-all/": [],
  "GET /api/service_payroll/loan-types/fetch-all/": {
   "count": 0,
   "next": null,
@@ -2099,12 +2100,23 @@
  "GET /api/service_payroll/payroll-records/bulk/{id}/status/": {
   "data": {}
  },
- "GET /api/service_payroll/payroll-records/fetch-all/": [],
+ "GET /api/service_payroll/payroll-records/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
  "GET /api/service_payroll/payroll-runs/erp-accounting-status/": {},
  "GET /api/service_payroll/payroll-runs/erp-bank-accounts/": {},
  "GET /api/service_payroll/payroll-runs/erp-cash-accounts/": {},
  "GET /api/service_payroll/payroll-runs/erp-cheque-books/": {},
  "GET /api/service_payroll/payroll-runs/erp-cheque-leaves/": {},
+ "GET /api/service_payroll/payroll-runs/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
  "GET /api/service_payroll/payroll-runs/fetch/": {
   "count": 0,
   "next": null,

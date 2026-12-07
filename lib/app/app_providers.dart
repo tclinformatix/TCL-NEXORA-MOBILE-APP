@@ -127,6 +127,10 @@ import 'package:nexora/repositories/loanRepositories/loan_calculator_repository.
 import 'package:nexora/repositories/loanRepositories/loan_management_repository.dart';
 import 'package:nexora/repositories/loanRepositories/loan_type_repository.dart';
 import 'package:nexora/repositories/loanRepositories/my_loan_repository.dart';
+import 'package:nexora/repositories/loanRepositories/loan_repayment_repository.dart';
+import 'package:nexora/repositories/payrollRepositories/payroll_record_repository.dart';
+import 'package:nexora/providers/loanProviders/loan_repayments_provider.dart';
+import 'package:nexora/providers/payrollProviders/payroll_records_provider.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/emergency_advance_payout_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/employee_early_payout_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/my_advance_repository.dart';
@@ -723,6 +727,14 @@ List<SingleChildWidget> appProviders({
     Provider(
       create: (context) =>
           LoanTypeRepository(apiService: context.read<ApiService>()),
+    ),
+    Provider(
+      create: (context) =>
+          LoanRepaymentRepository(apiService: context.read<ApiService>()),
+    ),
+    Provider(
+      create: (context) =>
+          PayrollRecordRepository(apiService: context.read<ApiService>()),
     ),
     Provider(
       create: (context) => MyLoanRepository(
@@ -1443,6 +1455,16 @@ List<SingleChildWidget> appProviders({
     ChangeNotifierProvider(
       create: (context) =>
           MyLoansProvider(repository: context.read<MyLoanRepository>()),
+    ),
+    ChangeNotifierProvider(
+      create: (context) => LoanRepaymentsProvider(
+        repository: context.read<LoanRepaymentRepository>(),
+      ),
+    ),
+    ChangeNotifierProvider(
+      create: (context) => PayrollRecordsProvider(
+        repository: context.read<PayrollRecordRepository>(),
+      ),
     ),
     ChangeNotifierProvider(
       create: (context) => MyEarlyPayoutsProvider(

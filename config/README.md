@@ -9,9 +9,14 @@ Each file sets compile-time values read by `lib/config/app_config.dart`.
 | `dev.json` (yours, gitignored) | local servers | `flutter run` on your machine |
 
 ```sh
-flutter run --dart-define-from-file=config/staging.json
-flutter build appbundle --release --dart-define-from-file=config/prod.json
+flutter run --flavor staging --dart-define-from-file=config/staging.json
+flutter build appbundle --release --flavor prod --dart-define-from-file=config/prod.json
 ```
+
+Android, iOS and macOS also take `--flavor prod` or `--flavor staging`; the
+staging app has its own id, so both can be installed. Linux and Windows have no
+flavors. `DOWNLOADS_ORIGIN` and `UPDATE_CHANNEL` say where desktop builds look
+for updates; CI fills them in, and an empty origin turns the check off.
 
 Without a file the app behaves as before: release builds use production, debug
 builds use `10.0.2.2` (Android emulator), `192.168.11.68` (physical Android

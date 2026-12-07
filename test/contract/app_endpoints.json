@@ -2146,6 +2146,11 @@
  },
  {
   "method": "GET",
+  "path": "/api/service_payroll/loan-repayments/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
   "path": "/api/service_payroll/loan-types/fetch-all/",
   "backend": "hrm"
  },
@@ -2417,6 +2422,11 @@
  {
   "method": "GET",
   "path": "/api/service_payroll/payroll-runs/erp-cheque-leaves/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/fetch-all/",
   "backend": "hrm"
  },
  {

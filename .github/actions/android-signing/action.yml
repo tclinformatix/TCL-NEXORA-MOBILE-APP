@@ -1,0 +1,23 @@
+name: Android signing
+description: Java, and the upload key from the secrets handed in.
+inputs:
+  keystore_b64: {description: The upload keystore in base64, required: true}
+  key_properties: {description: key.properties with storeFile=upload.jks, required: true}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+        cache: gradle
+    - shell: bash
+      env:
+        KEYSTORE: ${{ inputs.keystore_b64 }}
+        PROPERTIES: ${{ inputs.key_properties }}
+      run: |
+        if [ -z "$KEYSTORE" ] || [ -z "$PROPERTIES" ]; then
+          echo "::error::ANDROID_UPLOAD_KEYSTORE_B64 and KEY_PROPERTIES are not set (docs/RELEASING.md)"; exit 1
+        fi
+        printf '%s' "$KEYSTORE" | base64 -d > android/app/upload.jks
+        printf '%s\n' "$PROPERTIES" > android/key.properties

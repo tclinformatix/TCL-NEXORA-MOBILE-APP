@@ -9,9 +9,6 @@ import 'package:nexora/screens/not_found_screen.dart';
 const _notBuiltYet = {
   AppRoutes.assetSubCategorySignatory,
   AppRoutes.assetRequests,
-  // In the menu (feature_models.dart) with no mobile page.
-  'payroll/payroll-record-management',
-  'loan/loan-repayments',
 };
 
 void main() {
@@ -48,6 +45,24 @@ void main() {
       expect(AppRoutes.resolveRoute('permissions', 'role-permissions'), AppRoutes.roleManagement);
       expect(AppRoutes.resolveRoute('attendance', 'attendance-regularization'),
           AppRoutes.attendanceEmployeeRegularization);
+    });
+
+    test('an unknown feature falls back in every group', () {
+      for (final group in featurePriorities.keys) {
+        expect(AppRoutes.resolveRoute(group, 'new-thing'), '$group/new-thing');
+      }
+    });
+
+    test('names the menu does not list still open their page', () {
+      for (final (group, feature) in [
+        ('dashboards', 'approval-report'), ('employees', 'employee-report'),
+        ('payroll', 'payroll-report'), ('payroll', 'bank-advice'),
+        ('accounting', 'voucher-details'), ('attendance', 'employee-regularization'),
+        ('asset-management', 'asset-fuel-log'), ('project-management', 'budget-items'),
+        ('requisition-management', 'approved-requisitions'),
+      ]) {
+        expect(AppRoutes.isUnknownRoute(AppRoutes.resolveRoute(group, feature)), isFalse, reason: '$group/$feature');
+      }
     });
 
     test('an unknown feature falls back to group/feature', () {

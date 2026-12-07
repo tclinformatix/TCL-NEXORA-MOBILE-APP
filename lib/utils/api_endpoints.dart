@@ -2668,6 +2668,14 @@ class ApiEndpoints {
   static const String payrollRunBaseUrl = '/service_payroll/payroll-runs';
   static const String payrollRunUtils = '$payrollRunBaseUrl/utils/';
   static const String payrollRunFetch = '$payrollRunBaseUrl/fetch/';
+
+  // Every run the user may see, whatever the company (Payroll Records page).
+  static const String payrollRunFetchAll = '$payrollRunBaseUrl/fetch-all/';
+
+  // The ledger of amounts taken off loans
+  static const String loanRepaymentsFetchAll =
+      '/service_payroll/loan-repayments/fetch-all/';
+
   static const String payrollRunStatusSummary =
       '$payrollRunBaseUrl/status-summary/';
   static String payrollRunDetails(String pk) =>

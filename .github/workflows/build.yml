@@ -1,0 +1,115 @@
+name: Build packages
+
+# Builds one flavor for every platform and keeps the packages as artifacts.
+# Called by staging.yml and release.yml. Apple platforms build only once the
+# repository variable APPLE_READY is 'true'.
+on:
+  workflow_call:
+    inputs:
+      flavor: {type: string, required: true}        # staging | prod
+      channel: {type: string, required: true}       # staging | beta
+      build_number: {type: string, required: true}
+    secrets:
+      ANDROID_UPLOAD_KEYSTORE_B64: {required: false}
+      KEY_PROPERTIES: {required: false}
+      ASC_API_KEY: {required: false}
+      ASC_KEY_ID: {required: false}
+      ASC_ISSUER_ID: {required: false}
+      MATCH_GIT_URL: {required: false}
+      MATCH_PASSWORD: {required: false}
+      MATCH_GIT_BASIC_AUTHORIZATION: {required: false}
+
+permissions:
+  contents: read
+
+env:
+  DEFINES: --dart-define-from-file=config/${{ inputs.flavor }}.json --dart-define=DOWNLOADS_ORIGIN=${{ vars.DOWNLOADS_ORIGIN }} --dart-define=UPDATE_CHANNEL=${{ inputs.channel == 'beta' && 'stable' || inputs.channel }}
+
+jobs:
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/flutter
+      - uses: ./.github/actions/android-signing
+        with:
+          keystore_b64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+          key_properties: ${{ secrets.KEY_PROPERTIES }}
+      - name: Build
+        run: |
+          KIND=${{ inputs.flavor == 'prod' && 'appbundle' || 'apk' }}
+          flutter build $KIND --release --flavor ${{ inputs.flavor }} \
+            --build-number ${{ inputs.build_number }} \
+            --obfuscate --split-debug-info=build/symbols $DEFINES
+          mkdir -p dist
+          find build/app/outputs \( -name '*-release.aab' -o -name 'app-*-release.apk' \) -exec cp {} dist/ \;
+          tar czf dist/android-symbols.tar.gz -C build symbols
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with: {name: android, path: dist/, if-no-files-found: error, retention-days: 30}
+
+  linux:
+    name: Linux
+    # The oldest supported Ubuntu: a build runs on its own glibc and newer.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev libsecret-1-dev clang cmake
+      - uses: ./.github/actions/flutter
+      - run: flutter build linux --release --build-number ${{ inputs.build_number }} $DEFINES
+      - run: packaging/linux/package.sh ${{ inputs.channel }} ${{ inputs.build_number }}
+      - uses: actions/upload-artifact@v4
+        with: {name: linux, path: dist/, if-no-files-found: error, retention-days: 30}
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/flutter
+      - shell: bash
+        run: flutter build windows --release --build-number ${{ inputs.build_number }} $DEFINES
+      - name: Installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $v = ((Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value)
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" "/DBuild=${{ inputs.build_number }}" "/DChannel=${{ inputs.channel }}" packaging\windows\nexora.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with: {name: windows, path: dist/, if-no-files-found: error, retention-days: 30}
+
+  apple:
+    name: ${{ matrix.platform }}
+    if: vars.APPLE_READY == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ios, macos]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/flutter
+      - uses: ruby/setup-ruby@v1
+        with: {ruby-version: '3.3', bundler-cache: true}
+      - name: Sign, build and upload to TestFlight
+        env:
+          ASC_API_KEY: ${{ secrets.ASC_API_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: bundle exec fastlane ${{ matrix.platform == 'macos' && 'mac' || 'ios' }} testflight_build flavor:${{ inputs.flavor }}
+      - uses: actions/upload-artifact@v4
+        with: {name: '${{ matrix.platform }}', path: dist/, if-no-files-found: ignore, retention-days: 30}

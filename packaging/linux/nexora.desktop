@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Nexora
+Comment=Nexora HR and ERP
+Exec=nexora
+Icon=nexora
+Terminal=false
+Categories=Office;
+StartupWMClass=com.tclinformatix.nexora

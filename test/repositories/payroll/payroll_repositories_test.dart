@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/payroll/payroll_group_models.dart';
+import 'package:nexora/repositories/payrollRepositories/payroll_record_repository.dart';
 import 'package:nexora/repositories/payrollRepositories/bank_advice_repository.dart';
 import 'package:nexora/repositories/payrollRepositories/pay_period_repository.dart';
 import 'package:nexora/repositories/payrollRepositories/payroll_cost_center_repository.dart';
@@ -19,6 +20,30 @@ DownloadManager _downloads(ApiService api) =>
 const _list = <dynamic>[];
 
 void main() {
+  group('PayrollRecordRepository', () {
+    testRepository<PayrollRecordRepository>(
+      (api) => PayrollRecordRepository(apiService: api),
+      [
+        ApiCase(
+          'fetchRuns',
+          (r) => r.fetchRuns(page: 2, search: 'may'),
+          method: 'GET',
+          path: ApiEndpoints.payrollRunFetchAll,
+          query: {'page': '2', 'page_size': '20', 'search': 'may'},
+          ok: emptyPage,
+        ),
+        ApiCase(
+          'fetchRecords',
+          (r) => r.fetchRecords(7, search: 'ra'),
+          method: 'GET',
+          path: ApiEndpoints.payrollRecordsFetchAll,
+          query: {'payroll_run_id': '7', 'page': '1', 'search': 'ra'},
+          ok: emptyPage,
+        ),
+      ],
+    );
+  });
+
   group('BankAdviceRepository', () {
     testRepository<BankAdviceRepository>(
       (api) => BankAdviceRepository(

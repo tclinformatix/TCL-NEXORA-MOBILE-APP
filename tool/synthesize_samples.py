@@ -10,7 +10,9 @@ model reads, filled with a plausible value for its name and type:
   NEXORA_RECORD_BACKEND=/tmp/rec flutter test test/repositories
   python3 tool/synthesize_samples.py /tmp/rec     # writes test/fixtures/synthesized_backend.json
 
-Answers the tests recorded with data always win over these.
+An answer counts as empty when it is `{}` or an empty list, when its list of
+records is, or when its texts are one-letter placeholders. Answers the tests
+recorded with real data always win over these.
 """
 import json
 import pathlib
@@ -101,6 +103,8 @@ def string_for(name):
         return '2026-12'
     if 'year' in n:
         return '2026'
+    if 'cost_center' in n:
+        return 'Head Office'
     if any(w in n for w in ('amount', 'salary', 'rate', 'total', 'balance', 'price', 'cost', 'percent', 'quantity',
                             'hours', 'days', 'value', 'limit', 'tax', 'pay', 'deduction', 'allowance')):
         return '1000.00'
@@ -156,6 +160,8 @@ def value_for(type_, name, window, depth, seen):
     if model and model not in seen and depth < 5:
         sample = model_sample(model, depth + 1, seen | {model})
         return [sample] if is_list else sample
+    if is_map and name == 'signatory_details' and 'SignatoryDetailModel' in classes:
+        return {'1': [model_sample('SignatoryDetailModel', depth + 1, seen | {'SignatoryDetailModel'})]}
     if is_map:
         return {'KEY_ONE': 'Label one', 'KEY_TWO': 'Label two'}
     if is_list:
@@ -187,7 +193,7 @@ def model_sample(name, depth=0, seen=frozenset()):
         return _cache[name]
     cls_body, fbody = classes[name]
     out = {}
-    for m in re.finditer(r"json\[['\"](\w+)['\"]\]", fbody):
+    for m in re.finditer(r"\b(?:json|map|data|j)\[['\"](\w+)['\"]\]", fbody):
         k = m.group(1)
         if k in out:
             continue
@@ -221,13 +227,64 @@ def model_sample(name, depth=0, seen=frozenset()):
 
 
 # ── Repositories: which model each method returns ──────────────────────────
-returns = {}  # (repository class, method) -> return type
+returns = {}   # (repository class, method) -> return type
+bodies = {}    # (repository class, method) -> source from the method on
+parents = {}   # repository class -> (parent, its type arguments)
+params = {}    # repository class -> type parameter names
+
+
+def split_args(text):
+    """`A, B<C, D>` -> ['A', 'B<C, D>']"""
+    out, depth, cur = [], 0, ''
+    for c in text:
+        depth += (c == '<') - (c == '>')
+        if c == ',' and depth == 0:
+            out.append(cur.strip())
+            cur = ''
+        else:
+            cur += c
+    return out + [cur.strip()] if cur.strip() else out
+
+
 for f in (ROOT / 'lib/repositories').rglob('*.dart'):
     src = f.read_text(errors='ignore')
-    for c in re.finditer(r'\bclass (\w+)[^{]*\{', src):
+    for c in re.finditer(r'\b(?:class|mixin) (\w+)(?:<([^{]*?)>)?\s*(?:(?:extends|with|on)\s+(\w+)(?:<([^{]*?)>)?)?[^{]*\{', src):
+        name = c.group(1)
         body = balanced(src, c.end() - 1, '{', '}')
-        for m in re.finditer(r'Future<([\w<>?, ]+)>\s+(\w+)\s*\(', body):
-            returns[(c.group(1), m.group(2))] = m.group(1).strip()
+        params[name] = [p.split()[0] for p in split_args(c.group(2) or '')]
+        if c.group(3):
+            parents[name] = (c.group(3), split_args(c.group(4) or ''))
+        found = list(re.finditer(r'Future<([\w<>?, ]+)>\s+(\w+)\s*\(', body))
+        for i, m in enumerate(found):
+            returns[(name, m.group(2))] = m.group(1).strip()
+            end = found[i + 1].start() if i + 1 < len(found) else len(body)
+            bodies[(name, m.group(2))] = body[m.end():end]
+
+
+def lookup(repo, method):
+    """The return type and source of [method], its own or inherited."""
+    binding = {}
+    for _ in range(6):
+        if (repo, method) in returns:
+            t = returns[(repo, method)]
+            for k, v in binding.items():
+                t = re.sub(r'\b%s\b' % re.escape(k), v, t)
+            return t, bodies[(repo, method)], binding
+        if repo not in parents:
+            break
+        parent, args = parents[repo]
+        args = [re.sub(r'\b(\w+)\b', lambda m: binding.get(m.group(1), m.group(1)), a) for a in args]
+        binding = dict(zip(params.get(parent, []), args))
+        repo = parent
+    return None, '', {}
+
+
+def page_of_models(source):
+    """A page of the first model the method's own code builds."""
+    for m in re.finditer(r'(\w+)\.fromJson', source):
+        if m.group(1) in classes:
+            return {'count': 1, 'next': None, 'previous': None, 'total_pages': 1, 'results': [model_sample(m.group(1))]}
+    return None
 
 
 def answer_for(return_type):
@@ -248,6 +305,37 @@ def answer_for(return_type):
     return None
 
 
+PLACEHOLDERS = {'x', 'X', 'y', 'Y'}
+
+
+def thin(have):
+    """Whether a recorded answer is too little for a page to show anything."""
+    if have in ({}, [], None):
+        return True
+    if isinstance(have, dict):
+        lists = [v for k, v in have.items() if isinstance(v, list) and k in ('results', 'data', 'items', 'records')]
+        if lists and not any(lists):
+            return True
+
+    def placeholder(v):
+        if isinstance(v, dict):
+            return any(placeholder(x) for x in v.values())
+        if isinstance(v, list):
+            return any(placeholder(x) for x in v)
+        return v in PLACEHOLDERS if isinstance(v, str) else False
+
+    return placeholder(have)
+
+
+def merged(made, have):
+    """The made-up answer, with what the recorded one has and it lacks."""
+    if isinstance(made, dict) and isinstance(have, dict):
+        return {**have, **{k: merged(v, have.get(k)) for k, v in made.items()}}
+    if made in ([], {}) and have:
+        return have
+    return made
+
+
 def main(rec):
     recorded = json.loads((ROOT / 'test/fixtures/sample_backend.json').read_text())
     out = {}
@@ -259,15 +347,16 @@ def main(rec):
             if row.get('method') != 'GET' or 'repository' not in row:
                 continue
             k = key(row['method'], row['path'])
-            have = recorded.get(k)
-            if have not in ({}, [], None) and k not in out:
+            if not thin(recorded.get(k)):
                 continue
-            rt = returns.get((row['repository'], row['call']))
+            rt, source, _ = lookup(row['repository'], row['call'])
             if not rt:
                 continue
-            sample = answer_for(rt)
+            sample = answer_for(rt) or page_of_models(source)
+            if isinstance(sample, dict) and rt.startswith('List<'):
+                sample = sample['results'] if recorded.get(k) == [] else sample
             if sample:
-                out[k] = sample
+                out[k] = merged(sample, recorded.get(k))
     out = dict(sorted(out.items()))
     (ROOT / 'test/fixtures/synthesized_backend.json').write_text(json.dumps(out, indent=1, ensure_ascii=False))
     print(f'{len(out)} empty answers filled in from their models')

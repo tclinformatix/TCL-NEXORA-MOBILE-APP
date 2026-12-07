@@ -1,0 +1,17 @@
+# Git hooks: install lefthook, then `lefthook install`. Skip once with
+# LEFTHOOK=0. They use the `flutter` on PATH: it must be the pinned one.
+pre-commit:
+  commands:
+    format-new-files:
+      # New files only, as CI checks: the older ones were never formatted.
+      run: |
+        files=$(git diff --cached --name-only --diff-filter=A -- '*.dart')
+        [ -z "$files" ] || echo "$files" | xargs -d '\n' dart format --output=none --set-exit-if-changed
+    analyze:
+      glob: '*.dart'
+      run: dart analyze {staged_files}
+pre-push:
+  commands:
+    changed-tests:
+      glob: 'test/**/*_test.dart'
+      run: TZ=Asia/Dhaka flutter test {push_files}

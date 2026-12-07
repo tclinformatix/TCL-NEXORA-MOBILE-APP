@@ -54,3 +54,6 @@ app.*.map.json
 
 # Golden mismatches (expected/actual/diff images), uploaded by CI
 /test/goldens/failures/
+
+# Release packages (packaging/)
+/dist/

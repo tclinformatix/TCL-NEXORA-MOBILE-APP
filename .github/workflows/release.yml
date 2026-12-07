@@ -1,0 +1,111 @@
+name: Release
+
+# A push to production: the full checks, the production build, the beta
+# channels, and a vX.Y.Z pre-release that keeps every package. promote.yml
+# later gives these same packages to everyone.
+on:
+  push:
+    branches: [production]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: write # ci.yml's coverage comment
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      build: ${{ steps.v.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - id: v
+        name: The pubspec version must be newer than the last release
+        run: |
+          VERSION=$(sed -nE 's/^version: *([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' pubspec.yaml)
+          LAST=$(git tag -l 'v*' --sort=-v:refname | head -1); LAST=${LAST#v}
+          if [ -n "$LAST" ] && [ "$(printf '%s\n' "$LAST" "$VERSION" | sort -V | tail -1)" != "$VERSION" -o "$LAST" = "$VERSION" ]; then
+            echo "::error file=pubspec.yaml::version $VERSION is not newer than the released $LAST"; exit 1
+          fi
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$((GITHUB_RUN_NUMBER + 1000))" >> "$GITHUB_OUTPUT"
+
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: [version, ci]
+    uses: ./.github/workflows/build.yml
+    with:
+      flavor: prod
+      channel: beta
+      build_number: ${{ needs.version.outputs.build }}
+    secrets: inherit
+
+  github-release:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: dist, merge-multiple: true}
+      - name: Tag and keep the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ needs.version.outputs.tag }}" dist/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "${{ needs.version.outputs.tag }} (build ${{ needs.version.outputs.build }})" --generate-notes
+
+  play-beta:
+    name: Play closed testing
+    needs: [build, github-release]
+    runs-on: ubuntu-latest
+    environment: beta
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with: {ruby-version: '3.3', bundler-cache: true}
+      - uses: actions/download-artifact@v4
+        with: {name: android, path: dist}
+      - name: Upload
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_BETA_TRACK: ${{ vars.PLAY_BETA_TRACK }}
+        run: |
+          mkdir -p dist/symbols && tar xzf dist/android-symbols.tar.gz -C dist
+          bundle exec fastlane android beta aab:"$(ls "$PWD"/dist/*.aab)"
+
+  snap-beta:
+    name: Snap beta channel
+    needs: [build, github-release]
+    if: vars.SNAP_READY == 'true'
+    runs-on: ubuntu-latest
+    environment: beta
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: linux, path: dist}
+      - id: snap
+        uses: snapcore/action-build@v1
+      - uses: snapcore/action-publish@v1
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        with:
+          snap: ${{ steps.snap.outputs.snap }}
+          release: beta
+
+  downloads:
+    needs: [version, github-release]
+    if: vars.R2_READY == 'true'
+    uses: ./.github/workflows/downloads.yml
+    with:
+      channel: beta
+      build_number: ${{ needs.version.outputs.build }}
+    secrets: inherit

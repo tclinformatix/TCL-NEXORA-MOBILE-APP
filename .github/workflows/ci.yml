@@ -1,10 +1,10 @@
 name: CI
 
-# Every push runs the checks; staging and production pushes also gate their
-# own deploy workflows (added later) through `workflow_call`.
+# Every push runs the checks. On staging and production they run inside
+# staging.yml and release.yml (`workflow_call`), which ship only if they pass.
 on:
   push:
-    branches: ['**']
+    branches-ignore: [staging, production]
     paths-ignore: ['**.md']
   pull_request:
     branches: [staging, production]
@@ -17,6 +17,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: write # the coverage comment; callers must grant it too
 
 env:
   # Tests render local times and were written in Dhaka (UTC+6).
@@ -39,6 +40,21 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       # Warnings and errors fail; the ~320 info notes are cleaned up separately.
       - run: flutter analyze --no-fatal-infos
+
+  format:
+    name: Format of new files
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: ./.github/actions/flutter
+      # The older files were never formatted; reformatting them would bury
+      # every change under whitespace.
+      - run: |
+          git diff -z --name-only --diff-filter=A "origin/$GITHUB_BASE_REF"...HEAD -- '*.dart' \
+            | xargs -0 -r dart format --output=none --set-exit-if-changed
 
   test:
     name: Test (shard ${{ matrix.shard }}/4)
@@ -96,7 +112,19 @@ jobs:
           path: shards
       - name: Merge shards
         run: mkdir -p coverage && cat shards/*/lcov.info > coverage/lcov.info
-      - run: dart run tool/check_coverage.dart >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the floors
+        run: |
+          dart run tool/check_coverage.dart > coverage.md && ok=0 || ok=$?
+          cat coverage.md >> "$GITHUB_STEP_SUMMARY"
+          exit $ok
+      - name: Coverage comment
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -s coverage.md ] || exit 0
+          { echo '### Coverage'; cat coverage.md; } > comment.md
+          gh pr comment ${{ github.event.number }} --edit-last --create-if-none --body-file comment.md
       - uses: actions/upload-artifact@v4
         with:
           name: lcov
@@ -147,7 +175,29 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: flutter build apk --debug --dart-define-from-file=config/staging.json
+      - run: flutter build apk --debug --flavor staging --dart-define-from-file=config/staging.json
+
+  # A debug build per desktop and Apple platform, to catch one that breaks.
+  # macOS minutes are dear, so not on every feature-branch push.
+  build-other:
+    name: Build ${{ matrix.target }} (debug)
+    if: github.event_name != 'push' || github.ref_name == 'staging' || github.ref_name == 'production'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: linux, os: ubuntu-22.04, args: ''}
+          - {target: windows, os: windows-latest, args: ''}
+          - {target: macos, os: macos-latest, args: '--flavor staging'}
+          - {target: ios, os: macos-latest, args: '--flavor staging --no-codesign'}
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.target == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev libsecret-1-dev clang cmake
+      - uses: ./.github/actions/flutter
+      - run: flutter build ${{ matrix.target }} --debug ${{ matrix.args }} --dart-define-from-file=config/staging.json
 
   # The app's journeys (integration_test/) on an Android emulator, against the
   # fake server. Slow, so not on every feature-branch push.
@@ -191,5 +241,5 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
-            flutter test integration_test --dart-define-from-file=config/staging.json
+            flutter test integration_test --flavor prod --dart-define-from-file=config/staging.json
             $HOME/.pub-cache/bin/patrol test --dart-define-from-file=config/staging.json

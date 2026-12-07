@@ -79,6 +79,7 @@ import '../screens/payroll/pay_period_screen.dart';
 import '../screens/payroll/payroll_disbursement_details_screen.dart';
 import '../screens/payroll/payroll_disbursement_screen.dart';
 import '../screens/payroll/payroll_group_screen.dart';
+import '../screens/payroll/payroll_records_screen.dart';
 import '../screens/payroll/payroll_reports_screen.dart';
 import '../screens/payroll/payroll_run_details_screen.dart';
 import '../screens/payroll/payroll_run_records_screen.dart';
@@ -140,6 +141,7 @@ import '../screens/loan/loan_details_screen.dart';
 import '../screens/loan/loan_management_screen.dart';
 import '../screens/loan/loan_type_details_screen.dart';
 import '../screens/loan/loan_types_screen.dart';
+import '../screens/loan/loan_repayments_screen.dart';
 import '../screens/loan/loan_reports_screen.dart';
 import '../screens/loan/my_loan_details_screen.dart';
 import '../screens/loan/my_loans_screen.dart';
@@ -317,6 +319,7 @@ class AppRoutes {
       '/payroll/payroll-run-management-records';
   static const String payrollDisbursement = '/payroll/payroll-disbursement';
   static const String payrollGroup = '/payroll/payroll-groups';
+  static const String payrollRecords = '/payroll/payroll-record-management';
   static const String payrollDisbursementDetails =
       '/payroll/payroll-disbursement-details';
   static const String bankAdvice = '/payroll/bank-advice';
@@ -438,6 +441,7 @@ class AppRoutes {
   static const String loanReport = 'loan/loan-report';
   static const String loanCalculator = '/loan/loan-calculator';
   static const String loanTypes = '/loan/loan-types';
+  static const String loanRepayments = '/loan/loan-repayments';
   static const String loanTypeDetails = '/loan/loan-types/details';
   static const String loanManagement = '/loan/loan-management';
   static const String loanManagementDetails = '/loan/loan-management-details';
@@ -660,6 +664,7 @@ class AppRoutes {
         'payroll-run-management' => AppRoutes.payrollRun,
         'payroll-disbursement' => AppRoutes.payrollDisbursement,
         'payroll-group' => AppRoutes.payrollGroup,
+        'payroll-record-management' => AppRoutes.payrollRecords,
         'bank-advice' => AppRoutes.bankAdvice,
         'payroll-reports' => AppRoutes.payrollReports,
         'payroll-report' => AppRoutes.payrollReport,
@@ -731,6 +736,7 @@ class AppRoutes {
         'loan-report' => AppRoutes.loanReport,
         'loan-calculator' => AppRoutes.loanCalculator,
         'loan-types' => AppRoutes.loanTypes,
+        'loan-repayments' => AppRoutes.loanRepayments,
         'loan-management' => AppRoutes.loanManagement,
         'my-loans' => AppRoutes.myLoans,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
@@ -1014,6 +1020,7 @@ class AppRoutes {
     },
     payrollDisbursement: (context) => const PayrollDisbursementScreen(),
     payrollGroup: (context) => const PayrollGroupScreen(),
+    payrollRecords: (context) => const PayrollRecordsScreen(),
     payrollDisbursementDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return PayrollDisbursementDetailsScreen(runId: args);
@@ -1140,6 +1147,7 @@ class AppRoutes {
     loanReport: (context) => const LoanReportScreen(),
     loanCalculator: (context) => const LoanCalculatorScreen(),
     loanTypes: (context) => const LoanTypesScreen(),
+    loanRepayments: (context) => const LoanRepaymentsScreen(),
     loanTypeDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return LoanTypeDetailsScreen(loanTypeId: args);

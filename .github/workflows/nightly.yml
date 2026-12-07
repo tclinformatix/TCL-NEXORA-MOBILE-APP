@@ -5,9 +5,13 @@ on:
   schedule:
     - cron: '0 20 * * *' # 02:00 in Dhaka
   workflow_dispatch:
+  # The backends send this after a staging deploy.
+  repository_dispatch:
+    types: [staging-deployed]
 
 permissions:
   contents: read
+  pull-requests: write # ci.yml's coverage comment
 
 env:
   TZ: Asia/Dhaka
@@ -15,6 +19,8 @@ env:
 jobs:
   live-contract:
     name: App against staging API (read-only)
+    # Skipped, not green, until staging exists: promote.yml reads this result.
+    if: vars.STAGING_READY == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Set up once staging exists: repository secrets NEXORA_CONTRACT_USER and
@@ -32,15 +38,13 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - name: Live contract (skipped without credentials)
+      - name: Live contract
         run: |
-          if [ -z "$NEXORA_CONTRACT_USER" ]; then
-            echo "::notice::No staging credentials yet; live contract skipped."
-            exit 0
-          fi
+          [ -n "$NEXORA_CONTRACT_USER" ] || { echo "::error::NEXORA_CONTRACT_USER is not set"; exit 1; }
           flutter test test/contract --tags live --dart-define-from-file=config/staging.json
 
   # The whole CI, emulator flows included (they are off for branch pushes).
   full-ci:
     name: Full CI with emulator flows
+    if: github.event_name != 'repository_dispatch'
     uses: ./.github/workflows/ci.yml

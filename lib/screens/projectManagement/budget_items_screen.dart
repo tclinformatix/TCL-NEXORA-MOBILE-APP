@@ -1311,10 +1311,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                             provider.modalSelectBoqHeader(null);
                             return;
                           }
-                          final pk = provider.modalBoqHeaders?.firstWhere(
-                            (h) => '[${h.code}] ${h.title}' == value,
-                            orElse: () => provider.modalBoqHeaders!.first,
-                          ).pk;
+                          final pk = (provider.modalBoqHeaders?.where((h) => '[${h.code}] ${h.title}' == value).firstOrNull ?? provider.modalBoqHeaders?.firstOrNull)?.pk;
                           provider.modalSelectBoqHeader(pk);
                         },
                       ),
@@ -1335,7 +1332,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                             provider.modalSelectBoqItem(null);
                             return;
                           }
-                          final pk = provider.modalBoqItems?.firstWhere((i) => i.code == value, orElse: () => provider.modalBoqItems!.first).pk;
+                          final pk = (provider.modalBoqItems?.where((i) => i.code == value).firstOrNull ?? provider.modalBoqItems?.firstOrNull)?.pk;
                           provider.modalSelectBoqItem(pk);
                         },
                       ),
@@ -1356,7 +1353,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                             provider.modalSelectBudgetHeader(null);
                             return;
                           }
-                          final pk = provider.modalBudgetHeaders?.firstWhere((h) => h.title == value, orElse: () => provider.modalBudgetHeaders!.first).pk;
+                          final pk = (provider.modalBudgetHeaders?.where((h) => h.title == value).firstOrNull ?? provider.modalBudgetHeaders?.firstOrNull)?.pk;
                           provider.modalSelectBudgetHeader(pk);
                         },
                       ),
@@ -1379,10 +1376,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                             provider.modalSelectVersion(null);
                             return;
                           }
-                          final pk = provider.modalVersions?.firstWhere(
-                            (v) => 'Version ${v.versionNo}' == value,
-                            orElse: () => provider.modalVersions!.first,
-                          ).pk;
+                          final pk = (provider.modalVersions?.where((v) => 'Version ${v.versionNo}' == value).firstOrNull ?? provider.modalVersions?.firstOrNull)?.pk;
                           provider.modalSelectVersion(pk);
                         },
                       ),
@@ -1453,10 +1447,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                             provider.modalSelectItemCategory(null);
                             return;
                           }
-                          final id = provider.modalItemCategories?.firstWhere(
-                            (c) => '${c.name} (${c.code})' == value,
-                            orElse: () => provider.modalItemCategories!.first,
-                          ).uuid;
+                          final id = (provider.modalItemCategories?.where((c) => '${c.name} (${c.code})' == value).firstOrNull ?? provider.modalItemCategories?.firstOrNull)?.uuid;
                           provider.modalSelectItemCategory(id);
                         },
                       ),
@@ -1477,7 +1468,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                             provider.modalSelectItemSubCategory(null);
                             return;
                           }
-                          final id = provider.modalItemSubCategories?.firstWhere((c) => c.name == value, orElse: () => provider.modalItemSubCategories!.first).uuid;
+                          final id = (provider.modalItemSubCategories?.where((c) => c.name == value).firstOrNull ?? provider.modalItemSubCategories?.firstOrNull)?.uuid;
                           provider.modalSelectItemSubCategory(id);
                         },
                       ),
@@ -1500,10 +1491,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                             provider.modalSelectItem(null);
                             return;
                           }
-                          final id = provider.modalBoqItemsList?.firstWhere(
-                            (i) => '${i.name} (${i.sku})' == value,
-                            orElse: () => provider.modalBoqItemsList!.first,
-                          ).uuid;
+                          final id = (provider.modalBoqItemsList?.where((i) => '${i.name} (${i.sku})' == value).firstOrNull ?? provider.modalBoqItemsList?.firstOrNull)?.uuid;
                           provider.modalSelectItem(id);
                         },
                       ),
@@ -1519,7 +1507,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         defaultValue: 'Select BOQ Item Type',
                         values: provider.modalItemTypes?.map((e) => e.name).toList(),
                         selectedValue: _selectedItemTypeKey != null
-                            ? provider.modalItemTypes?.firstWhere((t) => t.key == _selectedItemTypeKey, orElse: () => provider.modalItemTypes!.first).name
+                            ? (provider.modalItemTypes?.where((t) => t.key == _selectedItemTypeKey).firstOrNull ?? provider.modalItemTypes?.firstOrNull)?.name
                             : null,
                         validator: (v) => v == null ? 'This field is required' : null,
                         onChanged: (value) {
@@ -1527,7 +1515,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                             setState(() => _selectedItemTypeKey = null);
                             return;
                           }
-                          final key = provider.modalItemTypes?.firstWhere((t) => t.name == value, orElse: () => provider.modalItemTypes!.first).key;
+                          final key = (provider.modalItemTypes?.where((t) => t.name == value).firstOrNull ?? provider.modalItemTypes?.firstOrNull)?.key;
                           setState(() => _selectedItemTypeKey = key);
                         },
                       ),
@@ -1561,10 +1549,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                             setState(() => _selectedUnitId = null);
                             return;
                           }
-                          final id = provider.modalUnits?.firstWhere(
-                            (u) => '${u.name} (${u.symbol})' == value,
-                            orElse: () => provider.modalUnits!.first,
-                          ).uuid;
+                          final id = (provider.modalUnits?.where((u) => '${u.name} (${u.symbol})' == value).firstOrNull ?? provider.modalUnits?.firstOrNull)?.uuid;
                           setState(() => _selectedUnitId = id);
                         },
                       ),

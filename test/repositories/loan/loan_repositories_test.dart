@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/loan/loan_calculator_models.dart';
 import 'package:nexora/repositories/loanRepositories/loan_calculator_repository.dart';
 import 'package:nexora/repositories/loanRepositories/loan_management_repository.dart';
+import 'package:nexora/repositories/loanRepositories/loan_repayment_repository.dart';
 import 'package:nexora/repositories/loanRepositories/loan_type_repository.dart';
 import 'package:nexora/repositories/loanRepositories/my_loan_repository.dart';
 import 'package:nexora/services/api_service.dart';
@@ -18,6 +19,22 @@ DownloadManager _downloads(ApiService api) =>
 final _quietNull = completion(isNull);
 
 void main() {
+  group('LoanRepaymentRepository', () {
+    testRepository<LoanRepaymentRepository>(
+      (api) => LoanRepaymentRepository(apiService: api),
+      [
+        ApiCase(
+          'fetchAll',
+          (r) => r.fetchAll(),
+          method: 'GET',
+          path: ApiEndpoints.loanRepaymentsFetchAll,
+          backend: BackendSource.hrm,
+          ok: const <dynamic>[],
+        ),
+      ],
+    );
+  });
+
   group('LoanCalculatorRepository', () {
     testRepository<LoanCalculatorRepository>(
       (api) => LoanCalculatorRepository(

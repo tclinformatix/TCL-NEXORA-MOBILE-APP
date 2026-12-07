@@ -1,0 +1,141 @@
+name: Promote to production
+
+# Gives a beta release to everyone: the same packages, not new ones. The
+# production environment's reviewers approve it first.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release to promote (vX.Y.Z)
+        required: true
+      rollout:
+        description: Share of Play users to start with
+        type: choice
+        options: ['0.1', '0.2', '0.5', '1']
+        default: '0.1'
+      without_staging_check:
+        description: Go ahead although the nightly staging checks did not pass
+        type: boolean
+        default: false
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      build: ${{ steps.r.outputs.build }}
+    steps:
+      - id: r
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$TAG is not a vX.Y.Z tag"; exit 1; }
+          TITLE=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json name --jq .name)
+          BUILD=$(sed -nE 's/.*\(build ([0-9]+)\).*/\1/p' <<< "$TITLE")
+          [ -n "$BUILD" ] || { echo "::error::$TAG was not made by release.yml"; exit 1; }
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+      # The nightly's own green tick is not enough: without credentials its
+      # staging job is skipped and the run still passes.
+      - name: Last night's staging checks passed
+        if: ${{ !inputs.without_staging_check }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly.yml --limit 1 --json databaseId,conclusion,createdAt)
+          ID=$(jq -r '.[0].databaseId // empty' <<< "$RUN")
+          [ -n "$ID" ] || { echo "::error::nightly.yml has not run"; exit 1; }
+          OK=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" --paginate \
+            --jq '.jobs[] | select(.name | startswith("App against staging API")) | .conclusion')
+          AGE=$(( $(date +%s) - $(date -d "$(jq -r '.[0].createdAt' <<< "$RUN")" +%s) ))
+          if [ "$OK" != success ] || [ "$AGE" -gt 172800 ]; then
+            echo "::error::No passing staging check in the last two days (last: ${OK:-none})"; exit 1
+          fi
+
+  play:
+    name: Play production
+    needs: check
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with: {ruby-version: '3.3', bundler-cache: true}
+      - env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_BETA_TRACK: ${{ vars.PLAY_BETA_TRACK }}
+        run: bundle exec fastlane android promote build:${{ needs.check.outputs.build }} rollout:${{ inputs.rollout }}
+
+  app-store:
+    name: App Store
+    needs: check
+    if: vars.APPLE_READY == 'true'
+    runs-on: macos-latest
+    environment: production
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ios, macos]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with: {ruby-version: '3.3', bundler-cache: true}
+      - env:
+          ASC_API_KEY: ${{ secrets.ASC_API_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          TAG: ${{ inputs.tag }}
+        run: bundle exec fastlane ${{ matrix.platform == 'macos' && 'mac' || 'ios' }} submit version:${TAG#v} build:${{ needs.check.outputs.build }}
+
+  snap:
+    name: Snap stable channel
+    needs: check
+    if: vars.SNAP_READY == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          sudo snap install snapcraft --classic
+          snapcraft promote nexora --from-channel latest/beta --to-channel latest/stable --yes
+
+  downloads:
+    name: Downloads stable channel
+    needs: check
+    if: vars.R2_READY == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - run: |
+          R2="--endpoint-url ${{ secrets.R2_ENDPOINT }} --only-show-errors"
+          B="s3://${{ vars.R2_BUCKET }}"; N=${{ needs.check.outputs.build }}
+          aws s3 cp "$B/beta.json" beta.json $R2
+          [ "$(jq .build beta.json)" = "$N" ] || { echo "::error::the beta channel is not at build $N"; exit 1; }
+          aws s3 cp "$B/beta/$N/" "$B/stable/$N/" --recursive $R2
+          sed 's#/beta/#/stable/#g' beta.json > stable.json
+          aws s3 cp stable.json "$B/" --content-type application/json --cache-control 'max-age=300' $R2
+
+  mark:
+    name: No longer a pre-release
+    needs: play
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "${{ inputs.tag }}" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest

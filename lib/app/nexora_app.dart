@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/general/live_sync.dart';
 import 'package:nexora/widgets/general/push_sync.dart';
+import 'package:nexora/widgets/general/update_notice.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/theme/theme_provider.dart';
@@ -34,7 +35,11 @@ class MyApp extends StatelessWidget {
           builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
             // What a screen with no app bar of its own gets.
             value: AppTheme.statusBarStyle(Theme.of(context).brightness),
-            child: _TextScaleOverride(child: _KeyboardAvoider(child: child)),
+            child: _TextScaleOverride(
+              child: _KeyboardAvoider(
+                child: UpdateNotice(child: child ?? const SizedBox.shrink()),
+              ),
+            ),
           ),
         ),
       ),

@@ -40,7 +40,10 @@ class PayrollGroupDetailsModal extends StatefulWidget {
 class _PayrollGroupDetailsModalState extends State<PayrollGroupDetailsModal> {
   late Future<PayrollGroupModel> _future = widget.load();
 
-  void _retry() => setState(() => _future = widget.load());
+  // A block body: an arrow would hand setState the Future, which it refuses.
+  void _retry() => setState(() {
+    _future = widget.load();
+  });
 
   @override
   Widget build(BuildContext context) {
