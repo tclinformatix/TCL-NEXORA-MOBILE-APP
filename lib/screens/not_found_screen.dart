@@ -21,8 +21,9 @@ class NotFoundScreen extends StatelessWidget {
       currentRoute: currentRoute,
       child: CustomScrollView(
         slivers: [
-          CustomSliverAppBar(title: title),
+          CustomSliverAppBar(title: title, pinned: true,),
           SliverFillRemaining(
+            hasScrollBody: false,
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -51,16 +52,38 @@ class NotFoundScreen extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodySmall,
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        // This screen is a history entry itself; swap it for
-                        // the dashboard so back doesn't return here.
-                        AppNavigation.replaceCurrent(AppRoutes.home);
-                      },
-                      icon: const Icon(Icons.home),
-                      label: const Text('Back to Home'),
+                    const SizedBox(height: 24),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            shape: Theme.of(context).elevatedButtonTheme.style
+                                ?.shape?.resolve(WidgetState.values.toSet())
+                          ),
+                          onPressed: () {
+                            // With no earlier page, Home is the way out.
+                            if (!AppNavigation.goBack()) {
+                              AppNavigation.replaceCurrent(AppRoutes.home);
+                            }
+                          },
+                          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                          label: const Text('Go Back'),
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            // This screen is a history entry itself; swap it for
+                            // the dashboard so back doesn't return here.
+                            AppNavigation.replaceCurrent(AppRoutes.home);
+                          },
+                          icon: const Icon(Icons.home),
+                          label: const Text('Back to Home'),
+                        ),
+                      ],
                     ),
+
                   ],
                 ),
               ),
