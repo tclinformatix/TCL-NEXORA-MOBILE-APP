@@ -5,6 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/services/notification_service.dart';
 import 'package:nexora/services/push/push_payload.dart';
+import 'package:open_filex_plus/open_filex_plus.dart';
 
 class _Plugin extends Fake implements FlutterLocalNotificationsPlugin {
   final shown = <({int id, String? title, String? body, String? payload})>[];
@@ -59,10 +60,21 @@ void main() {
   const push = PushPayload(userNotificationId: 7, link: '/leave', title: 'Leave', body: 'Approved');
   late _Plugin plugin;
   late NotificationService service;
+  late List<(String, String?)> opened;
+  late OpenResult openResult;
 
   setUp(() async {
     plugin = _Plugin();
-    service = NotificationService(plugin: plugin);
+    opened = [];
+    openResult = OpenResult(type: ResultType.done, message: 'done');
+    service = NotificationService(
+      plugin: plugin,
+      // Never the real one: it starts the machine's own file opener.
+      openFile: (path, {type}) async {
+        opened.add((path, type));
+        return openResult;
+      },
+    );
     await service.initialize();
   });
 
@@ -104,6 +116,17 @@ void main() {
     plugin.onTap!(_tap(payload));
     await pumpEventQueue();
     expect(tapped, isFalse);
+    expect(opened, [('/nowhere/report.pdf', 'application/pdf')]);
+    expect(plugin.shown, hasLength(1));
+  });
+
+  test('a file that will not open says so', () async {
+    openResult = OpenResult(type: ResultType.error, message: 'No app for it');
+    plugin.onTap!(_tap('/nowhere/report.pdf'));
+    await pumpEventQueue();
+    expect(opened, [('/nowhere/report.pdf', 'application/pdf')]);
+    expect(plugin.shown.single.title, 'Unable to open file');
+    expect(plugin.shown.single.body, 'No app for it');
   });
 
   test('a failed download says why', () async {

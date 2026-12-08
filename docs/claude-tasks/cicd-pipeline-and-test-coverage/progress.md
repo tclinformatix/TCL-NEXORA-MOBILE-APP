@@ -11,7 +11,13 @@ Finish the CI/CD pipeline plan (`~/.claude/plans/pasted-content-id-6be7-the-ap-s
 
 - App (`Nexora - App`, branch `farhan`): committed and pushed as `b3b70cd`. Full suite 7,533 pass, 5 skipped. 240 page goldens (Linux only). Desktop (Linux/macOS) apps, prod/staging flavors, build/staging/downloads/release/promote/rollout workflows, signing + packaging.
 - HRM, ERP, Frontend (`farhan_v2`) and AI (`farhan_nexora_ai`): staging settings, CI + deploy-staging workflows, `deploy.yml needs: ci` are committed and pushed.
-- Nothing was run on GitHub or on the staging server.
+- 2026-12-07: CI proven on draft PRs `<branch> -> production` (#1 in HRM, ERP, Frontend, AI), all green. Titled "[DO NOT MERGE]": merging into production deploys.
+- CI-proof fixes pushed: HRM `336c4f35` (0035 backfill skipped on a fresh DB; it selected 0038's column), Frontend `81e1a237b` (`vitest.config.mjs` was gitignored), AI `88c9858` (`SERVICE_NAME` in CI env).
+- `origin/production` merged into HRM (`49442bec`), ERP (`77177b6a`), Frontend (`14607e54f`); AI had nothing new. 0 behind production.
+- actionlint 1.7.12 (snap): no errors; only intentional-word-splitting shellcheck warnings, left as-is by the user's choice.
+- App CI `b3b70cd`: 3 of 4 test shards hit the 30-min job timeout (goldens + crawls doubled the time). Split into 8 shards, pushed as `1012669`.
+- App CI `1012669` (run 47807795789): all 8 shards pass (slowest 28.5 min); Coverage floors failed on services only, 81.3 < 81.9. Cause: `notification_service_test` started the real `xdg-open`. Fix (uncommitted): `NotificationService(openFile:)` + tests, test job timeout 45 min; projected services 82.4.
+- Nothing run on the staging server.
 
 # Completed
 
@@ -27,8 +33,8 @@ Finish the CI/CD pipeline plan (`~/.claude/plans/pasted-content-id-6be7-the-ap-s
 
 # Remaining
 
-- [ ] Prove CI on a PR in each repo BEFORE merging (`deploy.yml needs: ci` blocks prod deploys until CI is green)
-- [ ] Run actionlint on every workflow (never done)
+- [ ] App CI green with 8 shards (push to `farhan`, watch the run)
+- [ ] Close or merge the four draft PRs (user's decision; merging deploys)
 - [ ] Staging server set-up (`TCL HRM API/deploy/staging/`): needs the user's go-ahead; touches the production server
 - [ ] Contract tests against staging (`test/contract/live_api_test.dart`): needs the staging server + a test account
 - [ ] Patrol on iOS: needs the Apple account
@@ -57,7 +63,7 @@ Finish the CI/CD pipeline plan (`~/.claude/plans/pasted-content-id-6be7-the-ap-s
 # Repository State
 
 - App `farhan`: `b3b70cd` + handoff `2ebc194`
-- HRM `farhan_v2`: `5530ee73`; ERP `farhan_v2`: `a52531d6`; Frontend `farhan_v2`: `955966021`; AI `farhan_nexora_ai`: `6231105`
+- HRM `farhan_v2`: `49442bec`; ERP `farhan_v2`: `77177b6a`; Frontend `farhan_v2`: `14607e54f`; AI `farhan_nexora_ai`: `88c9858`
 - User's own untracked files, never commit: HRM `.env.pre-truetest`, `dash_snap.yml`, `scratch_idsettings.yml`; Frontend `.env.local.pre-truetest`
 
 # Decisions
@@ -84,4 +90,4 @@ Finish the CI/CD pipeline plan (`~/.claude/plans/pasted-content-id-6be7-the-ap-s
 
 # Next Action
 
-Open a PR in each repo and watch the first CI run (`deploy.yml needs: ci` blocks production deploys until CI is green); then run actionlint on every workflow.
+Commit and push the App coverage fix (needs the user's OK) and confirm App CI is green. Then: the user decides on merging the draft PRs (deploys) and on the staging server go-ahead.

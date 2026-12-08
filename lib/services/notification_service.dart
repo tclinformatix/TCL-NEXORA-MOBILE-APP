@@ -12,6 +12,7 @@ import 'push/push_payload.dart';
 
 class NotificationService {
   final FlutterLocalNotificationsPlugin _plugin;
+  final Future<OpenResult> Function(String path, {String? type}) _open;
 
   static const MethodChannel _platformFilesChannel = MethodChannel('com.tclinformatix.nexora/files');
 
@@ -26,8 +27,11 @@ class NotificationService {
   /// Called when a notification the app showed for a push is tapped.
   Future<void> Function(PushPayload payload)? onPushTapped;
 
-  NotificationService({FlutterLocalNotificationsPlugin? plugin})
-      : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  NotificationService({
+    FlutterLocalNotificationsPlugin? plugin,
+    Future<OpenResult> Function(String path, {String? type})? openFile,
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
+       _open = openFile ?? ((path, {type}) => OpenFilex.open(path, type: type));
 
   Future<void> initialize() async {
     const androidSettings = AndroidInitializationSettings('@drawable/ic_stat_notification');
@@ -338,7 +342,7 @@ class NotificationService {
         throw Exception('Android open failed');
       }
 
-      final result = await OpenFilex.open(path, type: type);
+      final result = await _open(path, type: type);
       if (result.type != ResultType.done) {
         debugPrint('OpenFilex failed: ${result.type} ${result.message}');
 
