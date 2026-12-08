@@ -58,18 +58,34 @@ Widget earlyPayoutRunDisplay({
 
 /// The few words under a status that payroll, not the request, put there.
 const String earlyPayoutViaPayroll = 'via payroll';
+const String earlyPayoutViaEmergencyRecord = 'via emergency record';
+
+/// [earlyPayoutViaEmergencyRecord] when an emergency record's payment closed
+/// the request, else [earlyPayoutViaPayroll].
+String earlyPayoutClosedVia(int? emergencyRecordId) => emergencyRecordId == null
+    ? earlyPayoutViaPayroll
+    : earlyPayoutViaEmergencyRecord;
 
 /// Why a request closed by itself: its salary was paid in full outside it. A
 /// request cancelled that way is not a refusal, so it reads as neutral.
+///
+/// When an emergency record's payment closed it, the notice names that record
+/// and, given [onOpenEmergencyRecord], offers to open it.
 class EarlyPayoutAutoClosedNotice extends StatelessWidget {
   final MyEarlyPayoutDetailModel details;
+  final void Function(int recordId)? onOpenEmergencyRecord;
 
-  const EarlyPayoutAutoClosedNotice({super.key, required this.details});
+  const EarlyPayoutAutoClosedNotice({
+    super.key,
+    required this.details,
+    this.onOpenEmergencyRecord,
+  });
 
   @override
   Widget build(BuildContext context) {
     final from = details.autoClosedFrom;
     if (from == null) return const SizedBox.shrink();
+    final emergencyId = details.closedByEmergencyRecord;
 
     final paid = details.status == 'PAID';
     final previous = switch (from) {
@@ -85,6 +101,48 @@ class EarlyPayoutAutoClosedNotice extends StatelessWidget {
     final when = at == null
         ? ''
         : ' on ${DateFormat('dd MMM yyyy').format(at.toLocal())}';
+    final outcome = paid
+        ? 'It is marked paid; no further payout is needed.'
+        : 'There is nothing left to collect, so it was cancelled.';
+
+    if (emergencyId != null) {
+      final record = 'emergency record #$emergencyId';
+      final open = onOpenEmergencyRecord;
+      final textTheme = Theme.of(context).textTheme;
+      return OutlinedInfoCard(
+        isExpanded: true,
+        icon: paid ? Icons.check_circle_rounded : Icons.info_outline_rounded,
+        color: paid ? Colors.green : Colors.blueGrey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            Text(
+              paid ? 'Paid from $record' : 'Closed: salary paid from $record',
+              style: textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              'The salary for $run was paid in full$when from $record, while '
+              'this request was $previous. That one payment (and its one '
+              'voucher) settled both. $outcome If that payroll payment is '
+              'reversed, the request reopens as it was.',
+              style: textTheme.bodySmall,
+            ),
+            if (open != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => open(emergencyId),
+                  icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                  label: Text('Open emergency record #$emergencyId'),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
 
     return OutlinedInfoCard(
       isExpanded: true,
@@ -95,8 +153,7 @@ class EarlyPayoutAutoClosedNotice extends StatelessWidget {
           : 'Closed: salary already paid through payroll',
       message:
           'The salary for $run was paid in full$when outside this request, '
-          'while the request was $previous. '
-          '${paid ? 'It is marked paid; no further payout is needed.' : 'There is nothing left to collect, so it was cancelled.'} '
+          'while the request was $previous. $outcome '
           'If that payroll payment is reversed, the request reopens as it was.',
     );
   }
@@ -177,7 +234,9 @@ class MyEarlyPayoutListCard extends StatelessWidget {
                                     ),
                                     if (request.autoClosedFrom != null)
                                       Text(
-                                        earlyPayoutViaPayroll,
+                                        earlyPayoutClosedVia(
+                                          request.closedByEmergencyRecord,
+                                        ),
                                         style: textTheme.labelMedium,
                                       ),
                                   ],

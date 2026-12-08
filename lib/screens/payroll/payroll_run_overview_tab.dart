@@ -624,6 +624,10 @@ class _PayrollEmergencyBannerState extends State<PayrollEmergencyBanner> {
         Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton(
+            style: OutlinedButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 10)
+            ),
             onPressed: () => setState(() => _open = !_open),
             child: Text(_open ? 'Hide details' : 'Show details'),
           ),

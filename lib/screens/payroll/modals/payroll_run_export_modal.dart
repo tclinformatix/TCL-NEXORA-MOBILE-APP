@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../models/payroll/payroll_disbursement_models.dart'
+    show PayrollGroupOption;
 import '../../../models/payroll/payroll_run_models.dart';
 import '../../../providers/payrollProviders/payroll_run_details_provider.dart';
 import '../../../repositories/payrollRepositories/payroll_run_repository.dart';
@@ -9,15 +11,21 @@ import '../../../repositories/payrollRepositories/tax_summary_repository.dart'
 import '../../../widgets/filters/entity_filter_dropdown.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/show_toast_message.dart';
+import '../utils/payroll_export_selection.dart';
 import '../utils/payroll_run_widgets.dart';
 import 'payroll_run_modals.dart';
 
 /// Export Payroll Data: one of the run's five reports as PDF or Excel.
 ///
-/// The payroll report needs locations and offers their employees (everyone
-/// ticked by default — the sheet tracks who was *un*ticked, so a location
-/// ticked later brings its people in ticked); the location and tax reports
-/// take locations optionally; the comparison takes the other runs.
+/// The payroll report needs locations and offers their employees. Who starts
+/// ticked comes from two filters (web `b123f3ba7` / `aab00970b`): the
+/// employees' **designations** (all ticked by default — the sheet tracks which
+/// were *un*ticked, so a location ticked later brings its people in ticked)
+/// and, when the company has any, **payroll groups** (none picked = everyone;
+/// picked = only their members). Ticking an employee by hand wins over both,
+/// until either filter changes (see `payroll_export_selection.dart`). The
+/// location and tax reports take locations optionally; the comparison takes
+/// the other runs.
 ///
 /// [provider] is passed in: the run page's provider is route-scoped and a
 /// sheet is built above the page.
@@ -44,7 +52,13 @@ class _PayrollRunExportModalState extends State<PayrollRunExportModal> {
   bool _systemGenerated = false;
   bool _includeZeroTax = false;
   final Set<String> _locationIds = {};
-  final Set<String> _excludedEmployees = {};
+  final Set<String> _excludedDesignations = {};
+  final Set<String> _groupIds = {};
+
+  /// The user's own ticks in the Employees list (`{employeeId: ticked}`),
+  /// applied over the designation and group filters; cleared when they change.
+  final Map<String, bool> _overrides = {};
+  List<PayrollGroupOption> _groups = const [];
   final Set<String> _compareRunIds = {};
 
   List<PayrollRunRosterEmployee> _roster = const [];
@@ -62,11 +76,18 @@ class _PayrollRunExportModalState extends State<PayrollRunExportModal> {
   late final PayrollLocalSearch _employeeSearch = PayrollLocalSearch(
     onChanged: () => setState(() {}),
   );
+  late final PayrollLocalSearch _designationSearch = PayrollLocalSearch(
+    onChanged: () => setState(() {}),
+  );
+  late final PayrollLocalSearch _groupSearch = PayrollLocalSearch(
+    onChanged: () => setState(() {}),
+  );
 
   @override
   void initState() {
     super.initState();
     _loadRoster();
+    _loadGroups();
   }
 
   @override
@@ -74,7 +95,21 @@ class _PayrollRunExportModalState extends State<PayrollRunExportModal> {
     _compareSearch.dispose();
     _locationSearch.dispose();
     _employeeSearch.dispose();
+    _designationSearch.dispose();
+    _groupSearch.dispose();
     super.dispose();
+  }
+
+  /// The company's payroll groups; none (or a failure) just hides the filter.
+  Future<void> _loadGroups() async {
+    final companyId = _run.companyId;
+    if (companyId == null) return;
+    try {
+      final groups = await _repository.fetchPayrollGroups(companyId);
+      if (mounted) setState(() => _groups = groups);
+    } catch (_) {
+      // Optional: the export works without it.
+    }
   }
 
   Future<void> _loadRoster() async {
@@ -131,10 +166,21 @@ class _PayrollRunExportModalState extends State<PayrollRunExportModal> {
       if (_locationIds.contains('${e.locationId}')) e,
   ];
 
-  List<String> get _selectedEmployeeIds => [
-    for (final e in _locationEmployees)
-      if (!_excludedEmployees.contains(e.employeeId)) e.employeeId,
-  ];
+  List<String> get _selectedEmployeeIds => payrollExportSelectedEmployees(
+    employees: _locationEmployees,
+    excludedDesignations: _excludedDesignations,
+    groups: _groups,
+    selectedGroupIds: _groupIds,
+    overrides: _overrides,
+  );
+
+  /// A filter change re-decides who is ticked, so earlier manual ticks go.
+  void _changeFilter(Set<String> set, Set<String> next) => setState(() {
+    set
+      ..clear()
+      ..addAll(next);
+    _overrides.clear();
+  });
 
   String? get _blocker {
     switch (_type) {
@@ -161,9 +207,10 @@ class _PayrollRunExportModalState extends State<PayrollRunExportModal> {
     }
     final everyone = _locationEmployees;
     final selected = _selectedEmployeeIds;
+    final ticked = selected.toSet();
     final unselected = [
       for (final e in everyone)
-        if (_excludedEmployees.contains(e.employeeId)) e.employeeId,
+        if (!ticked.contains(e.employeeId)) e.employeeId,
     ];
     // Only when some are unticked; the shorter list keeps the URL short.
     final narrow = selected.length < everyone.length;
@@ -198,6 +245,12 @@ class _PayrollRunExportModalState extends State<PayrollRunExportModal> {
         final busy = widget.provider.isExporting;
         final employees = _locationEmployees;
         final selected = _selectedEmployeeIds;
+        final designations = payrollExportDesignations(employees);
+        final tickedDesignations = {
+          for (final d in designations)
+            if (!_excludedDesignations.contains(d.title)) d.title,
+        };
+        final noLocations = _locationIds.isEmpty;
         return PayrollRunSheet(
           icon: Icons.download_outlined,
           title: 'Export Payroll Data',
@@ -347,6 +400,76 @@ class _PayrollRunExportModalState extends State<PayrollRunExportModal> {
                 (_rosterLoading || _roster.isNotEmpty)) ...[
               const SizedBox(height: 16),
               payrollMultiSelect(
+                label: 'Designations',
+                enabled: !busy && designations.isNotEmpty,
+                loading: _rosterLoading,
+                hint: 'Select designations…',
+                searchHint: 'Search designations…',
+                disabledHint: noLocations
+                    ? 'Select locations first'
+                    : 'No designations in the selected locations',
+                localSearch: _designationSearch,
+                items: [
+                  for (final d in designations)
+                    (
+                      id: d.title,
+                      name: d.title,
+                      subtitle: '${d.count} employee(s)',
+                    ),
+                ],
+                selectedIds: tickedDesignations,
+                // Every designation starts ticked; remember the unticked.
+                onChanged: (ids) => _changeFilter(_excludedDesignations, {
+                  ..._excludedDesignations.where(
+                    (t) => !designations.any((d) => d.title == t),
+                  ),
+                  for (final d in designations)
+                    if (!ids.contains(d.title)) d.title,
+                }),
+              ),
+              if (!noLocations && !_rosterLoading)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    '${tickedDesignations.length} of ${designations.length} '
+                    'designation(s) selected',
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ),
+              if (_groups.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                payrollMultiSelect(
+                  label: 'Payroll Groups',
+                  enabled: !busy && !noLocations,
+                  hint: 'Select groups (optional)',
+                  searchHint: 'Search groups…',
+                  disabledHint: 'Select locations first',
+                  localSearch: _groupSearch,
+                  items: [
+                    for (final g in _groups)
+                      (
+                        id: '${g.id}',
+                        name: '${g.name} (${g.memberCount})',
+                        subtitle: '',
+                      ),
+                  ],
+                  selectedIds: _groupIds,
+                  onChanged: (ids) => _changeFilter(_groupIds, ids),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    _groupIds.isEmpty
+                        ? 'All employees are selected. Pick groups to select '
+                              'only their members.'
+                        : 'Members of the selected groups are ticked; tick '
+                              'others below to add them.',
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              payrollMultiSelect(
                 label: 'Employees',
                 isRequired: true,
                 enabled: !busy && employees.isNotEmpty,
@@ -370,18 +493,27 @@ class _PayrollRunExportModalState extends State<PayrollRunExportModal> {
                     ),
                 ],
                 selectedIds: selected.toSet(),
-                // Everyone starts selected; the sheet remembers who is not.
+                // The filters decide who starts ticked; a hand-made change
+                // is kept as an override on top of them.
                 onChanged: (ids) => setState(() {
-                  _excludedEmployees
-                    ..removeWhere(
-                      (id) => employees.any((e) => e.employeeId == id),
-                    )
-                    ..addAll([
-                      for (final e in employees)
-                        if (!ids.contains(e.employeeId)) e.employeeId,
-                    ]);
+                  final before = selected.toSet();
+                  for (final e in employees) {
+                    final now = ids.contains(e.employeeId);
+                    if (now != before.contains(e.employeeId)) {
+                      _overrides[e.employeeId] = now;
+                    }
+                  }
                 }),
               ),
+              if (!noLocations && !_rosterLoading)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    '${selected.length} of ${employees.length} employee(s) '
+                    'selected',
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ),
             ],
             const SizedBox(height: 20),
             PayrollSubmitButton(

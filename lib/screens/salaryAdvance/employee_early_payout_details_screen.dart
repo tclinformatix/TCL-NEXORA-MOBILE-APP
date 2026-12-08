@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../providers/salaryAdvanceProviders/employee_early_payout_details_provider.dart';
 import '../../providers/salaryAdvanceProviders/employee_early_payouts_provider.dart';
+import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/expandable_fab.dart';
@@ -68,6 +69,11 @@ class EmployeeEarlyPayoutDetailsScreen extends StatelessWidget {
       requestId: requestId,
       refreshList: refreshList,
       showEmployeeInForm: true,
+      onOpenEmergencyRecord: (recordId) =>
+          AppRoutes.navigatorKey.currentState?.pushNamed(
+            AppRoutes.emergencyAdvancePayoutDetails,
+            arguments: recordId,
+          ),
       extraAppBarActions: [
         if (provider.details?.canMarkAsPaid == true)
           DetailsBarAction(

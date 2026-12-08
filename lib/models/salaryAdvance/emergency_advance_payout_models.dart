@@ -91,6 +91,10 @@ abstract final class EmergencyAdvanceNextAction {
   static const convertAdvance = 'CONVERT_ADVANCE';
   static const blocked = 'BLOCKED';
   static const none = 'NONE';
+
+  /// The steps the list can jump straight into (web `NEXT_ACTION_SHORTCUTS`):
+  /// tapping the chip opens the record with that step's sheet already open.
+  static const shortcuts = {payFromPayroll, startAdvance, disburseAdvance};
 }
 
 /// `resolution_source` values: what actually met the need.
@@ -1291,6 +1295,11 @@ class EmergencyAdvancePayoutListItem {
   final bool payrollIsPaid;
   final EmergencyAdvanceNextActionInfo nextAction;
   final DateTime? resolvedAt;
+
+  /// When the money went out: the posted payroll payment's date, else the
+  /// latest posted disbursement of the record's salary advance. Null until
+  /// something has been paid (and from servers before web `5e33aac81`).
+  final DateTime? disbursementDate;
   final bool canEdit;
   final bool canDelete;
   final DateTime? createdAt;
@@ -1339,6 +1348,7 @@ class EmergencyAdvancePayoutListItem {
         _asMap(json['next_action']),
       ),
       resolvedAt = _asDate(json['resolved_at']),
+      disbursementDate = _asDate(json['disbursement_date']),
       canEdit = json['can_edit'] as bool? ?? false,
       canDelete = json['can_delete'] as bool? ?? false,
       createdAt = _asDate(json['created_at']),
@@ -1586,6 +1596,42 @@ class EmergencyAdvancePayrollPayment {
   }
 }
 
+/// One `early_payout_requests` entry of the detail response: an early payout
+/// request for the same salary that this record's payment closed, or whose own
+/// payment resolved this record — the one payment both sides point at.
+class EmergencyAdvanceLinkedEarlyPayout {
+  final int id;
+  final String status;
+  final String statusDisplay;
+  final double amount;
+
+  /// True when the payment made from this record closed the request; false
+  /// when the request's own payment resolved this record.
+  final bool closedByThisRecord;
+
+  const EmergencyAdvanceLinkedEarlyPayout({
+    required this.id,
+    required this.status,
+    required this.statusDisplay,
+    required this.amount,
+    required this.closedByThisRecord,
+  });
+
+  factory EmergencyAdvanceLinkedEarlyPayout.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return EmergencyAdvanceLinkedEarlyPayout(
+      id: _asInt(json['id']),
+      status: _asString(json['status']),
+      statusDisplay: _asString(json['status_display']),
+      amount: _asDouble(json['amount']),
+      closedByThisRecord: json['closed_by_this_record'] as bool? ?? false,
+    );
+  }
+
+  String get statusLabel => statusDisplay.isNotEmpty ? statusDisplay : status;
+}
+
 /// One `events` entry of the detail response: a line of the record's trail,
 /// newest first, written by whichever flow took the step.
 class EmergencyAdvanceEvent {
@@ -1627,6 +1673,9 @@ class EmergencyAdvancePayoutDetail extends EmergencyAdvancePayoutListItem {
   final MyEarlyPayoutEmployeeModel employee;
   final EmergencyAdvanceResolution resolution;
   final EmergencyAdvancePayrollPayment? payrollPayment;
+
+  /// Early payout requests settled by the same payment as this record.
+  final List<EmergencyAdvanceLinkedEarlyPayout> earlyPayoutRequests;
   final List<EmergencyAdvanceEvent> events;
   final DateTime? routeStartedAt;
   final MyEarlyPayoutActorModel? createdBy;
@@ -1647,6 +1696,10 @@ class EmergencyAdvancePayoutDetail extends EmergencyAdvancePayoutListItem {
       ),
       payrollPayment = EmergencyAdvancePayrollPayment.tryParse(
         json['payroll_payment'],
+      ),
+      earlyPayoutRequests = _parseList(
+        json['early_payout_requests'],
+        EmergencyAdvanceLinkedEarlyPayout.fromJson,
       ),
       events = _parseList(json['events'], EmergencyAdvanceEvent.fromJson),
       routeStartedAt = _asDate(json['route_started_at']),

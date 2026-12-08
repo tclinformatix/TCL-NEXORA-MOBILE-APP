@@ -435,6 +435,7 @@ class _MyRegularizationRequestDetailsTab extends StatelessWidget {
                 provider.attendanceChoices[attendance.status] ??
                 attendance.status,
             color: ColorResolver.attendanceStatusColor(attendance.status),
+            fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
           ),
         ),
         _row(context, 'Check In', value: _requestTime(attendance.checkInTime)),
@@ -478,6 +479,7 @@ class _MyRegularizationRequestDetailsTab extends StatelessWidget {
                 provider.attendanceChoices[request.requestedStatus] ??
                 request.requestedStatus,
             color: ColorResolver.attendanceStatusColor(request.requestedStatus),
+            fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
           ),
         ),
         _row(
@@ -488,6 +490,7 @@ class _MyRegularizationRequestDetailsTab extends StatelessWidget {
             color: ColorResolver.attendanceRegularizationStatusColor(
               request.status,
             ),
+            fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
           ),
         ),
         _row(
@@ -532,6 +535,7 @@ class _MyRegularizationRequestDetailsTab extends StatelessWidget {
               color: ColorResolver.attendanceStatusColor(
                 approval.approvedRequestedStatus,
               ),
+              fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
             ),
           ),
         _row(

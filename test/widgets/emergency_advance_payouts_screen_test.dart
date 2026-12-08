@@ -81,6 +81,8 @@ Future<FakeEmergencyAdvanceRepository> _openDetails(
   FakeAdvanceActionsRepository? advances,
   Set<String> denied = const {},
   int id = 8,
+  String? openStep,
+  bool settle = true,
 }) async {
   tester.view.physicalSize = const Size(420, 4200);
   tester.view.devicePixelRatio = 1;
@@ -113,12 +115,28 @@ Future<FakeEmergencyAdvanceRepository> _openDetails(
       child: ToastificationWrapper(
         child: MaterialApp(
           navigatorKey: AppRoutes.navigatorKey,
-          home: EmergencyAdvancePayoutDetailsScreen(recordId: id),
+          routes: {
+            AppRoutes.employeeEarlyPayoutDetails: (context) {
+              _openedWith = ModalRoute.of(context)!.settings.arguments;
+              return const Scaffold(body: Text('early payout page'));
+            },
+          },
+          home: EmergencyAdvancePayoutDetailsScreen(
+            recordId: id,
+            openStep: openStep,
+          ),
         ),
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    // A toast keeps animating until it closes, so settling would outwait it.
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
   return repo;
 }
 
@@ -684,5 +702,130 @@ void main() {
       expect(find.text('Medical'), findsNothing);
       expect(find.text('NEXT STEP'), findsNothing);
     });
+  });
+
+  // Web 80172de57 / cc355196c / 5e33aac81, API 647fe62e / 980d620b.
+  group('sync of 2026-12-03', () {
+    testWidgets('the next-step chip opens the record with that step', (
+      tester,
+    ) async {
+      await _openList(tester);
+
+      await tester.tap(find.text('Pay from payroll'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('details page'), findsOneWidget);
+      final args = _openedWith as EmergencyAdvancePayoutDetailsArgs;
+      expect(args.recordId, 8);
+      expect(args.openStep, EmergencyAdvanceNextAction.payFromPayroll);
+    });
+
+    testWidgets('a step the list cannot jump into opens the record plainly', (
+      tester,
+    ) async {
+      final repo = FakeEmergencyAdvanceRepository()
+        ..rows = [
+          emergencyListRowJson(scenario: EmergencyScenario.advancePending),
+        ];
+      await _openList(tester, repository: repo);
+
+      await tester.tap(find.text('Awaiting approval'));
+      await tester.pumpAndSettle();
+
+      expect(_openedWith, 8);
+    });
+
+    testWidgets('a card shows when the money went out, once it has', (
+      tester,
+    ) async {
+      final repo = FakeEmergencyAdvanceRepository()
+        ..rows = [
+          {
+            ...emergencyListRowJson(
+              scenario: EmergencyScenario.resolvedPayroll,
+            ),
+            'disbursement_date': '2026-12-02',
+          },
+          emergencyListRowJson(id: 9),
+        ];
+      await _openList(tester, repository: repo);
+
+      expect(find.textContaining('Disbursed:', findRichText: true), findsOne);
+      expect(
+        find.textContaining('02 Dec 2026', findRichText: true),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('arriving with a step opens its sheet', (tester) async {
+      final repo = await _openDetails(
+        tester,
+        openStep: EmergencyAdvanceNextAction.payFromPayroll,
+      );
+
+      expect(find.byType(PayrollSinglePayModal), findsOneWidget);
+      expect(repo.payrollCalls, isEmpty);
+    });
+
+    testWidgets('a step that moved on only says so', (tester) async {
+      await _openDetails(
+        tester,
+        scenario: EmergencyScenario.needsAdvance,
+        openStep: EmergencyAdvanceNextAction.payFromPayroll,
+        settle: false,
+      );
+
+      expect(find.byType(PayrollSinglePayModal), findsNothing);
+      expect(find.text('Raise Salary Advance'), findsNothing);
+      expect(
+        find.textContaining('is no longer the next step for this request.'),
+        findsOneWidget,
+      );
+      await _settleToasts(tester);
+    });
+
+    testWidgets('without the permissions the step is not opened', (
+      tester,
+    ) async {
+      await _openDetails(
+        tester,
+        denied: {PermissionAction.resolve},
+        openStep: EmergencyAdvanceNextAction.payFromPayroll,
+      );
+
+      expect(find.byType(PayrollSinglePayModal), findsNothing);
+    });
+
+    testWidgets(
+      'a resolved record links the early payouts its payment settled',
+      (tester) async {
+        final repo = FakeEmergencyAdvanceRepository()
+          ..detailJson = (id) => {
+            ...emergencyRecordJson(
+              id: id,
+              scenario: EmergencyScenario.resolvedPayroll,
+            ),
+            'disbursement_date': '2026-12-02',
+            'early_payout_requests': [
+              {
+                'id': 41,
+                'status': 'PAID',
+                'status_display': 'Paid',
+                'amount': '20000.00',
+                'closed_by_this_record': true,
+              },
+            ],
+          };
+        await _openDetails(tester, repository: repo);
+
+        expect(find.text('Disbursement Date'), findsOneWidget);
+        expect(find.text('02 Dec 2026'), findsOneWidget);
+        await tester.tap(find.textContaining('Early payout #41 · '));
+        await tester.pumpAndSettle();
+
+        expect(find.text('early payout page'), findsOneWidget);
+        expect(_openedWith, 41);
+      },
+    );
   });
 }
