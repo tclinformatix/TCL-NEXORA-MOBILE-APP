@@ -17,6 +17,7 @@ import android.app.Activity
 
 class MainActivity : FlutterActivity() {
   private val channelName = "com.tclinformatix.nexora/files"
+  private var appUpdates: AppUpdateChannel? = null
 
   companion object {
     private var currentActivity: Activity? = null
@@ -37,8 +38,15 @@ class MainActivity : FlutterActivity() {
     currentActivity = null
   }
 
+  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    super.onActivityResult(requestCode, resultCode, data)
+    appUpdates?.onActivityResult(requestCode)
+  }
+
   override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
     super.configureFlutterEngine(flutterEngine)
+
+    appUpdates = AppUpdateChannel(this, flutterEngine.dartExecutor.binaryMessenger)
 
     MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName).setMethodCallHandler { call, result ->
       when (call.method) {

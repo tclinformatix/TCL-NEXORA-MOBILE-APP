@@ -515,6 +515,63 @@ socket), `test/widgets/live_sync_test.dart`;
 `WorkspaceHarness` now provides a `NotificationsProvider` and theme. A real device with a real Firebase project
 is the only way to test the tray itself; it was not done.
 
+### Forced store update (built 2026-12-08)
+
+An outdated app cannot be used. `ForceUpdateGate` (`lib/widgets/general/force_update_gate.dart`) sits in
+`MaterialApp.builder`, above the navigator, and asks the store at start and on every resume. While there is a newer
+version the navigator is **not in the tree**, so no route, back press or notification tap gets past it. New screens
+need nothing.
+
+| | Android (`PlayStoreUpdater`) | iOS (`AppStoreUpdater`) |
+|---|---|---|
+| Source of truth | Play In-App Updates, through `AppUpdateChannel.kt` | Apple's public lookup, `itunes.apple.com/lookup?bundleId=…` |
+| Compared | Version code (the `+N` in `pubspec.yaml`) | Version name (`1.2.0`); only a **newer** store version blocks |
+| What the user sees | Play's full-screen immediate update; an "Update required" screen if closed | An iOS-style alert with only "Update", which opens the store page |
+
+- **Off in debug builds**, on web and on desktop (`AppUpdater.forPlatform`). Release and profile builds check.
+- **A failed check lets the user in** (offline, sideloaded, store error), but never lifts a block already shown.
+- It is all or nothing: every newer release is mandatory. There is no optional update or minimum-version setting.
+- A build without the gate cannot be forced; it covers installs from the first release that contains it.
+- Not the `in_app_update` plugin: it had a reported AGP 9 build failure. The dependency is
+  `com.google.android.play:app-update` in `android/app/build.gradle.kts`.
+
+**Every release:** raise the version code (Android) and the version name (iOS) in `pubspec.yaml`. A release that
+raises only `+N` is not seen by iOS. A Play staged rollout forces only the users it has reached.
+
+**Testing on Android** (needs a Play install; not yet done as of 2026-12-08): upload version code N to a test track
+and install it from Play with a tester account, upload N+1, wait until Play offers it to that account, then reopen
+the app. Internal app sharing also works: install N from its link, open the N+1 link without tapping Update, then
+open the app.
+
+#### Turning it on for iOS (once the App Store page exists)
+
+Nothing has been built or run on iOS yet, and the app is not on the App Store, so the lookup finds nothing and
+blocks nothing. **There is no placeholder URL or app ID to fill in:** the bundle ID is read from the installed app,
+and the store page address comes back from the lookup (`trackViewUrl`).
+
+1. Create the App Store Connect record with the bundle ID **`com.tclinformatix.nexora`** (what
+   `ios/Runner.xcodeproj` uses). A different ID in either place means the lookup never finds the app.
+2. Build the first iOS release from code that contains the gate, and publish it. TestFlight alone is not enough:
+   the lookup only knows released versions.
+3. **Check the countries the app is sold in** (App Store Connect → Pricing and Availability). The lookup asks the
+   store of the device's region, then the US store. If the app is not available everywhere, a device whose region
+   does not carry it and is not served by the US fallback is never blocked. In that case fix the storefront in
+   `AppUpdater.forPlatform`, e.g. `AppStoreUpdater(countryCode: 'BD')`.
+4. Once released, open `https://itunes.apple.com/lookup?bundleId=com.tclinformatix.nexora&country=bd` (use a country
+   you sell in). Expect `"resultCount":1` with the released `version`. It can lag behind a release for a while.
+5. Test on a **real iPhone** with a build older than the store: `flutter run --release --build-name=0.9.0` (any
+   name lower than the released one). Expect the alert at start, "Update" opening the store page, and the alert
+   still there on return. Then run with the released version name: no alert.
+
+Keep in mind afterwards:
+
+- TestFlight and App Review builds are ahead of the store, so they are not blocked.
+- Phased release does not soften the block: everyone is asked as soon as the lookup shows the new version.
+- **Before raising the minimum iOS version:** the lookup's `minimumOsVersion` is not checked, so a user whose iOS is
+  too old for the newest release would be blocked with no way to update. Add that check to `AppStoreUpdater` first.
+
+**Test:** `test/widgets/force_update_gate_test.dart` (a fake updater for the gate, a mock client for the lookup).
+
 ---
 
 ## 5. The Utils / Filter Convention

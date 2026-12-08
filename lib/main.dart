@@ -284,6 +284,7 @@ import 'repositories/projectManagementRepositories/boq_management_and_items_repo
 import 'repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import 'services/notification_service.dart';
 import 'widgets/general/session_scope.dart';
+import 'widgets/general/force_update_gate.dart';
 import 'utils/geo_data_licenses.dart';
 
 Future<void> main() async {
@@ -1834,7 +1835,12 @@ class MyApp extends StatelessWidget {
           builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
             // What a screen with no app bar of its own gets.
             value: AppTheme.statusBarStyle(Theme.of(context).brightness),
-            child: _TextScaleOverride(child: _KeyboardAvoider(child: child)),
+            child: _TextScaleOverride(
+              child: _KeyboardAvoider(
+                // Above the navigator, so an outdated app shows no screen of it.
+                child: ForceUpdateGate(child: child!),
+              ),
+            ),
           ),
         ),
       ),
