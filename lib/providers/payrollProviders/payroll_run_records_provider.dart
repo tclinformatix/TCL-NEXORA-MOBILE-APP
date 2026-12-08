@@ -543,7 +543,14 @@ class PayrollRunSheetProvider extends ChangeNotifier {
       final row = rowById(recordId);
       if (row == null) break;
       try {
-        final saved = await _repository.updateSheetRecords([row.savePayload()]);
+        final payload = row.savePayload(
+          stored: _lastGood[recordId],
+          typed: [
+            for (final change in _unconfirmed[recordId] ?? const [])
+              (change.column.field!, change.column.subkey),
+          ],
+        );
+        final saved = await _repository.updateSheetRecords([payload]);
         final fresh = saved.where((r) => r.id == recordId).firstOrNull;
         if (fresh != null) {
           _lastGood[recordId] = fresh;

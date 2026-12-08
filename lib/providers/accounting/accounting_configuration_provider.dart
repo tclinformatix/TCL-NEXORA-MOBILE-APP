@@ -473,8 +473,8 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     _currenciesError = null;
     notifyListeners();
 
+    final companyUuid = _selectedCompanyUuid;
     try {
-      final companyUuid = _selectedCompanyUuid;
       if (companyUuid == null) {
         _currencies = const [];
         _currenciesStatus = DataUiStatus.error;
@@ -484,6 +484,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       }
 
       final currencies = await _repository.fetchCurrencies(companyUuid);
+      if (companyUuid != _selectedCompanyUuid) return;
       _currencies = currencies;
       if(_currencies.isEmpty) {
         _currenciesStatus = DataUiStatus.empty;
@@ -491,11 +492,13 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _currenciesStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
+      if (companyUuid != _selectedCompanyUuid) return;
       _currencies = const [];
       _currenciesError = e.message ?? 'Failed to load currencies';
       _currenciesStatus = DataUiStatus.error;
       notifyListeners();
     } catch (_) {
+      if (companyUuid != _selectedCompanyUuid) return;
       _currencies = const [];
       _currenciesError = 'Network error. Please check your connection and try again.';
       _currenciesStatus = DataUiStatus.error;
@@ -611,8 +614,8 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     _fiscalYearsError = null;
     notifyListeners();
 
+    final companyUuid = _selectedCompanyUuid;
     try {
-      final companyUuid = _selectedCompanyUuid;
       if (companyUuid == null) {
         _fiscalYears = const [];
         _fiscalYearsStatus = DataUiStatus.error;
@@ -622,6 +625,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       }
 
       final fiscalYears = await _repository.fetchFiscalYears(companyUuid: companyUuid);
+      if (companyUuid != _selectedCompanyUuid) return;
       _fiscalYears = fiscalYears;
       if (_fiscalYears.isEmpty) {
         _fiscalYearsStatus = DataUiStatus.empty;
@@ -630,11 +634,13 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       }
       notifyListeners();
     } on ApiException catch (e) {
+      if (companyUuid != _selectedCompanyUuid) return;
       _fiscalYears = const [];
       _fiscalYearsError = e.message ?? 'Failed to load fiscal years';
       _fiscalYearsStatus = DataUiStatus.error;
       notifyListeners();
     } catch (_) {
+      if (companyUuid != _selectedCompanyUuid) return;
       _fiscalYears = const [];
       _fiscalYearsError = 'Network error. Please check your connection and try again.';
       _fiscalYearsStatus = DataUiStatus.error;
@@ -738,12 +744,16 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     _configError = null;
     notifyListeners();
 
+    // An answer for a company the user has since left is dropped.
+    final selected = _selectedCompanyUuid;
     try {
       final config = await _repository.fetchConfig(primaryKey);
+      if (selected != _selectedCompanyUuid) return;
       _config = config;
       _configStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
+      if (selected != _selectedCompanyUuid) return;
       _config = null;
       if (e.statusCode == 404) {
         _configStatus = DataUiStatus.empty;
@@ -754,6 +764,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       }
       notifyListeners();
     } catch (_) {
+      if (selected != _selectedCompanyUuid) return;
       _config = null;
       _configStatus = DataUiStatus.error;
       _configError = 'Network error. Please check your connection and try again.';
@@ -975,9 +986,8 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     _fiscalPeriodsError = null;
     notifyListeners();
 
+    final companyUuid = _selectedCompanyUuid;
     try {
-      final companyUuid = _selectedCompanyUuid;
-
       if (companyUuid == null) {
         _fiscalPeriods = const [];
         _fiscalPeriodsStatus = DataUiStatus.error;
@@ -986,18 +996,22 @@ class AccountingConfigurationProvider extends ChangeNotifier {
         return;
       }
 
-      _fiscalPeriods = await _repository.fetchFiscalPeriods(companyUuid: companyUuid);
+      final result = await _repository.fetchFiscalPeriods(companyUuid: companyUuid);
+      if (companyUuid != _selectedCompanyUuid) return;
+      _fiscalPeriods = result;
       if (_fiscalPeriods.isEmpty) {
         _fiscalPeriodsStatus = DataUiStatus.empty;
       }
       _fiscalPeriodsStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
+      if (companyUuid != _selectedCompanyUuid) return;
       _fiscalPeriods = const [];
       _fiscalPeriodsError = e.message ?? 'Failed to load fiscal periods';
       _fiscalPeriodsStatus = DataUiStatus.error;
       notifyListeners();
     } catch (_) {
+      if (companyUuid != _selectedCompanyUuid) return;
       _fiscalPeriods = const [];
       _fiscalPeriodsError = 'Network error. Please check your connection and try again.';
       _fiscalPeriodsStatus = DataUiStatus.error;

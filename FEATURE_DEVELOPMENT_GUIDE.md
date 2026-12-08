@@ -5309,9 +5309,14 @@ Focusing a cell scrolls the outer view, which slides the app bar away — swipe 
 
 **Edits are server-authoritative.** The web replays the deduction waterfall in the browser; the app does not. `update/` recomputes gross, tax, the waterfall and net and
 answers with the row, so the sheet sends the **whole row** (`PayrollSheetRecord.savePayload`: day counts as ints, the stored loan / advance / attendance dicts with
-the one edited key, **no gross / net**) and replaces the row with the answer. Rules that fall out of the server:
+only the typed keys on top, **no gross / net**) and replaces the row with the answer. Rules that fall out of the server:
 - the server reads a loan / advance / attendance figure that **equals the stored one as an echo and drops it** — only a changed figure is an instruction;
-- an **earned-pay** row edits only the Absent Deduction (`unpaid_attendance`) and penalties; a full-salary row copies a typed Absent Deduction into `attendance_deductions`;
+- so those dicts are built from the row **as the server last answered it** (`savePayload(stored:, typed:)`), never from the row on screen, which still holds
+  older figures when an edit is made during a save. A typed unpaid amount followed by a day count or salary edit is dropped (the days re-price it), except
+  *Unpaid Days (Not Employed)*;
+- an **earned-pay** row edits the penalties and three unpaid amounts (`payrollEditableUnpaid`: *Unpaid Days (Not Employed)*, *Absent Deduction*,
+  *Unrecorded Deduction*, in `unpaid_attendance`); a full-salary row copies a typed one into `attendance_deductions`. The server keeps a typed figure
+  (its line item's formula ends `(manual)`) until the salary or a day count changes;
 - `remaining_amount_after_company_tax_policy` is not read back, so those columns are read-only here (the web lets you type them);
 - a changed **Monthly Salary** needs `edit-monthly-salary` on top of `update`; the run must not be APPROVED / PAID.
 `PayrollRunSheetProvider` saves **one row at a time**: an edit made while its row is saving goes out right after, a refused save puts the row back (and drops the
@@ -5587,6 +5592,24 @@ forward itself at 23:59 on 31 December, and a balance edit refuses a carry above
 the single carry-forward confirmation, which named the same year twice ("from 2026 to 2026").
 
 Heads after this sync: HRM-API `78cbb8ab`, HRM-SITE `645c540c6`, ERP-API `b77aa6e3`. Not exercised against a live backend.
+
+### Web / backend sync of 2026-12-07 → 12-08
+
+Checked 2026-12-08 across `origin/production` of HRM-API, HRM-SITE, ERP-API and TCL-AGENTIC-AI. Most of the window is CI, staging and deploy
+tooling (and a migration / test fix), none of which the app sees.
+
+| Change | In the app |
+|---|---|
+| *Unpaid Days (Not Employed)* and *Unrecorded Deduction* are typeable like *Absent Deduction*, and a typed figure is kept across saves (API `9138750c`, web `e208f66c7`) | [Payroll Run Records](#payroll-run-records). The same pass fixed an edit made during a save sending old figures back as typed ones |
+| Accounting configuration: a slow answer for the previous company is dropped (web `67a64cc51`; its URL-loop fix is web-only) | `AccountingConfigurationProvider` drops such answers for the configuration, currencies, fiscal years and fiscal periods. A load keyed by a selected company should do the same |
+| Emergency advances now get an ERP signatory chain: one layer, already approved, with no actor or time, which the final signatory can still reject. Rejecting is refused once money has moved; a replaced or edited record's rejected advance cannot be re-approved (API `9138750c`) | Nothing: the shared signatory modal shows the layer (time reads *N/A*) and the server's refusals. Older advances get a chain only if `backfill_emergency_signatories` is run on the server |
+| Payroll statement export covers `APPROVED` and `PAID` runs (API `f337db83`) | Server-only; `export-payroll-doc/` benefits as it is |
+| ERP account create / update / delete follow the selected company (ERP-API `37f9fdce`) | Nothing: the app has no chart-of-accounts editing |
+| Asset sub-category approval levels accept `search` (ERP-API `3744777f`) | Nothing: the app has no screen for them |
+| Guidance book chapter list (web), AI service Redis config | Web / server only |
+
+Heads after this sync: HRM-API `9138750c`, HRM-SITE `67a64cc51`, ERP-API `554bc348`, TCL-AGENTIC-AI `274667c`. Not exercised against a live
+backend.
 
 ### Nexora AI (`lib/screens/nexoraAi/`, built 2026-12-03)
 
