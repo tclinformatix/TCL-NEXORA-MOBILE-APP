@@ -1,8 +1,9 @@
 name: Build packages
 
 # Builds one flavor for every platform and keeps the packages as artifacts.
-# Called by staging.yml and release.yml. Apple platforms build only once the
-# repository variable APPLE_READY is 'true'.
+# Called by staging.yml and release.yml. Linux and Windows build only once the
+# repository variable DESKTOP_READY is 'true', Apple platforms once APPLE_READY
+# is: a platform nobody gets yet must not hold back the Play release.
 on:
   workflow_call:
     inputs:
@@ -56,6 +57,7 @@ jobs:
 
   linux:
     name: Linux
+    if: vars.DESKTOP_READY == 'true'
     # The oldest supported Ubuntu: a build runs on its own glibc and newer.
     runs-on: ubuntu-22.04
     timeout-minutes: 30
@@ -70,6 +72,7 @@ jobs:
 
   windows:
     name: Windows
+    if: vars.DESKTOP_READY == 'true'
     runs-on: windows-latest
     timeout-minutes: 45
     steps:

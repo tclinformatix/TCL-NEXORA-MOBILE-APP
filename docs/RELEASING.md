@@ -58,6 +58,7 @@ Build numbers start at 1001; Play refuses one lower than its newest.
 | Switch (variable) | Turns on | Also needs |
 |---|---|---|
 | `FIREBASE_STAGING_READY` | staging APK to testers | variable `FIREBASE_STAGING_ANDROID_APP`, secret `FIREBASE_APPDIST_SA`, a Firebase tester group `testers` |
+| `DESKTOP_READY` | Windows and Linux packages; debug builds for every desktop and Apple platform in CI | nothing; on before `R2_READY` or `SNAP_READY` |
 | `R2_READY` | Windows and Linux downloads, in-app update notice | variables `R2_BUCKET`, `DOWNLOADS_ORIGIN` (the bucket's public https address); secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT` |
 | `SNAP_READY` | Snap store | secret `SNAPCRAFT_STORE_CREDENTIALS`; the name `nexora` registered |
 | `STAGING_READY` | nightly checks against staging | secrets `NEXORA_CONTRACT_USER`, `NEXORA_CONTRACT_PASSWORD`; the server (below) |

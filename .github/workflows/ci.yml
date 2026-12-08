@@ -178,10 +178,11 @@ jobs:
       - run: flutter build apk --debug --flavor staging --dart-define-from-file=config/staging.json
 
   # A debug build per desktop and Apple platform, to catch one that breaks.
-  # macOS minutes are dear, so not on every feature-branch push.
+  # macOS minutes are dear, so not on every feature-branch push, and not before
+  # DESKTOP_READY.
   build-other:
     name: Build ${{ matrix.target }} (debug)
-    if: github.event_name != 'push' || github.ref_name == 'staging' || github.ref_name == 'production'
+    if: vars.DESKTOP_READY == 'true' && (github.event_name != 'push' || github.ref_name == 'staging' || github.ref_name == 'production')
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
