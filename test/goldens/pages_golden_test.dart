@@ -19,7 +19,11 @@ import '../helpers/fake_server.dart';
 import '../helpers/route_arguments.dart';
 import '../helpers/sample_backend.dart';
 
-const _sizes = {'phone': Size(390, 844), 'tablet': Size(820, 1180), 'desktop': Size(1280, 800)};
+const _sizes = {
+  'phone': Size(390, 844),
+  'tablet': Size(820, 1180),
+  'desktop': Size(1280, 800),
+};
 
 /// No page here may draw today's date.
 const _pages = [
@@ -106,7 +110,11 @@ void main() {
             return FakeResponse(200, {
               'results': [
                 for (final c in checks)
-                  {'feature': c['feature_name'], 'action': c['action_name'], 'has_permission': true},
+                  {
+                    'feature': c['feature_name'],
+                    'action': c['action_name'],
+                    'has_permission': true,
+                  },
               ],
             });
           })
@@ -123,13 +131,19 @@ void main() {
           buildApp(
             themeProvider: ThemeProvider(),
             notificationService: notifications,
-            pushService: PushService(transport: OffPushTransport(), notifications: notifications),
+            pushService: PushService(
+              transport: OffPushTransport(),
+              notifications: notifications,
+            ),
             dio: server.dio(),
           ),
         );
         await tester.pump(const Duration(seconds: 1));
         await tester.pumpAndSettle();
-        AppRoutes.navigatorKey.currentState!.pushNamed(name, arguments: argumentsFor(name));
+        AppRoutes.navigatorKey.currentState!.pushNamed(
+          name,
+          arguments: argumentsFor(name),
+        );
 
         for (final size in _sizes.entries) {
           tester.view.physicalSize = size.value;
@@ -138,7 +152,9 @@ void main() {
           }
           await expectLater(
             find.byType(MaterialApp),
-            matchesGoldenFile('goldens/pages/${file}_${size.key}_${dark ? 'dark' : 'light'}.png'),
+            matchesGoldenFile(
+              'goldens/pages/${file}_${size.key}_${dark ? 'dark' : 'light'}.png',
+            ),
           );
         }
 

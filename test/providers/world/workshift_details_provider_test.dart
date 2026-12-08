@@ -5,9 +5,14 @@ import 'package:nexora/providers/attendanceProviders/workshift_details_provider.
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('WorkshiftDetailsProvider answers every call', (w, backend) async {
+  providerTest('WorkshiftDetailsProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<WorkshiftDetailsProvider>();
-    await w.attempt(() => p.checkPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() => p.fetchDetails(1, force: true));
     await w.attempt(() => p.updateWorkshift(1, const {}));
     await w.attempt(() => p.deleteWorkshift(1));

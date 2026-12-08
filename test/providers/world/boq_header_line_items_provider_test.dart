@@ -5,10 +5,22 @@ import 'package:nexora/providers/projectManagementProviders/boq_header_line_item
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('BoqHeaderLineItemsProvider answers every call', (w, backend) async {
+  providerTest('BoqHeaderLineItemsProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<BoqHeaderLineItemsProvider>();
-    await w.attempt(() => p.initialize(isCompanyItemsPage: true, boqHeaderId: 1, companyId: '1', context: w.context));
-    await w.attempt(() => p.checkActionPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.initialize(
+        isCompanyItemsPage: true,
+        boqHeaderId: 1,
+        companyId: '1',
+        context: w.context,
+      ),
+    );
+    await w.attempt(
+      () => p.checkActionPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() => p.fetchHeaderDetail());
     await w.attempt(() => p.updateBoqHeader(data: const {}));
     await w.attempt(() => p.fetchUtils());

@@ -518,7 +518,9 @@ const fetchBudgetHeadersResponse = <String, dynamic>{
   'current_page': 1,
   'results': <dynamic>[budgetHeaderListItem],
 };
-const budgetHeaderUtilsResponse = <String, dynamic>{'companies': <dynamic>[erpCompany]};
+const budgetHeaderUtilsResponse = <String, dynamic>{
+  'companies': <dynamic>[erpCompany],
+};
 const budgetLineUtilsResponse = <String, dynamic>{
   'boq_item_types': <String, dynamic>{},
   'companies': <dynamic>[erpCompany],

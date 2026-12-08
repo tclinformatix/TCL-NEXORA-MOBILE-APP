@@ -145,7 +145,9 @@ const assetMaintenancePlanDetail = <String, dynamic>{
   'updated_at': '2026-01-01',
 };
 const assetMaintenancePlanHistoryData = <String, dynamic>{'plan_pk': 1};
-const assetMeterReadingUtils = <String, dynamic>{'companies': <dynamic>[erpCompany]};
+const assetMeterReadingUtils = <String, dynamic>{
+  'companies': <dynamic>[erpCompany],
+};
 const assetMeterReadingUtilsAsset = <String, dynamic>{
   'id': 1,
   'asset_code': 'x',

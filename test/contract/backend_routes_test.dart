@@ -10,15 +10,21 @@ import 'package:flutter_test/flutter_test.dart';
 /// when a backend's URLs change, and the app endpoints with
 /// tool/build_sample_backend.dart.
 List<RegExp> _routes(String file) => [
-  for (final r in jsonDecode(File('test/contract/$file').readAsStringSync()) as List)
+  for (final r
+      in jsonDecode(File('test/contract/$file').readAsStringSync()) as List)
     // Python's named groups, in Dart's spelling.
     RegExp('^${(r as String).replaceAll('(?P<', '(?<')}\$'),
 ];
 
 void main() {
-  final routes = {'hrm': _routes('hrm_routes.json'), 'erp': _routes('erp_routes.json')};
-  final endpoints = (jsonDecode(File('test/contract/app_endpoints.json').readAsStringSync()) as List)
-      .cast<Map<String, dynamic>>();
+  final routes = {
+    'hrm': _routes('hrm_routes.json'),
+    'erp': _routes('erp_routes.json'),
+  };
+  final endpoints =
+      (jsonDecode(File('test/contract/app_endpoints.json').readAsStringSync())
+              as List)
+          .cast<Map<String, dynamic>>();
 
   test('the snapshots are not empty', () {
     expect(routes['hrm']!.length, greaterThan(1000));
@@ -32,10 +38,18 @@ void main() {
       final path = (e['path'] as String).replaceFirst(RegExp('^/'), '');
       final backend = e['backend'] as String;
       if (!routes[backend]!.any((r) => r.hasMatch(path))) {
-        final elsewhere = routes[backend == 'hrm' ? 'erp' : 'hrm']!.any((r) => r.hasMatch(path));
-        missing.add('${e['method']} /$path ($backend${elsewhere ? ', but it is on the other backend' : ''})');
+        final elsewhere = routes[backend == 'hrm' ? 'erp' : 'hrm']!.any(
+          (r) => r.hasMatch(path),
+        );
+        missing.add(
+          '${e['method']} /$path ($backend${elsewhere ? ', but it is on the other backend' : ''})',
+        );
       }
     }
-    expect(missing, isEmpty, reason: '${missing.length} endpoints the backend does not have');
+    expect(
+      missing,
+      isEmpty,
+      reason: '${missing.length} endpoints the backend does not have',
+    );
   });
 }

@@ -5,7 +5,10 @@ import 'package:nexora/providers/projectManagementProviders/budget_items_from_he
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('BudgetItemsFromHeaderProvider answers every call', (w, backend) async {
+  providerTest('BudgetItemsFromHeaderProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<BudgetItemsFromHeaderProvider>();
     await w.attempt(() async => p.selectFilterVersion(1));
     await w.attempt(() async => p.toggleItemType('1'));
@@ -20,7 +23,9 @@ void main() {
     await w.attempt(() async => p.modalSelectItem('1'));
     await w.attempt(() async => p.clearModalState());
     await w.attempt(() => p.fetchEditingDetail('1'));
-    await w.attempt(() => p.checkActionPermissions(forceRefresh: true, context: w.context));
+    await w.attempt(
+      () => p.checkActionPermissions(forceRefresh: true, context: w.context),
+    );
     await w.attempt(() => p.fetchModalUtils());
     await w.attempt(() => p.fetchBudgetHeader(force: true));
     await w.attempt(() => p.updateBudgetHeader(id: '1', title: '1'));
@@ -31,7 +36,9 @@ void main() {
     await w.attempt(() => p.updateBudgetItem(id: '1', data: const {}));
     await w.attempt(() => p.deleteBudgetItem(id: '1'));
     await w.attempt(() => p.fetchHistoryById(id: '1', force: true));
-    await w.attempt(() async => p.initWithHeader(budgetHeaderPk: '1', companyId: '1'));
+    await w.attempt(
+      () async => p.initWithHeader(budgetHeaderPk: '1', companyId: '1'),
+    );
     await w.attempt(() => p.submitBudgetHeader());
     await w.attempt(() => p.resubmitBudgetHeader());
     await w.attempt(() async => p.resetStateAndData());

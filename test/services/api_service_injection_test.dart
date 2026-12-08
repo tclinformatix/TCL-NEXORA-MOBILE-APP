@@ -29,29 +29,46 @@ void main() {
 
     expect(res.statusCode, 200);
     expect(res.data, {'ok': true});
-    expect(server.requests.single.headers['Authorization'], 'Bearer old-access');
+    expect(
+      server.requests.single.headers['Authorization'],
+      'Bearer old-access',
+    );
   });
 
-  test('a 401 refreshes the token through the same server and retries', () async {
-    server.on('GET', '/things/', (r) => r.headers['Authorization'] == 'Bearer new-access'
-        ? const FakeResponse(200, {'ok': true})
-        : const FakeResponse(401, {'detail': 'expired'}));
-    server.on('POST', ApiEndpoints.tokenRefresh, (r) {
-      expect((r.body as Map)['refresh'], 'r1');
-      return const FakeResponse(200, {'access': 'new-access', 'refresh': 'r2'});
-    });
+  test(
+    'a 401 refreshes the token through the same server and retries',
+    () async {
+      server.on(
+        'GET',
+        '/things/',
+        (r) => r.headers['Authorization'] == 'Bearer new-access'
+            ? const FakeResponse(200, {'ok': true})
+            : const FakeResponse(401, {'detail': 'expired'}),
+      );
+      server.on('POST', ApiEndpoints.tokenRefresh, (r) {
+        expect((r.body as Map)['refresh'], 'r1');
+        return const FakeResponse(200, {
+          'access': 'new-access',
+          'refresh': 'r2',
+        });
+      });
 
-    final res = await api.get('/things/');
+      final res = await api.get('/things/');
 
-    expect(res.statusCode, 200);
-    expect(server.requests.map((r) => r.method), ['GET', 'POST', 'GET']);
-    expect(await storage.readAccessToken(), 'new-access');
-    expect(await storage.readRefreshToken(), 'r2');
-  });
+      expect(res.statusCode, 200);
+      expect(server.requests.map((r) => r.method), ['GET', 'POST', 'GET']);
+      expect(await storage.readAccessToken(), 'new-access');
+      expect(await storage.readRefreshToken(), 'r2');
+    },
+  );
 
   test('a refused refresh signs the user out', () async {
     server.on('GET', '/things/', (_) => const FakeResponse(401));
-    server.on('POST', ApiEndpoints.tokenRefresh, (_) => const FakeResponse(401));
+    server.on(
+      'POST',
+      ApiEndpoints.tokenRefresh,
+      (_) => const FakeResponse(401),
+    );
     final loggedOut = api.onForcedLogout.first;
 
     final res = await api.get('/things/');
@@ -66,7 +83,10 @@ void main() {
 
     await api.post('/open/', data: {'a': 1});
 
-    expect(server.requests.single.headers.containsKey('Authorization'), isFalse);
+    expect(
+      server.requests.single.headers.containsKey('Authorization'),
+      isFalse,
+    );
     expect(server.requests.single.body, {'a': 1});
   });
 }

@@ -7,7 +7,9 @@ import '../../helpers/provider_world.dart';
 void main() {
   providerTest('WorkspaceProvider answers every call', (w, backend) async {
     final p = w.read<WorkspaceProvider>();
-    await w.attempt(() => p.checkPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() => p.loadSummary());
     await w.attempt(() => p.loadRequests());
     await w.attempt(() => p.loadCalendar());

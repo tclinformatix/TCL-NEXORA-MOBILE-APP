@@ -5,9 +5,14 @@ import 'package:nexora/providers/attendanceProviders/employee_regularization_pro
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('EmployeeRegularizationProvider answers every call', (w, backend) async {
+  providerTest('EmployeeRegularizationProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<EmployeeRegularizationProvider>();
-    await w.attempt(() => p.checkActionPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkActionPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() => p.fetchUtils(force: true));
     await w.attempt(() => p.fetchRegularizations());
     await w.attempt(() => p.selectCompany(1));

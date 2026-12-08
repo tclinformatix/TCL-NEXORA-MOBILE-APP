@@ -7,7 +7,9 @@ import '../../helpers/provider_world.dart';
 void main() {
   providerTest('ProjectsProvider answers every call', (w, backend) async {
     final p = w.read<ProjectsProvider>();
-    await w.attempt(() => p.checkActionPermissions(forceRefresh: true, context: w.context));
+    await w.attempt(
+      () => p.checkActionPermissions(forceRefresh: true, context: w.context),
+    );
     await w.attempt(() => p.fetchUtils(force: true));
     await w.attempt(() => p.fetchFilterUtilsForCompany('1'));
     await w.attempt(() => p.fetchUtilsForCompanyAndLocation(companyId: '1'));

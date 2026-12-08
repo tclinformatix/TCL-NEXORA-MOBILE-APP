@@ -5,9 +5,14 @@ import 'package:nexora/providers/salaryProviders/salary_structure_provider.dart'
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('SalaryStructureProvider answers every call', (w, backend) async {
+  providerTest('SalaryStructureProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<SalaryStructureProvider>();
-    await w.attempt(() => p.checkActionPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkActionPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() => p.fetchUtils(force: true));
     await w.attempt(() => p.searchGrades('a'));
     await w.attempt(() => p.loadMoreGrades());

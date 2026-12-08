@@ -7,7 +7,9 @@ import '../../helpers/provider_world.dart';
 void main() {
   providerTest('BoqManagementProvider answers every call', (w, backend) async {
     final p = w.read<BoqManagementProvider>();
-    await w.attempt(() => p.checkActionPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkActionPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() => p.fetchUtils(force: true));
     await w.attempt(() => p.fetchUtilsForCompany('1'));
     await w.attempt(() => p.fetchUtilsForProject('1', '1'));

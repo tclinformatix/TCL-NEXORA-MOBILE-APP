@@ -5,9 +5,14 @@ import 'package:nexora/providers/attendanceProviders/attendance_settings_provide
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('AttendanceSettingsProvider answers every call', (w, backend) async {
+  providerTest('AttendanceSettingsProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<AttendanceSettingsProvider>();
-    await w.attempt(() => p.checkActionPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkActionPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() => p.fetchUtils(force: true));
     await w.attempt(() => p.selectCompany(1));
     await w.attempt(() => p.fetchSettings(force: true));

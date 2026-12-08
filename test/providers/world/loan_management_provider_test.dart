@@ -7,7 +7,9 @@ import '../../helpers/provider_world.dart';
 void main() {
   providerTest('LoanManagementProvider answers every call', (w, backend) async {
     final p = w.read<LoanManagementProvider>();
-    await w.attempt(() => p.checkActionPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkActionPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() async => p.toggleSelectAll());
     await w.attempt(() => p.disburseSelected(const {}));
     await w.attempt(() => p.fetchOverview(companyId: 1, force: true));
@@ -30,7 +32,9 @@ void main() {
     await w.attempt(() => p.loadFormEntities(companyId: 1));
     await w.attempt(() => p.searchFormEmployees(companyId: 1, query: 'a'));
     await w.attempt(() => p.loadMoreFormEmployees(companyId: 1));
-    await w.attempt(() => p.suggestRepaymentStart(loanTypeId: 1, employeeId: '1'));
+    await w.attempt(
+      () => p.suggestRepaymentStart(loanTypeId: 1, employeeId: '1'),
+    );
     await w.attempt(() => p.fetchPayPeriodStatistics(force: true));
     await w.attempt(() async => p.clearPayPeriodStatistics());
     await w.attempt(() => p.handleSearch('a'));

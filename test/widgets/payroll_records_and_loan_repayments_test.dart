@@ -35,7 +35,11 @@ const _repayments = [
   },
 ];
 
-Map<String, dynamic> _pageOf(List<Object?> results, RecordedRequest r, {int totalPages = 1}) => {
+Map<String, dynamic> _pageOf(
+  List<Object?> results,
+  RecordedRequest r, {
+  int totalPages = 1,
+}) => {
   'count': results.length,
   'total_pages': totalPages,
   'current_page': int.parse(r.uri.queryParameters['page']!),
@@ -70,16 +74,35 @@ const _records = [
     'amount_paid': '30000.00',
     'remarks': 'Late joining',
   },
-  {'id': 71, 'employee_id_display': 'TCL-0002', 'employee_name': 'Karim Ahmed', 'net_salary': '40000.00', 'is_paid': true},
-  {'id': 72, 'employee_id_display': 'TCL-0003', 'employee_name': 'Salma Khatun', 'net_salary': '0'},
+  {
+    'id': 71,
+    'employee_id_display': 'TCL-0002',
+    'employee_name': 'Karim Ahmed',
+    'net_salary': '40000.00',
+    'is_paid': true,
+  },
+  {
+    'id': 72,
+    'employee_id_display': 'TCL-0003',
+    'employee_name': 'Salma Khatun',
+    'net_salary': '0',
+  },
 ];
 
-void _deny(FakeServer s) => s.on('POST', ApiEndpoints.checkBulkPermissions, (r) => FakeResponse(200, {
-  'results': [
-    for (final c in ((r.body as Map)['checks'] as List).cast<Map>())
-      {'feature': c['feature_name'], 'action': c['action_name'], 'has_permission': false},
-  ],
-}));
+void _deny(FakeServer s) => s.on(
+  'POST',
+  ApiEndpoints.checkBulkPermissions,
+  (r) => FakeResponse(200, {
+    'results': [
+      for (final c in ((r.body as Map)['checks'] as List).cast<Map>())
+        {
+          'feature': c['feature_name'],
+          'action': c['action_name'],
+          'has_permission': false,
+        },
+    ],
+  }),
+);
 
 Future<void> _open(WidgetTester tester, String route) async {
   AppNavigation.switchTo(route);
@@ -93,23 +116,36 @@ Future<void> _search(WidgetTester tester, String text) async {
 }
 
 /// The request the page sent last to [suffix].
-RecordedRequest _last(FakeServer s, String suffix) => s.requests.lastWhere((r) => r.path.endsWith(suffix));
+RecordedRequest _last(FakeServer s, String suffix) =>
+    s.requests.lastWhere((r) => r.path.endsWith(suffix));
 
 void main() {
   test('every entry of the drawer opens a page', () {
     final dead = [
       for (final group in featurePriorities.entries)
-        for (final child in ((group.value['children'] as Map?) ?? const {}).keys)
-          if (!AppRoutes.routes.containsKey(AppRoutes.resolveRoute(group.key, child as String)))
+        for (final child
+            in ((group.value['children'] as Map?) ?? const {}).keys)
+          if (!AppRoutes.routes.containsKey(
+            AppRoutes.resolveRoute(group.key, child as String),
+          ))
             '${group.key}/$child',
     ];
     expect(dead, isEmpty);
   });
 
   group('Loan Repayments', () {
-    testWidgets('lists, totals, searches and shows a repayment', (tester) async {
-      await startApp(tester, signedIn: true, configure: (s) =>
-          s.on('GET', ApiEndpoints.loanRepaymentsFetchAll, (_) => const FakeResponse(200, _repayments)));
+    testWidgets('lists, totals, searches and shows a repayment', (
+      tester,
+    ) async {
+      await startApp(
+        tester,
+        signedIn: true,
+        configure: (s) => s.on(
+          'GET',
+          ApiEndpoints.loanRepaymentsFetchAll,
+          (_) => const FakeResponse(200, _repayments),
+        ),
+      );
       await _open(tester, AppRoutes.loanRepayments);
       expect(find.text('2 repayments  •  6,500.50 collected'), findsOneWidget);
 
@@ -129,16 +165,34 @@ void main() {
     });
 
     testWidgets('says so when there are none', (tester) async {
-      await startApp(tester, signedIn: true, configure: (s) =>
-          s.on('GET', ApiEndpoints.loanRepaymentsFetchAll, (_) => const FakeResponse(200, <dynamic>[])));
+      await startApp(
+        tester,
+        signedIn: true,
+        configure: (s) => s.on(
+          'GET',
+          ApiEndpoints.loanRepaymentsFetchAll,
+          (_) => const FakeResponse(200, <dynamic>[]),
+        ),
+      );
       await _open(tester, AppRoutes.loanRepayments);
       expect(find.text('No Repayments Yet'), findsOneWidget);
     });
 
-    testWidgets("shows the server's refusal, and Retry loads it", (tester) async {
+    testWidgets("shows the server's refusal, and Retry loads it", (
+      tester,
+    ) async {
       var refuse = true;
-      await startApp(tester, signedIn: true, configure: (s) => s.on('GET', ApiEndpoints.loanRepaymentsFetchAll,
-          (_) => refuse ? const FakeResponse(400, {'message': 'Ledger closed'}) : const FakeResponse(200, _repayments)));
+      await startApp(
+        tester,
+        signedIn: true,
+        configure: (s) => s.on(
+          'GET',
+          ApiEndpoints.loanRepaymentsFetchAll,
+          (_) => refuse
+              ? const FakeResponse(400, {'message': 'Ledger closed'})
+              : const FakeResponse(200, _repayments),
+        ),
+      );
       await _open(tester, AppRoutes.loanRepayments);
       expect(find.text('Ledger closed'), findsOneWidget);
       refuse = false;
@@ -150,27 +204,50 @@ void main() {
     testWidgets('asks the server nothing without permission', (tester) async {
       final s = await startApp(tester, signedIn: true, configure: _deny);
       await _open(tester, AppRoutes.loanRepayments);
-      expect(s.requests.where((r) => r.path.endsWith(ApiEndpoints.loanRepaymentsFetchAll)), isEmpty);
+      expect(
+        s.requests.where(
+          (r) => r.path.endsWith(ApiEndpoints.loanRepaymentsFetchAll),
+        ),
+        isEmpty,
+      );
     });
   });
 
   group('Payroll Record Management', () {
     void data(FakeServer s) => s
-      ..on('GET', ApiEndpoints.payrollRunFetchAll, (r) => FakeResponse(200, _pageOf([_run], r, totalPages: 2)))
-      ..on('GET', ApiEndpoints.payrollRecordsFetchAll, (r) => FakeResponse(200, {
-        ..._pageOf(_records, r),
-        'totals': {'gross_salary': '100000.00', 'total_deductions': '10000.00', 'net_salary': '90000.00'},
-      }));
+      ..on(
+        'GET',
+        ApiEndpoints.payrollRunFetchAll,
+        (r) => FakeResponse(200, _pageOf([_run], r, totalPages: 2)),
+      )
+      ..on(
+        'GET',
+        ApiEndpoints.payrollRecordsFetchAll,
+        (r) => FakeResponse(200, {
+          ..._pageOf(_records, r),
+          'totals': {
+            'gross_salary': '100000.00',
+            'total_deductions': '10000.00',
+            'net_salary': '90000.00',
+          },
+        }),
+      );
 
     testWidgets("opens a run's records and one employee's pay", (tester) async {
       final s = await startApp(tester, signedIn: true, configure: data);
       await _open(tester, AppRoutes.payrollRecords);
       await _search(tester, 'Nov');
-      expect(_last(s, ApiEndpoints.payrollRunFetchAll).uri.queryParameters['search'], 'Nov');
+      expect(
+        _last(s, ApiEndpoints.payrollRunFetchAll).uri.queryParameters['search'],
+        'Nov',
+      );
 
       await tester.tap(find.text('Nov 2026 Run'));
       await settle(tester);
-      expect(_last(s, ApiEndpoints.payrollRecordsFetchAll).uri.queryParameters, containsPair('payroll_run_id', '7'));
+      expect(
+        _last(s, ApiEndpoints.payrollRecordsFetchAll).uri.queryParameters,
+        containsPair('payroll_run_id', '7'),
+      );
       expect(find.textContaining('Net 90,000.00'), findsOneWidget);
       expect(find.textContaining('Part paid'), findsOneWidget);
       expect(find.text('Paid'), findsOneWidget);
@@ -185,18 +262,35 @@ void main() {
     testWidgets('pages through the runs', (tester) async {
       final s = await startApp(tester, signedIn: true, configure: data);
       await _open(tester, AppRoutes.payrollRecords);
-      await tester.tap(find.byIcon(Icons.chevron_right_rounded).hitTestable().first);
+      await tester.tap(
+        find.byIcon(Icons.chevron_right_rounded).hitTestable().first,
+      );
       await settle(tester);
-      expect(_last(s, ApiEndpoints.payrollRunFetchAll).uri.queryParameters['page'], '2');
+      expect(
+        _last(s, ApiEndpoints.payrollRunFetchAll).uri.queryParameters['page'],
+        '2',
+      );
     });
 
-    testWidgets('shows refusals on both pages, and Retry loads them', (tester) async {
+    testWidgets('shows refusals on both pages, and Retry loads them', (
+      tester,
+    ) async {
       var refuse = true;
-      await startApp(tester, signedIn: true, configure: (s) {
-        data(s);
-        s.handle((r) => refuse && (r.path.endsWith('payroll-runs/fetch-all/') || r.path.endsWith('payroll-records/fetch-all/'))
-            ? const FakeResponse(403, {'detail': 'Not yours'}) : null);
-      });
+      await startApp(
+        tester,
+        signedIn: true,
+        configure: (s) {
+          data(s);
+          s.handle(
+            (r) =>
+                refuse &&
+                    (r.path.endsWith('payroll-runs/fetch-all/') ||
+                        r.path.endsWith('payroll-records/fetch-all/'))
+                ? const FakeResponse(403, {'detail': 'Not yours'})
+                : null,
+          );
+        },
+      );
       await _open(tester, AppRoutes.payrollRecords);
       expect(find.text('Not yours'), findsOneWidget);
       refuse = false;
@@ -213,8 +307,15 @@ void main() {
     });
 
     testWidgets('says so when there is nothing', (tester) async {
-      await startApp(tester, signedIn: true, configure: (s) =>
-          s.on('GET', ApiEndpoints.payrollRunFetchAll, (r) => FakeResponse(200, _pageOf([], r))));
+      await startApp(
+        tester,
+        signedIn: true,
+        configure: (s) => s.on(
+          'GET',
+          ApiEndpoints.payrollRunFetchAll,
+          (r) => FakeResponse(200, _pageOf([], r)),
+        ),
+      );
       await _open(tester, AppRoutes.payrollRecords);
       expect(find.text('No Payroll Runs'), findsOneWidget);
     });
@@ -222,7 +323,12 @@ void main() {
     testWidgets('asks the server nothing without permission', (tester) async {
       final s = await startApp(tester, signedIn: true, configure: _deny);
       await _open(tester, AppRoutes.payrollRecords);
-      expect(s.requests.where((r) => r.path.endsWith(ApiEndpoints.payrollRunFetchAll)), isEmpty);
+      expect(
+        s.requests.where(
+          (r) => r.path.endsWith(ApiEndpoints.payrollRunFetchAll),
+        ),
+        isEmpty,
+      );
     });
   });
 }

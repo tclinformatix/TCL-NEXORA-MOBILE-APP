@@ -18,7 +18,6 @@ import '../helpers/fake_server.dart';
 import '../helpers/route_arguments.dart';
 import '../helpers/sample_backend.dart';
 
-
 /// How the fake server answers data requests; permission checks are granted
 /// unless the mode says otherwise.
 enum _Server {
@@ -42,7 +41,9 @@ enum _Server {
 
 void main() {
   for (final mode in _Server.values) {
-    testWidgets('every page opens and closes when the server ${mode.name}', (tester) async {
+    testWidgets('every page opens and closes when the server ${mode.name}', (
+      tester,
+    ) async {
       // Signed in, as anyone reaching these pages is.
       FlutterSecureStorage.setMockInitialValues({
         'access_token': 'access',
@@ -69,8 +70,13 @@ void main() {
       final server = FakeServer()
         ..handle(
           (_) => switch (mode) {
-            _Server.deniesAccess || _Server.refuses => const FakeResponse(403, {'detail': 'You do not have permission.'}),
-            _Server.answersEmpty => const FakeResponse(200, <String, dynamic>{}),
+            _Server.deniesAccess || _Server.refuses => const FakeResponse(403, {
+              'detail': 'You do not have permission.',
+            }),
+            _Server.answersEmpty => const FakeResponse(
+              200,
+              <String, dynamic>{},
+            ),
             _Server.unreachable => throw StateError('connection refused'),
             _Server.answersWithSampleData => null,
           },
@@ -84,7 +90,11 @@ void main() {
             return FakeResponse(200, {
               'results': [
                 for (final c in checks)
-                  {'feature': c['feature_name'], 'action': c['action_name'], 'has_permission': true},
+                  {
+                    'feature': c['feature_name'],
+                    'action': c['action_name'],
+                    'has_permission': true,
+                  },
               ],
             });
           })
@@ -102,7 +112,10 @@ void main() {
         buildApp(
           themeProvider: ThemeProvider(),
           notificationService: notifications,
-          pushService: PushService(transport: OffPushTransport(), notifications: notifications),
+          pushService: PushService(
+            transport: OffPushTransport(),
+            notifications: notifications,
+          ),
           dio: server.dio(),
         ),
       );
@@ -127,7 +140,11 @@ void main() {
         }
       }
 
-      final names = AppRoutes.routes.keys.where((n) => !notOpenedByName.contains(n)).toList()..sort();
+      final names =
+          AppRoutes.routes.keys
+              .where((n) => !notOpenedByName.contains(n))
+              .toList()
+            ..sort();
       for (final name in names) {
         final navigator = AppRoutes.navigatorKey.currentState!;
         navigator.pushNamed(name, arguments: argumentsFor(name));
@@ -146,13 +163,19 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
 
       expect(
-        failures.entries.map((e) => '${e.key}: ${e.value.join(' | ')}').toList(),
+        failures.entries
+            .map((e) => '${e.key}: ${e.value.join(' | ')}')
+            .toList(),
         isEmpty,
         reason: 'pages that threw while open',
       );
       expect(names.length, greaterThan(190));
       if (mode == _Server.answersWithSampleData) {
-        expect(sampleHits.length, greaterThan(150), reason: 'pages got realistic answers');
+        expect(
+          sampleHits.length,
+          greaterThan(150),
+          reason: 'pages got realistic answers',
+        );
       }
     }, timeout: const Timeout(Duration(minutes: 10)));
   }

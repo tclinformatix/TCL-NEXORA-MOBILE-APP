@@ -7,7 +7,9 @@ import '../../helpers/provider_world.dart';
 void main() {
   providerTest('AssetCategoryProvider answers every call', (w, backend) async {
     final p = w.read<AssetCategoryProvider>();
-    await w.attempt(() => p.checkActionPermissions(forceRefresh: true, context: w.context));
+    await w.attempt(
+      () => p.checkActionPermissions(forceRefresh: true, context: w.context),
+    );
     await w.attempt(() => p.handleSearch('a'));
     await w.attempt(() async => p.clearSearch());
     await w.attempt(() => p.goToFirstPage());

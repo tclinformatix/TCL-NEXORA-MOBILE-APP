@@ -31,7 +31,9 @@ void main() {
     await w.attempt(() async => p.modalSelectItem('1'));
     await w.attempt(() async => p.clearModalState());
     await w.attempt(() => p.fetchEditingDetail('1'));
-    await w.attempt(() => p.checkActionPermissions(forceRefresh: true, context: w.context));
+    await w.attempt(
+      () => p.checkActionPermissions(forceRefresh: true, context: w.context),
+    );
     await w.attempt(() => p.fetchUtils(force: true));
     await w.attempt(() => p.fetchModalUtils());
     await w.attempt(() => p.fetchItems());

@@ -76,7 +76,8 @@ class AppUpdateService {
       final url = Uri.tryParse(forOs is Map ? '${forOs['url']}' : '');
       // Only a file of the downloads site itself: the manifest must not be
       // able to send the user anywhere else.
-      if (url == null || url.scheme != 'https' ||
+      if (url == null ||
+          url.scheme != 'https' ||
           url.host != Uri.parse(_origin).host) {
         return null;
       }

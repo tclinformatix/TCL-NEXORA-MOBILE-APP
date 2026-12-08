@@ -7,7 +7,9 @@ import '../../helpers/provider_world.dart';
 void main() {
   providerTest('PayrollGroupProvider answers every call', (w, backend) async {
     final p = w.read<PayrollGroupProvider>();
-    await w.attempt(() => p.checkActionPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkActionPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() => p.fetchUtils(force: true));
     await w.attempt(() => p.selectCompany(1));
     await w.attempt(() => p.setActiveFilter(true));

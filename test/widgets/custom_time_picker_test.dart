@@ -6,7 +6,11 @@ void main() {
   Duration? picked;
   var cancelled = false;
 
-  Future<void> open(WidgetTester tester, Duration? initial, {Size size = const Size(500, 900)}) async {
+  Future<void> open(
+    WidgetTester tester,
+    Duration? initial, {
+    Size size = const Size(500, 900),
+  }) async {
     picked = null;
     cancelled = false;
     tester.view.physicalSize = size;

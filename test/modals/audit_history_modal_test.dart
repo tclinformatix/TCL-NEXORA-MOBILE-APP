@@ -32,7 +32,11 @@ FakeResponse _levels(RecordedRequest r) {
           'summary': 'Status changed',
           'timestamp': '2026-03-04T10:00:00Z',
           'changes_made': [
-            {'field': 'status', 'old_value': 'pending', 'new_value': 'approved'},
+            {
+              'field': 'status',
+              'old_value': 'pending',
+              'new_value': 'approved',
+            },
           ],
         },
       ],
@@ -70,7 +74,10 @@ void main() {
 
   tearDown(() => api.dispose());
 
-  Future<void> pumpModal(WidgetTester tester, {Map<String, dynamic>? extra}) async {
+  Future<void> pumpModal(
+    WidgetTester tester, {
+    Map<String, dynamic>? extra,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
@@ -93,7 +100,10 @@ void main() {
   }
 
   Finder dateField(int i) => find
-      .descendant(of: find.byType(AlertDialog), matching: find.byType(TextField))
+      .descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      )
       .at(i);
 
   List<Map<String, String>> sentParams() =>
@@ -136,11 +146,17 @@ void main() {
     expect(find.text('2025'), findsOneWidget);
   });
 
-  testWidgets('a refusal shows the server message, and Retry asks again', (tester) async {
+  testWidgets('a refusal shows the server message, and Retry asks again', (
+    tester,
+  ) async {
     var fail = true;
-    server.on('GET', _endpoint, (r) => fail
-        ? const FakeResponse(403, {'detail': 'You cannot see this history.'})
-        : _levels(r));
+    server.on(
+      'GET',
+      _endpoint,
+      (r) => fail
+          ? const FakeResponse(403, {'detail': 'You cannot see this history.'})
+          : _levels(r),
+    );
     await pumpModal(tester);
 
     expect(find.text('You cannot see this history.'), findsOneWidget);
@@ -165,7 +181,9 @@ void main() {
     expect(find.textContaining('Network error'), findsOneWidget);
   });
 
-  testWidgets('search is debounced, sent at every level and can be cleared', (tester) async {
+  testWidgets('search is debounced, sent at every level and can be cleared', (
+    tester,
+  ) async {
     server.on('GET', _endpoint, _levels);
     await pumpModal(tester);
 
@@ -189,7 +207,9 @@ void main() {
     expect(find.byTooltip('Back'), findsNothing);
   });
 
-  testWidgets('a failing search shows the error on the years page', (tester) async {
+  testWidgets('a failing search shows the error on the years page', (
+    tester,
+  ) async {
     server.on('GET', _endpoint, _levels);
     await pumpModal(tester);
     await tester.enterText(find.byType(TextFormField).first, 'boom');
@@ -248,7 +268,9 @@ void main() {
     expect(find.textContaining('To: '), findsOneWidget);
 
     Finder clearOf(String prefix) => find.descendant(
-      of: find.ancestor(of: find.textContaining(prefix), matching: find.byType(Row)).first,
+      of: find
+          .ancestor(of: find.textContaining(prefix), matching: find.byType(Row))
+          .first,
       matching: find.byIcon(Icons.close_rounded),
     );
 
@@ -262,7 +284,9 @@ void main() {
     expect(sentParams().last, isEmpty);
   });
 
-  testWidgets('the year crumb returns to the months; close pops', (tester) async {
+  testWidgets('the year crumb returns to the months; close pops', (
+    tester,
+  ) async {
     server.on('GET', _endpoint, _levels);
     await pumpModal(tester);
     await tester.tap(find.text('2026'));

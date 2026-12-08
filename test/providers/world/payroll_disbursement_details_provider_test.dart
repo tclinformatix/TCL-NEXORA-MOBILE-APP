@@ -5,9 +5,14 @@ import 'package:nexora/providers/payrollProviders/payroll_disbursement_details_p
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('PayrollDisbursementDetailsProvider answers every call', (w, backend) async {
+  providerTest('PayrollDisbursementDetailsProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<PayrollDisbursementDetailsProvider>();
-    await w.attempt(() => p.checkPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() async => p.startRun(1));
     await w.attempt(() => p.fetchRun(1));
     await w.attempt(() => p.fetchAdvices());

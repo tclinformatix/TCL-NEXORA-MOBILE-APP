@@ -5,9 +5,14 @@ import 'package:nexora/providers/leaveManagementProviders/my_leave_requests_prov
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('MyLeaveRequestsProvider answers every call', (w, backend) async {
+  providerTest('MyLeaveRequestsProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<MyLeaveRequestsProvider>();
-    await w.attempt(() => p.checkActionPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkActionPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() => p.fetchUtils(force: true));
     await w.attempt(() => p.selectCompany(1));
     await w.attempt(() => p.resetFilters());

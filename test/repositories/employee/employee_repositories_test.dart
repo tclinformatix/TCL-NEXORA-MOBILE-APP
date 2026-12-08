@@ -59,7 +59,11 @@ void _bulk<R extends EmployeeBulkRepository>(
       ),
       ApiCase(
         'fetchRows',
-        (r) => r.fetchRows('0f8fad5b-d9cb-469f-a165-70867728950e', state: 'valid', search: 'x'),
+        (r) => r.fetchRows(
+          '0f8fad5b-d9cb-469f-a165-70867728950e',
+          state: 'valid',
+          search: 'x',
+        ),
         method: 'GET',
         path: endpoints.rows('0f8fad5b-d9cb-469f-a165-70867728950e'),
         query: {'state': 'valid', 'search': 'x', 'page': '1'},
@@ -67,7 +71,10 @@ void _bulk<R extends EmployeeBulkRepository>(
       ),
       ApiCase(
         'commit',
-        (r) => r.commit('0f8fad5b-d9cb-469f-a165-70867728950e', skipInvalid: false),
+        (r) => r.commit(
+          '0f8fad5b-d9cb-469f-a165-70867728950e',
+          skipInvalid: false,
+        ),
         method: 'POST',
         path: endpoints.commit('0f8fad5b-d9cb-469f-a165-70867728950e'),
         body: {'skip_invalid': false},

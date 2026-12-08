@@ -7,7 +7,9 @@ import '../../helpers/provider_world.dart';
 void main() {
   providerTest('BonusRecordProvider answers every call', (w, backend) async {
     final p = w.read<BonusRecordProvider>();
-    await w.attempt(() => p.checkActionPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkActionPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() async => p.toggleSelectAll());
     await w.attempt(() => p.fetchUtils(force: true));
     await w.attempt(() => p.searchEmployees('a'));

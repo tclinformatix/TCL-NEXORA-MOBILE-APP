@@ -7,7 +7,9 @@ import '../../helpers/provider_world.dart';
 void main() {
   providerTest('AssetProvider answers every call', (w, backend) async {
     final p = w.read<AssetProvider>();
-    await w.attempt(() => p.checkActionPermissions(forceRefresh: true, context: w.context));
+    await w.attempt(
+      () => p.checkActionPermissions(forceRefresh: true, context: w.context),
+    );
     await w.attempt(() => p.goToFirstPage());
     await w.attempt(() => p.goToPreviousPage());
     await w.attempt(() => p.goToNextPage());

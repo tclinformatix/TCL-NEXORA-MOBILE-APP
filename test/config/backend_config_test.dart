@@ -16,8 +16,14 @@ void main() {
     });
 
     test('a debug build off Android talks to the local servers', () {
-      expect(BackendConfig.apiBaseUrl(BackendSource.hrm), 'http://127.0.0.1:8000/api');
-      expect(BackendConfig.apiBaseUrl(BackendSource.erp), 'http://127.0.0.1:4000/api');
+      expect(
+        BackendConfig.apiBaseUrl(BackendSource.hrm),
+        'http://127.0.0.1:8000/api',
+      );
+      expect(
+        BackendConfig.apiBaseUrl(BackendSource.erp),
+        'http://127.0.0.1:4000/api',
+      );
     });
 
     test('absolute URLs join the base and leave full links alone', () {
@@ -30,7 +36,10 @@ void main() {
         'http://127.0.0.1:4000/api/b/',
       );
       expect(
-        BackendConfig.absoluteUrl(source: BackendSource.hrm, endpoint: 'https://x.test/f'),
+        BackendConfig.absoluteUrl(
+          source: BackendSource.hrm,
+          endpoint: 'https://x.test/f',
+        ),
         'https://x.test/f',
       );
     });
@@ -46,8 +55,14 @@ void main() {
     });
 
     test('its hosts are what the app talks to', () {
-      expect(BackendConfig.apiBaseUrl(BackendSource.hrm), '${AppConfig.hrmApiOrigin}/api');
-      expect(BackendConfig.apiBaseUrl(BackendSource.erp), '${AppConfig.erpApiOrigin}/api');
+      expect(
+        BackendConfig.apiBaseUrl(BackendSource.hrm),
+        '${AppConfig.hrmApiOrigin}/api',
+      );
+      expect(
+        BackendConfig.apiBaseUrl(BackendSource.erp),
+        '${AppConfig.erpApiOrigin}/api',
+      );
     });
 
     test('only a staging file points at staging hosts', () {

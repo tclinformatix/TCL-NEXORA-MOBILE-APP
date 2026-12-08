@@ -5,9 +5,14 @@ import 'package:nexora/providers/payrollProviders/attendance_pay_rule_provider.d
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('AttendancePayRuleProvider answers every call', (w, backend) async {
+  providerTest('AttendancePayRuleProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<AttendancePayRuleProvider>();
-    await w.attempt(() => p.checkActionPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkActionPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() => p.loadScopeOptions());
     await w.attempt(() => p.searchLocations('a'));
     await w.attempt(() => p.loadMoreLocations());

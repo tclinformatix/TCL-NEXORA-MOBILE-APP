@@ -7,7 +7,9 @@ import '../../helpers/provider_world.dart';
 void main() {
   providerTest('ManualTaxProvider answers every call', (w, backend) async {
     final p = w.read<ManualTaxProvider>();
-    await w.attempt(() => p.checkActionPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkActionPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() => p.loadFilterOptions());
     await w.attempt(() => p.searchLocations('a'));
     await w.attempt(() => p.loadMoreLocations());

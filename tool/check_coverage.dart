@@ -8,8 +8,15 @@ import 'dart:convert';
 import 'dart:io';
 
 const _areas = [
-  'models', 'utils', 'repositories', 'services', 'providers', 'routes',
-  'screens', 'widgets', 'modals',
+  'models',
+  'utils',
+  'repositories',
+  'services',
+  'providers',
+  'routes',
+  'screens',
+  'widgets',
+  'modals',
 ];
 
 void main(List<String> args) {
@@ -40,10 +47,12 @@ void main(List<String> args) {
       hit[key] = (hit[key] ?? 0) + byLine.values.where((h) => h).length;
     }
   });
-  double pct(String k) => found[k] == null ? 0 : 100 * (hit[k] ?? 0) / found[k]!;
+  double pct(String k) =>
+      found[k] == null ? 0 : 100 * (hit[k] ?? 0) / found[k]!;
 
   final current = {
-    for (final k in ['total', ..._areas]) if (found[k] != null) k: pct(k),
+    for (final k in ['total', ..._areas])
+      if (found[k] != null) k: pct(k),
   };
   final thresholdsFile = File('coverage_thresholds.json');
 
@@ -57,16 +66,19 @@ void main(List<String> args) {
     stdout.writeln('Floors updated.');
   }
 
-  final floors = (jsonDecode(thresholdsFile.readAsStringSync()) as Map)
-      .map((k, v) => MapEntry(k as String, (v as num).toDouble()));
+  final floors = (jsonDecode(thresholdsFile.readAsStringSync()) as Map).map(
+    (k, v) => MapEntry(k as String, (v as num).toDouble()),
+  );
   var failed = false;
   stdout.writeln('| Area | Lines | Coverage | Floor |\n|---|---:|---:|---:|');
   for (final k in current.keys) {
     final floor = floors[k] ?? 0;
     final ok = current[k]! + 1e-9 >= floor;
     failed |= !ok;
-    stdout.writeln('| $k | ${found[k]} | ${current[k]!.toStringAsFixed(1)}% | '
-        '${floor.toStringAsFixed(1)}%${ok ? '' : ' ❌'} |');
+    stdout.writeln(
+      '| $k | ${found[k]} | ${current[k]!.toStringAsFixed(1)}% | '
+      '${floor.toStringAsFixed(1)}%${ok ? '' : ' ❌'} |',
+    );
   }
   if (failed) {
     stderr.writeln('Coverage fell below the floor.');

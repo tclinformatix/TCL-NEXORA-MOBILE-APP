@@ -22,7 +22,9 @@ abstract final class AppConfig {
   /// The site direct installs (Windows, Linux) are downloaded from; empty: the
   /// app does not look for updates. [updateChannel] is `stable`, `beta` or
   /// `staging`.
-  static const String downloadsOrigin = String.fromEnvironment('DOWNLOADS_ORIGIN');
+  static const String downloadsOrigin = String.fromEnvironment(
+    'DOWNLOADS_ORIGIN',
+  );
   static const String updateChannel = String.fromEnvironment(
     'UPDATE_CHANNEL',
     defaultValue: 'stable',

@@ -5,9 +5,14 @@ import 'package:nexora/providers/salaryAppraisalProviders/salary_appraisal_setti
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('SalaryAppraisalSettingProvider answers every call', (w, backend) async {
+  providerTest('SalaryAppraisalSettingProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<SalaryAppraisalSettingProvider>();
-    await w.attempt(() => p.checkActionPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkActionPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() => p.fetchUtils(force: true));
     await w.attempt(() => p.selectCompany(1));
     await w.attempt(() => p.resetFilters());

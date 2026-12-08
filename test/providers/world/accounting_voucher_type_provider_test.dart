@@ -5,9 +5,14 @@ import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dar
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('AccountingVoucherTypeProvider answers every call', (w, backend) async {
+  providerTest('AccountingVoucherTypeProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<AccountingVoucherTypeProvider>();
-    await w.attempt(() => p.checkActionPermissions(forceRefresh: true, context: w.context));
+    await w.attempt(
+      () => p.checkActionPermissions(forceRefresh: true, context: w.context),
+    );
     await w.attempt(() async => p.setHasViewPermission(true));
     await w.attempt(() async => p.setHasCreatePermission(true));
     await w.attempt(() async => p.setHasEditPermission(true));
@@ -20,6 +25,8 @@ void main() {
     await w.attempt(() => p.selectCompany('1'));
     await w.attempt(() => p.fetchVoucherTypes(companyUuid: '1'));
     await w.attempt(() => p.deleteVoucherType(voucherTypeUuid: '1'));
-    await w.attempt(() => p.fetchVoucherTypeHistoryById(voucherTypeUuid: '1', force: true));
+    await w.attempt(
+      () => p.fetchVoucherTypeHistoryById(voucherTypeUuid: '1', force: true),
+    );
   });
 }

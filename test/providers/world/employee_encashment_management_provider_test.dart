@@ -5,9 +5,14 @@ import 'package:nexora/providers/leaveManagementProviders/employee_encashment_ma
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('EmployeeEncashmentManagementProvider answers every call', (w, backend) async {
+  providerTest('EmployeeEncashmentManagementProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<EmployeeEncashmentManagementProvider>();
-    await w.attempt(() => p.checkActionPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkActionPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() => p.fetchUtils(force: true));
     await w.attempt(() => p.selectCompany(1));
     await w.attempt(() => p.selectEmployee('1'));
@@ -31,7 +36,13 @@ void main() {
     await w.attempt(() => p.loadMoreFormEmployees(companyId: 1));
     await w.attempt(() async => p.resetFormState());
     await w.attempt(() => p.fetchEncashableForCreate(employeeId: '1'));
-    await w.attempt(() => p.createRequest(employeeId: '1', numberOfDays: 1, employeeComments: '1'));
+    await w.attempt(
+      () => p.createRequest(
+        employeeId: '1',
+        numberOfDays: 1,
+        employeeComments: '1',
+      ),
+    );
     await w.attempt(() => p.fetchHistoryById(requestId: 1, force: true));
     await w.attempt(() async => p.restoreNavigationState(const {}));
     await w.attempt(() async => p.resetDataAndState());

@@ -5,9 +5,14 @@ import 'package:nexora/providers/assetManagementProviders/asset_meter_reading_pr
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('AssetMeterReadingProvider answers every call', (w, backend) async {
+  providerTest('AssetMeterReadingProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<AssetMeterReadingProvider>();
-    await w.attempt(() => p.checkActionPermissions(forceRefresh: true, context: w.context));
+    await w.attempt(
+      () => p.checkActionPermissions(forceRefresh: true, context: w.context),
+    );
     await w.attempt(() => p.fetchUtils());
     await w.attempt(() => p.fetchUtilsForModal('1'));
     await w.attempt(() => p.fetchDetailById('1'));

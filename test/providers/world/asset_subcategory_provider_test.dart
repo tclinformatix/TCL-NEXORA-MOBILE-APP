@@ -5,9 +5,14 @@ import 'package:nexora/providers/assetManagementProviders/asset_subcategory_prov
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('AssetSubCategoryProvider answers every call', (w, backend) async {
+  providerTest('AssetSubCategoryProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<AssetSubCategoryProvider>();
-    await w.attempt(() => p.checkActionPermissions(forceRefresh: true, context: w.context));
+    await w.attempt(
+      () => p.checkActionPermissions(forceRefresh: true, context: w.context),
+    );
     await w.attempt(() => p.handleSearch('a'));
     await w.attempt(() async => p.clearSearch());
     await w.attempt(() => p.goToFirstPage());

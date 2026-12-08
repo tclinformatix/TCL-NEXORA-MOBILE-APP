@@ -47,11 +47,13 @@ Future<void> bootstrap() async {
   // must not reload it.
   final themeProvider = ThemeProvider();
 
-  runApp(buildApp(
-    themeProvider: themeProvider,
-    notificationService: notificationService,
-    pushService: pushService,
-  ));
+  runApp(
+    buildApp(
+      themeProvider: themeProvider,
+      notificationService: notificationService,
+      pushService: pushService,
+    ),
+  );
 }
 
 /// The whole app, with every provider of a session.

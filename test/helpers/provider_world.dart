@@ -64,7 +64,10 @@ class ProviderWorld {
 }
 
 /// Runs [body] once per backend state against the app's own providers.
-void providerTest(String description, Future<void> Function(ProviderWorld world, Backend backend) body) {
+void providerTest(
+  String description,
+  Future<void> Function(ProviderWorld world, Backend backend) body,
+) {
   for (final backend in Backend.values) {
     testWidgets('$description (${backend.name})', (tester) async {
       FlutterSecureStorage.setMockInitialValues({
@@ -95,13 +98,20 @@ void providerTest(String description, Future<void> Function(ProviderWorld world,
         case Backend.sampleData:
           serveSampleData(server);
         case Backend.failing:
-          server.handle((_) => const FakeResponse(500, {'detail': 'Server error'}));
+          server.handle(
+            (_) => const FakeResponse(500, {'detail': 'Server error'}),
+          );
       }
       server.on('POST', ApiEndpoints.checkBulkPermissions, (r) {
         final checks = ((r.body as Map)['checks'] as List).cast<Map>();
         return FakeResponse(200, {
           'results': [
-            for (final c in checks) {'feature': c['feature_name'], 'action': c['action_name'], 'has_permission': true},
+            for (final c in checks)
+              {
+                'feature': c['feature_name'],
+                'action': c['action_name'],
+                'has_permission': true,
+              },
           ],
         });
       });
@@ -111,7 +121,10 @@ void providerTest(String description, Future<void> Function(ProviderWorld world,
         buildApp(
           themeProvider: ThemeProvider(),
           notificationService: notifications,
-          pushService: PushService(transport: OffPushTransport(), notifications: notifications),
+          pushService: PushService(
+            transport: OffPushTransport(),
+            notifications: notifications,
+          ),
           dio: server.dio(),
         ),
       );
@@ -120,7 +133,11 @@ void providerTest(String description, Future<void> Function(ProviderWorld world,
 
       final before = server.requests.length;
       await body(ProviderWorld(tester, server), backend);
-      expect(server.requests.length, greaterThan(before), reason: 'the calls reached the server');
+      expect(
+        server.requests.length,
+        greaterThan(before),
+        reason: 'the calls reached the server',
+      );
 
       toastification.dismissAll();
       await tester.pump(const Duration(seconds: 10));

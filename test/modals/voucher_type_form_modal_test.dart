@@ -9,7 +9,10 @@ import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
-Map<String, dynamic> _company(String id, String name) => {'id': id, 'company_name': name};
+Map<String, dynamic> _company(String id, String name) => {
+  'id': id,
+  'company_name': name,
+};
 
 /// Each company has its own currencies; no company means "the first one".
 class _Repo extends Fake implements AccountingVoucherRepository {
@@ -84,20 +87,31 @@ void main() {
 
   Finder field(String label, {int at = 0}) => find
       .descendant(
-        of: find.byWidgetPredicate((w) => w is CustomTextFormField && w.label == label),
+        of: find.byWidgetPredicate(
+          (w) => w is CustomTextFormField && w.label == label,
+        ),
         matching: find.byType(TextField),
       )
       .at(at);
 
-  Future<void> tapText(WidgetTester tester, String text, {bool first = false}) async {
+  Future<void> tapText(
+    WidgetTester tester,
+    String text, {
+    bool first = false,
+  }) async {
     final f = first ? find.text(text).first : find.text(text).last;
     await tester.ensureVisible(f);
     await tester.tap(f);
     await tester.pumpAndSettle();
   }
 
-  testWidgets('create offers the chosen company\'s own currencies', (tester) async {
-    final launch = await open(tester, const VoucherTypeFormModal(mode: VoucherTypeFormMode.create));
+  testWidgets('create offers the chosen company\'s own currencies', (
+    tester,
+  ) async {
+    final launch = await open(
+      tester,
+      const VoucherTypeFormModal(mode: VoucherTypeFormMode.create),
+    );
     expect(find.text('Create Voucher Type'), findsOneWidget);
     // The first company is picked for the user, with its currencies loaded.
     expect(repo.asked, [null, 'c-1', null, 'c-1']);
@@ -108,14 +122,23 @@ void main() {
 
     await tapText(tester, 'Select currency');
     expect(find.text('BDT - Taka'), findsOneWidget);
-    expect(find.text('USD - US Dollar'), findsNothing, reason: 'Acme\'s currency, not Beta\'s');
+    expect(
+      find.text('USD - US Dollar'),
+      findsNothing,
+      reason: 'Acme\'s currency, not Beta\'s',
+    );
     await tapText(tester, 'BDT - Taka');
 
     await tester.enterText(field('Voucher Type Name'), 'Bank Payment');
     await tapText(tester, 'General', first: true);
     await tapText(tester, 'Bank');
 
-    expect(find.text('No fields added. Click "Add Field" to define custom data fields.'), findsOneWidget);
+    expect(
+      find.text(
+        'No fields added. Click "Add Field" to define custom data fields.',
+      ),
+      findsOneWidget,
+    );
     for (var i = 0; i < 3; i++) {
       await tapText(tester, 'Add Field');
     }
@@ -134,19 +157,29 @@ void main() {
 
     await tapText(tester, 'Save Voucher Type');
     final v = launch.result as VoucherTypeModel;
-    expect([v.companyUuid, v.companyName, v.name, v.category, v.defaultCurrencyId], [
-      'c-2',
-      'Beta',
-      'Bank Payment',
-      'BANK',
-      20,
-    ]);
-    expect(v.requiredFields, {'cheque_no': 'string', 'copies': 'int', 'rate': 'float'});
-    expect(v.requiredFieldsValues, {'cheque_no': 'A-1', 'copies': 3, 'rate': 1.5});
+    expect(
+      [v.companyUuid, v.companyName, v.name, v.category, v.defaultCurrencyId],
+      ['c-2', 'Beta', 'Bank Payment', 'BANK', 20],
+    );
+    expect(v.requiredFields, {
+      'cheque_no': 'string',
+      'copies': 'int',
+      'rate': 'float',
+    });
+    expect(v.requiredFieldsValues, {
+      'cheque_no': 'A-1',
+      'copies': 3,
+      'rate': 1.5,
+    });
   });
 
-  testWidgets('create needs a name, a currency and a named field', (tester) async {
-    final launch = await open(tester, const VoucherTypeFormModal(mode: VoucherTypeFormMode.create));
+  testWidgets('create needs a name, a currency and a named field', (
+    tester,
+  ) async {
+    final launch = await open(
+      tester,
+      const VoucherTypeFormModal(mode: VoucherTypeFormMode.create),
+    );
     await tapText(tester, 'Add Field');
     await tapText(tester, 'Save Voucher Type');
 
@@ -160,7 +193,9 @@ void main() {
     expect(find.text('Required'), findsNothing);
   });
 
-  testWidgets('edit loads the voucher\'s fields and keeps its id', (tester) async {
+  testWidgets('edit loads the voucher\'s fields and keeps its id', (
+    tester,
+  ) async {
     final launch = await open(
       tester,
       VoucherTypeFormModal(
@@ -189,14 +224,10 @@ void main() {
     await tester.enterText(field('Voucher Type Name'), 'Bank Pay');
     await tapText(tester, 'Save Voucher Type');
     final v = launch.result as VoucherTypeModel;
-    expect([v.id, v.code, v.sequencePrefix, v.name, v.category, v.defaultCurrencyId], [
-      'vt-1',
-      'BP',
-      'BP-',
-      'Bank Pay',
-      'BANK',
-      20,
-    ]);
+    expect(
+      [v.id, v.code, v.sequencePrefix, v.name, v.category, v.defaultCurrencyId],
+      ['vt-1', 'BP', 'BP-', 'Bank Pay', 'BANK', 20],
+    );
     expect(v.requiredFieldsValues, {'cheque_no': 'A-9'});
   });
 

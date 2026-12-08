@@ -5,10 +5,15 @@ import 'package:nexora/providers/accounting/accounting_voucher_management_provid
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('AccountingVoucherManagementProvider answers every call', (w, backend) async {
+  providerTest('AccountingVoucherManagementProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<AccountingVoucherManagementProvider>();
     await w.attempt(() => p.fetchUtilsForActionModal(companyUuid: '1'));
-    await w.attempt(() => p.checkActionPermissions(forceRefresh: true, context: w.context));
+    await w.attempt(
+      () => p.checkActionPermissions(forceRefresh: true, context: w.context),
+    );
     await w.attempt(() async => p.setHasViewPermission(true));
     await w.attempt(() async => p.setHasCreatePermission(true));
     await w.attempt(() async => p.setHasEditPermission(true));
@@ -37,8 +42,12 @@ void main() {
     await w.attempt(() => p.changePageSize(1));
     await w.attempt(() => p.archiveVoucherEntry('1'));
     await w.attempt(() => p.createVoucherEntry(data: const {}));
-    await w.attempt(() => p.updateVoucherEntry(voucherUuid: '1', data: const {}));
+    await w.attempt(
+      () => p.updateVoucherEntry(voucherUuid: '1', data: const {}),
+    );
     await w.attempt(() => p.submitVoucher(voucherUuid: '1'));
-    await w.attempt(() => p.fetchVoucherHistoryById(voucherUuid: '1', force: true));
+    await w.attempt(
+      () => p.fetchVoucherHistoryById(voucherUuid: '1', force: true),
+    );
   });
 }

@@ -37,12 +37,19 @@ const _user = {
 
 /// A server that knows one user, grants every permission and has no data.
 FakeServer _server() {
-  final server = FakeServer()..handle((_) => const FakeResponse(200, <String, dynamic>{}));
+  final server = FakeServer()
+    ..handle((_) => const FakeResponse(200, <String, dynamic>{}));
   server
     ..on('POST', ApiEndpoints.login, (r) {
       final body = r.body as Map;
-      if (body['identifier'] == 'rahim' && body['password'] == 'correct horse') {
-        return const FakeResponse(200, {'access': 'access-1', 'refresh': 'refresh-1', 'user': _user, 'super_user': false});
+      if (body['identifier'] == 'rahim' &&
+          body['password'] == 'correct horse') {
+        return const FakeResponse(200, {
+          'access': 'access-1',
+          'refresh': 'refresh-1',
+          'user': _user,
+          'super_user': false,
+        });
       }
       return const FakeResponse(401, {'error': 'Invalid credentials'});
     })
@@ -50,7 +57,12 @@ FakeServer _server() {
       final checks = ((r.body as Map)['checks'] as List).cast<Map>();
       return FakeResponse(200, {
         'results': [
-          for (final c in checks) {'feature': c['feature_name'], 'action': c['action_name'], 'has_permission': true},
+          for (final c in checks)
+            {
+              'feature': c['feature_name'],
+              'action': c['action_name'],
+              'has_permission': true,
+            },
         ],
       });
     })
@@ -93,7 +105,10 @@ Future<FakeServer> startApp(
     buildApp(
       themeProvider: ThemeProvider(),
       notificationService: notifications,
-      pushService: PushService(transport: OffPushTransport(), notifications: notifications),
+      pushService: PushService(
+        transport: OffPushTransport(),
+        notifications: notifications,
+      ),
       dio: s.dio(),
     ),
   );
@@ -116,7 +131,9 @@ Future<void> clearToasts(WidgetTester tester) async {
 }
 
 Finder _field(String label) => find.descendant(
-  of: find.byWidgetPredicate((w) => w is CustomTextFormField && w.label == label),
+  of: find.byWidgetPredicate(
+    (w) => w is CustomTextFormField && w.label == label,
+  ),
   matching: find.byType(TextField),
 );
 
@@ -138,58 +155,90 @@ Future<void> _logOut(WidgetTester tester) async {
   await tester.tap(find.text('Logout').last);
   await settle(tester);
   // The confirmation dialog.
-  await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.text('Logout')).last);
+  await tester.tap(
+    find
+        .descendant(of: find.byType(Dialog), matching: find.text('Logout'))
+        .last,
+  );
   await settle(tester);
 }
 
 void appFlows() {
   group('signing in', () {
-    testWidgets('a wrong password says why and stays on the sign-in page', (tester) async {
+    testWidgets('a wrong password says why and stays on the sign-in page', (
+      tester,
+    ) async {
       await startApp(tester);
       expect(find.byType(LoginScreen), findsOneWidget);
 
       await _signIn(tester, 'rahim', 'wrong');
       // On a phone the message is a native toast, outside the widget tree.
-      final auth = tester.element(find.byType(LoginScreen)).read<AuthProvider>();
+      final auth = tester
+          .element(find.byType(LoginScreen))
+          .read<AuthProvider>();
       expect(auth.errorMessage, 'Invalid credentials');
       expect(find.byType(LoginScreen), findsOneWidget);
       await clearToasts(tester);
     });
 
-    testWidgets('the right password opens the dashboard and keeps the session', (tester) async {
-      final server = await startApp(tester);
-      await _signIn(tester, 'rahim', 'correct horse');
+    testWidgets(
+      'the right password opens the dashboard and keeps the session',
+      (tester) async {
+        final server = await startApp(tester);
+        await _signIn(tester, 'rahim', 'correct horse');
 
-      expect(find.byType(DashboardAnalyticsScreen), findsOneWidget);
-      expect(find.byType(LoginScreen), findsNothing);
-      expect(await const FlutterSecureStorage().read(key: 'access_token'), 'access-1');
-      // Requests after sign-in carry the new token.
-      final after = server.requests.skipWhile((r) => !r.path.endsWith(ApiEndpoints.login)).skip(1);
-      expect(after, isNotEmpty);
-      expect(after.every((r) => r.headers['Authorization'] == 'Bearer access-1'), isTrue);
-      await clearToasts(tester);
-    });
+        expect(find.byType(DashboardAnalyticsScreen), findsOneWidget);
+        expect(find.byType(LoginScreen), findsNothing);
+        expect(
+          await const FlutterSecureStorage().read(key: 'access_token'),
+          'access-1',
+        );
+        // Requests after sign-in carry the new token.
+        final after = server.requests
+            .skipWhile((r) => !r.path.endsWith(ApiEndpoints.login))
+            .skip(1);
+        expect(after, isNotEmpty);
+        expect(
+          after.every((r) => r.headers['Authorization'] == 'Bearer access-1'),
+          isTrue,
+        );
+        await clearToasts(tester);
+      },
+    );
   });
 
   testWidgets('a saved session goes straight to the dashboard', (tester) async {
     final server = await startApp(tester, signedIn: true);
     expect(find.byType(DashboardAnalyticsScreen), findsOneWidget);
-    expect(server.requests.where((r) => r.path.endsWith(ApiEndpoints.login)), isEmpty);
+    expect(
+      server.requests.where((r) => r.path.endsWith(ApiEndpoints.login)),
+      isEmpty,
+    );
     await clearToasts(tester);
   });
 
-  testWidgets('logging out ends the session on the server and on the phone', (tester) async {
+  testWidgets('logging out ends the session on the server and on the phone', (
+    tester,
+  ) async {
     final server = await startApp(tester, signedIn: true);
     await _logOut(tester);
 
     expect(find.byType(LoginScreen), findsOneWidget);
-    expect(server.requests.where((r) => r.path.endsWith(ApiEndpoints.logout)), hasLength(1));
-    expect(await const FlutterSecureStorage().read(key: 'access_token'), isNull);
+    expect(
+      server.requests.where((r) => r.path.endsWith(ApiEndpoints.logout)),
+      hasLength(1),
+    );
+    expect(
+      await const FlutterSecureStorage().read(key: 'access_token'),
+      isNull,
+    );
     expect(await const FlutterSecureStorage().read(key: 'user_data'), isNull);
     await clearToasts(tester);
   });
 
-  testWidgets('a session the server no longer accepts signs out', (tester) async {
+  testWidgets('a session the server no longer accepts signs out', (
+    tester,
+  ) async {
     final server = _server()
       // Every request is unauthorised and the refresh token is refused too.
       ..handle(
@@ -202,8 +251,14 @@ void appFlows() {
     await startApp(tester, signedIn: true, server: server);
 
     expect(find.byType(LoginScreen), findsOneWidget);
-    expect(server.requests.where((r) => r.path.endsWith(ApiEndpoints.tokenRefresh)), isNotEmpty);
-    expect(await const FlutterSecureStorage().read(key: 'access_token'), isNull);
+    expect(
+      server.requests.where((r) => r.path.endsWith(ApiEndpoints.tokenRefresh)),
+      isNotEmpty,
+    );
+    expect(
+      await const FlutterSecureStorage().read(key: 'access_token'),
+      isNull,
+    );
     await clearToasts(tester);
   });
 }

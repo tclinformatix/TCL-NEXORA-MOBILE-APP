@@ -5,9 +5,14 @@ import 'package:nexora/providers/assetManagementProviders/asset_maintenance_plan
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('AssetMaintenancePlanProvider answers every call', (w, backend) async {
+  providerTest('AssetMaintenancePlanProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<AssetMaintenancePlanProvider>();
-    await w.attempt(() => p.checkActionPermissions(forceRefresh: true, context: w.context));
+    await w.attempt(
+      () => p.checkActionPermissions(forceRefresh: true, context: w.context),
+    );
     await w.attempt(() => p.fetchUtils());
     await w.attempt(() => p.fetchUtilsForModal());
     await w.attempt(() => p.fetchDetailById(1));

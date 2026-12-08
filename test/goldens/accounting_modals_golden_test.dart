@@ -16,8 +16,22 @@ import 'package:provider/provider.dart';
 
 import 'golden_frames.dart';
 
-final _usd = CurrencyModel(id: 1, companyUuid: 'c-1', code: 'USD', name: 'US Dollar', symbol: r'$', precision: 2);
-final _bdt = CurrencyModel(id: 2, companyUuid: 'c-1', code: 'BDT', name: 'Taka', symbol: '৳', precision: 2);
+final _usd = CurrencyModel(
+  id: 1,
+  companyUuid: 'c-1',
+  code: 'USD',
+  name: 'US Dollar',
+  symbol: r'$',
+  precision: 2,
+);
+final _bdt = CurrencyModel(
+  id: 2,
+  companyUuid: 'c-1',
+  code: 'BDT',
+  name: 'Taka',
+  symbol: '৳',
+  precision: 2,
+);
 final _fy = FiscalYearModel(
   id: 'fy-26',
   companyId: 'c-1',
@@ -31,10 +45,14 @@ final _fy = FiscalYearModel(
 
 class _Repo extends Fake implements AcountingConfigurationRepository {
   @override
-  Future<List<FiscalYearModel>> fetchFiscalYears({required String companyUuid}) async => [_fy];
+  Future<List<FiscalYearModel>> fetchFiscalYears({
+    required String companyUuid,
+  }) async => [_fy];
 
   @override
-  Future<List<FiscalPeriodModel>> fetchFiscalPeriods({required String companyUuid}) async => const [];
+  Future<List<FiscalPeriodModel>> fetchFiscalPeriods({
+    required String companyUuid,
+  }) async => const [];
 }
 
 void main() {
@@ -45,7 +63,8 @@ void main() {
     await provider.selectCompany('c-1');
   });
 
-  Widget withProvider(Widget modal) => ChangeNotifierProvider.value(value: provider, child: modal);
+  Widget withProvider(Widget modal) =>
+      ChangeNotifierProvider.value(value: provider, child: modal);
 
   goldenTest(
     'currency form',
@@ -55,7 +74,11 @@ void main() {
         GoldenTestScenario(
           name: 'create',
           child: screenGroup(
-            () => withProvider(const AccountingConfigCurrencyFormModal(mode: AccountingConfigurationCurrencyFormMode.create)),
+            () => withProvider(
+              const AccountingConfigCurrencyFormModal(
+                mode: AccountingConfigurationCurrencyFormMode.create,
+              ),
+            ),
             sizes: const [phone],
           ),
         ),
@@ -63,7 +86,10 @@ void main() {
           name: 'edit',
           child: screenGroup(
             () => withProvider(
-              AccountingConfigCurrencyFormModal(mode: AccountingConfigurationCurrencyFormMode.edit, initialCurrency: _usd),
+              AccountingConfigCurrencyFormModal(
+                mode: AccountingConfigurationCurrencyFormMode.edit,
+                initialCurrency: _usd,
+              ),
             ),
             sizes: const [phone],
           ),

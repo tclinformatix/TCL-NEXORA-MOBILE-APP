@@ -45,8 +45,9 @@ Map<String, dynamic> _manifest({
 void main() {
   group('check', () {
     test('finds a newer build', () async {
-      final update = await _service(FakeResponse(200, _manifest())).service
-          .check();
+      final update = await _service(
+        FakeResponse(200, _manifest()),
+      ).service.check();
       expect(update?.version, '1.2.0');
       expect(update?.build, 1042);
       expect('${update?.url}', '$_origin/stable/1042/nexora.tar.gz');
@@ -74,18 +75,21 @@ void main() {
       });
     }
 
-    test('asks nothing where a store updates the app, or with no site', () async {
-      for (final s in [
-        _service(
-          FakeResponse(200, _manifest()),
-          capabilities: const PlatformCapabilities(),
-        ),
-        _service(FakeResponse(200, _manifest()), origin: ''),
-      ]) {
-        expect(await s.service.check(), isNull);
-        expect(s.server.requests, isEmpty);
-      }
-    });
+    test(
+      'asks nothing where a store updates the app, or with no site',
+      () async {
+        for (final s in [
+          _service(
+            FakeResponse(200, _manifest()),
+            capabilities: const PlatformCapabilities(),
+          ),
+          _service(FakeResponse(200, _manifest()), origin: ''),
+        ]) {
+          expect(await s.service.check(), isNull);
+          expect(s.server.requests, isEmpty);
+        }
+      },
+    );
   });
 
   testWidgets('the notice opens the download', (tester) async {

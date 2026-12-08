@@ -19,7 +19,12 @@ const serverRefusal = {'message': 'Server says no'};
 const historyOk = {'history': <dynamic>[], 'total_changes': 0};
 
 /// A page of a list endpoint with nothing on it.
-const emptyPage = {'count': 0, 'next': null, 'previous': null, 'results': <dynamic>[]};
+const emptyPage = {
+  'count': 0,
+  'next': null,
+  'previous': null,
+  'results': <dynamic>[],
+};
 
 /// The default expectation for a refused request: an [ApiException] that
 /// carries the status and the server's own message.
@@ -118,33 +123,47 @@ void testRepository<R>(
   tearDown(() => harness.dispose());
 
   for (final c in cases) {
-    test('${c.name} sends ${c.method} ${c.path} and reads the answer', () async {
-      harness.reply = FakeResponse(c.okStatus, c.ok);
+    test(
+      '${c.name} sends ${c.method} ${c.path} and reads the answer',
+      () async {
+        harness.reply = FakeResponse(c.okStatus, c.ok);
 
-      final result = await c.call(repo);
+        final result = await c.call(repo);
 
-      expect(harness.server.requests, isNotEmpty, reason: 'no request was sent');
-      final request = harness.last;
-      expect(request.method, c.method);
-      final expected = Uri.parse(c.path);
-      expect(request.path, endsWith(expected.path));
-      final query = {...expected.queryParameters, ...?c.query};
-      query.forEach((key, value) {
         expect(
-          request.uri.queryParametersAll[key]?.join(','),
-          value is List ? value.join(',') : value?.toString(),
-          reason: 'query parameter $key',
+          harness.server.requests,
+          isNotEmpty,
+          reason: 'no request was sent',
         );
-      });
-      if (c.body != null) {
-        expect(request.body, _containing(c.body));
-      }
-      if (c.backend != null) {
-        expect(request.uri.port, _portOf(c.backend!), reason: 'backend');
-      }
-      c.expect?.call(result);
-      _record(c.method, request.uri, c.okStatus, c.ok, '$R', c.name.split(' ').first);
-    });
+        final request = harness.last;
+        expect(request.method, c.method);
+        final expected = Uri.parse(c.path);
+        expect(request.path, endsWith(expected.path));
+        final query = {...expected.queryParameters, ...?c.query};
+        query.forEach((key, value) {
+          expect(
+            request.uri.queryParametersAll[key]?.join(','),
+            value is List ? value.join(',') : value?.toString(),
+            reason: 'query parameter $key',
+          );
+        });
+        if (c.body != null) {
+          expect(request.body, _containing(c.body));
+        }
+        if (c.backend != null) {
+          expect(request.uri.port, _portOf(c.backend!), reason: 'backend');
+        }
+        c.expect?.call(result);
+        _record(
+          c.method,
+          request.uri,
+          c.okStatus,
+          c.ok,
+          '$R',
+          c.name.split(' ').first,
+        );
+      },
+    );
 
     if (c.refused != null) {
       test('${c.name} reports a refusal', () async {
@@ -161,8 +180,7 @@ Matcher _containing(Object? expected) {
   if (expected is Matcher) return expected;
   if (expected is Map) {
     return allOf([
-      for (final e in expected.entries)
-        containsPair(e.key, e.value),
+      for (final e in expected.entries) containsPair(e.key, e.value),
     ]);
   }
   return equals(expected);
@@ -208,7 +226,14 @@ final class _TempFile extends PlatformFile {
 /// With NEXORA_RECORD_BACKEND set to a folder, every answer a repository test
 /// reads is written there, one JSON line per request; tool/build_sample_backend.dart
 /// turns them into the sample backend the page tests serve.
-void _record(String method, Uri uri, int status, Object? body, String repository, String call) {
+void _record(
+  String method,
+  Uri uri,
+  int status,
+  Object? body,
+  String repository,
+  String call,
+) {
   final dir = Platform.environment['NEXORA_RECORD_BACKEND'];
   if (dir == null || dir.isEmpty || status >= 300) return;
   final String line;
@@ -225,5 +250,7 @@ void _record(String method, Uri uri, int status, Object? body, String repository
   } on JsonUnsupportedObjectError {
     return; // A file, not JSON.
   }
-  File('$dir/$pid.jsonl').writeAsStringSync('$line\n', mode: FileMode.append, flush: true);
+  File(
+    '$dir/$pid.jsonl',
+  ).writeAsStringSync('$line\n', mode: FileMode.append, flush: true);
 }

@@ -5,9 +5,14 @@ import 'package:nexora/providers/requisitionManagementProviders/requisition_list
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('RequisitionListProvider answers every call', (w, backend) async {
+  providerTest('RequisitionListProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<RequisitionListProvider>();
-    await w.attempt(() => p.checkActionPermissions(forceRefresh: true, context: w.context));
+    await w.attempt(
+      () => p.checkActionPermissions(forceRefresh: true, context: w.context),
+    );
     await w.attempt(() => p.fetchUtils());
     await w.attempt(() => p.fetchUtilsForModal());
     await w.attempt(() => p.selectCompany('1'));
@@ -32,7 +37,12 @@ void main() {
     await w.attempt(() => p.fetchHistoryById(id: '1', force: true));
     await w.attempt(() => p.fetchRequisitionLines('1'));
     await w.attempt(
-      () => p.raiseRequisitionForPo(requisitionId: '1', lineItemIds: const [], raiseEntire: true, remarks: '1'),
+      () => p.raiseRequisitionForPo(
+        requisitionId: '1',
+        lineItemIds: const [],
+        raiseEntire: true,
+        remarks: '1',
+      ),
     );
     await w.attempt(() async => p.restoreNavigationState(const {}));
     await w.attempt(() async => p.resetDataAndState());

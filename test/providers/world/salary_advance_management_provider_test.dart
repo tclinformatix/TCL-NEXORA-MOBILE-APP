@@ -5,9 +5,14 @@ import 'package:nexora/providers/salaryAdvanceProviders/salary_advance_managemen
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('SalaryAdvanceManagementProvider answers every call', (w, backend) async {
+  providerTest('SalaryAdvanceManagementProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<SalaryAdvanceManagementProvider>();
-    await w.attempt(() => p.checkActionPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkActionPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() async => p.toggleSelectAll());
     await w.attempt(() => p.disburseSelected(const {}));
     await w.attempt(() => p.fetchOverview(companyId: 1, force: true));
@@ -30,7 +35,9 @@ void main() {
     await w.attempt(() => p.reloadFormPayPeriods(companyId: 1));
     await w.attempt(() => p.searchFormPayPeriods(companyId: 1, query: 'a'));
     await w.attempt(() => p.loadMoreFormPayPeriods(companyId: 1));
-    await w.attempt(() => p.fetchAdvanceHeadroom(employeeId: '1', payPeriodId: 1));
+    await w.attempt(
+      () => p.fetchAdvanceHeadroom(employeeId: '1', payPeriodId: 1),
+    );
     await w.attempt(() async => p.clearAdvanceHeadroom());
     await w.attempt(() => p.fetchPayPeriodStatistics(force: true));
     await w.attempt(() async => p.clearPayPeriodStatistics());

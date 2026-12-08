@@ -6,29 +6,45 @@ import 'package:nexora/models/employee/employee_pay_item_models.dart';
 import 'bank_advice_fixtures.dart' show adviceJson;
 import 'employee_fixtures.dart' show employeeRowJson;
 import 'employee_pay_item_fixtures.dart' show payItemDetailJson, payItemJson;
-import 'fake_emergency_advance_repository.dart' show EmergencyScenario, emergencyListRowJson, emergencyRecordJson;
+import 'fake_emergency_advance_repository.dart'
+    show EmergencyScenario, emergencyListRowJson, emergencyRecordJson;
 import 'fake_server.dart';
 import 'mess_fooding_fixtures.dart' show messFoodingConfigJson;
-import 'salary_appraisal_record_fixtures.dart' show appraisalDetailJson, appraisalListJson;
+import 'salary_appraisal_record_fixtures.dart'
+    show appraisalDetailJson, appraisalListJson;
 import 'tax_management_fixtures.dart' show manualTaxJson, taxBracketJson;
-import 'working_location_transfer_fixtures.dart' show transferDetailJson, transferListJson;
+import 'working_location_transfer_fixtures.dart'
+    show transferDetailJson, transferListJson;
 
 /// The answers the repository tests read, by endpoint (ids as `{id}`), from
 /// test/fixtures/sample_backend.json (tool/build_sample_backend.dart).
 final Map<String, Object?> sampleAnswers = () {
-  final recorded = (jsonDecode(File('test/fixtures/sample_backend.json').readAsStringSync()) as Map)
-      .cast<String, Object?>();
+  final recorded =
+      (jsonDecode(File('test/fixtures/sample_backend.json').readAsStringSync())
+              as Map)
+          .cast<String, Object?>();
   // Where a test answered with next to nothing, an answer built from the model the
   // app reads it into (tool/synthesize_samples.py).
-  final synthesized = (jsonDecode(File('test/fixtures/synthesized_backend.json').readAsStringSync()) as Map)
-      .cast<String, Object?>();
+  final synthesized =
+      (jsonDecode(
+                File(
+                  'test/fixtures/synthesized_backend.json',
+                ).readAsStringSync(),
+              )
+              as Map)
+          .cast<String, Object?>();
   return {...recorded, ...synthesized, ..._byHand};
 }();
 
 const _company = {'id': 'c-1', 'name': 'TCL', 'short_name': 'TCL'};
 
 /// HRM numbers its companies; ERP keys them by UUID.
-const _hrmCompany = {'id': 1, 'name': 'TCL', 'short_name': 'TCL', 'employee_id_prefix': 'TCL'};
+const _hrmCompany = {
+  'id': 1,
+  'name': 'TCL',
+  'short_name': 'TCL',
+  'employee_id_prefix': 'TCL',
+};
 
 Map<String, Object?> _page(List<Object?> results) => {
   'count': results.length,
@@ -45,7 +61,13 @@ Map<String, Object?> _page(List<Object?> results) => {
 const Map<String, Object?> _choices = {
   'companies': [_hrmCompany],
   'locations': [
-    {'id': 1, 'name': 'Head Office', 'short_name': 'HO', 'company': 1, 'company_id': 1},
+    {
+      'id': 1,
+      'name': 'Head Office',
+      'short_name': 'HO',
+      'company': 1,
+      'company_id': 1,
+    },
   ],
   'departments': [
     {'id': 1, 'name': 'Civil', 'location': 1, 'company': 1},
@@ -54,11 +76,16 @@ const Map<String, Object?> _choices = {
 
 /// Answers neither the tests nor the models give.
 final Map<String, Object?> _byHand = {
-  'GET /api/requisition-management/requisition-management-utils/informations/utils/': {
-    'companies': [_company],
-    'requisition_status': {'DRAFT': 'Draft', 'PENDING': 'Pending', 'APPROVED': 'Approved'},
-    'requisition_priority': {'LOW': 'Low', 'HIGH': 'High'},
-  },
+  'GET /api/requisition-management/requisition-management-utils/informations/utils/':
+      {
+        'companies': [_company],
+        'requisition_status': {
+          'DRAFT': 'Draft',
+          'PENDING': 'Pending',
+          'APPROVED': 'Approved',
+        },
+        'requisition_priority': {'LOW': 'Low', 'HIGH': 'High'},
+      },
   'GET /api/service_permission/role/fetch-all/': {
     ..._page([
       for (final (i, name) in ['HR Manager', 'Accountant'].indexed)
@@ -74,26 +101,34 @@ final Map<String, Object?> _byHand = {
           'updated_at': '2026-12-01T09:00:00Z',
         },
     ]),
-    'summary': {'total': 2, 'active': 2, 'inactive': 0, 'system': 1, 'custom': 1, 'members_assigned': 6},
+    'summary': {
+      'total': 2,
+      'active': 2,
+      'inactive': 0,
+      'system': 1,
+      'custom': 1,
+      'members_assigned': 6,
+    },
   },
   for (final unread in ['', '-unread'])
-    'GET /api/service_notification/notification/fetch-user$unread-notifications/': _page([
-      for (var i = 1; i <= 3; i++)
-        {
-          'id': i,
-          'read': i == 2,
-          'time_ago': '$i hours ago',
-          'notification': {
-            'id': 'n-$i',
-            'notification_type': ['INFO', 'WARNING', 'ERROR'][i - 1],
-            'title': 'Leave request $i',
-            'description': 'Rahim Uddin asked for leave.',
-            'link': '/leave-management/my-leave-requests/$i',
-            'company_name': 'TCL',
-            'created_at': '2026-12-0${i}T09:00:00Z',
-          },
-        },
-    ]),
+    'GET /api/service_notification/notification/fetch-user$unread-notifications/':
+        _page([
+          for (var i = 1; i <= 3; i++)
+            {
+              'id': i,
+              'read': i == 2,
+              'time_ago': '$i hours ago',
+              'notification': {
+                'id': 'n-$i',
+                'notification_type': ['INFO', 'WARNING', 'ERROR'][i - 1],
+                'title': 'Leave request $i',
+                'description': 'Rahim Uddin asked for leave.',
+                'link': '/leave-management/my-leave-requests/$i',
+                'company_name': 'TCL',
+                'created_at': '2026-12-0${i}T09:00:00Z',
+              },
+            },
+        ]),
   'GET /api/service_permission/permission/directory/': {
     'employees': sampleDirectory,
     'filters': {
@@ -113,48 +148,92 @@ final Map<String, Object?> _byHand = {
   ]) ...{
     'GET /api/service_payroll/$path/fetch-all/': _page([
       payItemJson(kind, id: 1),
-      payItemJson(kind, id: 2, isActive: false, calculationType: 'PERCENTAGE', effectiveTo: '2026-12-31'),
+      payItemJson(
+        kind,
+        id: 2,
+        isActive: false,
+        calculationType: 'PERCENTAGE',
+        effectiveTo: '2026-12-31',
+      ),
     ]),
-    'GET /api/service_payroll/$path/{id}/details/': payItemDetailJson(kind, id: 1),
+    'GET /api/service_payroll/$path/{id}/details/': payItemDetailJson(
+      kind,
+      id: 1,
+    ),
   },
   'GET /api/service_payroll/payroll/bank-advice/{id}/': adviceJson(),
   'GET /api/service_payroll/tax-brackets/fetch-all/': _page([
     taxBracketJson(id: 1),
-    taxBracketJson(id: 2, gender: 'female', max: null, rate: '10.00', isActive: false),
-  ]),
-  'GET /api/service_payroll/manual-tax/fetch-all/': _page([manualTaxJson(id: 1), manualTaxJson(id: 2)]),
-  for (final auto in [false, true])
-    'GET /api/salary_appraisal/${auto ? 'company' : 'hr'}-salary-appraisal/fetch/': _page([
-      appraisalListJson(auto: auto),
-      appraisalListJson(id: 22, type: 'decrement', applied: true, auto: auto, approval: 'Approved'),
-    ]),
-  for (final kind in ['hr', 'company'])
-    'GET /api/salary_appraisal/$kind-salary-appraisal/{id}/details/': appraisalDetailJson(
-      auto: kind == 'company',
-      canApprove: true,
-      canReject: true,
+    taxBracketJson(
+      id: 2,
+      gender: 'female',
+      max: null,
+      rate: '10.00',
+      isActive: false,
     ),
-  'GET /api/mess-fooding/mess-fooding/list/': _page([messFoodingConfigJson(id: 1), messFoodingConfigJson(id: 2)]),
+  ]),
+  'GET /api/service_payroll/manual-tax/fetch-all/': _page([
+    manualTaxJson(id: 1),
+    manualTaxJson(id: 2),
+  ]),
+  for (final auto in [false, true])
+    'GET /api/salary_appraisal/${auto ? 'company' : 'hr'}-salary-appraisal/fetch/':
+        _page([
+          appraisalListJson(auto: auto),
+          appraisalListJson(
+            id: 22,
+            type: 'decrement',
+            applied: true,
+            auto: auto,
+            approval: 'Approved',
+          ),
+        ]),
+  for (final kind in ['hr', 'company'])
+    'GET /api/salary_appraisal/$kind-salary-appraisal/{id}/details/':
+        appraisalDetailJson(
+          auto: kind == 'company',
+          canApprove: true,
+          canReject: true,
+        ),
+  'GET /api/mess-fooding/mess-fooding/list/': _page([
+    messFoodingConfigJson(id: 1),
+    messFoodingConfigJson(id: 2),
+  ]),
   'GET /api/employee/employee/fetch-employees/': _page([
     employeeRowJson(),
-    employeeRowJson(id: 'EMP-002', name: 'Rahim Uddin', status: 'Resigned', phone: null),
+    employeeRowJson(
+      id: 'EMP-002',
+      name: 'Rahim Uddin',
+      status: 'Resigned',
+      phone: null,
+    ),
   ]),
   for (final kind in ['management', 'requests']) ...{
-    'GET /api/employee/employee/employee-working-location-transfer-$kind/fetch/': _page([
-      transferListJson(),
-      transferListJson(id: 2, status: 'Approved', applied: true, initiatedById: 'EMP-009'),
-    ]),
-    'GET /api/employee/employee/employee-working-location-transfer-$kind/{id}/details/': transferDetailJson(),
+    'GET /api/employee/employee/employee-working-location-transfer-$kind/fetch/':
+        _page([
+          transferListJson(),
+          transferListJson(
+            id: 2,
+            status: 'Approved',
+            applied: true,
+            initiatedById: 'EMP-009',
+          ),
+        ]),
+    'GET /api/employee/employee/employee-working-location-transfer-$kind/{id}/details/':
+        transferDetailJson(),
     'GET /api/service_leave_management/leave-encashment-$kind/fetch/': _page([
       _encashment(1, 'Draft'),
       _encashment(2, 'Approved'),
     ]),
-    'GET /api/service_leave_management/leave-encashment-$kind/{id}/details/': _encashment(1, 'Draft'),
+    'GET /api/service_leave_management/leave-encashment-$kind/{id}/details/':
+        _encashment(1, 'Draft'),
   },
   'GET /api/service_payroll/emergency-advance-payouts/fetch-all/': _page([
-    for (final (i, scenario) in EmergencyScenario.values.indexed) emergencyListRowJson(id: i + 1, scenario: scenario),
+    for (final (i, scenario) in EmergencyScenario.values.indexed)
+      emergencyListRowJson(id: i + 1, scenario: scenario),
   ]),
-  'GET /api/service_payroll/emergency-advance-payouts/{id}/fetch/': emergencyRecordJson(),
+  'GET /api/service_payroll/emergency-advance-payouts/{id}/fetch/':
+      emergencyRecordJson(),
 };
 
 Map<String, Object?> _encashment(int id, String status) => {
@@ -252,8 +331,22 @@ Object? _report(String path) {
       {'key': 'paid', 'label': 'Paid', 'fmt': 'bool', 'align': 'left'},
     ];
     const rows = [
-      {'name': 'Civil', 'joined': '2026-12-01', 'days': 20, 'amount': 1000.5, 'share': 60, 'paid': true},
-      {'name': 'Accounts', 'joined': '2026-12-02', 'days': 10, 'amount': 500, 'share': 40, 'paid': false},
+      {
+        'name': 'Civil',
+        'joined': '2026-12-01',
+        'days': 20,
+        'amount': 1000.5,
+        'share': 60,
+        'paid': true,
+      },
+      {
+        'name': 'Accounts',
+        'joined': '2026-12-02',
+        'days': 10,
+        'amount': 500,
+        'share': 40,
+        'paid': false,
+      },
     ];
     return {
       'report': 'Summary',
@@ -273,7 +366,12 @@ Object? _report(String path) {
             'text': 'A note.',
             'items': [
               {'label': 'People', 'value': 30, 'color': 'green', 'fmt': 'int'},
-              {'label': 'Paid', 'value': 1500.5, 'color': 'red', 'fmt': 'money'},
+              {
+                'label': 'Paid',
+                'value': 1500.5,
+                'color': 'red',
+                'fmt': 'money',
+              },
             ],
             'data': {'From': '2026-12-01', 'To': '2026-12-31'},
           },
@@ -304,13 +402,19 @@ Object? _report(String path) {
 
 const _reportFilters = [
   {'key': 'search', 'label': 'Search', 'type': 'text', 'placeholder': 'Search'},
-  {'key': 'department', 'label': 'Department', 'type': 'select', 'source': 'departments'},
+  {
+    'key': 'department',
+    'label': 'Department',
+    'type': 'select',
+    'source': 'departments',
+  },
   {'key': 'from', 'label': 'From', 'type': 'date', 'required': true},
   {'key': 'paid', 'label': 'Paid only', 'type': 'boolean', 'default': true},
 ];
 
 /// A fixture's answer by the end of its path.
-Object? _known(String end) => sampleAnswers.entries.firstWhere((e) => e.key.endsWith(end)).value;
+Object? _known(String end) =>
+    sampleAnswers.entries.firstWhere((e) => e.key.endsWith(end)).value;
 
 /// Rounds off [answer] where it leaves a page with nothing to show.
 Object? _completed(String key, Object? answer) {
@@ -321,16 +425,26 @@ Object? _completed(String key, Object? answer) {
     return {
       ..._choices,
       for (final e in known.entries)
-        if (!(_choices.containsKey(e.key) && (e.value is List && (e.value as List).isEmpty)))
-          '${e.key}': e.value is Map && (e.value as Map).isEmpty && key.contains('/asset-management/')
+        if (!(_choices.containsKey(e.key) &&
+            (e.value is List && (e.value as List).isEmpty)))
+          '${e.key}':
+              e.value is Map &&
+                  (e.value as Map).isEmpty &&
+                  key.contains('/asset-management/')
               ? {'FIRST': 'First', 'SECOND': 'Second'}
               : e.value,
     };
   }
   if (RegExp(r'^GET .*/asset/[^/]+/detail/$').hasMatch(key) && answer is Map) {
-    return {...answer, 'requires_meter_log': true, 'requires_fuel_log': true, 'requires_work_log': true};
+    return {
+      ...answer,
+      'requires_meter_log': true,
+      'requires_fuel_log': true,
+      'requires_work_log': true,
+    };
   }
-  if (key.endsWith('/company-designation/fetch-all/') && answer is List) return _page(answer);
+  if (key.endsWith('/company-designation/fetch-all/') && answer is List)
+    return _page(answer);
   // Budget lines come grouped: by item type, then by category.
   if (key.endsWith('-boq-budgeting-line/') && key.contains('/fetch-')) {
     const total = {'total_cost': 1000.5, 'total_quantity': 12};
@@ -357,7 +471,9 @@ Object? _completed(String key, Object? answer) {
     };
   }
   // The same record in each of the lists a portfolio is made of.
-  if (key.endsWith('/my-portfolio/') && answer is Map && !answer.containsKey('active')) {
+  if (key.endsWith('/my-portfolio/') &&
+      answer is Map &&
+      !answer.containsKey('active')) {
     Map<String, Object?> record(int id, String status) => {
       'id': id,
       'loan_type': 'Personal Loan',
@@ -406,7 +522,10 @@ Object? _completed(String key, Object? answer) {
 
 Object? _statusAsText(Object? v) => switch (v) {
   final Map m => {
-    for (final e in m.entries) '${e.key}': e.key == 'status' && e.value is Map ? 'draft' : _statusAsText(e.value),
+    for (final e in m.entries)
+      '${e.key}': e.key == 'status' && e.value is Map
+          ? 'draft'
+          : _statusAsText(e.value),
   },
   final List l => [for (final x in l) _statusAsText(x)],
   _ => v,
@@ -423,13 +542,18 @@ final sampleMisses = <String>{};
 /// and anything else with an empty success.
 ///
 /// [change], when given, is put over every answer: a status, a flag.
-void serveSampleData(FakeServer server, {Object? Function(Object? answer)? change}) {
+void serveSampleData(
+  FakeServer server, {
+  Object? Function(Object? answer)? change,
+}) {
   Object? changed(Object? answer) => change == null ? answer : change(answer);
   server.handle((r) {
     final key = sampleKey(r.method, r.path);
-    if (_report(r.path) case final report?) return FakeResponse(200, changed(report));
+    if (_report(r.path) case final report?)
+      return FakeResponse(200, changed(report));
     // Asked for without a page, the roles come as a plain list.
-    if (r.path.endsWith('/role/fetch-all/') && !r.uri.queryParameters.containsKey('page')) {
+    if (r.path.endsWith('/role/fetch-all/') &&
+        !r.uri.queryParameters.containsKey('page')) {
       return FakeResponse(200, changed((sampleAnswers[key] as Map)['results']));
     }
     if (sampleAnswers.containsKey(key)) {

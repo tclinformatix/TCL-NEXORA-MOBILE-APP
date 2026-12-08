@@ -28,12 +28,17 @@ class PayrollBackend {
             {
               'pk': 901,
               'sequence_no': 1,
-              'layer_final_status': status == 'APPROVED' ? 'approved' : 'pending',
+              'layer_final_status': status == 'APPROVED'
+                  ? 'approved'
+                  : 'pending',
               'status': status == 'APPROVED' ? 'approved' : 'pending',
               'role': 'Finance Head',
               'can_approve': status == 'FINALIZED',
               'can_reject': status == 'FINALIZED',
-              'sequence_approver_information': {'id': 'TCL-0009', 'full_name': 'Nusrat Jahan'},
+              'sequence_approver_information': {
+                'id': 'TCL-0009',
+                'full_name': 'Nusrat Jahan',
+              },
             },
           ],
         },
@@ -43,15 +48,26 @@ class PayrollBackend {
   void install(FakeServer server) {
     server
       ..on('GET', '$_runs/5/detail/', (_) => FakeResponse(200, _detail()))
-      ..on('GET', '$_runs/5/recovery-preview/', (_) => FakeResponse(200, recoveryPreviewJson()))
-      ..on('GET', '$_runs/payroll-employees/', (_) => const FakeResponse(200, <dynamic>[]))
+      ..on(
+        'GET',
+        '$_runs/5/recovery-preview/',
+        (_) => FakeResponse(200, recoveryPreviewJson()),
+      )
+      ..on(
+        'GET',
+        '$_runs/payroll-employees/',
+        (_) => const FakeResponse(200, <dynamic>[]),
+      )
       ..on('POST', '$_runs/5/calculate/', (r) {
         calculated.add(r.body as Map);
         status = 'CALCULATED';
-        return const FakeResponse(200, {'message': 'Payroll calculated for 2 employees'});
+        return const FakeResponse(200, {
+          'message': 'Payroll calculated for 2 employees',
+        });
       })
       ..on('POST', '$_runs/5/finalize/', (_) {
-        if (status != 'CALCULATED') return const FakeResponse(400, {'error': 'Calculate first'});
+        if (status != 'CALCULATED')
+          return const FakeResponse(400, {'error': 'Calculate first'});
         status = 'FINALIZED';
         return const FakeResponse(200, {'message': 'Sent for approval'});
       })
@@ -76,59 +92,88 @@ Future<void> _menu(WidgetTester tester, String action) async {
 }
 
 void payrollFlows() {
-  testWidgets('a draft run is calculated, finalized, approved and ready to disburse', (tester) async {
-    final payroll = PayrollBackend();
-    final server = await startApp(tester, signedIn: true, configure: payroll.install);
+  testWidgets(
+    'a draft run is calculated, finalized, approved and ready to disburse',
+    (tester) async {
+      final payroll = PayrollBackend();
+      final server = await startApp(
+        tester,
+        signedIn: true,
+        configure: payroll.install,
+      );
 
-    AppRoutes.navigatorKey.currentState!.pushNamed(AppRoutes.payrollRunDetails, arguments: 5);
-    await settle(tester);
-    expect(find.text('Run profile'), findsOneWidget);
+      AppRoutes.navigatorKey.currentState!.pushNamed(
+        AppRoutes.payrollRunDetails,
+        arguments: 5,
+      );
+      await settle(tester);
+      expect(find.text('Run profile'), findsOneWidget);
 
-    // ── Calculate ───────────────────────────────────────────────────────────
-    await _menu(tester, 'Calculate');
-    final runButton = find.text('Run Calculation');
-    await tester.scrollUntilVisible(
-      runButton,
-      300,
-      scrollable: find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable)).first,
-    );
-    await tester.tap(runButton);
-    await settle(tester);
-    expect(payroll.calculated, hasLength(1));
-    expect(payroll.status, 'CALCULATED');
+      // ── Calculate ───────────────────────────────────────────────────────────
+      await _menu(tester, 'Calculate');
+      final runButton = find.text('Run Calculation');
+      await tester.scrollUntilVisible(
+        runButton,
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byType(BottomSheet),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.tap(runButton);
+      await settle(tester);
+      expect(payroll.calculated, hasLength(1));
+      expect(payroll.status, 'CALCULATED');
 
-    // ── Finalize ────────────────────────────────────────────────────────────
-    await _menu(tester, 'Finalize');
-    await tester.tap(
-      find.descendant(of: find.byType(Dialog), matching: find.bySubtype<ElevatedButton>()).last,
-    );
-    await settle(tester);
-    expect(payroll.status, 'FINALIZED');
-    expect(server.requests.where((r) => r.path.endsWith('$_runs/5/finalize/')), hasLength(1));
+      // ── Finalize ────────────────────────────────────────────────────────────
+      await _menu(tester, 'Finalize');
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(Dialog),
+              matching: find.bySubtype<ElevatedButton>(),
+            )
+            .last,
+      );
+      await settle(tester);
+      expect(payroll.status, 'FINALIZED');
+      expect(
+        server.requests.where((r) => r.path.endsWith('$_runs/5/finalize/')),
+        hasLength(1),
+      );
 
-    // ── The signatory approves ──────────────────────────────────────────────
-    await clearToasts(tester);
-    await tester.tap(find.byTooltip('Signatories'));
-    await settle(tester);
-    expect(find.text('Payroll Run Signatories'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Approve').last);
-    await settle(tester);
-    await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.text('Approve')).last);
-    await settle(tester);
+      // ── The signatory approves ──────────────────────────────────────────────
+      await clearToasts(tester);
+      await tester.tap(find.byTooltip('Signatories'));
+      await settle(tester);
+      expect(find.text('Payroll Run Signatories'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Approve').last);
+      await settle(tester);
+      await tester.tap(
+        find
+            .descendant(of: find.byType(Dialog), matching: find.text('Approve'))
+            .last,
+      );
+      await settle(tester);
 
-    final approve = server.requests.lastWhere((r) => r.path.endsWith('/signatory/901/approve/'));
-    final hrm = Uri.parse(BackendConfig.apiBaseUrl(BackendSource.hrm));
-    expect(
-      approve.uri.authority,
-      hrm.authority,
-      reason: 'HRM relays the decision; the ERP host does not serve it',
-    );
-    expect(payroll.status, 'APPROVED');
+      final approve = server.requests.lastWhere(
+        (r) => r.path.endsWith('/signatory/901/approve/'),
+      );
+      final hrm = Uri.parse(BackendConfig.apiBaseUrl(BackendSource.hrm));
+      expect(
+        approve.uri.authority,
+        hrm.authority,
+        reason: 'HRM relays the decision; the ERP host does not serve it',
+      );
+      expect(payroll.status, 'APPROVED');
 
-    // ── Approved: it can be disbursed, and no longer finalized ──────────────
-    await _openMenu(tester);
-    expect(find.text('Disburse'), findsOneWidget);
-    expect(find.text('Finalize'), findsNothing);
-    await clearToasts(tester);
-  });
+      // ── Approved: it can be disbursed, and no longer finalized ──────────────
+      await _openMenu(tester);
+      expect(find.text('Disburse'), findsOneWidget);
+      expect(find.text('Finalize'), findsNothing);
+      await clearToasts(tester);
+    },
+  );
 }

@@ -5,9 +5,14 @@ import 'package:nexora/providers/salaryProviders/salary_deduction_type_provider.
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('SalaryDeductionTypeProvider answers every call', (w, backend) async {
+  providerTest('SalaryDeductionTypeProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<SalaryDeductionTypeProvider>();
-    await w.attempt(() => p.checkActionPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkActionPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() => p.fetchUtils(force: true));
     await w.attempt(() => p.selectCompany(1));
     await w.attempt(() => p.selectCategory('a'));

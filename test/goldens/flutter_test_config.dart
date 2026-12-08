@@ -15,9 +15,9 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) {
   // No font downloads: the text is drawn as blocks anyway.
   GoogleFonts.config.allowRuntimeFetching = false;
   return AlchemistConfig.runWithConfig(
-  config: const AlchemistConfig(
-    platformGoldensConfig: PlatformGoldensConfig(enabled: false),
-  ),
-  run: () async => testMain(),
-);
+    config: const AlchemistConfig(
+      platformGoldensConfig: PlatformGoldensConfig(enabled: false),
+    ),
+    run: () async => testMain(),
+  );
 }

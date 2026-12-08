@@ -35,7 +35,12 @@ FakeServer _server() => FakeServer()
     final checks = ((r.body as Map)['checks'] as List).cast<Map>();
     return FakeResponse(200, {
       'results': [
-        for (final c in checks) {'feature': c['feature_name'], 'action': c['action_name'], 'has_permission': true},
+        for (final c in checks)
+          {
+            'feature': c['feature_name'],
+            'action': c['action_name'],
+            'has_permission': true,
+          },
       ],
     });
   });
@@ -57,14 +62,18 @@ void _signedIn() => FlutterSecureStorage.setMockInitialValues({
 });
 
 Future<void> _grantIfAsked(PatrolIntegrationTester $) async {
-  if (await $.platform.mobile.isPermissionDialogVisible(timeout: const Duration(seconds: 5))) {
+  if (await $.platform.mobile.isPermissionDialogVisible(
+    timeout: const Duration(seconds: 5),
+  )) {
     await $.platform.mobile.grantPermissionWhenInUse();
   }
 }
 
 void main() {
   patrolTest('the notification permission prompt can be answered', ($) async {
-    await $.pumpWidgetAndSettle(const MaterialApp(home: Scaffold(body: Text('asking'))));
+    await $.pumpWidgetAndSettle(
+      const MaterialApp(home: Scaffold(body: Text('asking'))),
+    );
     final notifications = NotificationService();
     await notifications.initialize();
 
@@ -75,7 +84,9 @@ void main() {
     expect(await $.platform.mobile.isPermissionDialogVisible(), isFalse);
   });
 
-  patrolTest('a notification tapped in the shade opens the page it links to', ($) async {
+  patrolTest('a notification tapped in the shade opens the page it links to', (
+    $,
+  ) async {
     _signedIn();
     final server = _server();
     final notifications = NotificationService();
@@ -84,11 +95,19 @@ void main() {
     await _grantIfAsked($);
     await asking;
     // As bootstrap does: the push service takes the notification taps.
-    final push = PushService(transport: OffPushTransport(), notifications: notifications);
+    final push = PushService(
+      transport: OffPushTransport(),
+      notifications: notifications,
+    );
     await push.initialize();
 
     await $.pumpWidget(
-      buildApp(themeProvider: ThemeProvider(), notificationService: notifications, pushService: push, dio: server.dio()),
+      buildApp(
+        themeProvider: ThemeProvider(),
+        notificationService: notifications,
+        pushService: push,
+        dio: server.dio(),
+      ),
     );
     await $.pump(const Duration(seconds: 2));
     await $.pumpAndSettle();
@@ -113,7 +132,9 @@ void main() {
     await notifications.cancelAll();
   });
 
-  patrolTest('closing the file picker without a file attaches nothing', ($) async {
+  patrolTest('closing the file picker without a file attaches nothing', (
+    $,
+  ) async {
     List<Object>? picked;
     await $.pumpWidgetAndSettle(
       MaterialApp(
@@ -137,29 +158,47 @@ void main() {
     expect($('Attach'), findsOneWidget);
   });
 
-  patrolTest('a downloaded file is saved into Downloads through the app\'s own channel', ($) async {
-    final server = FakeServer()
-      ..on(
-        'GET',
-        '/payslip.pdf',
-        (_) => FakeResponse(200, Uint8List.fromList(utf8.encode('%PDF-1.4 payslip')), {
-          'content-disposition': 'attachment; filename="payslip-jan-2026.pdf"',
-        }),
+  patrolTest(
+    'a downloaded file is saved into Downloads through the app\'s own channel',
+    ($) async {
+      final server = FakeServer()
+        ..on(
+          'GET',
+          '/payslip.pdf',
+          (_) => FakeResponse(
+            200,
+            Uint8List.fromList(utf8.encode('%PDF-1.4 payslip')),
+            {
+              'content-disposition':
+                  'attachment; filename="payslip-jan-2026.pdf"',
+            },
+          ),
+        );
+      final notifications = NotificationService();
+      await notifications.initialize();
+      await $.pumpWidgetAndSettle(
+        const MaterialApp(home: Scaffold(body: Text('downloading'))),
       );
-    final notifications = NotificationService();
-    await notifications.initialize();
-    await $.pumpWidgetAndSettle(const MaterialApp(home: Scaffold(body: Text('downloading'))));
 
-    final result = await DownloadManager(
-      dio: server.dio(),
-      notifications: notifications,
-      target: DownloadTarget.android,
-    ).downloadToDownloads(url: 'https://api.test/payslip.pdf', fileName: 'payslip.pdf', mimeType: MimeType.pdf);
+      final result =
+          await DownloadManager(
+            dio: server.dio(),
+            notifications: notifications,
+            target: DownloadTarget.android,
+          ).downloadToDownloads(
+            url: 'https://api.test/payslip.pdf',
+            fileName: 'payslip.pdf',
+            mimeType: MimeType.pdf,
+          );
 
-    // MediaStore gives back a content:// address (Android 10 and later), or a
-    // path in Download/NEXORA before that.
-    expect(result.savedPath, anyOf(startsWith('content://'), contains('Download')));
-    expect(result.fileName, 'payslip-jan-2026.pdf');
-    await notifications.cancelAll();
-  });
+      // MediaStore gives back a content:// address (Android 10 and later), or a
+      // path in Download/NEXORA before that.
+      expect(
+        result.savedPath,
+        anyOf(startsWith('content://'), contains('Download')),
+      );
+      expect(result.fileName, 'payslip-jan-2026.pdf');
+      await notifications.cancelAll();
+    },
+  );
 }

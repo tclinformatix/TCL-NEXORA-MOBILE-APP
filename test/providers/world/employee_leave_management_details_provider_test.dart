@@ -5,12 +5,22 @@ import 'package:nexora/providers/leaveManagementProviders/employee_leave_managem
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('EmployeeLeaveManagementDetailsProvider answers every call', (w, backend) async {
+  providerTest('EmployeeLeaveManagementDetailsProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<EmployeeLeaveManagementDetailsProvider>();
-    await w.attempt(() => p.checkPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() => p.fetchDetails(1, force: true));
     await w.attempt(
-      () => p.fetchPreview(leavePolicyId: 1, employeeId: '1', leaveStartDate: '2026-12-01', leaveEndDate: '2026-12-01'),
+      () => p.fetchPreview(
+        leavePolicyId: 1,
+        employeeId: '1',
+        leaveStartDate: '2026-12-01',
+        leaveEndDate: '2026-12-01',
+      ),
     );
     await w.attempt(() async => p.clearPreview());
     await w.attempt(

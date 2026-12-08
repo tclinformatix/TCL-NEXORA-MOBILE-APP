@@ -7,7 +7,9 @@ import '../../helpers/provider_world.dart';
 void main() {
   providerTest('AssetWorkLogProvider answers every call', (w, backend) async {
     final p = w.read<AssetWorkLogProvider>();
-    await w.attempt(() => p.checkActionPermissions(forceRefresh: true, context: w.context));
+    await w.attempt(
+      () => p.checkActionPermissions(forceRefresh: true, context: w.context),
+    );
     await w.attempt(() => p.fetchUtils());
     await w.attempt(() => p.fetchUtilsForModal());
     await w.attempt(() => p.fetchDetailById(1));

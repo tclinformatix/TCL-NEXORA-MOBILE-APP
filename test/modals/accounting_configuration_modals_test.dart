@@ -56,10 +56,14 @@ class _Repo extends Fake implements AcountingConfigurationRepository {
   }
 
   @override
-  Future<List<FiscalYearModel>> fetchFiscalYears({required String companyUuid}) async => [_fy2026];
+  Future<List<FiscalYearModel>> fetchFiscalYears({
+    required String companyUuid,
+  }) async => [_fy2026];
 
   @override
-  Future<List<FiscalPeriodModel>> fetchFiscalPeriods({required String companyUuid}) async => const [];
+  Future<List<FiscalPeriodModel>> fetchFiscalPeriods({
+    required String companyUuid,
+  }) async => const [];
 
   @override
   Future<FiscalYearModel> createFiscalYear({
@@ -137,7 +141,11 @@ class _Repo extends Fake implements AcountingConfigurationRepository {
     FiscalPeriodStatus? status,
   }) async {
     if (failWith != null) _fail();
-    saves['updateFiscalPeriod'] = {'id': fiscalPeriodUuid, 'name': name, 'status': status};
+    saves['updateFiscalPeriod'] = {
+      'id': fiscalPeriodUuid,
+      'name': name,
+      'status': status,
+    };
     return FiscalPeriodModel(
       id: fiscalPeriodUuid,
       fiscalYearId: fiscalYearUuid,
@@ -182,7 +190,9 @@ void main() {
                     onPressed: () async {
                       launch.result = await Navigator.push<Object?>(
                         context,
-                        MaterialPageRoute(builder: (_) => Scaffold(body: modal)),
+                        MaterialPageRoute(
+                          builder: (_) => Scaffold(body: modal),
+                        ),
                       );
                       launch.closed = true;
                     },
@@ -202,7 +212,9 @@ void main() {
 
   Finder field(String label) => find.descendant(
     of: find.byWidgetPredicate(
-      (w) => w.runtimeType.toString() == 'CustomTextFormField' && (w as dynamic).label == label,
+      (w) =>
+          w.runtimeType.toString() == 'CustomTextFormField' &&
+          (w as dynamic).label == label,
     ),
     matching: find.byType(TextField),
   );
@@ -223,7 +235,9 @@ void main() {
   }
 
   Future<void> toggle(WidgetTester tester, String title) async {
-    final box = find.ancestor(of: find.text(title), matching: find.byType(Row)).first;
+    final box = find
+        .ancestor(of: find.text(title), matching: find.byType(Row))
+        .first;
     await tester.tap(find.descendant(of: box, matching: find.byType(Checkbox)));
     await tester.pumpAndSettle();
   }
@@ -235,14 +249,21 @@ void main() {
   }
 
   group('currency form', () {
-    testWidgets('create needs every field, then returns the currency', (tester) async {
+    testWidgets('create needs every field, then returns the currency', (
+      tester,
+    ) async {
       provider = AccountingConfigurationProvider(repository: repo);
       final launch = await open(
         tester,
-        const AccountingConfigCurrencyFormModal(mode: AccountingConfigurationCurrencyFormMode.create),
+        const AccountingConfigCurrencyFormModal(
+          mode: AccountingConfigurationCurrencyFormMode.create,
+        ),
       );
       expect(find.text('Add Currency'), findsOneWidget);
-      expect(tester.widget<TextField>(field('Precision')).controller!.text, '2');
+      expect(
+        tester.widget<TextField>(field('Precision')).controller!.text,
+        '2',
+      );
 
       await tapText(tester, 'Create Currency');
       expect(find.text('This field is required'), findsNWidgets(3));
@@ -255,28 +276,45 @@ void main() {
       await tapText(tester, 'Create Currency');
 
       final c = launch.result as CurrencyModel;
-      expect([c.id, c.code, c.symbol, c.name, c.precision], [-1, 'EUR', '€', 'Euro', 3]);
+      expect(
+        [c.id, c.code, c.symbol, c.name, c.precision],
+        [-1, 'EUR', '€', 'Euro', 3],
+      );
     });
 
     testWidgets('edit keeps the code fixed and the id', (tester) async {
       final launch = await open(
         tester,
-        AccountingConfigCurrencyFormModal(mode: AccountingConfigurationCurrencyFormMode.edit, initialCurrency: _usd),
+        AccountingConfigCurrencyFormModal(
+          mode: AccountingConfigurationCurrencyFormMode.edit,
+          initialCurrency: _usd,
+        ),
       );
       expect(find.text('Edit Currency'), findsOneWidget);
-      expect(find.text('Currency code cannot be changed after creation'), findsOneWidget);
+      expect(
+        find.text('Currency code cannot be changed after creation'),
+        findsOneWidget,
+      );
       expect(tester.widget<TextField>(field('Currency Code')).readOnly, isTrue);
 
       await tester.enterText(field('Currency Name'), 'Dollar');
       await tapText(tester, 'Update Currency');
       final c = launch.result as CurrencyModel;
-      expect([c.id, c.code, c.name, c.companyUuid], [1, 'USD', 'Dollar', 'c-1']);
+      expect(
+        [c.id, c.code, c.name, c.companyUuid],
+        [1, 'USD', 'Dollar', 'c-1'],
+      );
     });
 
-    testWidgets('view has no submit, and close returns nothing', (tester) async {
+    testWidgets('view has no submit, and close returns nothing', (
+      tester,
+    ) async {
       final launch = await open(
         tester,
-        AccountingConfigCurrencyFormModal(mode: AccountingConfigurationCurrencyFormMode.view, initialCurrency: _usd),
+        AccountingConfigCurrencyFormModal(
+          mode: AccountingConfigurationCurrencyFormMode.view,
+          initialCurrency: _usd,
+        ),
       );
       expect(find.text('Currency Details'), findsOneWidget);
       expect(find.text('Update Currency'), findsNothing);
@@ -288,7 +326,9 @@ void main() {
   });
 
   group('FX rate form', () {
-    testWidgets('create picks both currencies and a positive rate', (tester) async {
+    testWidgets('create picks both currencies and a positive rate', (
+      tester,
+    ) async {
       final launch = await open(
         tester,
         AccountingConfigurationFxRateFormModal(
@@ -326,17 +366,22 @@ void main() {
 
       await tapText(tester, 'Create FX Rate');
       final r = launch.result as FxRateModel;
-      expect([r.fromCurrencyId, r.toCurrencyId, r.fromCurrencyCode, r.toCurrencyCode, r.rate, r.companyUuid], [
-        1,
-        2,
-        'USD',
-        'BDT',
-        '121.5',
-        'c-1',
-      ]);
+      expect(
+        [
+          r.fromCurrencyId,
+          r.toCurrencyId,
+          r.fromCurrencyCode,
+          r.toCurrencyCode,
+          r.rate,
+          r.companyUuid,
+        ],
+        [1, 2, 'USD', 'BDT', '121.5', 'c-1'],
+      );
     });
 
-    testWidgets('edit shows the fixed currencies and changes only the rate', (tester) async {
+    testWidgets('edit shows the fixed currencies and changes only the rate', (
+      tester,
+    ) async {
       final launch = await open(
         tester,
         AccountingConfigurationFxRateFormModal(
@@ -356,7 +401,10 @@ void main() {
         ),
       );
       expect(find.text('Edit FX Rate'), findsOneWidget);
-      expect(find.text('Currencies cannot be changed after creation'), findsNWidgets(2));
+      expect(
+        find.text('Currencies cannot be changed after creation'),
+        findsNWidgets(2),
+      );
 
       await tester.enterText(field('Exchange Rate'), '122');
       await tapText(tester, 'Update FX Rate');
@@ -366,7 +414,9 @@ void main() {
   });
 
   group('fiscal year form', () {
-    testWidgets('create needs both dates, then saves and closes', (tester) async {
+    testWidgets('create needs both dates, then saves and closes', (
+      tester,
+    ) async {
       final launch = await open(
         tester,
         const AccountingConfigurationFiscalYearFormModal(
@@ -389,7 +439,10 @@ void main() {
       expect(find.textContaining('1 days', findRichText: true), findsWidgets);
 
       await toggle(tester, 'Active Fiscal Year');
-      expect(find.text('Active fiscal years cannot be closed.'), findsOneWidget);
+      expect(
+        find.text('Active fiscal years cannot be closed.'),
+        findsOneWidget,
+      );
 
       await tapText(tester, 'Create Fiscal Year');
       await drainToasts(tester);
@@ -399,7 +452,9 @@ void main() {
       expect(launch.closed, isTrue);
     });
 
-    testWidgets('a server field error stays on the form under its field', (tester) async {
+    testWidgets('a server field error stays on the form under its field', (
+      tester,
+    ) async {
       final launch = await open(
         tester,
         AccountingConfigurationFiscalYearFormModal(
@@ -435,7 +490,9 @@ void main() {
       expect(launch.closed, isTrue);
     });
 
-    testWidgets('a uniqueness refusal is shown on the active switch', (tester) async {
+    testWidgets('a uniqueness refusal is shown on the active switch', (
+      tester,
+    ) async {
       await open(
         tester,
         AccountingConfigurationFiscalYearFormModal(
@@ -444,11 +501,17 @@ void main() {
           initialFiscalYear: _fy2026,
         ),
       );
-      repo.failWith = ApiException(statusCode: 400, message: 'unique constraint on is_active');
+      repo.failWith = ApiException(
+        statusCode: 400,
+        message: 'unique constraint on is_active',
+      );
       await toggle(tester, 'Active Fiscal Year');
       await tapText(tester, 'Update Fiscal Year');
       await drainToasts(tester);
-      expect(find.text('Only one fiscal year can be active per company'), findsWidgets);
+      expect(
+        find.text('Only one fiscal year can be active per company'),
+        findsWidgets,
+      );
     });
 
     testWidgets('an unreached server keeps the form open', (tester) async {
@@ -469,7 +532,11 @@ void main() {
   });
 
   group('fiscal period form', () {
-    Future<_Launch> openPeriod(WidgetTester tester, {FiscalPeriodModel? initial, bool view = false}) async {
+    Future<_Launch> openPeriod(
+      WidgetTester tester, {
+      FiscalPeriodModel? initial,
+      bool view = false,
+    }) async {
       await provider.selectCompany('c-1');
       return open(
         tester,
@@ -485,7 +552,9 @@ void main() {
       );
     }
 
-    testWidgets('create needs a year, a name and dates inside the year', (tester) async {
+    testWidgets('create needs a year, a name and dates inside the year', (
+      tester,
+    ) async {
       final launch = await openPeriod(tester);
       expect(find.text('Add Fiscal Period'), findsOneWidget);
 
@@ -515,7 +584,9 @@ void main() {
       expect(launch.closed, isTrue);
     });
 
-    testWidgets('a field error from the server lands under the field', (tester) async {
+    testWidgets('a field error from the server lands under the field', (
+      tester,
+    ) async {
       final launch = await openPeriod(
         tester,
         initial: FiscalPeriodModel(
@@ -528,9 +599,15 @@ void main() {
         ),
       );
       expect(find.text('Edit Fiscal Period'), findsOneWidget);
-      expect(find.text('Fiscal year cannot be changed after creation'), findsOneWidget);
+      expect(
+        find.text('Fiscal year cannot be changed after creation'),
+        findsOneWidget,
+      );
 
-      repo.failWith = ApiException(statusCode: 400, message: 'end_date: Overlaps February');
+      repo.failWith = ApiException(
+        statusCode: 400,
+        message: 'end_date: Overlaps February',
+      );
       await tapText(tester, 'Update Period');
       await drainToasts(tester);
       expect(find.text('Overlaps February'), findsOneWidget);
@@ -600,72 +677,98 @@ void main() {
   });
 
   group('configuration form', () {
-    AccountingConfig initialConfig({String coaType = 'SINGLE'}) => AccountingConfig(
-      primaryKey: 'cfg-1',
-      companyUuid: 'c-1',
-      companyName: 'Acme',
-      codeFormat: 'HIERARCHICAL',
-      spacingStrategy: 'LARGE',
-      getSpacingStrategyDisplay: null,
-      maxHierarchyDepth: 5,
-      allowTransactionsOnHeader: false,
-      coaType: coaType,
-      syncDepth: 0,
-      coaEntityType: null,
-      coaEntityTypeDisplay: null,
-      enforceParentTypeMatch: false,
-      fiscalYearStartMonth: 7,
-      fiscalYearStartDay: 1,
-      currency: 2,
-      currencyCode: 'BDT',
-      enableMultiCurrency: false,
-      industryTemplate: '',
-      createdAt: null,
-      updatedAt: null,
-    );
-
-    Future<_Launch> openConfig(WidgetTester tester, {AccountingConfigurationFormMode mode = AccountingConfigurationFormMode.create}) =>
-        open(
-          tester,
-          AccountingConfigurationFormModal(
-            mode: mode,
-            initialConfig: initialConfig(),
-            currencies: [_usd, _bdt],
-            coaEntityTypes: const [
-              ['PROJECT', 'Project'],
-              ['DEPARTMENT', 'Department'],
-            ],
-          ),
+    AccountingConfig initialConfig({String coaType = 'SINGLE'}) =>
+        AccountingConfig(
+          primaryKey: 'cfg-1',
+          companyUuid: 'c-1',
+          companyName: 'Acme',
+          codeFormat: 'HIERARCHICAL',
+          spacingStrategy: 'LARGE',
+          getSpacingStrategyDisplay: null,
+          maxHierarchyDepth: 5,
+          allowTransactionsOnHeader: false,
+          coaType: coaType,
+          syncDepth: 0,
+          coaEntityType: null,
+          coaEntityTypeDisplay: null,
+          enforceParentTypeMatch: false,
+          fiscalYearStartMonth: 7,
+          fiscalYearStartDay: 1,
+          currency: 2,
+          currencyCode: 'BDT',
+          enableMultiCurrency: false,
+          industryTemplate: '',
+          createdAt: null,
+          updatedAt: null,
         );
 
-    Future<void> section(WidgetTester tester, String title) => tapText(tester, title);
+    Future<_Launch> openConfig(
+      WidgetTester tester, {
+      AccountingConfigurationFormMode mode =
+          AccountingConfigurationFormMode.create,
+    }) => open(
+      tester,
+      AccountingConfigurationFormModal(
+        mode: mode,
+        initialConfig: initialConfig(),
+        currencies: [_usd, _bdt],
+        coaEntityTypes: const [
+          ['PROJECT', 'Project'],
+          ['DEPARTMENT', 'Department'],
+        ],
+      ),
+    );
 
-    String submitLabel(WidgetTester tester) => find.textContaining('Configuration').evaluate().isNotEmpty
-        ? (tester.widget<Text>(find.descendant(of: find.byType(ElevatedButton), matching: find.byType(Text))).data!)
+    Future<void> section(WidgetTester tester, String title) =>
+        tapText(tester, title);
+
+    String submitLabel(WidgetTester tester) =>
+        find.textContaining('Configuration').evaluate().isNotEmpty
+        ? (tester
+              .widget<Text>(
+                find.descendant(
+                  of: find.byType(ElevatedButton),
+                  matching: find.byType(Text),
+                ),
+              )
+              .data!)
         : '';
 
-    testWidgets('unchanged, it returns the starting configuration as SINGLE', (tester) async {
+    testWidgets('unchanged, it returns the starting configuration as SINGLE', (
+      tester,
+    ) async {
       final launch = await openConfig(tester);
       await tapText(tester, submitLabel(tester));
       final c = launch.result as AccountingConfig;
-      expect([c.primaryKey, c.coaType, c.syncDepth, c.coaEntityType, c.currencyCode, c.fiscalYearStartMonth], [
-        'cfg-1',
-        'SINGLE',
-        0,
-        null,
-        'BDT',
-        7,
-      ]);
+      expect(
+        [
+          c.primaryKey,
+          c.coaType,
+          c.syncDepth,
+          c.coaEntityType,
+          c.currencyCode,
+          c.fiscalYearStartMonth,
+        ],
+        ['cfg-1', 'SINGLE', 0, null, 'BDT', 7],
+      );
     });
 
-    testWidgets('multiple COA needs an entity type and a sync depth up to 10', (tester) async {
-      final launch = await openConfig(tester, mode: AccountingConfigurationFormMode.edit);
+    testWidgets('multiple COA needs an entity type and a sync depth up to 10', (
+      tester,
+    ) async {
+      final launch = await openConfig(
+        tester,
+        mode: AccountingConfigurationFormMode.edit,
+      );
       await section(tester, 'Chart of Accounts Setup');
       await tapText(tester, 'Multiple COA');
 
       final label = submitLabel(tester);
       await tapText(tester, label);
-      expect(find.text('Entity type is required for Multiple COA'), findsOneWidget);
+      expect(
+        find.text('Entity type is required for Multiple COA'),
+        findsOneWidget,
+      );
       expect(launch.closed, isFalse);
 
       await tapText(tester, 'Select Entity Type');
@@ -677,10 +780,15 @@ void main() {
       await tester.enterText(field('Sync Depth'), '3');
       await tapText(tester, label);
       final c = launch.result as AccountingConfig;
-      expect([c.coaType, c.coaEntityType, c.syncDepth], ['MULTIPLE', 'DEPARTMENT', 3]);
+      expect(
+        [c.coaType, c.coaEntityType, c.syncDepth],
+        ['MULTIPLE', 'DEPARTMENT', 3],
+      );
     });
 
-    testWidgets('a wrong depth in a closed section still stops the save', (tester) async {
+    testWidgets('a wrong depth in a closed section still stops the save', (
+      tester,
+    ) async {
       final launch = await openConfig(tester);
       await section(tester, 'Code Generation Settings');
       await tester.enterText(field('Max Hierarchy Depth'), '50');
@@ -690,7 +798,10 @@ void main() {
       expect(launch.closed, isFalse);
 
       await section(tester, 'Code Generation Settings');
-      expect(find.text('Max hierarchy depth must be between 2 and 10'), findsOneWidget);
+      expect(
+        find.text('Max hierarchy depth must be between 2 and 10'),
+        findsOneWidget,
+      );
       await tester.enterText(field('Max Hierarchy Depth'), '');
       await tapText(tester, submitLabel(tester));
       expect(find.text('This field is required'), findsOneWidget);
@@ -715,7 +826,10 @@ void main() {
       await tapText(tester, 'Enable Multi-Currency Support');
 
       await section(tester, 'Industry Template');
-      await tester.enterText(field('Industry Template (Optional)'), 'Construction');
+      await tester.enterText(
+        field('Industry Template (Optional)'),
+        'Construction',
+      );
 
       await tapText(tester, submitLabel(tester));
       final c = launch.result as AccountingConfig;

@@ -7,7 +7,9 @@ import '../../helpers/provider_world.dart';
 void main() {
   providerTest('ProjectTypesProvider answers every call', (w, backend) async {
     final p = w.read<ProjectTypesProvider>();
-    await w.attempt(() => p.checkActionPermissions(forceRefresh: true, context: w.context));
+    await w.attempt(
+      () => p.checkActionPermissions(forceRefresh: true, context: w.context),
+    );
     await w.attempt(() => p.fetchUtils(force: true));
     await w.attempt(() => p.selectCompany('1'));
     await w.attempt(() => p.handleSearch('a'));
@@ -21,7 +23,9 @@ void main() {
     await w.attempt(() => p.changePageSize(1));
     await w.attempt(() => p.fetchProjectTypeById(id: '1'));
     await w.attempt(() => p.createProjectType(data: const {}));
-    await w.attempt(() => p.updateProjectType(id: '1', typeName: '1', originalTypeName: '1'));
+    await w.attempt(
+      () => p.updateProjectType(id: '1', typeName: '1', originalTypeName: '1'),
+    );
     await w.attempt(() => p.deleteProjectType(id: '1'));
     await w.attempt(() => p.fetchHistoryById(id: '1', force: true));
   });

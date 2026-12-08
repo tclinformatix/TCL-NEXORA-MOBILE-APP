@@ -33,7 +33,10 @@ const _employee = {
 class LeaveBackend {
   final requests = <Map<String, dynamic>>[];
 
-  Map<String, dynamic> _detail(Map<String, dynamic> r, {required bool asApprover}) => {
+  Map<String, dynamic> _detail(
+    Map<String, dynamic> r, {
+    required bool asApprover,
+  }) => {
     ...r,
     'leave_policy': _policy,
     'leave_days': 1,
@@ -68,14 +71,22 @@ class LeaveBackend {
     'previous': null,
     'results': [
       for (final r in requests)
-        {...r, 'leave_policy': {'id': 4, 'leave_type': 'Casual Leave'}, 'leave_days': 1},
+        {
+          ...r,
+          'leave_policy': {'id': 4, 'leave_type': 'Casual Leave'},
+          'leave_days': 1,
+        },
     ],
   };
 
   void install(FakeServer server) {
     const utils = {
       'companies': [_company],
-      'status': {'pending': 'Pending', 'approved': 'Approved', 'rejected': 'Rejected'},
+      'status': {
+        'pending': 'Pending',
+        'approved': 'Approved',
+        'rejected': 'Rejected',
+      },
       'leave': {
         'count': 1,
         'next': null,
@@ -85,27 +96,45 @@ class LeaveBackend {
     for (final side in ['employee-leave-request', 'leave-management']) {
       final asApprover = side == 'leave-management';
       server
-        ..on('GET', '$_base/$side/utils/', (_) => const FakeResponse(200, utils))
+        ..on(
+          'GET',
+          '$_base/$side/utils/',
+          (_) => const FakeResponse(200, utils),
+        )
         ..on('GET', '$_base/$side/fetch/', (_) => FakeResponse(200, _page()))
-        ..on('GET', '$_base/$side/leave-policy-breakdown/', (_) => const FakeResponse(200, {
-          'annual_leave_entitlement': 10,
-          'carry_forward_balance': 0,
-          'total_used_days': 2,
-          'current_leave_balance': 8,
-          'pending_leave_days': 0,
-          'year': 2026,
-          'usable_leave_days': 8,
-        }))
-        ..on('GET', '$_base/$side/leave-request-preview/', (r) => FakeResponse(200, {
-          'leave_days': 1,
-          'leave_start_date': r.uri.queryParameters['leave_start_date'],
-          'leave_end_date': r.uri.queryParameters['leave_end_date'],
-          'spans_multiple_years': false,
-          'can_submit': true,
-          'years': [
-            {'year': 2026, 'days_in_year': 1, 'annual_leave_entitlement': 10, 'usable_leave_days': 8, 'fits': true},
-          ],
-        }))
+        ..on(
+          'GET',
+          '$_base/$side/leave-policy-breakdown/',
+          (_) => const FakeResponse(200, {
+            'annual_leave_entitlement': 10,
+            'carry_forward_balance': 0,
+            'total_used_days': 2,
+            'current_leave_balance': 8,
+            'pending_leave_days': 0,
+            'year': 2026,
+            'usable_leave_days': 8,
+          }),
+        )
+        ..on(
+          'GET',
+          '$_base/$side/leave-request-preview/',
+          (r) => FakeResponse(200, {
+            'leave_days': 1,
+            'leave_start_date': r.uri.queryParameters['leave_start_date'],
+            'leave_end_date': r.uri.queryParameters['leave_end_date'],
+            'spans_multiple_years': false,
+            'can_submit': true,
+            'years': [
+              {
+                'year': 2026,
+                'days_in_year': 1,
+                'annual_leave_entitlement': 10,
+                'usable_leave_days': 8,
+                'fits': true,
+              },
+            ],
+          }),
+        )
         ..handle((r) {
           final m = RegExp('$_base/$side/(\\d+)/detail/\$').firstMatch(r.path);
           if (r.method != 'GET' || m == null) return null;
@@ -117,7 +146,11 @@ class LeaveBackend {
         });
     }
     server
-      ..on('GET', '$_base/employee-leave-request/leave-balance/', (_) => const FakeResponse(200, <dynamic>[]))
+      ..on(
+        'GET',
+        '$_base/employee-leave-request/leave-balance/',
+        (_) => const FakeResponse(200, <dynamic>[]),
+      )
       ..on('POST', '$_base/employee-leave-request/create/', (r) {
         final body = r.body as Map;
         final created = {
@@ -134,8 +167,11 @@ class LeaveBackend {
         return FakeResponse(201, _detail(created, asApprover: false));
       })
       ..on('POST', '$_base/leave-management/501/approve/', (r) {
-        final pending = requests.where((x) => x['status'] == 'pending').firstOrNull;
-        if (pending == null) return const FakeResponse(400, {'error': 'Already decided'});
+        final pending = requests
+            .where((x) => x['status'] == 'pending')
+            .firstOrNull;
+        if (pending == null)
+          return const FakeResponse(400, {'error': 'Already decided'});
         pending['status'] = 'approved';
         pending['comments'] = (r.body as Map)['comments'];
         return const FakeResponse(200, {'message': 'Leave request approved'});
@@ -144,11 +180,17 @@ class LeaveBackend {
 }
 
 Finder _field(String label) => find.descendant(
-  of: find.byWidgetPredicate((w) => w is CustomTextFormField && w.label == label),
+  of: find.byWidgetPredicate(
+    (w) => w is CustomTextFormField && w.label == label,
+  ),
   matching: find.byType(TextField),
 );
 
-Future<void> _tap(WidgetTester tester, Finder finder, {bool scroll = true}) async {
+Future<void> _tap(
+  WidgetTester tester,
+  Finder finder, {
+  bool scroll = true,
+}) async {
   // Not for a page's own buttons: ensureVisible also scrolls the tabs' page
   // view sideways, onto the next tab.
   if (scroll) await tester.ensureVisible(finder);
@@ -165,9 +207,15 @@ Future<void> _press(WidgetTester tester, Finder button) async {
 }
 
 void leaveFlows() {
-  testWidgets('an employee applies for leave and their manager approves it', (tester) async {
+  testWidgets('an employee applies for leave and their manager approves it', (
+    tester,
+  ) async {
     final leave = LeaveBackend();
-    final server = await startApp(tester, signedIn: true, configure: leave.install);
+    final server = await startApp(
+      tester,
+      signedIn: true,
+      configure: leave.install,
+    );
 
     // ── The employee applies ────────────────────────────────────────────────
     AppNavigation.switchTo(AppRoutes.myLeaveRequests);
@@ -175,22 +223,37 @@ void leaveFlows() {
     await _tap(tester, find.byTooltip('Apply for Leave'), scroll: false);
     expect(find.text('Create Leave Request'), findsWidgets);
 
-    Finder sheet(Finder f) => find.descendant(of: find.byType(BottomSheet), matching: f);
+    Finder sheet(Finder f) =>
+        find.descendant(of: find.byType(BottomSheet), matching: f);
     await _tap(tester, sheet(find.text('Select Leave Policy')));
     await _tap(tester, find.text('Casual Leave').last);
     await _tap(tester, sheet(_field('Start Date')));
     await _tap(tester, find.text('OK'));
     await _tap(tester, sheet(_field('End Date')));
     await _tap(tester, find.text('OK'));
-    await tester.enterText(sheet(_field('Reason for Leave')), 'Family event in Sylhet');
-    await _press(tester, sheet(find.widgetWithText(ElevatedButton, 'Create Leave Request')));
+    await tester.enterText(
+      sheet(_field('Reason for Leave')),
+      'Family event in Sylhet',
+    );
+    await _press(
+      tester,
+      sheet(find.widgetWithText(ElevatedButton, 'Create Leave Request')),
+    );
 
-    final create = server.requests.lastWhere((r) => r.path.endsWith('/employee-leave-request/create/'));
+    final create = server.requests.lastWhere(
+      (r) => r.path.endsWith('/employee-leave-request/create/'),
+    );
     expect((create.body as Map)['leave_policy'], 4);
     expect((create.body as Map)['leave_reason'], 'Family event in Sylhet');
-    expect((create.body as Map)['leave_start_date'], (create.body as Map)['leave_end_date']);
+    expect(
+      (create.body as Map)['leave_start_date'],
+      (create.body as Map)['leave_end_date'],
+    );
     expect(leave.requests.single['status'], 'pending');
-    expect(find.textContaining('Casual Leave', findRichText: true), findsWidgets);
+    expect(
+      find.textContaining('Casual Leave', findRichText: true),
+      findsWidgets,
+    );
 
     // ── The manager approves ────────────────────────────────────────────────
     AppNavigation.switchTo(AppRoutes.employeeLeaveManagement);
@@ -202,17 +265,39 @@ void leaveFlows() {
     expect(find.text('Leave Approval Workflow'), findsOneWidget);
     await _tap(tester, find.widgetWithText(ElevatedButton, 'Approve').last);
     // The confirmation dialog: its own Approve button.
-    await _tap(tester, find.descendant(of: find.byType(Dialog), matching: find.text('Approve')).last);
+    await _tap(
+      tester,
+      find
+          .descendant(of: find.byType(Dialog), matching: find.text('Approve'))
+          .last,
+    );
 
-    expect(server.requests.where((r) => r.path.endsWith('/leave-management/501/approve/')), hasLength(1));
+    expect(
+      server.requests.where(
+        (r) => r.path.endsWith('/leave-management/501/approve/'),
+      ),
+      hasLength(1),
+    );
     expect(leave.requests.single['status'], 'approved');
     expect(leave.requests.single['comments'], 'Approved');
 
     // ── The employee sees it approved ───────────────────────────────────────
     AppNavigation.switchTo(AppRoutes.myLeaveRequests);
     await settle(tester);
-    expect(find.textContaining(RegExp('approved', caseSensitive: false), findRichText: true), findsWidgets);
-    expect(find.textContaining(RegExp('pending', caseSensitive: false), findRichText: true), findsNothing);
+    expect(
+      find.textContaining(
+        RegExp('approved', caseSensitive: false),
+        findRichText: true,
+      ),
+      findsWidgets,
+    );
+    expect(
+      find.textContaining(
+        RegExp('pending', caseSensitive: false),
+        findRichText: true,
+      ),
+      findsNothing,
+    );
     await clearToasts(tester);
   });
 }

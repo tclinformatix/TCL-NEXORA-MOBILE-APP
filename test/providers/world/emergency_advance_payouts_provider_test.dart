@@ -5,9 +5,14 @@ import 'package:nexora/providers/salaryAdvanceProviders/emergency_advance_payout
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('EmergencyAdvancePayoutsProvider answers every call', (w, backend) async {
+  providerTest('EmergencyAdvancePayoutsProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<EmergencyAdvancePayoutsProvider>();
-    await w.attempt(() => p.checkActionPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkActionPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() => p.fetchUtils(force: true));
     await w.attempt(() async => p.preselect());
     await w.attempt(() => p.selectCompany(1));

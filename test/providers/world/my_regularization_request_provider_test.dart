@@ -5,9 +5,14 @@ import 'package:nexora/providers/attendanceProviders/my_regularization_request_p
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('MyRegularizationRequestProvider answers every call', (w, backend) async {
+  providerTest('MyRegularizationRequestProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<MyRegularizationRequestProvider>();
-    await w.attempt(() => p.checkActionPermissions(context: w.context, forceRefresh: true));
+    await w.attempt(
+      () => p.checkActionPermissions(context: w.context, forceRefresh: true),
+    );
     await w.attempt(() => p.fetchUtils(force: true));
     await w.attempt(() => p.fetchRequests());
     await w.attempt(() => p.selectCompany(1));
@@ -23,7 +28,9 @@ void main() {
     await w.attempt(() => p.jumpToPage(1));
     await w.attempt(() => p.changePageSize(1));
     await w.attempt(() => p.fetchHistoryById(id: 1, force: true));
-    await w.attempt(() => p.fetchCreateAttendance(companyId: 1, date: DateTime(2026, 12, 1)));
+    await w.attempt(
+      () => p.fetchCreateAttendance(companyId: 1, date: DateTime(2026, 12, 1)),
+    );
     await w.attempt(() async => p.resetCreateAttendance());
     await w.attempt(() => p.loadCreateLeaveOptions(companyId: 1));
     await w.attempt(() => p.loadMoreCreateLeaveOptions(companyId: 1));

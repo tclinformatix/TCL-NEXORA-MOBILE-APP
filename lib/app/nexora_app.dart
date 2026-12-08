@@ -18,31 +18,31 @@ class MyApp extends StatelessWidget {
 
     return PushSync(
       child: LiveSync(
-      child: ToastificationWrapper(
-        child: MaterialApp(
-          title: 'Nexora',
-          debugShowCheckedModeBanner: false,
-          navigatorKey: AppRoutes.navigatorKey,
-          navigatorObservers: [ClearFocusObserver()],
-          themeMode: themeProvider.themeMode,
-          theme: AppTheme.lightTheme,
-          themeAnimationCurve: Curves.easeInOut,
-          themeAnimationDuration: const Duration(milliseconds: 400),
-          darkTheme: AppTheme.darkTheme,
-          initialRoute: AppRoutes.splash,
-          routes: AppRoutes.routes,
-          onGenerateRoute: AppRoutes.onGenerateRoute,
-          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-            // What a screen with no app bar of its own gets.
-            value: AppTheme.statusBarStyle(Theme.of(context).brightness),
-            child: _TextScaleOverride(
-              child: _KeyboardAvoider(
-                child: UpdateNotice(child: child ?? const SizedBox.shrink()),
+        child: ToastificationWrapper(
+          child: MaterialApp(
+            title: 'Nexora',
+            debugShowCheckedModeBanner: false,
+            navigatorKey: AppRoutes.navigatorKey,
+            navigatorObservers: [ClearFocusObserver()],
+            themeMode: themeProvider.themeMode,
+            theme: AppTheme.lightTheme,
+            themeAnimationCurve: Curves.easeInOut,
+            themeAnimationDuration: const Duration(milliseconds: 400),
+            darkTheme: AppTheme.darkTheme,
+            initialRoute: AppRoutes.splash,
+            routes: AppRoutes.routes,
+            onGenerateRoute: AppRoutes.onGenerateRoute,
+            builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+              // What a screen with no app bar of its own gets.
+              value: AppTheme.statusBarStyle(Theme.of(context).brightness),
+              child: _TextScaleOverride(
+                child: _KeyboardAvoider(
+                  child: UpdateNotice(child: child ?? const SizedBox.shrink()),
+                ),
               ),
             ),
           ),
         ),
-      ),
       ),
     );
   }

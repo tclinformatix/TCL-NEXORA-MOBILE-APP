@@ -5,9 +5,14 @@ import 'package:nexora/providers/requisitionManagementProviders/approved_requisi
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('ApprovedRequisitionListProvider answers every call', (w, backend) async {
+  providerTest('ApprovedRequisitionListProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<ApprovedRequisitionListProvider>();
-    await w.attempt(() => p.checkActionPermissions(forceRefresh: true, context: w.context));
+    await w.attempt(
+      () => p.checkActionPermissions(forceRefresh: true, context: w.context),
+    );
     await w.attempt(() => p.fetchUtils());
     await w.attempt(() => p.selectCompany('1'));
     await w.attempt(() => p.selectProject('1'));

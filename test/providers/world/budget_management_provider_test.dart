@@ -5,9 +5,14 @@ import 'package:nexora/providers/projectManagementProviders/budget_management_pr
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('BudgetManagementProvider answers every call', (w, backend) async {
+  providerTest('BudgetManagementProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<BudgetManagementProvider>();
-    await w.attempt(() => p.checkActionPermissions(forceRefresh: true, context: w.context));
+    await w.attempt(
+      () => p.checkActionPermissions(forceRefresh: true, context: w.context),
+    );
     await w.attempt(() => p.handleSearch('a'));
     await w.attempt(() async => p.clearSearch());
     await w.attempt(() => p.fetchBudgetHeaders());

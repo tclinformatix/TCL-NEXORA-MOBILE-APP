@@ -19,7 +19,8 @@ class _Plugin extends Fake implements FlutterLocalNotificationsPlugin {
   Future<bool?> initialize({
     required InitializationSettings settings,
     DidReceiveNotificationResponseCallback? onDidReceiveNotificationResponse,
-    DidReceiveBackgroundNotificationResponseCallback? onDidReceiveBackgroundNotificationResponse,
+    DidReceiveBackgroundNotificationResponseCallback?
+    onDidReceiveBackgroundNotificationResponse,
   }) async {
     onTap = onDidReceiveNotificationResponse;
     return true;
@@ -35,7 +36,8 @@ class _Plugin extends Fake implements FlutterLocalNotificationsPlugin {
   }) async => shown.add((id: id, title: title, body: body, payload: payload));
 
   @override
-  Future<void> cancel({required int id, String? tag}) async => cancelled.add(id);
+  Future<void> cancel({required int id, String? tag}) async =>
+      cancelled.add(id);
 
   @override
   Future<void> cancelAll() async {
@@ -44,7 +46,8 @@ class _Plugin extends Fake implements FlutterLocalNotificationsPlugin {
   }
 
   @override
-  Future<NotificationAppLaunchDetails?> getNotificationAppLaunchDetails() async {
+  Future<NotificationAppLaunchDetails?>
+  getNotificationAppLaunchDetails() async {
     if (broken) throw PlatformException(code: 'broken');
     return launch;
   }
@@ -57,7 +60,12 @@ NotificationResponse _tap(String? payload) => NotificationResponse(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const push = PushPayload(userNotificationId: 7, link: '/leave', title: 'Leave', body: 'Approved');
+  const push = PushPayload(
+    userNotificationId: 7,
+    link: '/leave',
+    title: 'Leave',
+    body: 'Approved',
+  );
   late _Plugin plugin;
   late NotificationService service;
   late List<(String, String?)> opened;
@@ -101,24 +109,30 @@ void main() {
     expect(plugin.shown, isEmpty);
   });
 
-  test('a finished download keeps its file; tapping it is not a push', () async {
-    var tapped = false;
-    service.onPushTapped = (_) async => tapped = true;
-    await service.showDownloadCompleted(
-      id: 3,
-      title: 'report.pdf',
-      body: 'Done',
-      filePath: '/nowhere/report.pdf',
-      mimeType: 'application/pdf',
-    );
-    final payload = plugin.shown.single.payload!;
-    expect(jsonDecode(payload), {'path': '/nowhere/report.pdf', 'type': 'application/pdf'});
-    plugin.onTap!(_tap(payload));
-    await pumpEventQueue();
-    expect(tapped, isFalse);
-    expect(opened, [('/nowhere/report.pdf', 'application/pdf')]);
-    expect(plugin.shown, hasLength(1));
-  });
+  test(
+    'a finished download keeps its file; tapping it is not a push',
+    () async {
+      var tapped = false;
+      service.onPushTapped = (_) async => tapped = true;
+      await service.showDownloadCompleted(
+        id: 3,
+        title: 'report.pdf',
+        body: 'Done',
+        filePath: '/nowhere/report.pdf',
+        mimeType: 'application/pdf',
+      );
+      final payload = plugin.shown.single.payload!;
+      expect(jsonDecode(payload), {
+        'path': '/nowhere/report.pdf',
+        'type': 'application/pdf',
+      });
+      plugin.onTap!(_tap(payload));
+      await pumpEventQueue();
+      expect(tapped, isFalse);
+      expect(opened, [('/nowhere/report.pdf', 'application/pdf')]);
+      expect(plugin.shown, hasLength(1));
+    },
+  );
 
   test('a file that will not open says so', () async {
     openResult = OpenResult(type: ResultType.error, message: 'No app for it');
@@ -130,15 +144,25 @@ void main() {
   });
 
   test('a failed download says why', () async {
-    await service.showDownloadFailed(id: 4, title: 'report.pdf', body: 'No space left');
+    await service.showDownloadFailed(
+      id: 4,
+      title: 'report.pdf',
+      body: 'No space left',
+    );
     expect(plugin.shown.single.body, 'No space left');
   });
 
   test('the push that started the app', () async {
     expect(await service.launchPush(), isNull);
-    plugin.launch = NotificationAppLaunchDetails(false, notificationResponse: _tap(push.encode()));
+    plugin.launch = NotificationAppLaunchDetails(
+      false,
+      notificationResponse: _tap(push.encode()),
+    );
     expect(await service.launchPush(), isNull);
-    plugin.launch = NotificationAppLaunchDetails(true, notificationResponse: _tap(push.encode()));
+    plugin.launch = NotificationAppLaunchDetails(
+      true,
+      notificationResponse: _tap(push.encode()),
+    );
     expect((await service.launchPush())?.title, 'Leave');
   });
 

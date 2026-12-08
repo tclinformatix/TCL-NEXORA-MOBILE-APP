@@ -16,16 +16,23 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
   });
 
-  testWidgets('a signed-out start goes from the splash to the login screen', (tester) async {
+  testWidgets('a signed-out start goes from the splash to the login screen', (
+    tester,
+  ) async {
     final server = FakeServer();
     final notifications = QuietNotificationService();
 
-    await tester.pumpWidget(buildApp(
-      themeProvider: ThemeProvider(),
-      notificationService: notifications,
-      pushService: PushService(transport: OffPushTransport(), notifications: notifications),
-      dio: server.dio(),
-    ));
+    await tester.pumpWidget(
+      buildApp(
+        themeProvider: ThemeProvider(),
+        notificationService: notifications,
+        pushService: PushService(
+          transport: OffPushTransport(),
+          notifications: notifications,
+        ),
+        dio: server.dio(),
+      ),
+    );
     // The splash waits a second, then the login screen fades in.
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();

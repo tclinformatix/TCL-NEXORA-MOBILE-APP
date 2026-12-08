@@ -5,7 +5,10 @@ import 'package:nexora/providers/leaveManagementProviders/signatory_layer_form_p
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('SignatoryLayerFormProvider answers every call', (w, backend) async {
+  providerTest('SignatoryLayerFormProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<SignatoryLayerFormProvider>();
     await w.attempt(() => p.loadCompanies());
     await w.attempt(() => p.loadOptions(companyId: 1));

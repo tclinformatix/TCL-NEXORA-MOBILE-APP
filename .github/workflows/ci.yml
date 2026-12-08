@@ -1,10 +1,12 @@
 name: CI
 
-# Every push runs the checks. On staging and production they run inside
-# staging.yml and release.yml (`workflow_call`), which ship only if they pass.
+# Every pull request runs the checks, and so does main. A push to another branch
+# does not, or a branch with a pull request would run them twice; start them by
+# hand there. On staging and production they run inside staging.yml and
+# release.yml (`workflow_call`), which ship only if they pass.
 on:
   push:
-    branches-ignore: [staging, production]
+    branches: [main]
     paths-ignore: ['**.md']
   pull_request:
     branches: [main, staging, production]

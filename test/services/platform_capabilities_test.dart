@@ -10,10 +10,7 @@ void main() {
       if (c.updatesItself) 'update',
     ].join(' ');
 
-    expect(
-      can(PlatformCapabilities.of('android')),
-      'push minimize progress',
-    );
+    expect(can(PlatformCapabilities.of('android')), 'push minimize progress');
     expect(can(PlatformCapabilities.of('ios')), 'push');
     expect(can(PlatformCapabilities.of('macos')), 'push');
     expect(can(PlatformCapabilities.of('windows')), 'update');

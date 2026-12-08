@@ -5,9 +5,14 @@ import 'package:nexora/providers/assetManagementProviders/asset_subcategory_deta
 import '../../helpers/provider_world.dart';
 
 void main() {
-  providerTest('AssetSubCategoryDetailsProvider answers every call', (w, backend) async {
+  providerTest('AssetSubCategoryDetailsProvider answers every call', (
+    w,
+    backend,
+  ) async {
     final p = w.read<AssetSubCategoryDetailsProvider>();
-    await w.attempt(() => p.checkActionPermissions(forceRefresh: true, context: w.context));
+    await w.attempt(
+      () => p.checkActionPermissions(forceRefresh: true, context: w.context),
+    );
     await w.attempt(() => p.handleAssetsSearch('a'));
     await w.attempt(() async => p.clearAssetsSearch());
     await w.attempt(() => p.goToFirstPageAssets());
@@ -23,7 +28,9 @@ void main() {
     await w.attempt(() => p.updateFieldRequirement('1', '1', const {}));
     await w.attempt(() => p.deleteAssetSubCategoryFieldRequirement('1', '1'));
     await w.attempt(() => p.fetchUtils());
-    await w.attempt(() => p.fetchFieldRequirementHistory(fieldPk: '1', force: true));
+    await w.attempt(
+      () => p.fetchFieldRequirementHistory(fieldPk: '1', force: true),
+    );
     await w.attempt(() async => p.resetDataAndState());
   });
 }
