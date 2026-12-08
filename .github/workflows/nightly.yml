@@ -1,9 +1,8 @@
-name: Nightly
+name: Staging checks
 
-# Checks that need a real backend or a device, once a night and by hand.
+# The app against the real staging backend, after each of its deploys and by
+# hand. promote.yml wants it to have passed in the last two days.
 on:
-  schedule:
-    - cron: '0 20 * * *' # 02:00 in Dhaka
   workflow_dispatch:
   # The backends send this after a staging deploy.
   repository_dispatch:
@@ -11,7 +10,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write # ci.yml's coverage comment
 
 env:
   TZ: Asia/Dhaka
@@ -42,9 +40,3 @@ jobs:
         run: |
           [ -n "$NEXORA_CONTRACT_USER" ] || { echo "::error::NEXORA_CONTRACT_USER is not set"; exit 1; }
           flutter test test/contract --tags live --dart-define-from-file=config/staging.json
-
-  # The whole CI, emulator flows included (they are off for branch pushes).
-  full-ci:
-    name: Full CI with emulator flows
-    if: github.event_name != 'repository_dispatch'
-    uses: ./.github/workflows/ci.yml

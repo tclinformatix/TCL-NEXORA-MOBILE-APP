@@ -1,15 +1,16 @@
 name: CI
 
-# Every pull request runs the checks, and so does main. A push to another branch
-# does not, or a branch with a pull request would run them twice; start them by
-# hand there. On staging and production they run inside staging.yml and
-# release.yml (`workflow_call`), which ship only if they pass.
+# The quick checks, on one machine: GitHub minutes are shared with every other
+# repository, production deploys included. The slow tests (test/crawl, coverage,
+# emulator) are tool/full_check.sh on a developer's machine, or full.yml by hand.
+#
+# Runs on a pull request into main, and inside staging.yml and release.yml
+# (`workflow_call`), which ship only if it passes. For anything else, by hand.
 on:
-  push:
-    branches: [main]
-    paths-ignore: ['**.md']
   pull_request:
-    branches: [main, staging, production]
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ['**.md']
   workflow_call:
   workflow_dispatch:
 
@@ -19,230 +20,42 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write # the coverage comment; callers must grant it too
 
 env:
   # Tests render local times and were written in Dhaka (UTC+6).
   TZ: Asia/Dhaka
 
 jobs:
-  analyze:
-    name: Analyze
+  checks:
+    name: Checks
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - id: sdk
-        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ steps.sdk.outputs.version }}
-          channel: stable
-          cache: true
-      - run: flutter pub get --enforce-lockfile
-      # Warnings and errors fail; the ~320 info notes are cleaned up separately.
-      - run: flutter analyze --no-fatal-infos
-
-  format:
-    name: Format of new files
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45
+    # Quickest first: what fails there costs least.
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
       - uses: ./.github/actions/flutter
       # The older files were never formatted; reformatting them would bury
       # every change under whitespace.
-      - run: |
+      - name: Format of new files
+        if: github.event_name == 'pull_request'
+        run: |
           git diff -z --name-only --diff-filter=A "origin/$GITHUB_BASE_REF"...HEAD -- '*.dart' \
             | xargs -0 -r dart format --output=none --set-exit-if-changed
-
-  test:
-    name: Test (shard ${{ matrix.shard }}/8)
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7]
-    steps:
-      - uses: actions/checkout@v4
-      - id: sdk
-        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ steps.sdk.outputs.version }}
-          channel: stable
-          cache: true
-      - run: flutter pub get --enforce-lockfile
-      - name: Count every lib file, tested or not
-        run: dart run tool/gen_coverage_imports.dart
-      # Files, not tests, are split across jobs: each file compiles separately,
-      # and compiling is most of the time.
-      - name: flutter test (every 8th file)
+      # Warnings and errors fail; the ~320 info notes are cleaned up separately.
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test test/config --dart-define-from-file=config/staging.json
+      - run: flutter test test/config --dart-define-from-file=config/prod.json
+      - name: Tests
         run: |
-          find test -name '*_test.dart' | sort \
-            | awk -v n=8 -v k=${{ matrix.shard }} 'NR % n == k' > files.txt
-          wc -l < files.txt
-          flutter test --coverage --reporter github $(cat files.txt)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: lcov-${{ matrix.shard }}
-          path: coverage/lcov.info
-          retention-days: 7
+          dart run tool/bundle_tests.dart > files.txt
+          flutter test --reporter github $(cat files.txt)
       # A golden that no longer matches leaves expected/actual/diff images here.
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: golden-failures-${{ matrix.shard }}
+          name: golden-failures
           path: test/goldens/failures/
           if-no-files-found: ignore
-          retention-days: 14
-
-  coverage:
-    name: Coverage floors
-    needs: test
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dart-lang/setup-dart@v1
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: lcov-*
-          path: shards
-      - name: Merge shards
-        run: mkdir -p coverage && cat shards/*/lcov.info > coverage/lcov.info
-      - name: Check the floors
-        run: |
-          dart run tool/check_coverage.dart > coverage.md && ok=0 || ok=$?
-          cat coverage.md >> "$GITHUB_STEP_SUMMARY"
-          exit $ok
-      - name: Coverage comment
-        if: always() && github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          [ -s coverage.md ] || exit 0
-          { echo '### Coverage'; cat coverage.md; } > comment.md
-          gh pr comment ${{ github.event.number }} --edit-last --create-if-none --body-file comment.md
-      - uses: actions/upload-artifact@v4
-        with:
-          name: lcov
-          path: coverage/lcov.info
-          retention-days: 14
-
-  environments:
-    name: Environment file (${{ matrix.env }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      matrix:
-        env: [staging, prod]
-    steps:
-      - uses: actions/checkout@v4
-      - id: sdk
-        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ steps.sdk.outputs.version }}
-          channel: stable
-          cache: true
-      - run: flutter pub get --enforce-lockfile
-      - run: flutter test test/config --dart-define-from-file=config/${{ matrix.env }}.json
-
-  build-android:
-    name: Build Android (debug)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      # The NDK download fills the runner's disk; drop toolchains we never use.
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
-            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
-          df -h /
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: gradle
-      - id: sdk
-        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ steps.sdk.outputs.version }}
-          channel: stable
-          cache: true
-      - run: flutter pub get --enforce-lockfile
-      - run: flutter build apk --debug --flavor staging --dart-define-from-file=config/staging.json
-
-  # A debug build per desktop and Apple platform, to catch one that breaks.
-  # macOS minutes are dear, so not on every feature-branch push, and not before
-  # DESKTOP_READY.
-  build-other:
-    name: Build ${{ matrix.target }} (debug)
-    if: vars.DESKTOP_READY == 'true' && (github.event_name != 'push' || github.ref_name == 'staging' || github.ref_name == 'production')
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {target: linux, os: ubuntu-22.04, args: ''}
-          - {target: windows, os: windows-latest, args: ''}
-          - {target: macos, os: macos-latest, args: '--flavor staging'}
-          - {target: ios, os: macos-latest, args: '--flavor staging --no-codesign'}
-    steps:
-      - uses: actions/checkout@v4
-      - if: matrix.target == 'linux'
-        run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev libsecret-1-dev clang cmake
-      - uses: ./.github/actions/flutter
-      - run: flutter build ${{ matrix.target }} --debug ${{ matrix.args }} --dart-define-from-file=config/staging.json
-
-  # The app's journeys (integration_test/) on an Android emulator, against the
-  # fake server. Slow, so not on every feature-branch push.
-  integration-android:
-    name: App flows and native UI on Android emulator
-    if: github.event_name != 'push' || github.ref_name == 'staging' || github.ref_name == 'production'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
-            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
-            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: gradle
-      - id: sdk
-        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ steps.sdk.outputs.version }}
-          channel: stable
-          cache: true
-      - run: flutter pub get --enforce-lockfile
-      # Drives Android's own UI too (permission prompt, notification shade,
-      # file picker): patrol_test/.
-      - run: dart pub global activate patrol_cli 4.10.0
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          disable-animations: true
-          script: |
-            flutter test integration_test --flavor prod --dart-define-from-file=config/staging.json
-            $HOME/.pub-cache/bin/patrol test --dart-define-from-file=config/staging.json
+          retention-days: 7

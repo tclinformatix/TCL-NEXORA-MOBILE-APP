@@ -53,7 +53,7 @@ jobs:
           tar czf dist/android-symbols.tar.gz -C build symbols
           ls -l dist
       - uses: actions/upload-artifact@v4
-        with: {name: android, path: dist/, if-no-files-found: error, retention-days: 30}
+        with: {name: android, path: dist/, if-no-files-found: error, retention-days: 7}
 
   linux:
     name: Linux
@@ -68,7 +68,7 @@ jobs:
       - run: flutter build linux --release --build-number ${{ inputs.build_number }} $DEFINES
       - run: packaging/linux/package.sh ${{ inputs.channel }} ${{ inputs.build_number }}
       - uses: actions/upload-artifact@v4
-        with: {name: linux, path: dist/, if-no-files-found: error, retention-days: 30}
+        with: {name: linux, path: dist/, if-no-files-found: error, retention-days: 7}
 
   windows:
     name: Windows
@@ -88,7 +88,7 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" "/DBuild=${{ inputs.build_number }}" "/DChannel=${{ inputs.channel }}" packaging\windows\nexora.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
-        with: {name: windows, path: dist/, if-no-files-found: error, retention-days: 30}
+        with: {name: windows, path: dist/, if-no-files-found: error, retention-days: 7}
 
   apple:
     name: ${{ matrix.platform }}
@@ -115,4 +115,4 @@ jobs:
           BUILD_NUMBER: ${{ inputs.build_number }}
         run: bundle exec fastlane ${{ matrix.platform == 'macos' && 'mac' || 'ios' }} testflight_build flavor:${{ inputs.flavor }}
       - uses: actions/upload-artifact@v4
-        with: {name: '${{ matrix.platform }}', path: dist/, if-no-files-found: ignore, retention-days: 30}
+        with: {name: '${{ matrix.platform }}', path: dist/, if-no-files-found: ignore, retention-days: 7}

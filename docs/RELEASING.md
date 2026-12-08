@@ -2,7 +2,7 @@
 
 | Branch | What a push does | Who gets it |
 |---|---|---|
-| any pull request | `ci.yml`: checks, tests, coverage floors | nobody |
+| pull request into `main` | `ci.yml`: the quick checks, 1 machine | nobody |
 | `staging` | `staging.yml`: checks, then the staging app (installs beside the real one, staging servers) | testers |
 | `production` | `release.yml`: checks, production packages, `vX.Y.Z` pre-release | beta users |
 | (by hand) | `promote.yml`: the same packages, not rebuilt | everyone |
@@ -11,11 +11,13 @@
 
 1. Raise `version:` in `pubspec.yaml` (the part before `+`; CI sets the build
    number). `release.yml` refuses a version that is not newer than the last tag.
-2. Merge into `staging` and try the staging app.
+2. Merge into `staging` and try the staging app. Run `tool/full_check.sh` on your own
+   machine, with an Android emulator started: the slow tests are not on GitHub, where
+   they would use up the account's minutes. (*Full checks* runs them there, by hand.)
 3. Merge into `production`. When `release.yml` is green, the build is in Play
    closed testing and on GitHub as a pre-release titled `vX.Y.Z (build N)`.
-4. Run **Promote to production** with that tag. It needs a passing nightly
-   staging check from the last two days; until the staging server exists, tick
+4. Run **Promote to production** with that tag. It needs *Staging checks* to
+   have passed in the last two days (start it by hand); until the staging server exists, tick
    *without staging check*. A reviewer of the `production` environment approves.
 5. Watch crashes, then run **Play rollout**: `raise`, then `complete`, with
    build number N.
@@ -61,7 +63,7 @@ Build numbers start at 1001; Play refuses one lower than its newest.
 | `DESKTOP_READY` | Windows and Linux packages; debug builds for every desktop and Apple platform in CI | nothing; on before `R2_READY` or `SNAP_READY` |
 | `R2_READY` | Windows and Linux downloads, in-app update notice | variables `R2_BUCKET`, `DOWNLOADS_ORIGIN` (the bucket's public https address); secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT` |
 | `SNAP_READY` | Snap store | secret `SNAPCRAFT_STORE_CREDENTIALS`; the name `nexora` registered |
-| `STAGING_READY` | nightly checks against staging | secrets `NEXORA_CONTRACT_USER`, `NEXORA_CONTRACT_PASSWORD`; the server (below) |
+| `STAGING_READY` | *Staging checks* | secrets `NEXORA_CONTRACT_USER`, `NEXORA_CONTRACT_PASSWORD`; the server (below) |
 | `APPLE_READY` | iPhone and Mac, through TestFlight | Apple developer account; secrets `ASC_API_KEY`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `MATCH_GIT_URL`, `MATCH_PASSWORD`, `MATCH_GIT_BASIC_AUTHORIZATION`; bundle ids `com.tclinformatix.nexora` and `.staging` |
 
 ### Staging server

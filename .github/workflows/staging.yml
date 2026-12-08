@@ -1,6 +1,6 @@
 name: Staging
 
-# A push to staging: the full checks, then the staging app for testers.
+# A push to staging: the quick checks, then the staging app for testers.
 on:
   push:
     branches: [staging]
@@ -12,7 +12,6 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write # ci.yml's coverage comment
 
 jobs:
   ci:

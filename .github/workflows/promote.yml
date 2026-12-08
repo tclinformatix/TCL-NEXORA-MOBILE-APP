@@ -14,7 +14,7 @@ on:
         options: ['0.1', '0.2', '0.5', '1']
         default: '0.1'
       without_staging_check:
-        description: Go ahead although the nightly staging checks did not pass
+        description: Go ahead although the staging checks did not pass
         type: boolean
         default: false
 
@@ -44,21 +44,21 @@ jobs:
           BUILD=$(sed -nE 's/.*\(build ([0-9]+)\).*/\1/p' <<< "$TITLE")
           [ -n "$BUILD" ] || { echo "::error::$TAG was not made by release.yml"; exit 1; }
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
-      # The nightly's own green tick is not enough: without credentials its
+      # The run's own green tick is not enough: without credentials its
       # staging job is skipped and the run still passes.
-      - name: Last night's staging checks passed
+      - name: The staging checks passed lately
         if: ${{ !inputs.without_staging_check }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           RUN=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly.yml --limit 1 --json databaseId,conclusion,createdAt)
           ID=$(jq -r '.[0].databaseId // empty' <<< "$RUN")
-          [ -n "$ID" ] || { echo "::error::nightly.yml has not run"; exit 1; }
+          [ -n "$ID" ] || { echo "::error::Staging checks (nightly.yml) has not run: start it by hand"; exit 1; }
           OK=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" --paginate \
             --jq '.jobs[] | select(.name | startswith("App against staging API")) | .conclusion')
           AGE=$(( $(date +%s) - $(date -d "$(jq -r '.[0].createdAt' <<< "$RUN")" +%s) ))
           if [ "$OK" != success ] || [ "$AGE" -gt 172800 ]; then
-            echo "::error::No passing staging check in the last two days (last: ${OK:-none})"; exit 1
+            echo "::error::No passing staging check in the last two days (last: ${OK:-none}): start \"Staging checks\" by hand"; exit 1
           fi
 
   play:

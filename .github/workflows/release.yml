@@ -1,6 +1,6 @@
 name: Release
 
-# A push to production: the full checks, the production build, the beta
+# A push to production: the quick checks, the production build, the beta
 # channels, and a vX.Y.Z pre-release that keeps every package. promote.yml
 # later gives these same packages to everyone.
 on:
@@ -13,7 +13,6 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write # ci.yml's coverage comment
 
 jobs:
   version:
