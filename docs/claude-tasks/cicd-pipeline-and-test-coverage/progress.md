@@ -18,6 +18,11 @@ Finish the CI/CD pipeline plan (`~/.claude/plans/pasted-content-id-6be7-the-ap-s
 - App CI `b3b70cd`: 3 of 4 test shards hit the 30-min job timeout (goldens + crawls doubled the time). Split into 8 shards, pushed as `1012669`.
 - App CI `1012669` (run 47807795789): all 8 shards pass (slowest 28.5 min); Coverage floors failed on services only, 81.3 < 81.9. Cause: `notification_service_test` started the real `xdg-open`. Fix (uncommitted): `NotificationService(openFile:)` + tests, test job timeout 45 min; projected services 82.4.
 - Nothing run on the staging server.
+- App CI green on `330c924` (run 47989836593).
+- 2026-12-08: all four PR #1s merged into production and deployed, CI gate passing: Frontend `64b9da9`, ERP `4994e94`, HRM `69a934c`, AI `274667c`.
+- HRM `6a04855f`: leave-flow tests failed once the test week crossed New Year (date-dependent fixtures, test-only fix).
+- Pre-existing, not from this work: HRM deploy cannot resolve `nexora-ai.tclinformatix.com` (also in earlier deploy logs).
+- Not verified: web site login, Celery workers answering `inspect`, AI service reachability.
 
 # Completed
 
@@ -33,8 +38,6 @@ Finish the CI/CD pipeline plan (`~/.claude/plans/pasted-content-id-6be7-the-ap-s
 
 # Remaining
 
-- [ ] App CI green with 8 shards (push to `farhan`, watch the run)
-- [ ] Close or merge the four draft PRs (user's decision; merging deploys)
 - [ ] Staging server set-up (`TCL HRM API/deploy/staging/`): needs the user's go-ahead; touches the production server
 - [ ] Contract tests against staging (`test/contract/live_api_test.dart`): needs the staging server + a test account
 - [ ] Patrol on iOS: needs the Apple account
@@ -90,4 +93,4 @@ Finish the CI/CD pipeline plan (`~/.claude/plans/pasted-content-id-6be7-the-ap-s
 
 # Next Action
 
-Commit and push the App coverage fix (needs the user's OK) and confirm App CI is green. Then: the user decides on merging the draft PRs (deploys) and on the staging server go-ahead.
+User: check the live site and Celery workers, and tell teammates deploys now require CI. Then decide on the staging server go-ahead.
