@@ -3,7 +3,8 @@
 # before merging to production: CI runs only the quick tests.
 #
 # Start an Android emulator first, to include the tests that need one. Without
-# one the rest still runs. Memory cap: TEST_MEM, as in tool/safe_test.sh.
+# one the rest still runs. Memory cap: TEST_MEM, as in tool/safe_test.sh;
+# files at a time: TEST_JOBS (4) and, for the page crawl, CRAWL_JOBS (2).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -21,8 +22,12 @@ done
 
 step All tests, with coverage
 dart run tool/gen_coverage_imports.dart
-rm -f coverage/lcov.info
-tool/safe_test.sh --coverage --reporter failures-only -j "${TEST_JOBS:-4}"
+rm -rf coverage
+# The page crawl needs a few GB a file: fewer at a time.
+quick=$(find test -name '*_test.dart' -not -path 'test/crawl/*' | sort)
+tool/safe_test.sh --coverage --coverage-path coverage/quick.info --reporter failures-only -j "${TEST_JOBS:-4}" $quick
+tool/safe_test.sh --coverage --coverage-path coverage/crawl.info --reporter failures-only -j "${CRAWL_JOBS:-2}" test/crawl
+cat coverage/quick.info coverage/crawl.info > coverage/lcov.info
 
 step Coverage floors
 dart run tool/check_coverage.dart
