@@ -1,4 +1,5 @@
 import 'package:nexora/models/projectManagement/project/project_types_models.dart';
+import 'package:nexora/utils/json_read.dart';
 
 class ProjectUtilsProjectType {
   final String id;
@@ -252,15 +253,15 @@ class ProjectDetail {
       projectCode: json['project_code'] ?? '',
       projectName: json['project_name'] ?? '',
       shortName: json['short_name']?.toString(),
-      projectType: ProjectDetailProjectTypeModel.fromJson(json['project_type'] as Map<String, dynamic>),
-      projectLocation: json['project_location'] == null ? null : ProjectDetailsLocationModel.fromJson(json['project_location'] as Map<String, dynamic>),
-      manager: json['manager'] == null ? null : ProjectDetailManagerModel.fromJson(json['manager'] as Map<String, dynamic>),
+      projectType: ProjectDetailProjectTypeModel.fromJson(jsonMap(json['project_type'])),
+      projectLocation: json['project_location'] == null ? null : ProjectDetailsLocationModel.fromJson(jsonMap(json['project_location'])),
+      manager: json['manager'] == null ? null : ProjectDetailManagerModel.fromJson(jsonMap(json['manager'])),
       projectValue: json['project_value']?.toString(),
       works: (json['works'] as List? ?? [])
           .map((e) => ProjectDetailWork.fromJson(e as Map<String, dynamic>))
           .toList(growable: false),
       statistics: json['statistics'] != null
-          ? ProjectStatistics.fromJson(json['statistics'] as Map<String, dynamic>)
+          ? ProjectStatistics.fromJson(jsonMap(json['statistics']))
           : null,
       createdAt: json['created_at']?.toString(),
       updatedAt: json['updated_at']?.toString(),
@@ -283,7 +284,7 @@ class ProjectDetailProjectTypeModel {
     return ProjectDetailProjectTypeModel(
       id: json['id'] ?? '',
       typeName: json['type_name'] ?? '',
-      company: ProjectTypeUtilsCompanyModel.fromJson(json['company'] as Map<String, dynamic>),
+      company: ProjectTypeUtilsCompanyModel.fromJson(jsonMap(json['company'])),
     );
   }
 }

@@ -1,4 +1,5 @@
 import '../utils_company_model.dart';
+import 'package:nexora/utils/json_read.dart';
 
 class AssetMaintenancePlanUtils {
   final Map<String, String> statuses;
@@ -20,7 +21,7 @@ class AssetMaintenancePlanUtils {
           .map(UtilsCompanyModel.fromJson)
           .toList(growable: false),
       assets: json['assets'] != null
-          ? (json['assets'] as List)
+          ? jsonList(json['assets'])
               .whereType<Map<String, dynamic>>()
               .map(AssetMaintenancePlanUtilsAsset.fromJson)
               .toList(growable: false)
@@ -42,9 +43,9 @@ class AssetMaintenancePlanUtilsAsset {
 
   factory AssetMaintenancePlanUtilsAsset.fromJson(Map<String, dynamic> json) {
     return AssetMaintenancePlanUtilsAsset(
-      id: json['id'] as int,
-      assetCode: json['asset_code'].toString(),
-      name: json['name'].toString(),
+      id: jsonInt(json['id']),
+      assetCode: jsonString(json['asset_code']),
+      name: jsonString(json['name']),
     );
   }
 
@@ -82,27 +83,27 @@ class AssetMaintenancePlanListItem {
 
   factory AssetMaintenancePlanListItem.fromJson(Map<String, dynamic> json) {
     return AssetMaintenancePlanListItem(
-      id: json['id'] as int,
-      asset: json['asset'] as int,
-      assetCode: json['asset_code'].toString(),
-      assetName: json['asset_name'].toString(),
-      name: json['name'].toString(),
+      id: jsonInt(json['id']),
+      asset: jsonInt(json['asset']),
+      assetCode: jsonString(json['asset_code']),
+      assetName: jsonString(json['asset_name']),
+      name: jsonString(json['name']),
       intervalDays: json['interval_days'] as int?,
       intervalHours: json['interval_hours'] != null
-          ? double.tryParse(json['interval_hours'].toString())
+          ? double.tryParse(jsonString(json['interval_hours']))
           : null,
       lastServiceDate: json['last_service_date'] != null
-          ? DateTime.tryParse(json['last_service_date'].toString())
+          ? DateTime.tryParse(jsonString(json['last_service_date']))
           : null,
       lastServiceHourMeter: json['last_service_hour_meter'] != null
-          ? double.tryParse(json['last_service_hour_meter'].toString())
+          ? double.tryParse(jsonString(json['last_service_hour_meter']))
           : null,
       active: json['active'] as bool? ?? false,
       nextDueDate: json['next_due_date'] != null
-          ? DateTime.tryParse(json['next_due_date'].toString())
+          ? DateTime.tryParse(jsonString(json['next_due_date']))
           : null,
       nextDueHours: json['next_due_hours'] != null
-          ? double.tryParse(json['next_due_hours'].toString())
+          ? double.tryParse(jsonString(json['next_due_hours']))
           : null,
     );
   }
@@ -129,13 +130,13 @@ class AssetMaintenancePlanListResponse {
 
   factory AssetMaintenancePlanListResponse.fromJson(Map<String, dynamic> json) {
     return AssetMaintenancePlanListResponse(
-      count: json['count'] as int,
-      totalPages: json['total_pages'] as int,
-      currentPage: json['current_page'] as int,
+      count: jsonInt(json['count']),
+      totalPages: jsonInt(json['total_pages']),
+      currentPage: jsonInt(json['current_page']),
       pageSize: json['page_size'] as int?,
       next: json['next']?.toString(),
       previous: json['previous']?.toString(),
-      results: (json['results'] as List)
+      results: jsonList(json['results'])
           .whereType<Map<String, dynamic>>()
           .map(AssetMaintenancePlanListItem.fromJson)
           .toList(growable: false),
@@ -180,31 +181,31 @@ class AssetMaintenancePlanDetail {
 
   factory AssetMaintenancePlanDetail.fromJson(Map<String, dynamic> json) {
     return AssetMaintenancePlanDetail(
-      id: json['id'] as int,
-      asset: json['asset'] as int,
-      assetCode: json['asset_code'].toString(),
-      assetName: json['asset_name'].toString(),
-      name: json['name'].toString(),
+      id: jsonInt(json['id']),
+      asset: jsonInt(json['asset']),
+      assetCode: jsonString(json['asset_code']),
+      assetName: jsonString(json['asset_name']),
+      name: jsonString(json['name']),
       intervalDays: json['interval_days'] as int?,
       intervalHours: json['interval_hours'] != null
-          ? double.tryParse(json['interval_hours'].toString())
+          ? double.tryParse(jsonString(json['interval_hours']))
           : null,
       lastServiceDate: json['last_service_date'] != null
-          ? DateTime.tryParse(json['last_service_date'].toString())
+          ? DateTime.tryParse(jsonString(json['last_service_date']))
           : null,
       lastServiceHourMeter: json['last_service_hour_meter'] != null
-          ? double.tryParse(json['last_service_hour_meter'].toString())
+          ? double.tryParse(jsonString(json['last_service_hour_meter']))
           : null,
       active: json['active'] as bool? ?? false,
       nextDueDate: json['next_due_date'] != null
-          ? DateTime.tryParse(json['next_due_date'].toString())
+          ? DateTime.tryParse(jsonString(json['next_due_date']))
           : null,
       nextDueHours: json['next_due_hours'] != null
-          ? double.tryParse(json['next_due_hours'].toString())
+          ? double.tryParse(jsonString(json['next_due_hours']))
           : null,
-      status: json['status'].toString(),
-      createdAt: DateTime.parse(json['created_at'].toString()),
-      updatedAt: DateTime.parse(json['updated_at'].toString()),
+      status: jsonString(json['status']),
+      createdAt: jsonDate(json['created_at']),
+      updatedAt: jsonDate(json['updated_at']),
     );
   }
 }
@@ -244,16 +245,16 @@ class AssetMaintenancePlanHistoryData {
       assetCode: json['asset_code']?.toString(),
       intervalDays: json['interval_days'] as int?,
       intervalHours: json['interval_hours'] != null
-          ? (json['interval_hours'] as num).toDouble()
+          ? jsonNum(json['interval_hours']).toDouble()
           : null,
       lastServiceDate: json['last_service_date']?.toString(),
       lastServiceHourMeter: json['last_service_hour_meter'] != null
-          ? (json['last_service_hour_meter'] as num).toDouble()
+          ? jsonNum(json['last_service_hour_meter']).toDouble()
           : null,
       active: json['active'] as bool?,
       nextDueDate: json['next_due_date']?.toString(),
       nextDueHours: json['next_due_hours'] != null
-          ? (json['next_due_hours'] as num).toDouble()
+          ? jsonNum(json['next_due_hours']).toDouble()
           : null,
     );
   }

@@ -282,6 +282,9 @@ class _AccountingConfigurationFormModalState extends State<AccountingConfigurati
   }) {
     return ExpansionTile(
       controller: _controllers[index],
+      // Collapsed sections keep their fields, so the form still validates them
+      // and the section title turns red when one is wrong.
+      maintainState: true,
       onExpansionChanged: (expanded) {
         if (expanded) {
           for (var i = 0; i < _controllers.length; i++) {
@@ -306,7 +309,8 @@ class _AccountingConfigurationFormModalState extends State<AccountingConfigurati
               color: Colors.grey.withAlpha(Theme.of(context).brightness == Brightness.dark ? 30 : 60),
               shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(12))
           ),
-          child: child,
+          // The tiles inside paint their ink on this, above the tinted box.
+          child: Material(type: MaterialType.transparency, child: child),
         ),
       ],
     );

@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
+import '../platform_capabilities.dart';
 import 'push_background.dart';
 
 /// A push message, reduced to what the app reads.
@@ -59,6 +60,7 @@ class FirebasePushTransport implements PushTransport {
   @override
   Future<bool> start() async {
     if (_started) return true;
+    if (!PlatformCapabilities.current.push) return false;
     try {
       await Firebase.initializeApp();
       FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);

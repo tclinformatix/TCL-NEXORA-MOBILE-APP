@@ -349,3 +349,43 @@ class PayrollNote extends StatelessWidget {
     );
   }
 }
+
+/// A bottom sheet's label–value list, scrolling when it is taller than the
+/// sheet.
+class PayrollFactSheet extends StatelessWidget {
+  final String title;
+  final Map<String, String> facts;
+
+  const PayrollFactSheet({super.key, required this.title, required this.facts});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Text(title, style: text.titleMedium),
+          for (final fact in facts.entries)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
+              children: [
+                Expanded(child: Text(fact.key, style: text.bodySmall)),
+                Expanded(
+                  child: Text(
+                    fact.value,
+                    style: text.bodyMedium,
+                    textAlign: TextAlign.end,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}

@@ -1194,8 +1194,10 @@ class _AssetMaintenancePlanModalState
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final boldStyle =
         labelStyle?.copyWith(fontWeight: FontWeight.bold);
-    final statusKey = _utils?.statuses.entries.where((e) => e.value == detail.status).first.key;
-    final statusColor = _statusColor(statusKey!);
+    // The detail may carry the status's label or its key.
+    final statusKey =
+        _utils?.statuses.entries.where((e) => e.value == detail.status).firstOrNull?.key ?? detail.status;
+    final statusColor = _statusColor(statusKey);
 
     return SliverPadding(
       padding: const EdgeInsets.symmetric(vertical: 16),

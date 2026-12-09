@@ -8,6 +8,7 @@ import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/bullet_list.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
+import '../../widgets/general/show_toast_message.dart';
 
 enum AccountingConfigurationFxRateFormMode { create, edit, view }
 
@@ -55,7 +56,7 @@ class _AccountingConfigurationFxRateFormModalState extends State<AccountingConfi
     'Add FX Rate' :
     widget.mode == AccountingConfigurationFxRateFormMode.edit ?
     'Edit FX Rate' : 'FX Rate Details';
-    final submitLabel = widget.mode == AccountingConfigurationFxRateFormMode.create ? 'Create Currency' : 'Update Currency';
+    final submitLabel = widget.mode == AccountingConfigurationFxRateFormMode.create ? 'Create FX Rate' : 'Update FX Rate';
     return SafeArea(
       child: Padding(
         padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
@@ -132,9 +133,14 @@ class _AccountingConfigurationFxRateFormModalState extends State<AccountingConfi
                       label: "Exchange Rate",
                       hint: "e.g., 1.25",
                       controller: _rateController,
+                      onChanged: (_) => setState(() {}),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
                           return "This field is required";
+                        }
+                        final rate = double.tryParse(value);
+                        if (rate == null || rate <= 0) {
+                          return "Enter a rate above zero";
                         }
                         return null;
                       }
@@ -146,11 +152,11 @@ class _AccountingConfigurationFxRateFormModalState extends State<AccountingConfi
 
                     const SizedBox(height: 24),
 
-                    if (_rateController.text != '' && selectedFromCurrency != null && selectedToCurrency != null)...[
+                    if (double.tryParse(_rateController.text) != null && selectedFromCurrency != null && selectedToCurrency != null)...[
                       _RateBreakdownCard(
                         fromCurrencyCode: selectedFromCurrency?.code ?? '',
                         toCurrencyCode: selectedToCurrency?.code ?? '',
-                        rate: _rateController.text != '' ? double.parse(_rateController.text) : 0,
+                        rate: double.parse(_rateController.text),
                       ),
 
                       const SizedBox(height: 16),
@@ -182,6 +188,10 @@ class _AccountingConfigurationFxRateFormModalState extends State<AccountingConfi
                           if (fxRateFormKey.currentState != null) {
                             final ok = fxRateFormKey.currentState!.validate();
                             if (!ok) return;
+                          }
+                          if (selectedFromCurrency == null || selectedToCurrency == null) {
+                            CustomToast.showToast('Select both currencies', type: ToastType.error);
+                            return;
                           }
 
                           // prepare data and return

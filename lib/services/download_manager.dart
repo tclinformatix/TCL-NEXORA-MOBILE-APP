@@ -19,19 +19,42 @@ class DownloadResult {
   const DownloadResult({required this.fileName, required this.savedPath});
 }
 
+/// Where a finished download is put: Android's Downloads through the app's
+/// own channel, iOS's documents folder, or the file saver everywhere else.
+enum DownloadTarget { android, ios, fileSaver }
+
+typedef FileOpener = Future<OpenResult> Function(String path, {String? type});
+
 class DownloadManager {
   final Dio _dio;
   final NotificationService _notifications;
+  final DownloadTarget _target;
+  final FileOpener _openFile;
 
   static const MethodChannel _platformFilesChannel = MethodChannel(
     'com.tclinformatix.nexora/files',
   );
 
+  /// [target] and [openFile] default to the host's own; tests pass them.
   DownloadManager({
     required Dio dio,
     required NotificationService notifications,
+    DownloadTarget? target,
+    FileOpener? openFile,
   }) : _dio = dio,
-       _notifications = notifications;
+       _notifications = notifications,
+       _target = target ?? _hostTarget(),
+       _openFile = openFile ?? _openWithPlatform;
+
+  static DownloadTarget _hostTarget() {
+    if (kIsWeb) return DownloadTarget.fileSaver;
+    if (Platform.isAndroid) return DownloadTarget.android;
+    if (Platform.isIOS) return DownloadTarget.ios;
+    return DownloadTarget.fileSaver;
+  }
+
+  static Future<OpenResult> _openWithPlatform(String path, {String? type}) =>
+      OpenFilex.open(path, type: type);
 
   String? _filenameFromContentDisposition(String? header) {
     if (header == null || header.isEmpty) return null;
@@ -104,7 +127,7 @@ class DownloadManager {
 
   Future<void> _openPath(String filePath, String fileName) async {
     final extension = p.extension(fileName).replaceFirst('.', '');
-    final result = await OpenFilex.open(
+    final result = await _openFile(
       filePath,
       type: _mimeTypeStringForExtension(extension),
     );
@@ -312,7 +335,7 @@ class DownloadManager {
           _mimeTypeStringForExtension(ext) ?? 'application/octet-stream';
 
       final String savedPathResult;
-      if (!kIsWeb && Platform.isAndroid) {
+      if (_target == DownloadTarget.android) {
         final bytes = await File(tmpPath).readAsBytes();
         savedPathResult = await _saveToAndroidDownloads(
           bytes: bytes,
@@ -320,7 +343,7 @@ class DownloadManager {
           mimeType: mimeTypeString,
           subDir: 'NEXORA',
         );
-      } else if (!kIsWeb && Platform.isIOS) {
+      } else if (_target == DownloadTarget.ios) {
         final docs = await getApplicationDocumentsDirectory();
         final dir = Directory(p.join(docs.path, 'NEXORA'));
         if (!await dir.exists()) {

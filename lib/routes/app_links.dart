@@ -215,6 +215,8 @@ class AppLinks {
     'my-regularization-request': AppRoutes.attendanceMyRegularizationRequest,
     'employee-regularization': AppRoutes.attendanceEmployeeRegularization,
     'my-loans': AppRoutes.myLoans,
+    'loan-repayments': AppRoutes.loanRepayments,
+    'payroll-record-management': AppRoutes.payrollRecords,
     'loan-management': AppRoutes.loanManagement,
     'my-advances': AppRoutes.myAdvances,
     'salary-advance-management': AppRoutes.salaryAdvanceManagement,

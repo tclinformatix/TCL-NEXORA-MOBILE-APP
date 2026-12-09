@@ -1,4 +1,5 @@
 import '../utils_company_model.dart';
+import 'package:nexora/utils/json_read.dart';
 
 class AssetFuelLogUtils {
   final Map<String, String> fuelTypes;
@@ -30,13 +31,13 @@ class AssetFuelLogUtils {
           .map(UtilsCompanyModel.fromJson)
           .toList(growable: false),
       assets: json['assets'] != null
-          ? (json['assets'] as List)
+          ? jsonList(json['assets'])
               .whereType<Map<String, dynamic>>()
               .map(AssetFuelLogUtilsAsset.fromJson)
               .toList(growable: false)
           : null,
       suppliers: json['suppliers'] != null
-          ? (json['suppliers'] as List)
+          ? jsonList(json['suppliers'])
               .whereType<Map<String, dynamic>>()
               .map(AssetFuelLogUtilsSupplier.fromJson)
               .toList(growable: false)
@@ -58,9 +59,9 @@ class AssetFuelLogUtilsAsset {
 
   factory AssetFuelLogUtilsAsset.fromJson(Map<String, dynamic> json) {
     return AssetFuelLogUtilsAsset(
-      id: json['id'] as int,
-      assetCode: json['asset_code'].toString(),
-      name: json['name'].toString(),
+      id: jsonInt(json['id']),
+      assetCode: jsonString(json['asset_code']),
+      name: jsonString(json['name']),
     );
   }
 
@@ -75,8 +76,8 @@ class AssetFuelLogUtilsSupplier {
 
   factory AssetFuelLogUtilsSupplier.fromJson(Map<String, dynamic> json) {
     return AssetFuelLogUtilsSupplier(
-      id: json['id'].toString(),
-      supplierName: json['supplier_name'].toString(),
+      id: jsonString(json['id']),
+      supplierName: jsonString(json['supplier_name']),
     );
   }
 }
@@ -114,16 +115,16 @@ class AssetFuelLogListItem {
 
   factory AssetFuelLogListItem.fromJson(Map<String, dynamic> json) {
     return AssetFuelLogListItem(
-      id: json['id'] as int,
-      asset: json['asset'] as int,
-      assetCode: json['asset_code'].toString(),
-      assetName: json['asset_name'].toString(),
-      fuelDate: DateTime.parse(json['fuel_date'].toString()),
-      fuelType: json['fuel_type'].toString(),
-      quantity: double.parse(json['quantity'].toString()),
-      unit: json['unit'].toString(),
-      ratePerUnit: double.parse(json['rate_per_unit'].toString()),
-      totalCost: double.parse(json['total_cost'].toString()),
+      id: jsonInt(json['id']),
+      asset: jsonInt(json['asset']),
+      assetCode: jsonString(json['asset_code']),
+      assetName: jsonString(json['asset_name']),
+      fuelDate: jsonDate(json['fuel_date']),
+      fuelType: jsonString(json['fuel_type']),
+      quantity: jsonDouble(json['quantity']),
+      unit: jsonString(json['unit']),
+      ratePerUnit: jsonDouble(json['rate_per_unit']),
+      totalCost: jsonDouble(json['total_cost']),
       supplier: json['supplier']?.toString(),
       slipNo: json['slip_no']?.toString(),
       canDelete: json['can_delete'] as bool? ?? false,
@@ -156,13 +157,13 @@ class AssetFuelLogListResponse {
 
   factory AssetFuelLogListResponse.fromJson(Map<String, dynamic> json) {
     return AssetFuelLogListResponse(
-      count: json['count'] as int,
-      totalPages: json['total_pages'] as int,
-      currentPage: json['current_page'] as int,
+      count: jsonInt(json['count']),
+      totalPages: jsonInt(json['total_pages']),
+      currentPage: jsonInt(json['current_page']),
       pageSize: json['page_size'] as int?,
       next: json['next']?.toString(),
       previous: json['previous']?.toString(),
-      results: (json['results'] as List)
+      results: jsonList(json['results'])
           .whereType<Map<String, dynamic>>()
           .map(AssetFuelLogListItem.fromJson)
           .toList(growable: false),
@@ -207,16 +208,16 @@ class AssetFuelLogDetail {
 
   factory AssetFuelLogDetail.fromJson(Map<String, dynamic> json) {
     return AssetFuelLogDetail(
-      id: json['id'] as int,
-      asset: json['asset'] as int,
-      assetCode: json['asset_code'].toString(),
-      assetName: json['asset_name'].toString(),
-      fuelDate: DateTime.parse(json['fuel_date'].toString()),
-      fuelType: json['fuel_type'].toString(),
-      quantity: double.parse(json['quantity'].toString()),
-      unit: json['unit'].toString(),
-      ratePerUnit: double.parse(json['rate_per_unit'].toString()),
-      totalCost: double.parse(json['total_cost'].toString()),
+      id: jsonInt(json['id']),
+      asset: jsonInt(json['asset']),
+      assetCode: jsonString(json['asset_code']),
+      assetName: jsonString(json['asset_name']),
+      fuelDate: jsonDate(json['fuel_date']),
+      fuelType: jsonString(json['fuel_type']),
+      quantity: jsonDouble(json['quantity']),
+      unit: jsonString(json['unit']),
+      ratePerUnit: jsonDouble(json['rate_per_unit']),
+      totalCost: jsonDouble(json['total_cost']),
       supplier: json['supplier']?.toString(),
       slipNo: json['slip_no']?.toString(),
       notes: json['notes']?.toString(),
@@ -254,10 +255,10 @@ class AssetFuelLogHistoryData {
       assetName: json['asset_name']?.toString(),
       fuelDate: json['fuel_date']?.toString(),
       fuelType: json['fuel_type']?.toString(),
-      quantity: json['quantity'] != null ? (json['quantity'] as num).toDouble() : null,
+      quantity: json['quantity'] != null ? jsonNum(json['quantity']).toDouble() : null,
       unit: json['unit']?.toString(),
-      ratePerUnit: json['rate_per_unit'] != null ? (json['rate_per_unit'] as num).toDouble() : null,
-      totalCost: json['total_cost'] != null ? (json['total_cost'] as num).toDouble() : null,
+      ratePerUnit: json['rate_per_unit'] != null ? jsonNum(json['rate_per_unit']).toDouble() : null,
+      totalCost: json['total_cost'] != null ? jsonNum(json['total_cost']).toDouble() : null,
       slipNo: json['slip_no']?.toString(),
     );
   }

@@ -1,0 +1,4617 @@
+[
+ {
+  "method": "DELETE",
+  "path": "/api/accounting/configuration/K1/delete-config/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/accounting/currencies/delete-currency/2/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/accounting/fiscal-period/delete-fiscal-period/P1/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/accounting/fiscal-year/delete-fiscal-year/Y1/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/accounting/fx-rate/F1/delete-fxrate/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/accounting/journal-entry/L1/delete-journal-line/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/accounting/journal/T1/delete-journal/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/asset-management/asset-fuel-log/L1/delete/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/asset-management/asset-maintainance-plan/L1/delete/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/asset-management/asset-meter-log/L1/delete/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/asset-management/asset-work-log/L1/delete/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/asset-management/asset/A1/delete/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/asset-management/category/K1/delete/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/asset-management/category/K1/field-requirement/F1/delete/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/asset-management/sub-category/S1/delete/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/asset-management/sub-category/S1/field-requirement/F1/delete/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/business_company/company-department-type/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/business_company/company-department/5/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/business_company/company-employee-id-settings/5/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/business_company/company-group/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/business_company/company-location/4/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/business_company/company-relationship/6/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/business_company/industry/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/employee/employee-hierarchy/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/employee/employee/E1/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/employee/employee/bank-information/4/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/employee/employee/company-resignation-policy-settings/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/employee/employee/company-termination-policy-settings/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/mess-fooding/mess-fooding-credited/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/mess-fooding/mess-fooding-debited/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/mess-fooding/mess-fooding-header/7/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/mess-fooding/mess-fooding/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/project-management/boq-management/boq-header-line-items/9/delete-boq-header-line-item/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/project-management/boq-management/boq-header/4/delete-boq-header/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/project-management/budgeting-and-estimation/boq-budgeting-header/B1/delete-boq-budgeting-header/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/project-management/budgeting-and-estimation/boq-budgeting-line/BL1/delete-boq-budgeting-line/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/project-management/project-types/T1/delete-project-type/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/project-management/project-works/W1/delete-project-work/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/project-management/projects/P-1/delete-project/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/requisition-management/line-items/L1/delete-line-item/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/requisition-management/requisitions/R1/delete-requisition/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/salary_appraisal/company-salary-appraisal-settings/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/salary_appraisal/company-salary-appraisal/5/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/salary_appraisal/hr-salary-appraisal/5/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_attendance/attendance-location-settings/6/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_attendance/attendance-settings/5/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_attendance/company-holiday/7/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_attendance/employee-specific-holiday/5/delete-employee-specific-holidays/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_attendance/my-regularization-request/4/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_attendance/overtime-record/8/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_attendance/overtime-type/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_attendance/workshifts/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_leave_management/leave-policies/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_leave_management/leave-signatory-layers/7/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/allowance-types/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/application-templates/5/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/bonus-records/4/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/bonus-types/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/deduction-types/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/emergency-advance-payouts/8/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/employee-allowances/4/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/employee-deductions/4/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/employee-salary-structures/6/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/loan-types/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/loan/employee/7/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/loan/settings/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/loan/7/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/my-payroll-payment-collection/6/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/pay-periods/5/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/payroll-groups/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/payroll-payment-collection/6/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/payroll-records/1/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/payroll-runs/simulations/8/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/payroll-runs/4/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/payroll/bank-advice-templates/2/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/payroll/bank-advice/5/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/salary-advances/employee/9/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/salary-advances/9/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/salary-grades/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/salary-structures/6/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_permission/role/2/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/accounting-utils/accounting-configuration/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/accounting-utils/journal-entries/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/accounting-utils/journal-lines/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/configuration/K1/get-config/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/configuration/get-configs/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/currencies/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/currencies/get-currency-history/2/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/fiscal-period/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/fiscal-period/get-fiscal-period-history/P1/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/fiscal-year/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/fiscal-year/get-fiscal-year-history/Y1/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/fx-rate/F1/get-fxrate-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/fx-rate/F1/get-fxrate/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/fx-rate/get-fxrates/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/journal-entry/V1/can-resubmit-journal-entry/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/journal-entry/V1/fetch-journal-entry-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/journal-entry/V1/fetch-journal-entry/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/journal-entry/fetch-journal-entries/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/journal/T1/get-journal-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/journal/fetch-journals/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/payroll-employee-cost-center/fetch-assignments/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/payroll-employee-cost-center/unassigned-employees/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/asset-fuel-log/L1/details/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/asset-fuel-log/L1/get-asset-fuel-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/asset-fuel-log/list/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/asset-maintainance-plan/L1/details/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/asset-maintainance-plan/L1/get-maintenance-plan-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/asset-maintainance-plan/list/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/asset-meter-log/L1/details/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/asset-meter-log/L1/get-asset-meter-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/asset-meter-log/list/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/asset-work-log/L1/details/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/asset-work-log/L1/get-asset-work-log-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/asset-work-log/list/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/asset/A1/detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/asset/A1/get-asset-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/asset/C1/list/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/category/K1/detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/category/K1/field-requirement/F1/get-asset-field-requirement-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/category/K1/get-asset-category-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/category/K1/list-asset/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/category/K1/list-sub-categories/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/category/list/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/sub-category/F1/get-asset-field-requirement-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/sub-category/S1/detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/sub-category/S1/get-asset-sub-category-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/sub-category/S1/list-asset/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/sub-category/list/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/utils/asset-fuel-log/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/utils/asset-maintainance-plan/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/utils/asset-meter-log/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/utils/asset-work-log/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/utils/asset/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/utils/category/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/asset-management/utils/sub-category/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-department-type/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-department-type/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-department-type/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-department/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-department/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-department/options/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-department/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-department/5/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-department/5/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-department/0f8fad5b-d9cb-469f-a165-70867728950e/rows/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-department/0f8fad5b-d9cb-469f-a165-70867728950e/status/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-designation/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-designation/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-designation/options/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-designation/0f8fad5b-d9cb-469f-a165-70867728950e/rows/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-designation/0f8fad5b-d9cb-469f-a165-70867728950e/status/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-employee-id-settings/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-employee-id-settings/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-employee-id-settings/5/analyze-existing-ids/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-employee-id-settings/5/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-employee-id-settings/5/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-group/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-group/2/detail/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-group/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-location/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-location/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-location/4/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-location/4/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-relationship/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-relationship/hierarchy/1/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-relationship/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-relationship/6/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company-relationship/6/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company/1/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/company/1/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/industry/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/industry/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/business_company/industry/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee-hierarchy/analytics/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee-hierarchy/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee-hierarchy/graph/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee-hierarchy/integrity/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee-hierarchy/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee-hierarchy/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/E1/detail/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/E1/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/E1/status-change-history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/auto-generate-id/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/bulk/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/bulk/options/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/rows/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/status/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/company-resignation-policy-settings/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/company-resignation-policy-settings/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/company-resignation-policy-settings/2/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/company-resignation-policy-settings/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/company-termination-policy-settings/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/company-termination-policy-settings/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/company-termination-policy-settings/2/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/company-termination-policy-settings/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/emergency-contact-information/E1/list/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-basic-utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-investment-management/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-investment-management/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-investment-management/4/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-investment-management/4/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-investment-requests/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-investment-requests/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-investment-requests/4/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-resignation-management/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-resignation-management/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-resignation-management/4/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-resignation-management/4/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-resignation-requests/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-resignation-requests/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-resignation-requests/4/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-termination-management/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-termination-management/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-termination-management/6/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-termination-management/6/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-working-location-transfer-management/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-working-location-transfer-management/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-working-location-transfer-management/8/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-working-location-transfer-management/8/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-working-location-transfer-requests/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-working-location-transfer-requests/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/employee-working-location-transfer-requests/8/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/fetch-employees/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/personal-information/E1/detail/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/personal-information/9/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/employee/employee/salary-structure/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/mess-fooding/mess-fooding-credited/list/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/mess-fooding/mess-fooding-credited/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/mess-fooding/mess-fooding-debited/bulk/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/mess-fooding/mess-fooding-debited/bulk/options/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/mess-fooding/mess-fooding-debited/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/rows/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/mess-fooding/mess-fooding-debited/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/status/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/mess-fooding/mess-fooding-debited/list/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/mess-fooding/mess-fooding-debited/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/mess-fooding/mess-fooding-header/list/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/mess-fooding/mess-fooding-header/7/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/mess-fooding/mess-fooding-header/7/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/mess-fooding/mess-fooding-util/mess-fooding-debited-util/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/mess-fooding/mess-fooding-util/mess-fooding-header-util/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/mess-fooding/mess-fooding-util/util/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/mess-fooding/mess-fooding/list/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/mess-fooding/mess-fooding/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/boq-management/boq-header-line-items/fetch-boq-header-line-items/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/boq-management/boq-header-line-items/fetch-company-boq-header-line-items/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/boq-management/boq-header-line-items/9/get-boq-header-line-item-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/boq-management/boq-header-line-items/9/get-boq-header-line-item/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/boq-management/boq-header/fetch-boq-header/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/boq-management/boq-header/4/get-boq-header-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/boq-management/boq-header/4/get-boq-header/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/budgeting-and-estimation/boq-budgeting-header/B1/get-boq-budgeting-header-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/budgeting-and-estimation/boq-budgeting-header/B1/get-boq-budgeting-header/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/budgeting-and-estimation/boq-budgeting-header/fetch-boq-budgeting-header/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/budgeting-and-estimation/boq-budgeting-line/BL1/get-boq-budgeting-line-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/budgeting-and-estimation/boq-budgeting-line/BL1/get-boq-budgeting-line/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/budgeting-and-estimation/boq-budgeting-line/fetch-boq-budgeting-line/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/budgeting-and-estimation/boq-budgeting-line/fetch-company-boq-budgeting-line/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/project-management-utils/boq-budgeting-header/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/project-management-utils/boq-budgeting-line/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/project-management-utils/boq-header-line-items/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/project-management-utils/boq-header/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/project-management-utils/project-type/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/project-management-utils/project/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/project-types/T1/get-project-type-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/project-types/T1/get-project-type/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/project-types/fetch-project-types/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/project-works/W1/get-project-work/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/project-works/W1/get-project-works-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/project-works/fetch-project-works/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/projects/P-1/get-project-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/projects/P-1/get-project/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/project-management/projects/fetch-projects/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/line-items/L1/get-line-item-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/line-items/by-requisition/R1/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/requisition-management-utils/boq-header-line-items/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/requisition-management-utils/boq-headers/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/requisition-management-utils/informations/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/requisition-management-utils/items-by-type/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/requisition-management-utils/lines/informations/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/requisitions/R1/get-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/requisitions/R1/get-requisition/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/requisitions/fetch-requisitions/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/company-salary-appraisal-settings/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/company-salary-appraisal-settings/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/company-salary-appraisal-settings/2/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/company-salary-appraisal-settings/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/company-salary-appraisal/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/company-salary-appraisal/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/company-salary-appraisal/5/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/company-salary-appraisal/5/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/hr-salary-appraisal/current-salary/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/hr-salary-appraisal/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/hr-salary-appraisal/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/hr-salary-appraisal/5/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/hr-salary-appraisal/5/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/salary-appraisal/current-salary/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/salary-appraisal/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/salary-appraisal/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/salary-appraisal/5/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/salary-increment-management/current-salary/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/salary-increment-management/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/salary-increment-management/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/salary-increment-management/5/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/salary_appraisal/salary-increment-management/5/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/attendance-location-settings/list/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/attendance-records/analytics/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/attendance-records/ingest-health/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/attendance-records/list-attendance-records/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/attendance-records/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/attendance-records/9/detail/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/attendance-records/9/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/attendance-settings/get-attendance-settings/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/attendance-settings/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/attendance-settings/5/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/company-holiday/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/company-holiday/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/company-holiday/7/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/company-holiday/7/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/employee-regularization/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/employee-regularization/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/employee-regularization/4/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/employee-regularization/4/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/employee-specific-holiday/fetch-employee-specific-holidays/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/employee-specific-holiday/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/manual-attendance/list-employees/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/manual-attendance/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/my-regularization-request/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/my-regularization-request/fetch-attendance/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/my-regularization-request/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/my-regularization-request/4/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/my-regularization-request/4/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/overtime-record/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/overtime-record/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/overtime-record/8/detail/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/overtime-record/8/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/overtime-type/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/overtime-type/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/overtime-type/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/workshifts/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/workshifts/get-workshifts/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/workshifts/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/workshifts/2/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/workshifts/2/fetch-workshift-employees/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_attendance/workshifts/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/employee-leave-balances/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/employee-leave-balances/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/employee-leave-balances/6/detail/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/employee-leave-balances/6/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/employee-leave-request/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/employee-leave-request/leave-balance/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/employee-leave-request/leave-policy-breakdown/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/employee-leave-request/leave-request-preview/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/employee-leave-request/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/employee-leave-request/9/detail/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-encashment-management/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-encashment-management/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-encashment-management/4/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-encashment-management/4/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-encashment-requests/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-encashment-requests/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-encashment-requests/4/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-management/eligible-leave-policies/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-management/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-management/leave-policy-breakdown/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-management/leave-request-preview/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-management/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-management/9/detail/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-management/9/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-policies/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-policies/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-policies/2/detail/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-policies/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-signatory-layers/fetch-companies/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-signatory-layers/fetch-leave-types/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-signatory-layers/fetch-locations/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-signatory-layers/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-signatory-layers/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-signatory-layers/7/detail/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_leave_management/leave-signatory-layers/7/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/allowance-types/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/allowance-types/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/allowance-types/2/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/allowance-types/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/application-templates/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/application-templates/placeholders/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/bonus-records/calculate-amount/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/bonus-records/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/bonus-records/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/bonus-records/4/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/bonus-records/4/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/bonus-types/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/bonus-types/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/bonus-types/2/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/bonus-types/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/calculator/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/deduction-types/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/deduction-types/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/deduction-types/2/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/deduction-types/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/emergency-advance-payouts/creation-state/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/emergency-advance-payouts/employee-context/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/emergency-advance-payouts/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/emergency-advance-payouts/for-run/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/emergency-advance-payouts/summary/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/emergency-advance-payouts/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/emergency-advance-payouts/8/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/emergency-advance-payouts/8/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-allowances/bulk/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-allowances/bulk/options/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-allowances/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/rows/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-allowances/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/status/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-allowances/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-allowances/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-allowances/4/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-allowances/4/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-deductions/bulk/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-deductions/bulk/options/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-deductions/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/rows/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-deductions/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/status/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-deductions/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-deductions/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-deductions/4/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-deductions/4/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-salary-structures/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-salary-structures/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-salary-structures/6/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/employee-salary-structures/6/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan-repayments/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan-types/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan-types/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan-types/2/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan-types/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/company-statistics/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/dashboard/company-summary/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/employee-statistics/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/employee/my-portfolio/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/employee/suggestive-recovery/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/employee/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/employee/7/application/templates/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/employee/7/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/employee/7/installment-schedule/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/erp-bank-accounts/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/erp-cash-accounts/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/erp-cheque-books/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/settings/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/settings/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/suggestive-recovery/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/7/application/templates/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/7/detail/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/7/disbursements/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/7/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/7/installment-schedule/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/my-payroll-payment-collection/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/my-payroll-payment-collection/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/my-payroll-payment-collection/6/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/pay-periods/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/pay-periods/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/pay-periods/5/dashboard/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/pay-periods/5/fetch-pay-period/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/pay-periods/5/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-calculation-skips/for-run/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-groups/employees/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-groups/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-groups/options/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-groups/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-groups/2/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-groups/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-payment-collection/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-payment-collection/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-payment-collection/6/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-payment-collection/6/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-records/bulk/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-records/bulk/options/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-records/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/rows/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-records/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/status/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-records/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/erp-accounting-status/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/erp-bank-accounts/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/erp-cash-accounts/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/erp-cheque-books/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/erp-cheque-leaves/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/fetch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/payroll-employees/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/simulations/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/simulations/8/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/status-summary/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/verify/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/verify/excluded/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/4/addable-employees/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/4/cost-center-coverage/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/4/detail/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/4/erp-vouchers/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/4/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/4/recovery-preview/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-runs/4/run-summary/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll-sync-issues/for-run/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/bank-advice-templates/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/bank-advice-templates/placeholders/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/bank-advice/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/bank-advice/eligible-employees/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/bank-advice/erp-bank-accounts/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/bank-advice/templates/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/bank-advice/5/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/disbursement-settings/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/disbursement/hold-categories/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/disbursement/holds/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/disbursement/runs/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/disbursement/settings/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/disbursement/summary/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/disbursement/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/disbursement/4/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/disbursement/4/payments/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/disbursement/4/records/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/payroll/reports/catalogue/list/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/advance-headroom/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/company-statistics/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/dashboard/company-summary/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/employee-statistics/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/employee/advance-headroom/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/employee/fetch-employee-utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/employee/my-portfolio/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/employee/9/application/templates/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/employee/9/fetch_advance/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/erp-bank-accounts/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/erp-cash-accounts/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/erp-cheque-books/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/9/application/templates/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/9/disbursements/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/9/fetch-advance/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-advances/9/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-grades/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-grades/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-grades/2/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-structures/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-structures/summary/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-structures/utils/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-structures/6/breakdown/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-structures/6/details/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-structures/6/employees/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-structures/6/history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/salary-structures/6/validate/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_permission/bulk-operation/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_permission/default-permission/matrix/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_permission/default-permission/operations/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_permission/default-permission/summary/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_permission/permission-check/access-log/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_permission/permission-check/effective/U1/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_permission/permission-check/feature-permissions/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_permission/permission/directory/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_permission/permission/directory/U1/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_permission/permission/matrix/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_permission/permission/scope-options/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_permission/role-extended-permission/by-role/2/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_permission/role/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_permission/role/2/delete-impact/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_permission/role/2/get-history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_permission/user-extended-permission/by-user/U1/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_permission/user-permission/U1/get-history/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/system_manager/common-properties/common-properties/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/system_manager/common-properties/my-profile/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/accounting/journal-entry/V1/archive-journal-entry/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/accounting/journal-entry/V1/update-journal-entry/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/asset-management/asset-fuel-log/L1/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/asset-management/asset-maintainance-plan/L1/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/asset-management/asset-meter-log/L1/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/asset-management/asset-work-log/L1/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/asset-management/category/K1/field-requirement/F1/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/asset-management/sub-category/S1/field-requirement/F1/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/business_company/company-department-type/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/business_company/company-department/5/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/business_company/company-employee-id-settings/5/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/business_company/company-group/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/business_company/company-location/4/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/business_company/company-relationship/6/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/business_company/company/1/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/business_company/industry/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee-hierarchy/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/E1/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/bank-information/4/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/company-resignation-policy-settings/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/company-termination-policy-settings/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/employee-investment-management/4/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/employee-investment-management/4/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/employee-investment-requests/4/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/employee-investment-requests/4/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/employee-resignation-management/4/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/employee-resignation-management/4/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/employee-resignation-requests/4/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/employee-resignation-requests/4/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/employee-termination-management/6/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/employee-termination-management/6/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/employee-working-location-transfer-management/8/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/employee-working-location-transfer-management/8/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/employee-working-location-transfer-requests/8/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/employee/employee/employee-working-location-transfer-requests/8/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/mess-fooding/mess-fooding-credited/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/mess-fooding/mess-fooding-debited/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/mess-fooding/mess-fooding-header/7/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/salary_appraisal/company-salary-appraisal-settings/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/salary_appraisal/company-salary-appraisal/5/approve/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/salary_appraisal/company-salary-appraisal/5/reject/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/salary_appraisal/hr-salary-appraisal/5/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/salary_appraisal/salary-appraisal/5/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/salary_appraisal/salary-appraisal/5/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/salary_appraisal/salary-increment-management/5/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/salary_appraisal/salary-increment-management/5/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_attendance/attendance-location-settings/6/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_attendance/attendance-records/lock-attendance/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_attendance/attendance-records/unlock-attendance/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_attendance/attendance-settings/5/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_attendance/company-holiday/7/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_attendance/employee-regularization/4/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_attendance/employee-specific-holiday/5/update-employee-specific-holidays/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_attendance/manual-attendance/bulk-update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_attendance/manual-attendance/employee-bulk-save/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_attendance/manual-attendance/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_attendance/my-regularization-request/4/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_attendance/my-regularization-request/4/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_attendance/overtime-record/8/approve/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_attendance/overtime-record/8/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_attendance/overtime-type/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_attendance/workshifts/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_leave_management/employee-leave-balances/6/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_leave_management/employee-leave-request/9/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_leave_management/employee-leave-request/9/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_leave_management/leave-encashment-management/4/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_leave_management/leave-encashment-management/4/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_leave_management/leave-encashment-requests/4/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_leave_management/leave-encashment-requests/4/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_leave_management/leave-management/9/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_leave_management/leave-management/9/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_leave_management/leave-policies/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/allowance-types/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/application-templates/5/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/bonus-records/4/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/bonus-types/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/deduction-types/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/emergency-advance-payouts/8/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/employee-allowances/4/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/employee-deductions/4/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/employee-salary-structures/6/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/loan-types/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/loan/employee/7/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/loan/settings/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/loan/7/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/my-payroll-payment-collection/6/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/pay-periods/bulk-status-update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/payroll-groups/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/payroll-payment-collection/6/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/payroll-records/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/payroll-runs/4/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/payroll/bank-advice-templates/2/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/salary-grades/2/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/service_payroll/salary-structures/6/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/system_manager/common-properties/my-profile/picture/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/accounting/configuration/create-config/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/accounting/currencies/create-currency/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/accounting/fiscal-period/create-fiscal-period/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/accounting/fiscal-year/create-fiscal-year/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/accounting/fx-rate/create-fxrate/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/accounting/journal-entry/L1/update-journal-line/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/accounting/journal-entry/V1/resubmit-journal-entry/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/accounting/journal-entry/V1/reverse-journal-entry/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/accounting/journal-entry/V1/submit-journal-entry/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/accounting/journal-entry/add-journal-line/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/accounting/journal-entry/create-journal-entry/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/accounting/journal/create-journal/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/accounting/payroll-employee-cost-center/A1/deactivate-assignment/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/accounting/payroll-employee-cost-center/bulk-assign/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/asset-management/asset-fuel-log/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/asset-management/asset-maintainance-plan/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/asset-management/asset-meter-log/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/asset-management/asset-work-log/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/asset-management/asset/A1/change-status/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/asset-management/asset/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/asset-management/category/K1/field-requirement/set/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/asset-management/category/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/asset-management/sub-category/S1/field-requirement/set/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/asset-management/sub-category/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/change-password/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/password-reset/request/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/resend-verification/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/signup/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/verify-email/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-department-type/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-department/bulk-assign/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-department/bulk-create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-department/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-department/remove-employees/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-department/upload/excel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-department/0f8fad5b-d9cb-469f-a165-70867728950e/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-department/0f8fad5b-d9cb-469f-a165-70867728950e/commit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-designation/upload/excel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-designation/0f8fad5b-d9cb-469f-a165-70867728950e/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-designation/0f8fad5b-d9cb-469f-a165-70867728950e/commit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-employee-id-settings/analyze-specific-combination/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-employee-id-settings/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-employee-id-settings/generate-employee-id/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-employee-id-settings/preview/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-employee-id-settings/5/sync-with-existing-data/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-employee-id-settings/5/validate-settings/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-group/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-location/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company-relationship/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/company/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/business_company/industry/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee-hierarchy/bulk-assign/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee-hierarchy/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee-hierarchy/reassign-manager/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee-hierarchy/2/deactivate/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/bank-information/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/bulk/upload/excel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/commit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/company-resignation-policy-settings/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/company-termination-policy-settings/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/create-employee/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/emergency-contact-information/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/employee-investment-management/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/employee-investment-management/4/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/employee-investment-requests/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/employee-investment-requests/4/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/employee-resignation-management/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/employee-resignation-management/4/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/employee-resignation-requests/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/employee-resignation-requests/4/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/employee-termination-management/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/employee-termination-management/6/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/employee-working-location-transfer-management/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/employee-working-location-transfer-management/8/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/employee-working-location-transfer-requests/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/employee/employee/employee-working-location-transfer-requests/8/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/mess-fooding/mess-fooding-credited/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/mess-fooding/mess-fooding-debited/bulk/upload/excel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/mess-fooding/mess-fooding-debited/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/mess-fooding/mess-fooding-debited/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/commit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/mess-fooding/mess-fooding-debited/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/mess-fooding/mess-fooding-header/bulk-finalize/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/mess-fooding/mess-fooding-header/bulk-submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/mess-fooding/mess-fooding-header/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/mess-fooding/mess-fooding-header/7/finalize/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/mess-fooding/mess-fooding-header/7/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/mess-fooding/mess-fooding/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/purchase-order/raised-for-po/raise-for-po/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/project-management/boq-management/boq-header-line-items/create-boq-header-line-item/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/project-management/boq-management/boq-header/create-boq-header/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/project-management/boq-management/boq-header/preview-boq-header-code/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/project-management/budgeting-and-estimation/boq-budgeting-header/B1/resubmit-approval/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/project-management/budgeting-and-estimation/boq-budgeting-header/B1/submit-for-approval/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/project-management/budgeting-and-estimation/boq-budgeting-header/create-boq-budgeting-header/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/project-management/budgeting-and-estimation/boq-budgeting-line/create-boq-budgeting-line/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/project-management/project-types/create-project-type/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/project-management/project-works/create-project-work/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/project-management/projects/create-project/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/requisition-management/line-items/create-line-item/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/requisition-management/requisitions/R1/submit-requisition/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/requisition-management/requisitions/create-requisition/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/salary_appraisal/company-salary-appraisal-settings/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/salary_appraisal/hr-salary-appraisal/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/salary_appraisal/salary-appraisal/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/salary_appraisal/salary-appraisal/5/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/salary_appraisal/salary-increment-management/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/salary_appraisal/salary-increment-management/5/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_attendance/attendance-location-settings/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_attendance/attendance-records/sync-biotime/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_attendance/attendance-settings/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_attendance/company-holiday/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_attendance/employee-specific-holiday/bulk-update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_attendance/employee-specific-holiday/create-employee-specific-holidays/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_attendance/manual-attendance/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_attendance/my-regularization-request/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_attendance/overtime-record/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_attendance/overtime-type/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_attendance/workshifts/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_leave_management/employee-leave-balances/bulk-carry-forward/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_leave_management/employee-leave-balances/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_leave_management/employee-leave-balances/6/carry-forward/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_leave_management/employee-leave-request/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_leave_management/leave-encashment-management/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_leave_management/leave-encashment-management/4/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_leave_management/leave-encashment-requests/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_leave_management/leave-encashment-requests/4/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_leave_management/leave-management/bulk-action/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_leave_management/leave-management/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_leave_management/leave-management/12/approve/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_leave_management/leave-management/12/override-approve/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_leave_management/leave-management/12/override-reject/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_leave_management/leave-management/12/reject/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_leave_management/leave-policies/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_leave_management/leave-signatory-layers/bulk-create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_leave_management/leave-signatory-layers/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/allowance-types/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/application-templates/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/application-templates/preview/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/application-templates/5/duplicate/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/application-templates/5/set-default/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/bonus-records/bulk-action/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/bonus-records/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/bonus-records/4/approve/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/bonus-records/4/mark-as-paid/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/bonus-records/4/reject/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/bonus-types/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/calculator/calculate-installment/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/calculator/check-eligibility/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/calculator/generate-schedule/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/calculator/7/early-settlement/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/deduction-types/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/emergency-advance-payouts/bulk-create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/emergency-advance-payouts/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/emergency-advance-payouts/8/resolve/advance/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/emergency-advance-payouts/8/resolve/payroll/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/employee-allowances/bulk-create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/employee-allowances/bulk/upload/excel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/employee-allowances/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/employee-allowances/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/commit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/employee-allowances/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/employee-deductions/bulk-create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/employee-deductions/bulk/upload/excel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/employee-deductions/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/employee-deductions/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/commit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/employee-deductions/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/employee-salary-structures/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/loan-types/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/loan/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/loan/disburse-batch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/loan/employee/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/loan/employee/7/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/loan/settings/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/loan/7/disburse/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/loan/7/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/loan/11/void-disbursement/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/my-payroll-payment-collection/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/my-payroll-payment-collection/6/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/pay-periods/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/pay-periods/generate-periods/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll-calculation-skips/9/dismiss/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll-groups/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll-payment-collection/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll-payment-collection/6/mark-as-paid/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll-payment-collection/6/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll-records/bulk/upload/excel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll-records/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll-records/bulk/0f8fad5b-d9cb-469f-a165-70867728950e/commit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll-records/recalculate/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll-runs/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll-runs/simulations/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll-runs/simulations/simulate/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll-runs/4/add-employees/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll-runs/4/calculate/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll-runs/4/finalize/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll-runs/4/retry-vouchers/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll-sync-issues/9/dismiss/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll/bank-advice-templates/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll/bank-advice-templates/preview/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll/bank-advice-templates/2/duplicate/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll/bank-advice-templates/2/set-default/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll/bank-advice/generate/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll/bank-advice/5/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll/bank-advice/5/issue/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll/disbursement/holds/release/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll/disbursement/4/disburse/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/payroll/disbursement/4/hold/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/salary-advances/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/salary-advances/disburse-batch/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/salary-advances/employee/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/salary-advances/employee/9/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/salary-advances/9/convert-to-salary-payment/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/salary-advances/9/disburse/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/salary-advances/9/submit/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/salary-advances/11/void-disbursement/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/salary-grades/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/salary-grades/2/clone/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/salary-structures/compare/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/salary-structures/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/salary-structures/6/assign-employees/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/salary-structures/6/clone/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/salary-structures/6/remove-employees/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_permission/bulk-operation/9/undo/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_permission/default-permission/apply/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_permission/default-permission/set-matrix/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_permission/default-permission/9/undo/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_permission/permission-check/bulk-check/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_permission/permission-check/check-permission/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_permission/role-extended-permission/assign/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_permission/role-extended-permission/remove/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_permission/role-permission/set-matrix/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_permission/role/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_permission/user-extended-permission/assign/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_permission/user-extended-permission/remove/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_permission/user-permission/set-matrix/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_permission/user-role/bulk-assign/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/accounting/configuration/update-config/K1/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/accounting/currencies/update-currency/1/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/accounting/fiscal-period/update-fiscal-period/P1/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/accounting/fiscal-year/update-fiscal-year/Y1/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/accounting/fx-rate/update-fxrate/F1/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/accounting/journal/T1/update-journal/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/accounting/payroll-employee-cost-center/A1/update-assignment/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/asset-management/asset/A1/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/asset-management/category/K1/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/asset-management/sub-category/S1/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/project-management/boq-management/boq-header-line-items/9/update-boq-header-line-item/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/project-management/boq-management/boq-header/4/update-boq-header/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/project-management/budgeting-and-estimation/boq-budgeting-header/B1/update-boq-budgeting-header/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/project-management/budgeting-and-estimation/boq-budgeting-line/BL1/update-boq-budgeting-line/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/project-management/project-types/T1/update-project-type/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/project-management/project-works/W1/update-project-work/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/project-management/projects/P-1/update-project/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/requisition-management/line-items/L1/update-line-item/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/requisition-management/requisitions/R1/update-requisition/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/service_leave_management/leave-signatory-layers/7/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/service_payroll/pay-periods/5/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/service_payroll/salary-advances/employee/9/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/service_payroll/salary-advances/9/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/service_permission/role/2/update/",
+  "backend": "hrm"
+ }
+]

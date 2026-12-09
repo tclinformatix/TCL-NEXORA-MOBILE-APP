@@ -5,6 +5,7 @@ import 'package:nexora/models/assetManagement/asset_category_models.dart';
 import 'package:nexora/models/assetManagement/asset_subcategory_models.dart';
 
 import '../utils_company_model.dart';
+import 'package:nexora/utils/json_read.dart';
 
 class AssetListItem {
   final int id;
@@ -37,18 +38,18 @@ class AssetListItem {
 
   factory AssetListItem.fromJson(Map<String, dynamic> json) {
     return AssetListItem(
-      id: json['id'],
-      assetCode: json['asset_code'],
-      name: json['name'],
-      categoryId: json['category'],
-      categoryName: json['category_name'],
-      subCategoryId: json['sub_category'],
-      subCategoryName: json['sub_category_name'],
-      status: json['status'],
+      id: jsonInt(json['id']),
+      assetCode: jsonString(json['asset_code']),
+      name: jsonString(json['name']),
+      categoryId: jsonInt(json['category']),
+      categoryName: jsonString(json['category_name']),
+      subCategoryId: jsonInt(json['sub_category']),
+      subCategoryName: jsonString(json['sub_category_name']),
+      status: jsonString(json['status']),
       purchaseCost: (json['purchase_cost'] is double)
           ? json['purchase_cost']
-          : double.parse(json['purchase_cost'].toString()),
-      purchaseDate: json['purchase_date'] != null ? DateTime.parse(json['purchase_date']).toLocal() : null,
+          : jsonDouble(json['purchase_cost']),
+      purchaseDate: json['purchase_date'] != null ? jsonDate(json['purchase_date']).toLocal() : null,
       currentLocation: json['current_location'],
       custodian: json['custodian'],
     );
@@ -75,15 +76,15 @@ class AssetListFetchResponse {
   });
 
   factory AssetListFetchResponse.fromJson(Map<String, dynamic> json) {
-    final List<dynamic> resultsJson = json['results'];
+    final List<dynamic> resultsJson = jsonList(json['results']);
     final List<AssetListItem> results = resultsJson
         .map((json) => AssetListItem.fromJson(json))
         .toList(growable: false);
     return AssetListFetchResponse(
-      count: json['count'],
-      totalPages: json['total_pages'],
-      currentPage: json['current_page'],
-      pageSize: json['page_size'],
+      count: jsonInt(json['count']),
+      totalPages: jsonInt(json['total_pages']),
+      currentPage: jsonInt(json['current_page']),
+      pageSize: jsonIntOrNull(json['page_size']),
       next: json['next'],
       previous: json['previous'],
       results: results,
@@ -110,12 +111,12 @@ class AssetHistoryByIdData {
 
   factory AssetHistoryByIdData.fromJson(Map<String, dynamic> json) {
     return AssetHistoryByIdData(
-      id: json['asset_id'],
-      assetCode: json['asset_code'],
-      statusKey: json['asset_status'],
-      name: json['asset_name'],
-      category: json['asset_category'],
-      subCategory: json['asset_subcategory'],
+      id: jsonInt(json['asset_id']),
+      assetCode: jsonString(json['asset_code']),
+      statusKey: jsonString(json['asset_status']),
+      name: jsonString(json['asset_name']),
+      category: jsonString(json['asset_category']),
+      subCategory: jsonString(json['asset_subcategory']),
     );
   }
 }
@@ -184,7 +185,7 @@ class AssetDetailModel {
     final fieldRequirements = rawFieldReqs.map((k, v) => MapEntry(k, v?.toString() ?? ''));
 
     return AssetDetailModel(
-      id: json['id'],
+      id: jsonInt(json['id']),
       companyId: json['company_id'] ?? json['company'] ?? '',
       companyName: json['company_name'] ?? '',
       assetCode: json['asset_code'] ?? '',
@@ -196,12 +197,12 @@ class AssetDetailModel {
       status: json['status'] ?? '',
       statusDisplay: json['status_display'] ?? '',
       assetDepreciation: json['asset_depreciation'] != null
-          ? AssetModelAssetDepreciationModel.fromJson(json['asset_depreciation'])
+          ? AssetModelAssetDepreciationModel.fromJson(jsonMap(json['asset_depreciation']))
           : AssetModelAssetDepreciationModel(isDepreciable: false, depreciationMethod: '', usefulLifeMonths: 0, residualPercent: 0.0, convention: ''),
       brand: json['brand'],
       model: json['model'],
       serialNumber: json['serial_number'],
-      yearOfManufacture: json['year_of_manufacture'],
+      yearOfManufacture: jsonIntOrNull(json['year_of_manufacture']),
       chassisNumber: json['chassis_number'],
       engineNumber: json['engine_number'],
       registrationNumber: json['registration_number'],
@@ -217,11 +218,11 @@ class AssetDetailModel {
       osVersion: json['os_version'],
       capacity: json['capacity'],
       capacityUnit: json['capacity_unit'],
-      purchaseDate: json['purchase_date'] != null ? DateTime.parse(json['purchase_date']).toLocal() : null,
+      purchaseDate: json['purchase_date'] != null ? jsonDate(json['purchase_date']).toLocal() : null,
       purchaseCost: json['purchase_cost'] != null
-          ? (json['purchase_cost'] is double ? json['purchase_cost'] : double.tryParse(json['purchase_cost'].toString()))
+          ? (json['purchase_cost'] is double ? json['purchase_cost'] : double.tryParse(jsonString(json['purchase_cost'])))
           : null,
-      warrantyEndDate: json['warranty_end_date'] != null ? DateTime.parse(json['warranty_end_date']).toLocal() : null,
+      warrantyEndDate: json['warranty_end_date'] != null ? jsonDate(json['warranty_end_date']).toLocal() : null,
       insurancePolicyNumber: json['insurance_policy_number'],
       insuranceExpiryDate: json['insurance_expiry_date'],
       insuredValue: json['insured_value'],
@@ -235,8 +236,8 @@ class AssetDetailModel {
       requiresMeterLog: json['requires_meter_log'],
       requiresWorkLog: json['requires_work_log'],
       fieldRequirements: fieldRequirements,
-      createdAt: DateTime.parse(json['created_at']).toLocal(),
-      updatedAt: DateTime.parse(json['updated_at']).toLocal(),
+      createdAt: jsonDate(json['created_at']).toLocal(),
+      updatedAt: jsonDate(json['updated_at']).toLocal(),
       assetCustodianHistory: ((json['asset_custodian_history'] as List?) ?? [])
           .map((j) => AssetCustodianHistoryModel.fromJson(j))
           .toList(),
@@ -324,12 +325,12 @@ class AssetModelAssetDepreciationModel {
 
   factory AssetModelAssetDepreciationModel.fromJson(Map<String, dynamic> json) {
     return AssetModelAssetDepreciationModel(
-      isDepreciable: json['is_depreciable'],
-      depreciationMethod: json['depreciation_method'],
-      usefulLifeMonths: json['useful_life_months'],
-      residualPercent: json['residual_percent'],
-      depreciationDate: json['depreciation_date'] != null ? DateTime.parse(json['depreciation_date']).toLocal() : null,
-      convention: json['convention'],
+      isDepreciable: jsonBool(json['is_depreciable']),
+      depreciationMethod: jsonString(json['depreciation_method']),
+      usefulLifeMonths: jsonInt(json['useful_life_months']),
+      residualPercent: jsonDouble(json['residual_percent']),
+      depreciationDate: json['depreciation_date'] != null ? jsonDate(json['depreciation_date']).toLocal() : null,
+      convention: jsonString(json['convention']),
     );
   }
 }
@@ -351,11 +352,11 @@ class AssetCustodianHistoryModel {
 
   factory AssetCustodianHistoryModel.fromJson(Map<String, dynamic> json) {
     return AssetCustodianHistoryModel(
-      assetId: json['asset'],
-      custodianId: json['custodian'],
-      custodianInformation: UtilsEmployeeModel.fromJson(json['custodian_information']),
-      assignedFrom: json['assigned_from'] != null ? DateTime.parse(json['assigned_from']).toLocal() : null,
-      assignedTo: json['assigned_to'] != null ? DateTime.parse(json['assigned_to']).toLocal() : null,
+      assetId: jsonInt(json['asset']),
+      custodianId: jsonString(json['custodian']),
+      custodianInformation: UtilsEmployeeModel.fromJson(jsonMap(json['custodian_information'])),
+      assignedFrom: json['assigned_from'] != null ? jsonDate(json['assigned_from']).toLocal() : null,
+      assignedTo: json['assigned_to'] != null ? jsonDate(json['assigned_to']).toLocal() : null,
     );
   }
 }
@@ -374,8 +375,8 @@ class AssetStatusHistoryModel {
   factory AssetStatusHistoryModel.fromJson(Map<String, dynamic> json) {
     log(json.toString(), name: "AssetStatusHistoryModel.fromJson.json");
     return AssetStatusHistoryModel(
-      assetId: json['asset'],
-      currentStatus: json['current_status'],
+      assetId: jsonInt(json['asset']),
+      currentStatus: jsonString(json['current_status']),
       createdAt: json['created_at'] != null ? DateFormat('dd-MM-yyyy hh:mm:ss a').parse(json['created_at']).toLocal() : null,
     );
   }
@@ -406,9 +407,9 @@ class AssetAssignmentHistoryModel {
 
   factory AssetAssignmentHistoryModel.fromJson(Map<String, dynamic> json) {
     return AssetAssignmentHistoryModel(
-      id: json['id'],
-      assignedFrom: DateTime.parse(json['assigned_from']),
-      assignedTo: json['assigned_to'] != null ? DateTime.parse(json['assigned_to']) : null,
+      id: jsonInt(json['id']),
+      assignedFrom: jsonDate(json['assigned_from']),
+      assignedTo: json['assigned_to'] != null ? jsonDate(json['assigned_to']) : null,
       status: json['status'],
       location: json['location'],
       project: json['project'],
@@ -443,13 +444,13 @@ class AssetUtilsResponse {
   });
 
   factory AssetUtilsResponse.fromJson(Map<String, dynamic> json) {
-    final List<dynamic> companiesJson = json['companies'];
+    final List<dynamic> companiesJson = jsonList(json['companies']);
     final List<UtilsCompanyModel> companies = companiesJson
         .map((json) => UtilsCompanyModel.fromJson(json))
         .toList(growable: false);
 
-    final Map<String, dynamic> landAreaUnitsMap = json['land_area_units'];
-    final Map<String, dynamic> assetStatusMap = json['asset_status'];
+    final Map<String, dynamic> landAreaUnitsMap = jsonMap(json['land_area_units']);
+    final Map<String, dynamic> assetStatusMap = jsonMap(json['asset_status']);
     final Map<String, dynamic>? meterTypeMap = json['meter_type'];
 
     final List<dynamic>? assetCategoriesJson = json['asset_categories'];
@@ -504,9 +505,9 @@ class UtilsCompanyLocationModel {
 
   factory UtilsCompanyLocationModel.fromJson(Map<String, dynamic> json) {
     return UtilsCompanyLocationModel(
-      id: json['id'],
-      referenceId: json['reference_id'],
-      locationName: json['location_name'],
+      id: jsonString(json['id']),
+      referenceId: jsonString(json['reference_id']),
+      locationName: jsonString(json['location_name']),
     );
   }
 }
@@ -522,8 +523,8 @@ class UtilsProjectModel {
 
   factory UtilsProjectModel.fromJson(Map<String, dynamic> json) {
     return UtilsProjectModel(
-      code: json['code'],
-      name: json['name'],
+      code: jsonString(json['code']),
+      name: jsonString(json['name']),
     );
   }
 }

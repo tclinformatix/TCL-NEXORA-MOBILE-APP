@@ -194,7 +194,7 @@ class AcountingConfigurationRepository {
 
   Future<List<CurrencyModel>> fetchCurrencies(String companyUuid) async {
     final response = await _apiService.get(
-      "${ApiEndpoints.accountingCurrenciesBaseUrl}?company_uuid=$companyUuid",
+      "${ApiEndpoints.accountingCurrenciesBaseUrl}/?company_uuid=$companyUuid",
       requiresAuth: true,
       backend: backend
     );
@@ -396,12 +396,21 @@ class AcountingConfigurationRepository {
   }
 
   Future<void> deleteConfig(String primaryKey) async {
-    await _apiService.delete(
+    final response = await _apiService.delete(
       ApiEndpoints.accountingConfigurationDeleteConfig(primaryKey),
       requiresAuth: true,
       backend: backend,
     );
-
+    final status = response.statusCode ?? 0;
+    if (status < 200 || status >= 300) {
+      final decoded = _apiService.safeDecode(response.data);
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ??
+            'Failed to delete the accounting configuration',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
   }
 
   Future<List<FxRateModel>> fetchFxRates() async {
@@ -521,7 +530,7 @@ class AcountingConfigurationRepository {
 
   Future<List<FiscalYearModel>> fetchFiscalYears({required String companyUuid}) async {
     final response = await _apiService.get(
-      "${ApiEndpoints.accountingFiscalYearFetchAll}?company_uuid=$companyUuid",
+      "${ApiEndpoints.accountingFiscalYearFetchAll}/?company_uuid=$companyUuid",
       requiresAuth: true,
       backend: backend,
     );
@@ -640,7 +649,7 @@ class AcountingConfigurationRepository {
   Future<List<FiscalPeriodModel>> fetchFiscalPeriods({required String companyUuid}) async {
     final response = await _apiService.get(
       "${ApiEndpoints
-          .accountingFiscalPeriodFetchAll}?company_uuid=$companyUuid",
+          .accountingFiscalPeriodFetchAll}/?company_uuid=$companyUuid",
       requiresAuth: true,
       backend: backend,
     );

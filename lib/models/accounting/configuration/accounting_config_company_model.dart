@@ -1,3 +1,5 @@
+import 'package:nexora/utils/json_read.dart';
+
 const sampleResponse = {
   "id": "edf8f245-144c-4ba9-bfa3-053a71aaf7db",
   "reference_id": "1",
@@ -75,8 +77,8 @@ class AccountingConfigCompanyModel {
       postalCode: (json['postal_code'] ?? '').toString().trim(),
       country: (json['country'] ?? '').toString().trim(),
       health: (json['health'] ?? '').toString().trim(),
-      lastSyncedAt: DateTime.parse(json['last_synced_at']),
-      createdAt: DateTime.parse(json['created_at']),
+      lastSyncedAt: jsonDate(json['last_synced_at']),
+      createdAt: jsonDate(json['created_at']),
     );
   }
 }

@@ -1,16 +1,17 @@
-# nexora
+# Nexora
 
-A new Flutter project.
+The Nexora HR and ERP app for Android, Windows and Linux (iOS and macOS once the
+Apple account exists). Its servers are the HRM API and ERP API repositories.
 
-## Getting Started
+```sh
+flutter run --flavor staging --dart-define-from-file=config/staging.json   # Android
+flutter run -d linux --dart-define-from-file=config/staging.json           # no --flavor on Linux or Windows
+```
 
-This project is a starting point for a Flutter application.
+Use the pinned SDK (`.fvmrc`). Linux builds need
+`ninja-build libgtk-3-dev libsecret-1-dev clang cmake`.
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- [config/README.md](config/README.md): which servers a build talks to
+- [TESTING.md](TESTING.md): the tests and how to run them
+- [docs/RELEASING.md](docs/RELEASING.md): releases, and what to set up for them
+- `FEATURE_DEVELOPMENT_GUIDE.md`: how features are built

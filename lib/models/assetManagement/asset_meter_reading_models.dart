@@ -1,4 +1,5 @@
 import '../utils_company_model.dart';
+import 'package:nexora/utils/json_read.dart';
 
 class AssetMeterReadingUtils {
   final Map<String, String> meterTypes;
@@ -24,7 +25,7 @@ class AssetMeterReadingUtils {
           .map(UtilsCompanyModel.fromJson)
           .toList(growable: false),
       assets: json['assets'] != null
-          ? (json['assets'] as List)
+          ? jsonList(json['assets'])
               .whereType<Map<String, dynamic>>()
               .map(AssetMeterReadingUtilsAsset.fromJson)
               .toList(growable: false)
@@ -46,9 +47,9 @@ class AssetMeterReadingUtilsAsset {
 
   factory AssetMeterReadingUtilsAsset.fromJson(Map<String, dynamic> json) {
     return AssetMeterReadingUtilsAsset(
-      id: json['id'] as int,
-      assetCode: json['asset_code'].toString(),
-      name: json['name'].toString(),
+      id: jsonInt(json['id']),
+      assetCode: jsonString(json['asset_code']),
+      name: jsonString(json['name']),
     );
   }
 
@@ -78,13 +79,13 @@ class AssetMeterReadingListItem {
 
   factory AssetMeterReadingListItem.fromJson(Map<String, dynamic> json) {
     return AssetMeterReadingListItem(
-      id: json['id'] as int,
-      assetId: json['asset'] as int,
+      id: jsonInt(json['id']),
+      assetId: jsonInt(json['asset']),
       assetName: json['asset_name'] ?? 'N/A',
-      assetCode: json['asset_code'].toString(),
-      meterType: json['meter_type'].toString(),
-      readingValue: double.parse(json['reading_value'].toString()),
-      readingAt: DateTime.parse(json['reading_at'].toString()).toLocal(),
+      assetCode: jsonString(json['asset_code']),
+      meterType: jsonString(json['meter_type']),
+      readingValue: jsonDouble(json['reading_value']),
+      readingAt: jsonDate(json['reading_at']).toLocal(),
       canDelete: json['can_delete'] as bool? ?? false,
     );
   }
@@ -111,13 +112,13 @@ class AssetMeterReadingListResponse {
 
   factory AssetMeterReadingListResponse.fromJson(Map<String, dynamic> json) {
     return AssetMeterReadingListResponse(
-      count: json['count'] as int,
-      totalPages: json['total_pages'] as int,
-      currentPage: json['current_page'] as int,
+      count: jsonInt(json['count']),
+      totalPages: jsonInt(json['total_pages']),
+      currentPage: jsonInt(json['current_page']),
       pageSize: json['page_size'] as int?,
       next: json['next']?.toString(),
       previous: json['previous']?.toString(),
-      results: (json['results'] as List)
+      results: jsonList(json['results'])
           .whereType<Map<String, dynamic>>()
           .map(AssetMeterReadingListItem.fromJson)
           .toList(growable: false),
@@ -148,12 +149,12 @@ class AssetMeterReadingDetail {
 
   factory AssetMeterReadingDetail.fromJson(Map<String, dynamic> json) {
     return AssetMeterReadingDetail(
-      id: json['id'] as int,
-      asset: json['asset'] as int,
-      assetCode: json['asset_code'].toString(),
-      meterType: json['meter_type'].toString(),
-      readingValue: double.parse(json['reading_value'].toString()),
-      readingAt: DateTime.parse(json['reading_at'].toString()).toLocal(),
+      id: jsonInt(json['id']),
+      asset: jsonInt(json['asset']),
+      assetCode: jsonString(json['asset_code']),
+      meterType: jsonString(json['meter_type']),
+      readingValue: jsonDouble(json['reading_value']),
+      readingAt: jsonDate(json['reading_at']).toLocal(),
       sourceNote: json['source_note']?.toString(),
       canDelete: json['can_delete'] as bool? ?? false,
     );
@@ -183,10 +184,10 @@ class AssetMeterReadingHistoryData {
       assetName: json['asset_name']?.toString(),
       meterType: json['meter_type']?.toString(),
       readingAt: json['reading_at'] != null
-          ? DateTime.tryParse(json['reading_at'].toString())?.toLocal()
+          ? DateTime.tryParse(jsonString(json['reading_at']))?.toLocal()
           : null,
       readingValue: json['reading_value'] != null
-          ? double.tryParse(json['reading_value'].toString())
+          ? double.tryParse(jsonString(json['reading_value']))
           : null,
       sourceNote: json['source_note']?.toString(),
     );

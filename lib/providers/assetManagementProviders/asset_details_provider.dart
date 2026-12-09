@@ -14,6 +14,7 @@ import 'package:nexora/repositories/assetManagementRepositories/asset_meter_read
 import 'package:nexora/repositories/assetManagementRepositories/asset_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_work_log_repository.dart';
 import 'package:nexora/utils/api_exception.dart';
+import 'package:nexora/utils/error_message.dart';
 import 'package:nexora/utils/common_primitives.dart';
 import 'package:nexora/utils/permission_registry.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
@@ -288,6 +289,11 @@ class AssetDetailsProvider extends ChangeNotifier {
       log(e.message ?? 'Failed to load asset details', name: 'AssetDetailsProvider.fetchAssetDetails.ApiException');
       _assetDetailsStatus = DataUiStatus.error;
       _assetDetailsError = e.message ?? 'Failed to load asset details';
+      notifyListeners();
+    } catch (e) {
+      log(e.toString(), name: 'AssetDetailsProvider.fetchAssetDetails.Exception');
+      _assetDetailsStatus = DataUiStatus.error;
+      _assetDetailsError = describeError(e);
       notifyListeners();
     }
   }

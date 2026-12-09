@@ -1,0 +1,63 @@
+name: Staging
+
+# A push to staging: the quick checks, then the staging app for testers.
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+concurrency:
+  group: staging
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  number:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.n.outputs.build }}
+    steps:
+      - id: n
+        run: echo "build=$((GITHUB_RUN_NUMBER + 1000))" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: [ci, number]
+    uses: ./.github/workflows/build.yml
+    with:
+      flavor: staging
+      channel: staging
+      build_number: ${{ needs.number.outputs.build }}
+    secrets: inherit
+
+  android:
+    name: Firebase App Distribution
+    needs: build
+    if: vars.FIREBASE_STAGING_READY == 'true'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: android, path: dist}
+      - name: Distribute to testers
+        env:
+          SA: ${{ secrets.FIREBASE_APPDIST_SA }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools@14 appdistribution:distribute dist/*.apk \
+            --app "${{ vars.FIREBASE_STAGING_ANDROID_APP }}" --groups testers \
+            --release-notes "staging $GITHUB_SHA"
+
+  downloads:
+    needs: [build, number]
+    if: vars.R2_READY == 'true'
+    uses: ./.github/workflows/downloads.yml
+    with:
+      channel: staging
+      build_number: ${{ needs.number.outputs.build }}
+    secrets: inherit

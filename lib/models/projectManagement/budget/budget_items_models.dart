@@ -1,3 +1,5 @@
+import 'package:nexora/utils/json_read.dart';
+
 class BudgetLineHistoryByIdData {
   final String uuid;
   final String budgetHeaderTitle;
@@ -27,10 +29,10 @@ class BudgetLineHistoryByIdData {
     budgetHeaderVersion: json['version_id'] ?? 1,
     boqItem: json['boq_item'] ?? '',
     unit: json['unit'] ?? '',
-    plannedQuantity: json['planned_quantity'],
-    plannedRate: json['planned_rate'],
-    plannedCost: json['planned_cost'],
-    consumption: json['consumption'],
+    plannedQuantity: jsonDouble(json['planned_quantity']),
+    plannedRate: jsonDouble(json['planned_rate']),
+    plannedCost: jsonDouble(json['planned_cost']),
+    consumption: jsonDouble(json['consumption']),
   );
 }
 
@@ -56,7 +58,7 @@ class BudgetLineFetchResponse {
   });
 
   factory BudgetLineFetchResponse.fromJson(Map<String, dynamic> json) {
-    final Map<String, dynamic> results = json['results'];
+    final Map<String, dynamic> results = jsonMap(json['results']);
 
     return BudgetLineFetchResponse(
       count: json['count'] ?? 0,
@@ -67,8 +69,8 @@ class BudgetLineFetchResponse {
       itemTypes: (results['item_types'] as List? ?? [])
           .map((e) => BudgetLineItemType.fromJson(e as Map<String, dynamic>))
           .toList(growable: false),
-      grandTotal: BudgetLineGrandTotal.fromJson(results['grand_total'] as Map<String, dynamic>),
-      pageTotal: BudgetLinePageTotal.fromJson(results['page_total'] as Map<String, dynamic>),
+      grandTotal: BudgetLineGrandTotal.fromJson(jsonMap(results['grand_total'])),
+      pageTotal: BudgetLinePageTotal.fromJson(jsonMap(results['page_total'])),
     );
   }
 }
@@ -83,8 +85,8 @@ class BudgetLineGrandTotal {
   });
 
   factory BudgetLineGrandTotal.fromJson(Map<String, dynamic> json) => BudgetLineGrandTotal(
-    totalCost:json['total_cost'],
-    totalQuantity: json['total_quantity'],
+    totalCost: jsonDouble(json['total_cost']),
+    totalQuantity: jsonDouble(json['total_quantity']),
   );
 }
 
@@ -98,8 +100,8 @@ class BudgetLinePageTotal {
   });
 
   factory BudgetLinePageTotal.fromJson(Map<String, dynamic> json) => BudgetLinePageTotal(
-    totalCost: json['total_cost'],
-    totalQuantity: json['total_quantity'],
+    totalCost: jsonDouble(json['total_cost']),
+    totalQuantity: jsonDouble(json['total_quantity']),
   );
 }
 
@@ -117,7 +119,7 @@ class BudgetLineItemType {
   });
 
   factory BudgetLineItemType.fromJson(Map<String, dynamic> json) {
-    final itemTypeName = json.keys.first;
+    final itemTypeName = json.keys.isEmpty ? '' : json.keys.first;
     final categoriesList = json[itemTypeName];
 
     return BudgetLineItemType(
@@ -125,8 +127,8 @@ class BudgetLineItemType {
       categories: (categoriesList as List? ?? [])
           .map((e) => BudgetLineItemTypeCategory.fromJson(e as Map<String, dynamic>))
           .toList(growable: false),
-      totalCost: double.parse(json['total_cost'].toString()),
-      totalQuantity: double.parse(json['total_quantity'].toString()),
+      totalCost: jsonDouble(json['total_cost']),
+      totalQuantity: jsonDouble(json['total_quantity']),
     );
   }
 }
@@ -145,16 +147,16 @@ class BudgetLineItemTypeCategory {
   });
 
   factory BudgetLineItemTypeCategory.fromJson(Map<String, dynamic> json) {
-    final categoryName = json.keys.first;
-    final Map<String, dynamic> categoryData = json[categoryName];
+    final categoryName = json.keys.isEmpty ? '' : json.keys.first;
+    final categoryData = jsonMap(json[categoryName]);
 
     return BudgetLineItemTypeCategory(
       name: categoryName,
       budgetLines: (categoryData['data'] as List? ?? [])
           .map((e) => BudgetLineListDetail.fromJson(e as Map<String, dynamic>))
           .toList(growable: false),
-      totalCost: double.parse(categoryData['total_cost'].toString()),
-      totalQuantity: double.parse(categoryData['total_quantity'].toString()),
+      totalCost: jsonDouble(categoryData['total_cost']),
+      totalQuantity: jsonDouble(categoryData['total_quantity']),
     );
   }
 }
@@ -190,14 +192,14 @@ class BudgetLineListDetail {
     uuid: json['id'] ?? '',
     budgetHeaderTitle: json['budget_header_title'] ?? '',
     budgetHeaderVersion: json['budget_header_version'] ?? '',
-    boqItem: BudgetLineBoqItem.fromJson(json['boq_item'] as Map<String, dynamic>),
-    boqItemCategory: BudgetBoqItemCategory.fromJson(json['boq_item_category'] as Map<String, dynamic>),
-    boqItemSubCategory: BudgetBoqItemSubCategory.fromJson(json['boq_item_sub_category'] as Map<String, dynamic>),
+    boqItem: BudgetLineBoqItem.fromJson(jsonMap(json['boq_item'])),
+    boqItemCategory: BudgetBoqItemCategory.fromJson(jsonMap(json['boq_item_category'])),
+    boqItemSubCategory: BudgetBoqItemSubCategory.fromJson(jsonMap(json['boq_item_sub_category'])),
     boqItemType: json['boq_item_type'] ?? '',
-    plannedQuantity: double.parse(json['planned_quantity']),
-    plannedRate: double.parse(json['planned_rate']),
-    plannedCost: double.parse(json['planned_cost']),
-    consumption: double.parse(json['consumption']),
+    plannedQuantity: jsonDouble(json['planned_quantity']),
+    plannedRate: jsonDouble(json['planned_rate']),
+    plannedCost: jsonDouble(json['planned_cost']),
+    consumption: jsonDouble(json['consumption']),
   );
 }
 
@@ -354,12 +356,12 @@ class BudgetLineDetail {
     budgetHeaderTitle: json['budget_header_title'] ?? '',
     budgetHeaderVersion: json['budget_header_version'] ?? '',
     boqItemType: json['boq_item_type'] ?? '',
-    boqItem: BudgetLineBoqItemDetail.fromJson(json['boq_item'] as Map<String, dynamic>),
-    unit: BudgetLineUnitDetail.fromJson(json['unit'] as Map<String, dynamic>),
-    plannedQuantity: double.parse(json['planned_quantity']),
-    plannedRate: double.parse(json['planned_rate']),
-    plannedCost: double.parse(json['planned_cost']),
-    consumption: double.parse(json['consumption']),
+    boqItem: BudgetLineBoqItemDetail.fromJson(jsonMap(json['boq_item'])),
+    unit: BudgetLineUnitDetail.fromJson(jsonMap(json['unit'])),
+    plannedQuantity: jsonDouble(json['planned_quantity']),
+    plannedRate: jsonDouble(json['planned_rate']),
+    plannedCost: jsonDouble(json['planned_cost']),
+    consumption: jsonDouble(json['consumption']),
   );
 }
 
@@ -442,15 +444,15 @@ class BudgetLineBoqItemDetail {
     uuid: json['id'] ?? '',
     companyId: json['company'] ?? '',
     companyName: json['company_name'] ?? '',
-    category: BudgetBoqItemCategoryDetail.fromJson(json['category'] as Map<String, dynamic>),
+    category: BudgetBoqItemCategoryDetail.fromJson(jsonMap(json['category'])),
     subCategoryUuid: json['sub_category']?.toString(),
-    subCategory: BudgetBoqItemSubCategoryDetail.fromJson(json['sub_category_detail'] as Map<String, dynamic>),
+    subCategory: BudgetBoqItemSubCategoryDetail.fromJson(jsonMap(json['sub_category_detail'])),
     baseUomUuid: json['base_uom']?.toString(),
-    baseUomDetail: BudgetBoqItemUomDetail.fromJson(json['base_uom_detail'] as Map<String, dynamic>),
+    baseUomDetail: BudgetBoqItemUomDetail.fromJson(jsonMap(json['base_uom_detail'])),
     purchaseUomUuid: json['purchase_uom']?.toString(),
-    purchaseUomDetail: BudgetBoqItemUomDetail.fromJson(json['purchase_uom_detail'] as Map<String, dynamic>),
+    purchaseUomDetail: BudgetBoqItemUomDetail.fromJson(jsonMap(json['purchase_uom_detail'])),
     saleUomUuid: json['sale_uom']?.toString(),
-    saleUomDetail: BudgetBoqItemUomDetail.fromJson(json['sale_uom_detail'] as Map<String, dynamic>),
+    saleUomDetail: BudgetBoqItemUomDetail.fromJson(jsonMap(json['sale_uom_detail'])),
     name: json['name'] ?? '',
     sku: json['sku'] ?? '',
     isStockItem: json['is_stock_item'] ?? false,

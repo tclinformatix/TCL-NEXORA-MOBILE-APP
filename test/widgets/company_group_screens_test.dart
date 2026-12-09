@@ -270,7 +270,8 @@ void main() {
       expect(find.text('tclgroup.com'), findsOneWidget);
       expect(find.text('2 companies'), findsOneWidget);
       expect(find.text('1 company'), findsOneWidget);
-      expect(find.text('0 companies'), findsOneWidget);
+      // A group with no companies shows no count at all.
+      expect(find.text('0 companies'), findsNothing);
       expect(find.text('Created Mar 14, 2025'), findsNWidgets(3));
     });
 

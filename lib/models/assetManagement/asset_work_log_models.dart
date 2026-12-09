@@ -3,6 +3,7 @@ import 'package:nexora/models/assetManagement/asset_meter_reading_models.dart';
 import 'package:nexora/models/assetManagement/asset_models.dart';
 
 import '../utils_company_model.dart';
+import 'package:nexora/utils/json_read.dart';
 
 class AssetWorkLogUtils {
   final List<UtilsCompanyModel> companies;
@@ -30,37 +31,37 @@ class AssetWorkLogUtils {
           .map(UtilsCompanyModel.fromJson)
           .toList(growable: false),
       assets: json['assets'] != null
-          ? (json['assets'] as List)
+          ? jsonList(json['assets'])
               .whereType<Map<String, dynamic>>()
               .map(AssetWorkLogUtilsAsset.fromJson)
               .toList(growable: false)
           : const [],
       projects: json['projects'] != null
-          ? (json['projects'] as List)
+          ? jsonList(json['projects'])
               .whereType<Map<String, dynamic>>()
               .map(AssetWorkLogUtilsProject.fromJson)
               .toList(growable: false)
           : const [],
       costCenters: json['cost_centers'] != null
-          ? (json['cost_centers'] as List)
+          ? jsonList(json['cost_centers'])
               .whereType<Map<String, dynamic>>()
               .map(AssetWorkLogUtilsCostCenter.fromJson)
               .toList(growable: false)
           : const [],
       operators: json['operators'] != null
-          ? (json['operators'] as List)
+          ? jsonList(json['operators'])
               .whereType<Map<String, dynamic>>()
               .map(UtilsEmployeeModel.fromJson)
               .toList(growable: false)
           : const [],
       meterReadings: json['asset_meter_reading'] != null
-          ? (json['asset_meter_reading'] as List)
+          ? jsonList(json['asset_meter_reading'])
               .whereType<Map<String, dynamic>>()
               .map(AssetMeterReadingListItem.fromJson)
               .toList(growable: false)
           : const [],
       fuelLogs: json['asset_fuel_log'] != null
-          ? (json['asset_fuel_log'] as List)
+          ? jsonList(json['asset_fuel_log'])
               .whereType<Map<String, dynamic>>()
               .map(AssetFuelLogListItem.fromJson)
               .toList(growable: false)
@@ -82,9 +83,9 @@ class AssetWorkLogUtilsAsset {
 
   factory AssetWorkLogUtilsAsset.fromJson(Map<String, dynamic> json) {
     return AssetWorkLogUtilsAsset(
-      id: json['id'] as int,
-      assetCode: json['asset_code'].toString(),
-      name: json['name'].toString(),
+      id: jsonInt(json['id']),
+      assetCode: jsonString(json['asset_code']),
+      name: jsonString(json['name']),
     );
   }
 
@@ -102,8 +103,8 @@ class AssetWorkLogUtilsProject {
 
   factory AssetWorkLogUtilsProject.fromJson(Map<String, dynamic> json) {
     return AssetWorkLogUtilsProject(
-      projectCode: json['project_code'].toString(),
-      projectName: json['project_name'].toString(),
+      projectCode: jsonString(json['project_code']),
+      projectName: jsonString(json['project_name']),
     );
   }
 
@@ -121,8 +122,8 @@ class AssetWorkLogUtilsCostCenter {
 
   factory AssetWorkLogUtilsCostCenter.fromJson(Map<String, dynamic> json) {
     return AssetWorkLogUtilsCostCenter(
-      id: json['id'].toString(),
-      costCenterName: json['cost_center_name'].toString(),
+      id: jsonString(json['id']),
+      costCenterName: jsonString(json['cost_center_name']),
     );
   }
 }
@@ -162,14 +163,14 @@ class AssetWorkLogListItem {
 
   factory AssetWorkLogListItem.fromJson(Map<String, dynamic> json) {
     return AssetWorkLogListItem(
-      id: json['id'] as int,
-      asset: json['asset'] as int,
-      assetCode: json['asset_code'].toString(),
-      assetName: json['asset_name'].toString(),
-      workDate: DateTime.parse(json['work_date'].toString()),
-      startTime: json['start_time'].toString(),
-      endTime: json['end_time'].toString(),
-      runHours: double.parse(json['run_hours'].toString()),
+      id: jsonInt(json['id']),
+      asset: jsonInt(json['asset']),
+      assetCode: jsonString(json['asset_code']),
+      assetName: jsonString(json['asset_name']),
+      workDate: jsonDate(json['work_date']),
+      startTime: jsonString(json['start_time']),
+      endTime: jsonString(json['end_time']),
+      runHours: jsonDouble(json['run_hours']),
       project: json['project']?.toString(),
       projectName: json['project_name']?.toString(),
       costCenter: json['cost_center']?.toString(),
@@ -205,13 +206,13 @@ class AssetWorkLogListResponse {
 
   factory AssetWorkLogListResponse.fromJson(Map<String, dynamic> json) {
     return AssetWorkLogListResponse(
-      count: json['count'] as int,
-      totalPages: json['total_pages'] as int,
-      currentPage: json['current_page'] as int,
+      count: jsonInt(json['count']),
+      totalPages: jsonInt(json['total_pages']),
+      currentPage: jsonInt(json['current_page']),
       pageSize: json['page_size'] as int?,
       next: json['next']?.toString(),
       previous: json['previous']?.toString(),
-      results: (json['results'] as List)
+      results: jsonList(json['results'])
           .whereType<Map<String, dynamic>>()
           .map(AssetWorkLogListItem.fromJson)
           .toList(growable: false),
@@ -268,18 +269,18 @@ class AssetWorkLogDetail {
 
   factory AssetWorkLogDetail.fromJson(Map<String, dynamic> json) {
     return AssetWorkLogDetail(
-      id: json['id'] as int,
-      asset: json['asset'] as int,
-      assetCode: json['asset_code'].toString(),
-      assetName: json['asset_name'].toString(),
+      id: jsonInt(json['id']),
+      asset: jsonInt(json['asset']),
+      assetCode: jsonString(json['asset_code']),
+      assetName: jsonString(json['asset_name']),
       assetMeterReading: json['asset_meter_reading'] as int?,
       assetFuelReading: json['asset_fuel_reading'] as int?,
-      workDate: DateTime.parse(json['work_date'].toString()),
-      startTime: json['start_time'].toString(),
-      endTime: json['end_time'].toString(),
-      startMeter: json['start_meter'] != null ? double.tryParse(json['start_meter'].toString()) : null,
-      endMeter: json['end_meter'] != null ? double.tryParse(json['end_meter'].toString()) : null,
-      runHours: double.parse(json['run_hours'].toString()),
+      workDate: jsonDate(json['work_date']),
+      startTime: jsonString(json['start_time']),
+      endTime: jsonString(json['end_time']),
+      startMeter: json['start_meter'] != null ? double.tryParse(jsonString(json['start_meter'])) : null,
+      endMeter: json['end_meter'] != null ? double.tryParse(jsonString(json['end_meter'])) : null,
+      runHours: jsonDouble(json['run_hours']),
       project: json['project']?.toString(),
       projectName: json['project_name']?.toString(),
       costCenter: json['cost_center']?.toString(),
@@ -321,11 +322,11 @@ class AssetWorkLogHistoryData {
       assetName: json['asset_name']?.toString(),
       assetCode: json['asset_code']?.toString(),
       workDate: json['work_date']?.toString(),
-      runHours: json['run_hours'] != null ? (json['run_hours'] as num).toDouble() : null,
+      runHours: json['run_hours'] != null ? jsonNum(json['run_hours']).toDouble() : null,
       startTime: json['start_time']?.toString(),
       endTime: json['end_time']?.toString(),
-      startMeter: json['start_meter'] != null ? (json['start_meter'] as num).toDouble() : null,
-      endMeter: json['end_meter'] != null ? (json['end_meter'] as num).toDouble() : null,
+      startMeter: json['start_meter'] != null ? jsonNum(json['start_meter']).toDouble() : null,
+      endMeter: json['end_meter'] != null ? jsonNum(json['end_meter']).toDouble() : null,
     );
   }
 }

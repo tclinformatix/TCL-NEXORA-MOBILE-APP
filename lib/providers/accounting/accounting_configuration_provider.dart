@@ -13,6 +13,7 @@ import 'package:nexora/widgets/general/show_toast_message.dart';
 import '../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../models/audit_history_models.dart';
 import '../../utils/common_primitives.dart';
+import 'package:nexora/utils/error_message.dart';
 
 class AccountingConfigurationProvider extends ChangeNotifier {
   final AcountingConfigurationRepository _repository;
@@ -265,10 +266,10 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _currencyHistoryByIdStatus = DataUiStatus.error;
       _currencyHistoryByIdError = e.message ?? 'Failed to load history';
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       _currencyHistoryById = null;
       _currencyHistoryByIdStatus = DataUiStatus.error;
-      _currencyHistoryByIdError = 'Network error. Please check your connection and try again.';
+      _currencyHistoryByIdError = describeError(error);
       notifyListeners();
     }
   }
@@ -303,10 +304,10 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _fxRateHistoryByIdStatus = DataUiStatus.error;
       _fxRateHistoryByIdError = e.message ?? 'Failed to load history';
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       _fxRateHistoryById = null;
       _fxRateHistoryByIdStatus = DataUiStatus.error;
-      _fxRateHistoryByIdError = 'Network error. Please check your connection and try again.';
+      _fxRateHistoryByIdError = describeError(error);
       notifyListeners();
     }
   }
@@ -341,10 +342,10 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _fiscalYearHistoryByIdStatus = DataUiStatus.error;
       _fiscalYearHistoryByIdError = e.message ?? 'Failed to load history';
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       _fiscalYearHistoryById = null;
       _fiscalYearHistoryByIdStatus = DataUiStatus.error;
-      _fiscalYearHistoryByIdError = 'Network error. Please check your connection and try again.';
+      _fiscalYearHistoryByIdError = describeError(error);
       notifyListeners();
     }
   }
@@ -379,10 +380,10 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _fiscalPeriodHistoryByIdStatus = DataUiStatus.error;
       _fiscalPeriodHistoryByIdError = e.message ?? 'Failed to load history';
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       _fiscalPeriodHistoryById = null;
       _fiscalPeriodHistoryByIdStatus = DataUiStatus.error;
-      _fiscalPeriodHistoryByIdError = 'Network error. Please check your connection and try again.';
+      _fiscalPeriodHistoryByIdError = describeError(error);
       notifyListeners();
     }
   }
@@ -461,9 +462,9 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _utilsStatus = DataUiStatus.error;
       _utilsError = e.message ?? 'Failed to load companies';
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       _utilsStatus = DataUiStatus.error;
-      _utilsError = 'Network error. Please check your connection and try again.';
+      _utilsError = describeError(error);
       notifyListeners();
     }
   }
@@ -495,9 +496,9 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _currenciesError = e.message ?? 'Failed to load currencies';
       _currenciesStatus = DataUiStatus.error;
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       _currencies = const [];
-      _currenciesError = 'Network error. Please check your connection and try again.';
+      _currenciesError = describeError(error);
       _currenciesStatus = DataUiStatus.error;
       notifyListeners();
     }
@@ -518,13 +519,13 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _currenciesStatus = DataUiStatus.error;
       _currenciesError = e.message;
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       CustomToast.showToast(
-        'Network error. Please check your connection and try again.',
+        describeError(error),
         type: ToastType.error
       );
       _currenciesStatus = DataUiStatus.error;
-      _currenciesError = 'Network error. Please check your connection and try again.';
+      _currenciesError = describeError(error);
       notifyListeners();
     }
   }
@@ -550,13 +551,13 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _currenciesStatus = DataUiStatus.error;
       _currenciesError = e.message;
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       CustomToast.showToast(
-        'Network error. Please check your connection and try again.',
+        describeError(error),
         type: ToastType.error
       );
       _currenciesStatus = DataUiStatus.error;
-      _currenciesError = 'Network error. Please check your connection and try again.';
+      _currenciesError = describeError(error);
       notifyListeners();
     }
   }
@@ -571,9 +572,9 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     } on ApiException catch (e) {
       CustomToast.showToast(
         e.message ?? 'Failed to delete currency', type: ToastType.error);
-    } catch (_) {
+    } catch (error) {
       CustomToast.showToast(
-        'Network error. Please check your connection and try again.',
+        describeError(error),
         type: ToastType.error
       );
     }
@@ -634,9 +635,9 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _fiscalYearsError = e.message ?? 'Failed to load fiscal years';
       _fiscalYearsStatus = DataUiStatus.error;
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       _fiscalYears = const [];
-      _fiscalYearsError = 'Network error. Please check your connection and try again.';
+      _fiscalYearsError = describeError(error);
       _fiscalYearsStatus = DataUiStatus.error;
       notifyListeners();
     }
@@ -669,9 +670,9 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       CustomToast.showToast(e.message ?? 'Failed to create fiscal year', type: ToastType.error);
       notifyListeners();
       rethrow;
-    } catch (_) {
+    } catch (error) {
       _fiscalYearsStatus = DataUiStatus.loaded;
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(describeError(error), type: ToastType.error);
       notifyListeners();
       rethrow;
     }
@@ -708,9 +709,9 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       CustomToast.showToast(e.message ?? 'Failed to update fiscal year', type: ToastType.error);
       notifyListeners();
       rethrow;
-    } catch (_) {
+    } catch (error) {
       _fiscalYearsStatus = DataUiStatus.loaded;
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(describeError(error), type: ToastType.error);
       notifyListeners();
       rethrow;
     }
@@ -725,9 +726,9 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       await fetchFiscalYears();
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to delete fiscal year', type: ToastType.error);
-    } catch (_) {
+    } catch (error) {
       CustomToast.showToast(
-        'Network error. Please check your connection and try again.',
+        describeError(error),
         type: ToastType.error,
       );
     }
@@ -753,10 +754,10 @@ class AccountingConfigurationProvider extends ChangeNotifier {
         _configError = e.message ?? 'Failed to load configuration';
       }
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       _config = null;
       _configStatus = DataUiStatus.error;
-      _configError = 'Network error. Please check your connection and try again.';
+      _configError = describeError(error);
       notifyListeners();
     }
   }
@@ -782,9 +783,9 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       notifyListeners();
       CustomToast.showToast(_configError!, type: ToastType.error);
       return false;
-    } catch (_) {
+    } catch (error) {
       _configStatus = DataUiStatus.loaded;
-      _configError = 'Network error. Please check your connection and try again.';
+      _configError = describeError(error);
       notifyListeners();
       CustomToast.showToast(_configError!, type: ToastType.error);
       return false;
@@ -826,9 +827,9 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       notifyListeners();
       CustomToast.showToast(_configError!, type: ToastType.error);
       return false;
-    } catch (_) {
+    } catch (error) {
       _configStatus = DataUiStatus.loaded;
-      _configError = 'Network error. Please check your connection and try again.';
+      _configError = describeError(error);
       notifyListeners();
       CustomToast.showToast(_configError!, type: ToastType.error);
       return false;
@@ -847,9 +848,9 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       await fetchConfig(primaryKey: primaryKey);
       notifyListeners();
       return true;
-    } catch (_) {
+    } catch (error) {
       _configStatus = DataUiStatus.loaded;
-      _configError = 'Network error. Please check your connection and try again.';
+      _configError = describeError(error);
       notifyListeners();
       CustomToast.showToast(_configError!, type: ToastType.error);
       return false;
@@ -875,9 +876,9 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _fxRatesError = e.message ?? 'Failed to load fx rates';
       _fxRatesStatus = DataUiStatus.error;
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       _fxRates = const [];
-      _fxRatesError = 'Network error. Please check your connection and try again.';
+      _fxRatesError = describeError(error);
       _fxRatesStatus = DataUiStatus.error;
       notifyListeners();
     }
@@ -898,13 +899,13 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _fxRatesStatus = DataUiStatus.loaded;
       _fxRatesError = e.message;
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       CustomToast.showToast(
-        'Network error. Please check your connection and try again.',
+        describeError(error),
         type: ToastType.error,
       );
       _fxRatesStatus = DataUiStatus.loaded;
-      _fxRatesError = 'Network error. Please check your connection and try again.';
+      _fxRatesError = describeError(error);
       notifyListeners();
     }
     return null;
@@ -930,13 +931,13 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _fxRatesStatus = DataUiStatus.loaded;
       _fxRatesError = e.message;
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       CustomToast.showToast(
-        'Network error. Please check your connection and try again.',
+        describeError(error),
         type: ToastType.error
       );
       _fxRatesStatus = DataUiStatus.loaded;
-      _fxRatesError = 'Network error. Please check your connection and try again.';
+      _fxRatesError = describeError(error);
       notifyListeners();
     }
   }
@@ -959,13 +960,13 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _fxRatesStatus = DataUiStatus.loaded;
       _fxRatesError = e.message;
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       CustomToast.showToast(
-        'Network error. Please check your connection and try again.',
+        describeError(error),
         type: ToastType.error
       );
       _fxRatesStatus = DataUiStatus.loaded;
-      _fxRatesError = 'Network error. Please check your connection and try again.';
+      _fxRatesError = describeError(error);
       notifyListeners();
     }
   }
@@ -997,9 +998,9 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _fiscalPeriodsError = e.message ?? 'Failed to load fiscal periods';
       _fiscalPeriodsStatus = DataUiStatus.error;
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       _fiscalPeriods = const [];
-      _fiscalPeriodsError = 'Network error. Please check your connection and try again.';
+      _fiscalPeriodsError = describeError(error);
       _fiscalPeriodsStatus = DataUiStatus.error;
       notifyListeners();
     }
@@ -1033,10 +1034,12 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       // CustomToast.showToast(e.message ?? 'Failed to create fiscal period', type: ToastType.error);
       notifyListeners();
       rethrow;
-    } catch (_) {
+    } catch (error) {
       _fiscalPeriodsStatus = DataUiStatus.loaded;
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(describeError(error), type: ToastType.error);
       notifyListeners();
+      // The form stays open: it was not saved.
+      rethrow;
     }
   }
 
@@ -1069,10 +1072,12 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       // CustomToast.showToast(e.message ?? 'Failed to update fiscal period', type: ToastType.error);
       notifyListeners();
       rethrow;
-    } catch (_) {
+    } catch (error) {
       _fiscalPeriodsStatus = DataUiStatus.loaded;
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(describeError(error), type: ToastType.error);
       notifyListeners();
+      // The form stays open: it was not saved.
+      rethrow;
     }
   }
 
@@ -1089,9 +1094,9 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       CustomToast.showToast(e.message ?? 'Failed to delete fiscal period', type: ToastType.error);
       _fiscalPeriodsStatus = DataUiStatus.loaded;
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       CustomToast.showToast(
-        'Network error. Please check your connection and try again.',
+        describeError(error),
         type: ToastType.error
       );
       _fiscalPeriodsStatus = DataUiStatus.loaded;

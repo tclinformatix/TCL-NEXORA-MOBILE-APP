@@ -1142,10 +1142,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         validator: (v) => v == null ? 'This field is required' : null,
                         onChanged: (value) {
                           if (value == null) { provider.modalSelectItemCategory(null); return; }
-                          final id = provider.modalItemCategories?.firstWhere(
-                            (c) => '${c.name} (${c.code})' == value,
-                            orElse: () => provider.modalItemCategories!.first,
-                          ).uuid;
+                          final id = (provider.modalItemCategories?.where((c) => '${c.name} (${c.code})' == value).firstOrNull ?? provider.modalItemCategories?.firstOrNull)?.uuid;
                           provider.modalSelectItemCategory(id);
                         },
                       ),
@@ -1163,10 +1160,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         validator: (v) => v == null ? 'This field is required' : null,
                         onChanged: (value) {
                           if (value == null) { provider.modalSelectItemSubCategory(null); return; }
-                          final id = provider.modalItemSubCategories?.firstWhere(
-                            (c) => c.name == value,
-                            orElse: () => provider.modalItemSubCategories!.first,
-                          ).uuid;
+                          final id = (provider.modalItemSubCategories?.where((c) => c.name == value).firstOrNull ?? provider.modalItemSubCategories?.firstOrNull)?.uuid;
                           provider.modalSelectItemSubCategory(id);
                         },
                       ),
@@ -1186,10 +1180,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         validator: (v) => v == null ? 'This field is required' : null,
                         onChanged: (value) {
                           if (value == null) { provider.modalSelectItem(null); return; }
-                          final id = provider.modalBoqItemsList?.firstWhere(
-                            (i) => '${i.name} (${i.sku})' == value,
-                            orElse: () => provider.modalBoqItemsList!.first,
-                          ).uuid;
+                          final id = (provider.modalBoqItemsList?.where((i) => '${i.name} (${i.sku})' == value).firstOrNull ?? provider.modalBoqItemsList?.firstOrNull)?.uuid;
                           provider.modalSelectItem(id);
                         },
                       ),
@@ -1204,18 +1195,12 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         defaultValue: 'Select BOQ Item Type',
                         values: provider.modalItemTypes?.map((e) => e.name).toList(),
                         selectedValue: _selectedItemTypeKey != null
-                            ? provider.modalItemTypes?.firstWhere(
-                                (t) => t.key == _selectedItemTypeKey,
-                                orElse: () => provider.modalItemTypes!.first,
-                              ).name
+                            ? (provider.modalItemTypes?.where((t) => t.key == _selectedItemTypeKey).firstOrNull ?? provider.modalItemTypes?.firstOrNull)?.name
                             : null,
                         validator: (v) => v == null ? 'This field is required' : null,
                         onChanged: (value) {
                           if (value == null) { setState(() => _selectedItemTypeKey = null); return; }
-                          final key = provider.modalItemTypes?.firstWhere(
-                            (t) => t.name == value,
-                            orElse: () => provider.modalItemTypes!.first,
-                          ).key;
+                          final key = (provider.modalItemTypes?.where((t) => t.name == value).firstOrNull ?? provider.modalItemTypes?.firstOrNull)?.key;
                           setState(() => _selectedItemTypeKey = key);
                         },
                       ),
@@ -1245,10 +1230,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         },
                         onChanged: (value) {
                           if (value == null) { setState(() => _selectedUnitId = null); return; }
-                          final id = provider.modalUnits?.firstWhere(
-                            (u) => '${u.name} (${u.symbol})' == value,
-                            orElse: () => provider.modalUnits!.first,
-                          ).uuid;
+                          final id = (provider.modalUnits?.where((u) => '${u.name} (${u.symbol})' == value).firstOrNull ?? provider.modalUnits?.firstOrNull)?.uuid;
                           setState(() => _selectedUnitId = id);
                         },
                       ),

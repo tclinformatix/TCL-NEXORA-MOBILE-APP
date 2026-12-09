@@ -1,3 +1,5 @@
+import 'package:nexora/utils/json_read.dart';
+
 
 class CompanyLocationModel {
   final int id;
@@ -44,7 +46,7 @@ class CompanyLocationModel {
 
   factory CompanyLocationModel.fromJson(Map<String, dynamic> json) {
     return CompanyLocationModel(
-      id: (json['id'] is int) ? json['id'] as int : int.tryParse('${json['id']}') ?? 0,
+      id: (json['id'] is int) ? jsonInt(json['id']) : int.tryParse('${json['id']}') ?? 0,
       companyName: (json['company_name'] ?? "").toString().trim(),
       name: (json['name'] ?? json['location_name'] ?? '').toString().trim(),
       locationType: (json['location_type'] ?? '').toString().trim(),
@@ -57,13 +59,13 @@ class CompanyLocationModel {
       country: (json['country'] ?? '').toString().trim(),
       phone: (json['phone'] ?? '').toString().trim(),
       email: (json['email'] ?? '').toString().trim(),
-      openingDate: json['opening_date'] == null ? null : DateTime.parse(json['opening_date']).toLocal(),
+      openingDate: json['opening_date'] == null ? null : jsonDate(json['opening_date']).toLocal(),
       isActive: json['is_active'] ?? false,
-      createdAt: DateTime.parse(json['created_at']).toLocal(),
-      updatedAt: DateTime.parse(json['updated_at']).toLocal(),
+      createdAt: jsonDate(json['created_at']).toLocal(),
+      updatedAt: jsonDate(json['updated_at']).toLocal(),
       locationCode: (json['location_code'] ?? '').toString().trim(),
       companyId: (json['company'] is int)
-          ? json['company'] as int
+          ? jsonInt(json['company'])
           : int.tryParse('${json['company']}'),
     );
   }

@@ -133,7 +133,7 @@ void main() {
       greaterThan(tester.getTopLeft(find.text('Hide projected payslip')).dy),
     );
 
-    await tester.tap(find.text('Close'));
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.text('Projected payslip'), findsNothing);
     expect(find.text('See the projected payslip'), findsOneWidget);

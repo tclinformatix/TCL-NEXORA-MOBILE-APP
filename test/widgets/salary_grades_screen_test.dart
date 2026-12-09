@@ -104,11 +104,29 @@ void main() {
     expect(find.text('Senior Level'), findsOneWidget);
     expect(find.text('Junior Level'), findsOneWidget);
     expect(find.text('GRADE-EXE'), findsOneWidget);
-    expect(find.text('৳90,000.00 – ৳150,000.00'), findsOneWidget);
-    expect(find.text('৳15,000.00 – ৳25,000.00'), findsOneWidget);
+    expect(
+      find.textContaining('Min Salary: ৳90,000.00', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Max Salary: ৳150,000.00', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Min Salary: ৳15,000.00', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Max Salary: ৳25,000.00', findRichText: true),
+      findsOneWidget,
+    );
     expect(find.text('Active'), findsNWidgets(2));
     expect(find.text('Inactive'), findsOneWidget);
-    expect(find.text('Directors and heads of department.'), findsOneWidget);
+    // The description is on the details, not the card.
+    expect(
+      find.textContaining('Directors and heads of department.', findRichText: true),
+      findsNothing,
+    );
   });
 
   testWidgets('asks for the first company\'s list with no filters', (

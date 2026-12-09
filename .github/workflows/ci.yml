@@ -1,0 +1,61 @@
+name: CI
+
+# The quick checks, on one machine: GitHub minutes are shared with every other
+# repository, production deploys included. The slow tests (test/crawl, coverage,
+# emulator) are tool/full_check.sh on a developer's machine, or full.yml by hand.
+#
+# Runs on a pull request into main, and inside staging.yml and release.yml
+# (`workflow_call`), which ship only if it passes. For anything else, by hand.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ['**.md']
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Tests render local times and were written in Dhaka (UTC+6).
+  TZ: Asia/Dhaka
+
+jobs:
+  checks:
+    name: Checks
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Quickest first: what fails there costs least.
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: ./.github/actions/flutter
+      # The older files were never formatted; reformatting them would bury
+      # every change under whitespace.
+      - name: Format of new files
+        if: github.event_name == 'pull_request'
+        run: |
+          git diff -z --name-only --diff-filter=A "origin/$GITHUB_BASE_REF"...HEAD -- '*.dart' \
+            | xargs -0 -r dart format --output=none --set-exit-if-changed
+      # Warnings and errors fail; the ~320 info notes are cleaned up separately.
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test test/config --dart-define-from-file=config/staging.json
+      - run: flutter test test/config --dart-define-from-file=config/prod.json
+      - name: Tests
+        run: |
+          dart run tool/bundle_tests.dart > files.txt
+          flutter test --reporter github $(cat files.txt)
+      # A golden that no longer matches leaves expected/actual/diff images here.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-failures
+          path: test/goldens/failures/
+          if-no-files-found: ignore
+          retention-days: 7

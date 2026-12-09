@@ -465,7 +465,9 @@ void main() {
       await openOffboardingDetails(tester, _details());
 
       expect(find.text('24 Nov 2026'), findsOneWidget);
-      expect(find.text('25 Nov 2026'), findsOneWidget);
+      // "Becomes Terminated On" (the day after the last working day) and the
+      // server's "Effective Date" fall on the same day here.
+      expect(find.text('25 Nov 2026'), findsNWidgets(2));
       expect(find.text('30 Days'), findsNWidgets(2));
     });
 

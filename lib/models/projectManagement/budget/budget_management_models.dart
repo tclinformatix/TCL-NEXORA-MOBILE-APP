@@ -1,4 +1,5 @@
 import '../../signatory_details_model.dart';
+import 'package:nexora/utils/json_read.dart';
 
 class BudgetHeaderHistoryByIdData {
   final String uuid;
@@ -50,7 +51,7 @@ class BudgetHeaderDetail {
     boqBudgetVersions: (json['boq_budget_versions'] as List? ?? [])
         .map((e) => BudgetVersionDetail.fromJson(e as Map<String, dynamic>))
         .toList(growable: false),
-    signatoryDetails: (json['signatory_details'] as Map).map((key, value) {
+    signatoryDetails: jsonMap(json['signatory_details']).map((key, value) {
       return MapEntry(
           int.parse(key),
           (value as List).map((x) {
@@ -59,8 +60,8 @@ class BudgetHeaderDetail {
       );
     }),
     signatoryHistory: SignatoryHistory.tryParse(json['signatory_history']),
-    createdAt: DateTime.parse(json['created_at']).toLocal(),
-    createdBy: json['created_by'] != null ? CreatedByDetail.fromJson(json['created_by'] as Map<String, dynamic>) : null,
+    createdAt: jsonDate(json['created_at']).toLocal(),
+    createdBy: json['created_by'] != null ? CreatedByDetail.fromJson(jsonMap(json['created_by'])) : null,
     estimatedCost: json['boq_header_line_estimated_cost']?.toDouble() ?? 0.0,
   );
 }
@@ -93,7 +94,7 @@ class BudgetHeaderListItem {
     boqHeaderCode: json['boq_header_code'] ?? '',
     boqHeaderProjectCode: json['boq_header_project_code'] ?? '',
     statusDisplay: json['status_display'] ?? '',
-    createdAt: DateTime.parse(json['created_at']).toLocal(),
+    createdAt: jsonDate(json['created_at']).toLocal(),
     boqBudgetVersions: (json['boq_budget_versions'] as List? ?? [])
         .map((e) => BudgetVersion.fromJson(e as Map<String, dynamic>))
         .toList(growable: false),
@@ -112,7 +113,7 @@ class BudgetVersion {
     id: json['id'] ?? 0,
     budgetHeaderTitle: json['budget_header_title'] ?? '',
     versionNumber: json['version_no'] ?? 0,
-    createdAt: DateTime.parse(json['created_at']).toLocal(),
+    createdAt: jsonDate(json['created_at']).toLocal(),
   );
 }
 
@@ -145,8 +146,8 @@ class BudgetVersionDetail {
     budgetHeaderTitle: json['budget_header_title'] ?? '',
     versionNumber: json['version_no'] ?? 0,
     description: json['description']?.toString(),
-    createdBy: json['created_by'] != null ? CreatedByDetail.fromJson(json['created_by'] as Map<String, dynamic>) : null,
-    createdAt: DateTime.parse(json['created_at']).toLocal(),
+    createdBy: json['created_by'] != null ? CreatedByDetail.fromJson(jsonMap(json['created_by'])) : null,
+    createdAt: jsonDate(json['created_at']).toLocal(),
   );
 }
 

@@ -1828,11 +1828,11 @@ class ApiEndpoints {
   static const String accountingFiscalYearFetchAll =
       accountingFiscalYearBaseUrl;
   static const String accountingFiscalYearCreate =
-      '${accountingFiscalYearBaseUrl}create-fiscal-year/';
+      '${accountingFiscalYearBaseUrl}/create-fiscal-year/';
   static String accountingFiscalYearUpdate(String pk) =>
-      '${accountingFiscalYearBaseUrl}update-fiscal-year/$pk/';
+      '${accountingFiscalYearBaseUrl}/update-fiscal-year/$pk/';
   static String accountingFiscalYearDelete(String pk) =>
-      '${accountingFiscalYearBaseUrl}delete-fiscal-year/$pk/';
+      '${accountingFiscalYearBaseUrl}/delete-fiscal-year/$pk/';
   static const String accountingFiscalYearHistory =
       '$accountingFiscalYearBaseUrl/get-fiscal-year-model-history/';
   static String accountingFiscalYearHistoryById(String pk) =>
@@ -1844,11 +1844,11 @@ class ApiEndpoints {
   static const String accountingFiscalPeriodFetchAll =
       accountingFiscalPeriodBaseUrl;
   static const String accountingFiscalPeriodCreate =
-      '${accountingFiscalPeriodBaseUrl}create-fiscal-period/';
+      '${accountingFiscalPeriodBaseUrl}/create-fiscal-period/';
   static String accountingFiscalPeriodUpdate(String pk) =>
-      '${accountingFiscalPeriodBaseUrl}update-fiscal-period/$pk/';
+      '${accountingFiscalPeriodBaseUrl}/update-fiscal-period/$pk/';
   static String accountingFiscalPeriodDelete(String pk) =>
-      '${accountingFiscalPeriodBaseUrl}delete-fiscal-period/$pk/';
+      '${accountingFiscalPeriodBaseUrl}/delete-fiscal-period/$pk/';
   static const String accountingFiscalPeriodHistory =
       '$accountingFiscalPeriodBaseUrl/get-fiscal-period-model-history/';
   static String accountingFiscalPeriodHistoryById(String pk) =>
@@ -1897,7 +1897,7 @@ class ApiEndpoints {
       '$accountingJournalEntriesBaseUrl/$pk/can-resubmit-journal-entry/';
 
   static const String accountingJournalEntryLinesCreate =
-      '${accountingJournalEntriesBaseUrl}add-journal-line/';
+      '$accountingJournalEntriesBaseUrl/add-journal-line/';
   static String accountingJournalEntryLinesUpdate(String pk) =>
       '$accountingJournalEntriesBaseUrl/$pk/update-journal-line/';
   static String accountingJournalEntryLinesDelete(String pk) =>
@@ -2012,7 +2012,7 @@ class ApiEndpoints {
   static const String boqHeaderUtils =
       '$projectManagementUtilsBaseUrl/boq-header/utils/';
   static const String boqLineUtils =
-      '$projectManagementUtilsBaseUrl/boq-header-line-items/utils';
+      '$projectManagementUtilsBaseUrl/boq-header-line-items/utils/';
 
   // Budget Management
   static const String budgetEstimationBaseUrl =
@@ -2668,6 +2668,14 @@ class ApiEndpoints {
   static const String payrollRunBaseUrl = '/service_payroll/payroll-runs';
   static const String payrollRunUtils = '$payrollRunBaseUrl/utils/';
   static const String payrollRunFetch = '$payrollRunBaseUrl/fetch/';
+
+  // Every run the user may see, whatever the company (Payroll Records page).
+  static const String payrollRunFetchAll = '$payrollRunBaseUrl/fetch-all/';
+
+  // The ledger of amounts taken off loans
+  static const String loanRepaymentsFetchAll =
+      '/service_payroll/loan-repayments/fetch-all/';
+
   static const String payrollRunStatusSummary =
       '$payrollRunBaseUrl/status-summary/';
   static String payrollRunDetails(String pk) =>

@@ -14,12 +14,18 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
-// Push notifications need the Firebase project's google-services.json in this
-// folder (Firebase console > Project settings > Your apps > Android, package
-// com.tclinformatix.nexora). Without it the app still builds and runs, with
-// push switched off, so the plugin is only applied when the file is there.
-if (file("google-services.json").exists()) {
+// Push notifications need the Firebase project's google-services.json in the
+// flavor's folder (src/prod, package com.tclinformatix.nexora; src/staging,
+// package com.tclinformatix.nexora.staging). A flavor without one still builds
+// and runs, with push switched off.
+val flavorsWithFirebase = listOf("prod", "staging")
+    .filter { file("src/$it/google-services.json").exists() }
+if (flavorsWithFirebase.isNotEmpty()) {
     apply(plugin = "com.google.gms.google-services")
+    tasks.matching { it.name.startsWith("process") && it.name.endsWith("GoogleServices") }
+        .configureEach {
+            enabled = flavorsWithFirebase.any { name.contains(it, ignoreCase = true) }
+        }
 }
 
 android {
@@ -50,6 +56,31 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Instrumentation tests only (patrol_test/); the app's own builds are
+        // unaffected. Each test runs on a freshly cleared app.
+        testInstrumentationRunner = "pl.leancode.patrol.PatrolJUnitRunner"
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
+    }
+
+    // Staging installs next to production: its own id, name and icon. Which
+    // servers a build talks to comes from its config/*.json, not from here.
+    flavorDimensions += "environment"
+    productFlavors {
+        create("prod") {
+            dimension = "environment"
+            isDefault = true
+            manifestPlaceholders["appLabel"] = "NEXORA"
+        }
+        create("staging") {
+            dimension = "environment"
+            applicationIdSuffix = ".staging"
+            manifestPlaceholders["appLabel"] = "NEXORA Staging"
+        }
+    }
+
+    testOptions {
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
     }
 
     signingConfigs {
@@ -76,5 +107,6 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    androidTestUtil("androidx.test:orchestrator:1.5.1")
 }
 

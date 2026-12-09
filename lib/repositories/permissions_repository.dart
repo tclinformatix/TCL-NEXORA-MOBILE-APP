@@ -155,9 +155,19 @@ class PermissionsRepository {
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
       final decoded = _apiService.safeDecode(response.data);
 
-      final results = decoded['results'];
+      final results = decoded is Map ? decoded['results'] : null;
+      if (results is! List) {
+        throw ApiException(
+          statusCode: response.statusCode,
+          message: 'The server did not answer the permission check',
+          details: decoded is Map<String, dynamic> ? decoded : null,
+        );
+      }
 
-      return results.map<PermissionResult>((e) => PermissionResult.fromJson(e)).toList(growable: false);
+      return results
+          .whereType<Map>()
+          .map((e) => PermissionResult.fromJson(Map<String, dynamic>.from(e)))
+          .toList(growable: false);
     }
     else {
       throw ApiException(

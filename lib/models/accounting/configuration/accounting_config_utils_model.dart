@@ -1,6 +1,7 @@
 import 'package:nexora/models/accounting/configuration/accounting_config_company_model.dart';
 
 import 'accounting_config_fiscal_models.dart';
+import 'package:nexora/utils/json_read.dart';
 
 const sampleResponse = {
   "companies": [
@@ -117,13 +118,13 @@ class AccountingConfigUtilsModel {
 
   factory AccountingConfigUtilsModel.fromJson(Map<String, dynamic> json) {
     return AccountingConfigUtilsModel(
-      accountingConfigCompanies: (json['companies'] as List)
+      accountingConfigCompanies: jsonList(json['companies'])
           .map((company) => AccountingConfigCompanyModel.fromJson(company))
           .toList(),
-      fiscalYears: (json['fiscal_years'] as List)
+      fiscalYears: jsonList(json['fiscal_years'])
           .map((year) => FiscalYearModel.fromJson(year))
           .toList(),
-      entityTypes: (json['entity_types'] as List)
+      entityTypes: jsonList(json['entity_types'])
           .map((type) => List<String>.from(type))
           .toList(),
     );

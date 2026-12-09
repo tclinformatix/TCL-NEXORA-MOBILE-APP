@@ -1,3 +1,5 @@
+import 'package:nexora/utils/json_read.dart';
+
 class UtilsCompanyModel {
   final String id;
   final String referenceId;
@@ -11,7 +13,7 @@ class UtilsCompanyModel {
 
   factory UtilsCompanyModel.fromJson(Map<String, dynamic> json) {
     return UtilsCompanyModel(
-      id: json['id'] as String,
+      id: jsonString(json['id']),
       referenceId: json['reference_id']?.toString() ?? '',
       companyName: json['company_name'] as String? ?? '',
     );

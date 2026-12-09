@@ -1,3 +1,5 @@
+import 'package:nexora/utils/json_read.dart';
+
 final sample = {
   "id": "6dd4931d-96f7-4f96-ade3-591f5e0c6ae7",
   "from_currency": 6,
@@ -32,14 +34,14 @@ class FxRateModel {
 
   factory FxRateModel.fromJson(Map<String, dynamic> json) {
     return FxRateModel(
-      id: json['id'],
-      fromCurrencyId: json['from_currency'],
-      toCurrencyId: json['to_currency'],
-      fromCurrencyCode: json['from_currency_code'],
-      toCurrencyCode: json['to_currency_code'],
-      rate: json['rate'],
-      date: DateTime.parse(json['date']),
-      companyUuid: json['company'],
+      id: jsonString(json['id']),
+      fromCurrencyId: jsonInt(json['from_currency']),
+      toCurrencyId: jsonInt(json['to_currency']),
+      fromCurrencyCode: jsonString(json['from_currency_code']),
+      toCurrencyCode: jsonString(json['to_currency_code']),
+      rate: jsonString(json['rate']),
+      date: jsonDate(json['date']),
+      companyUuid: jsonString(json['company']),
     );
   }
 

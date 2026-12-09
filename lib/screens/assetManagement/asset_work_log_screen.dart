@@ -169,7 +169,7 @@ class _AssetWorkLogScreenState extends State<AssetWorkLogScreen> {
       children: [
         if (data?.workDate != null)
           GenericChip(
-            label: DateFormat('dd MMM yyyy').format(DateTime.parse(data!.workDate!)),
+            label: _date(data!.workDate!, 'dd MMM yyyy'),
             color: Theme.of(context).brightness == Brightness.dark
                 ? AppTheme.secondaryColor.toMaterialColor.shade700
                 : AppTheme.secondaryColor,
@@ -832,12 +832,12 @@ class AssetWorkLogListCard extends StatelessWidget {
                 children: [
                   TitleValueText(
                     title: 'Start',
-                    value: DateFormat('hh:mm:ss a').format(DateFormat('HH:mm:ss').parse(item.startTime)),
+                    value: _clockTime(item.startTime),
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                   TitleValueText(
                     title: 'End',
-                    value: DateFormat('hh:mm:ss a').format(DateFormat('HH:mm:ss').parse(item.endTime)),
+                    value: _clockTime(item.endTime),
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                   TitleValueText(
@@ -1377,13 +1377,13 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
                 _detailRow(
                   context,
                   label: 'Start Time',
-                  value: Text(DateFormat('hh:mm:ss a').format(DateFormat('HH:mm:ss').parse(detail.startTime)), style: labelStyle),
+                  value: Text(_clockTime(detail.startTime), style: labelStyle),
                 ),
 
                 _detailRow(
                   context,
                   label: 'End Time',
-                  value: Text(DateFormat('hh:mm:ss a').format(DateFormat('HH:mm:ss').parse(detail.endTime)), style: labelStyle),
+                  value: Text(_clockTime(detail.endTime), style: labelStyle),
                 ),
 
                 _detailRow(
@@ -2074,4 +2074,20 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
       ),
     );
   }
+}
+
+/// A work log time (`HH:mm:ss`, or `HH:mm`) as "08:30:00 AM"; the ERP leaves
+/// times empty for work still going on, which shows as a dash.
+String _clockTime(String raw) {
+  final value = raw.trim();
+  if (value.isEmpty) return '—';
+  final parsed = DateFormat('HH:mm:ss').tryParse(value) ?? DateFormat('HH:mm').tryParse(value);
+  return parsed == null ? value : DateFormat('hh:mm:ss a').format(parsed);
+}
+
+/// [raw] in [format], or [raw] itself when it is not a date.
+String _date(String raw, String format, {bool local = false}) {
+  final parsed = DateTime.tryParse(raw);
+  if (parsed == null) return raw.isEmpty ? '—' : raw;
+  return DateFormat(format).format(local ? parsed.toLocal() : parsed);
 }

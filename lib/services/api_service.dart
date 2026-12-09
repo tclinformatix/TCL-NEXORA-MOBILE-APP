@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:synchronized/synchronized.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 
+import '../config/app_config.dart';
 import '../models/user_model.dart';
 import '../utils/api_endpoints.dart';
 import '../utils/custom_debug_print.dart';
@@ -35,9 +36,18 @@ class BackendConfig {
     }
   }
 
-  static String get debugHost => _isPhysicalDevice ? 'http://192.168.11.68' : 'http://10.0.2.2';
+  static String get debugHost => _isPhysicalDevice
+      ? (AppConfig.devLanHost.isNotEmpty ? AppConfig.devLanHost : 'http://192.168.11.68')
+      : 'http://10.0.2.2';
 
   static String apiBaseUrl(BackendSource source) {
+    // A build made with an environment file (config/*.json) uses its hosts.
+    final configured = switch (source) {
+      BackendSource.hrm => AppConfig.hrmApiOrigin,
+      BackendSource.erp => AppConfig.erpApiOrigin,
+    };
+    if (configured.isNotEmpty) return '$configured/api';
+
     final int port = switch (source) {
       BackendSource.hrm => 8000,
       BackendSource.erp => 4000,
@@ -78,9 +88,12 @@ class ApiService {
 
   /// [device] gives the push token and device details a token refresh carries,
   /// so the server keeps pushing to this device for as long as it is signed in.
-  ApiService({required AuthStorage authStorage, DeviceRegistration? device})
+  ///
+  /// [dio] is for tests, to fake the server with a mock adapter; the auth
+  /// interceptor is still added to it.
+  ApiService({required AuthStorage authStorage, DeviceRegistration? device, Dio? dio})
       : _authStorage = authStorage,
-        _dio = Dio(
+        _dio = dio ?? Dio(
           BaseOptions(
             baseUrl: baseUrl,
             validateStatus: (_) => true,
@@ -95,6 +108,7 @@ class ApiService {
       authStorage: _authStorage,
       onForcedLogout: _handleForcedLogout,
       device: device,
+      refreshAdapter: dio?.httpClientAdapter,
     );
     _dio.interceptors.add(_authInterceptor);
   }
@@ -289,6 +303,9 @@ class ApiService {
       }
       final message = decoded['message'] ?? decoded['messsage'];
       if (message is String && message.isNotEmpty) return message;
+      // DRF's own refusals (permission, not found, throttling) say `detail`.
+      final detail = decoded['detail'];
+      if (detail is String && detail.isNotEmpty) return detail;
     }
     return null;
   }
@@ -299,6 +316,7 @@ class _AuthInterceptor extends Interceptor {
   final AuthStorage _authStorage;
   final Future<void> Function() _onForcedLogout;
   final DeviceRegistration? _device;
+  final HttpClientAdapter? _refreshAdapter;
   final Lock _refreshLock = Lock();
   Future<AuthTokens?>? _refreshing;
 
@@ -307,10 +325,12 @@ class _AuthInterceptor extends Interceptor {
     required AuthStorage authStorage,
     required Future<void> Function() onForcedLogout,
     DeviceRegistration? device,
+    HttpClientAdapter? refreshAdapter,
   })  : _dio = dio,
         _authStorage = authStorage,
         _onForcedLogout = onForcedLogout,
-        _device = device;
+        _device = device,
+        _refreshAdapter = refreshAdapter;
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
@@ -406,6 +426,9 @@ class _AuthInterceptor extends Interceptor {
           },
         ),
       );
+      // Tests fake the token endpoint through the injected Dio's adapter.
+      final refreshAdapter = _refreshAdapter;
+      if (refreshAdapter != null) refreshDio.httpClientAdapter = refreshAdapter;
 
       // The device's push token rides along, so the server records it under
       // this session (and keeps it alive: a refresh is proof of life).

@@ -1,0 +1,39 @@
+name: Play rollout
+
+# Widens, halts or completes the Play rollout promote.yml started.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [raise, halt, complete]
+        required: true
+      build:
+        description: The build number (versionCode) in production
+        required: true
+      rollout:
+        description: The new share, for raise
+        type: choice
+        options: ['0.2', '0.5']
+        default: '0.5'
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  rollout:
+    runs-on: ubuntu-latest
+    # A halt is an emergency: it does not wait for the production reviewers.
+    environment: ${{ inputs.action == 'halt' && 'beta' || 'production' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with: {ruby-version: '3.3', bundler-cache: true}
+      - env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          BUILD: ${{ inputs.build }}
+        run: bundle exec fastlane android rollout action:${{ inputs.action }} build:"$BUILD" rollout:${{ inputs.rollout }}

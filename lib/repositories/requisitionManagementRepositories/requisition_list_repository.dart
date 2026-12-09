@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show Response;
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/requisitionManagement/requisition_list_models.dart';
 import 'package:nexora/services/api_service.dart';
@@ -395,7 +396,7 @@ class RequisitionListRepository {
       requiresAuth: true,
       backend: backend,
     );
-    return _apiService.safeDecode(response.data) as List<dynamic>;
+    return _listOrThrow(response, 'Failed to load BOQ headers');
   }
 
   Future<List<dynamic>> fetchBoqLineItems({
@@ -408,7 +409,7 @@ class RequisitionListRepository {
       requiresAuth: true,
       backend: backend,
     );
-    return _apiService.safeDecode(response.data) as List<dynamic>;
+    return _listOrThrow(response, 'Failed to load BOQ line items');
   }
 
   Future<List<dynamic>> fetchItemsByType({
@@ -428,30 +429,54 @@ class RequisitionListRepository {
       requiresAuth: true,
       backend: backend,
     );
-    return _apiService.safeDecode(response.data) as List<dynamic>;
+    return _listOrThrow(response, 'Failed to load items');
   }
 
   Future<void> addRequisitionLineItem(
     String requisitionId,
     Map<String, dynamic> data,
   ) async {
-    await _apiService.post(
+    final response = await _apiService.post(
       ApiEndpoints.requisitionLineItemCreate,
       data: {...data, 'requisition': requisitionId},
       requiresAuth: true,
       backend: backend,
     );
+    _throwUnlessOk(response, 'Failed to add the line item');
   }
 
   Future<void> updateRequisitionLineItem(
     String pk,
     Map<String, dynamic> data,
   ) async {
-    await _apiService.put(
+    final response = await _apiService.put(
       ApiEndpoints.requisitionLineItemUpdate(pk),
       data,
       requiresAuth: true,
       backend: backend,
     );
+    _throwUnlessOk(response, 'Failed to update the line item');
+  }
+
+  /// A refusal as an [ApiException] carrying the server's message, instead of
+  /// being taken for success.
+  void _throwUnlessOk(Response<dynamic> response, String fallback) {
+    final status = response.statusCode ?? 0;
+    if (status >= 200 && status < 300) return;
+    final decoded = _apiService.safeDecode(response.data);
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _apiService.extractMessage(decoded) ?? fallback,
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  /// The list a lookup answers; a refusal or another shape is an
+  /// [ApiException], not a cast error.
+  List<dynamic> _listOrThrow(Response<dynamic> response, String fallback) {
+    _throwUnlessOk(response, fallback);
+    final decoded = _apiService.safeDecode(response.data);
+    if (decoded is List) return decoded;
+    throw ApiException(statusCode: response.statusCode, message: fallback);
   }
 }
