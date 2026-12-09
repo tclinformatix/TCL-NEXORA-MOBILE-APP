@@ -23,6 +23,13 @@ Finish the CI/CD pipeline plan (`~/.claude/plans/pasted-content-id-6be7-the-ap-s
 - HRM `6a04855f`: leave-flow tests failed once the test week crossed New Year (date-dependent fixtures, test-only fix).
 - Pre-existing, not from this work: HRM deploy cannot resolve `nexora-ai.tclinformatix.com` (also in earlier deploy logs).
 - Not verified: web site login, Celery workers answering `inspect`, AI service reachability.
+- 2026-12-08/09: GitHub Actions blocked for `tclinformatix` by billing (payment failed or spending limit). Every job fails in seconds, deploys included, until the user fixes Billing & plans.
+- App CI cut from ~160-220 min per push to an estimated 15-20 (not yet measured on GitHub): one "Checks" job on PRs into `main` with bundled tests (`tool/bundle_tests.dart`); slow tests in manual `full.yml` and local `tool/full_check.sh` (passed 2026-12-09: 7,524 quick + 26 crawl, coverage 85.4 vs floor 85.3); nightly schedule removed. Commits `f3b0198`, `594e4ac`.
+- Staging now runs as user `nexora-staging` in `/srv/nexora-staging`, own Redis on 6390, root only via `/usr/local/sbin/nexora-staging-ctl`. Production merged into the four backends/web and `staging` branches created (HRM `615e0564`, ERP `649061a9`, Frontend `588a77a7f`, AI `3616af8`). The app has no `staging` branch yet (needs the Firebase staging app + secrets).
+- ERP staging demo data (`seed_demo_company` + `system_manager/management/demo_operations.py`), all through the app's own services, verified on a throwaway DB (seeds twice without duplicates, debits = credits, stock reconciles with the ledger, zero drift): opening stock, POs + GRNs + QC (one rejection with draft debit note), production, sales O2C, project BOQ + budget, requisitions, transfers, material issues, adjustments, vendor bills + payment, customer collection + advance, asset register. ERP `fa91bd70`, `f34b49fd`, `14feebca` on `farhan_v2` (not on `staging` yet).
+- Found while seeding, not fixed (production code, user to decide):
+  - Both asset GL posting paths (`accounting/asset_management/utils/event_utils.py`, `asset_management/services/asset_posting_service.py`) build journal lines without `cost_center`, which `JournalLine` requires: the first fails with IntegrityError (seen); the second very likely. No tests cover either.
+  - Weighted-average stock: emptying a bucket withdraws qty x rounded average, not its carried value; a transfer of all 100 polos (value 17,996.69, avg 179.967) left -0.01 subledger drift. A fix in `apply_out` alone moves the 0.01 to the receiving leg; every value-preserving second leg (transfer, QC release, ...) must take the withdrawn value.
 
 # Completed
 
@@ -38,7 +45,12 @@ Finish the CI/CD pipeline plan (`~/.claude/plans/pasted-content-id-6be7-the-ap-s
 
 # Remaining
 
+- [ ] User: fix GitHub billing; Cloudflare DNS `staging-hrm-api`, `staging-erp-api`, `staging-ai`, `staging-hrm`; send server `free -h` + `df -h` (needs ~3 GB RAM, 15 GB disk)
+- [ ] After billing: one app CI run on PR #3, compare billed minutes with the 15-20 target; merge PR #3 into `main` only with the user's OK
 - [ ] Staging server set-up (`TCL HRM API/deploy/staging/`): needs the user's go-ahead; touches the production server
+- [ ] Bring the ERP demo-data commits onto `staging` (merge `farhan_v2`), with the user's OK
+- [ ] App `staging` branch: Firebase staging app + secrets first
+- [ ] Optional: other repos' secret scan on every push (~330 min/month)
 - [ ] Contract tests against staging (`test/contract/live_api_test.dart`): needs the staging server + a test account
 - [ ] Patrol on iOS: needs the Apple account
 - [ ] Raise coverage to plan targets: total 85.4 (90), utils 91.7 (95), repositories 92.4 (95), services 82.0 (90), providers 84.5 (90), screens 82.9 (90)
@@ -65,8 +77,8 @@ Finish the CI/CD pipeline plan (`~/.claude/plans/pasted-content-id-6be7-the-ap-s
 
 # Repository State
 
-- App `farhan`: `b3b70cd` + handoff `2ebc194`
-- HRM `farhan_v2`: `49442bec`; ERP `farhan_v2`: `77177b6a`; Frontend `farhan_v2`: `14607e54f`; AI `farhan_nexora_ai`: `88c9858`
+- App `farhan`: `594e4ac` (PR #3 into `main`, open)
+- HRM `farhan_v2`: `615e0564`; ERP `farhan_v2`: `14feebca`; Frontend `farhan_v2`: `588a77a7f`; AI `farhan_nexora_ai`: `3616af8`; `staging` branches as listed in Current State
 - User's own untracked files, never commit: HRM `.env.pre-truetest`, `dash_snap.yml`, `scratch_idsettings.yml`; Frontend `.env.local.pre-truetest`
 
 # Decisions
@@ -89,8 +101,9 @@ Finish the CI/CD pipeline plan (`~/.claude/plans/pasted-content-id-6be7-the-ap-s
 # Open Questions
 
 - Go-ahead for the staging server set-up? Staging test account?
+- Asset posting cost center: from the asset, its category, or the company default? Fix the stock emptying rounding?
 - Other findings: web `EditCompanySalaryAppraisalSettingModal.jsx` calls undefined `showToast`; ~300 old web lint findings; unreachable app files (home_screen, filter_util_methods, multi_select_dropdown, ...); no attendance check-in endpoint in the app
 
 # Next Action
 
-User: check the live site and Celery workers, and tell teammates deploys now require CI. Then decide on the staging server go-ahead.
+User: fix GitHub billing, add the four staging DNS records, send the server's `free -h` / `df -h`. Then: measure app CI minutes on PR #3, and set up the staging server with the user (README in HRM `deploy/staging/`).
