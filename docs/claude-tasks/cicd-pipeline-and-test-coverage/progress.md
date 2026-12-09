@@ -106,4 +106,5 @@ Finish the CI/CD pipeline plan (`~/.claude/plans/pasted-content-id-6be7-the-ap-s
 
 # Next Action
 
-User: fix GitHub billing, add the four staging DNS records, send the server's `free -h` / `df -h`. Then: measure app CI minutes on PR #3, and set up the staging server with the user (README in HRM `deploy/staging/`).
+Staging server set up 2026-12-09 (HRM `160dc4ad`, AI `1f6e7aa` on `staging`): user `nexora-staging`, read-only deploy key per repo, env files with generated secrets, databases + migrations, all services running (~1.4 GB), nginx + Let's Encrypt for the four hosts, Cloudflare DNS (proxied), pg_hba confines role `nexora_staging` to its 3 databases (backup `pg_hba.conf.bak-before-staging`). Production checked unchanged. Production AI `.env` and web `.env.local` chmod 600 (were world-readable). App PR #3 merged (`07c63569`); its CI took 8 min.
+GitHub `staging` environments hold VPS_HOST/USER/PORT/SSH_KEY in HRM, ERP, AI, web. NOT set: `STAGING_READY` (auto mode refused it without the user's explicit go). Then: run "Deploy to staging" HRM, ERP, AI, web; then HRM "Reset staging"; check staging-hrm signs in as MTX1001. Optional secrets: web E2E_*, HRM/ERP APP_DISPATCH_TOKEN, app NEXORA_CONTRACT_*.
