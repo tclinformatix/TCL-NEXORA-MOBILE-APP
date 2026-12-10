@@ -661,7 +661,7 @@ void main() {
       await tap(tester, find.text('Emergency').last);
       await tap(
         tester,
-        find.descendant(of: modal, matching: find.bySubtype<FilledButton>()),
+        find.descendant(of: modal, matching: find.bySubtype<ElevatedButton>()),
       );
 
       expect(api.callsTo(ApiEndpoints.requisitionLinesAddToToday).single.data, {
@@ -686,7 +686,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(AddToSummaryModal),
-          matching: find.bySubtype<FilledButton>(),
+          matching: find.bySubtype<ElevatedButton>(),
         ),
       );
       for (var i = 0; i < 6; i++) {

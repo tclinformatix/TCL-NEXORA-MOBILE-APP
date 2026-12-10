@@ -1,6 +1,9 @@
 import '../../models/audit_history_models.dart';
+import '../../models/requisitionManagement/daily_site_models.dart';
 import '../../models/requisitionManagement/requisition_models.dart';
 import '../../models/requisitionManagement/requisition_utils_models.dart';
+import '../../models/requisitionManagement/summarizer_models.dart';
+import '../../models/utils_company_model.dart';
 import '../../models/utils_paginated_list_model.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
@@ -88,9 +91,10 @@ class RequisitionRepository {
     String? projectCode,
     String? search,
     Map<String, dynamic>? pageParams,
+    String endpoint = ApiEndpoints.requisitionInfoUtils,
   }) async {
     final decoded = _map(
-      await _get(ApiEndpoints.requisitionInfoUtils, {
+      await _get(endpoint, {
         'company_id': companyId,
         'project_code': ?projectCode,
         key: 'true',
@@ -337,6 +341,195 @@ class RequisitionRepository {
       'header_type': headerType,
     });
   }
+
+  // ── Daily site requisitions ───────────────────────────────────────────────
+
+  /// Header types and the user's companies.
+  Future<DailySiteStaticUtils> fetchDailySiteStaticUtils() async =>
+      DailySiteStaticUtils.fromJson(
+        _map(await _get(ApiEndpoints.dailySiteUtils, {'static': 'true'})),
+      );
+
+  /// The lines of one requisition that could go on today's sheet.
+  Future<List<DailySiteLineOption>> fetchDailySiteLineOptions({
+    required String companyId,
+    required String projectCode,
+    required String requisitionId,
+  }) async {
+    final decoded = _map(
+      await _get(ApiEndpoints.dailySiteUtils, {
+        'company_id': companyId,
+        'project_code': projectCode,
+        'requisition_id': requisitionId,
+        'requisition_lines': 'true',
+      }),
+    )['requisition_lines'];
+    if (decoded is! List) return const [];
+    return decoded
+        .whereType<Map>()
+        .map((e) => DailySiteLineOption.fromJson(Map<String, dynamic>.from(e)))
+        .toList(growable: false);
+  }
+
+  /// One day's sheet of a company, grouped by project and header type.
+  /// [filters] holds any of `project_id` (a project code), `header_type` and
+  /// `search`.
+  Future<List<DailySiteProject>> fetchDailySite({
+    required String companyId,
+    required String date,
+    Map<String, String> filters = const {},
+  }) async => dailySiteProjects(
+    await _get(ApiEndpoints.dailySiteLines, {
+      'company_id': companyId,
+      'date': date,
+      ...filters,
+    }),
+  );
+
+  /// Puts a requisition line on today's sheet.
+  Future<void> createDailySiteLine(Map<String, dynamic> data) async {
+    await _post(ApiEndpoints.dailySiteLineCreate, data);
+  }
+
+  Future<void> updateDailySiteLine(String id, Map<String, dynamic> data) async {
+    _decode(
+      await _apiService.patch(
+        ApiEndpoints.dailySiteLineUpdate(id),
+        data: data,
+        requiresAuth: true,
+        backend: backend,
+      ),
+    );
+  }
+
+  Future<void> deleteDailySiteLine(String id) async {
+    _decode(
+      await _apiService.delete(
+        ApiEndpoints.dailySiteLineDelete(id),
+        requiresAuth: true,
+        backend: backend,
+      ),
+    );
+  }
+
+  /// All or nothing. Returns how many lines went.
+  Future<int> deleteDailySiteLines(List<String> ids) async {
+    final deleted = _map(
+      await _post(ApiEndpoints.dailySiteBulkDelete, {
+        'ids': [for (final id in ids) int.tryParse(id) ?? id],
+      }),
+    )['deleted'];
+    return deleted is int ? deleted : ids.length;
+  }
+
+  Future<AuditHistoryByIdResponse<Object>> fetchDailySiteLineHistory(
+    String id,
+  ) async => AuditHistoryByIdResponse<Object>.fromJson(
+    json: _map(await _get(ApiEndpoints.dailySiteLineHistory(id))),
+    moduleDataParser: (json) => json,
+  );
+
+  /// [format] is `pdf`, `excel` or `image`. One project when [projectCode] is
+  /// given, else every project with lines on [date].
+  String dailySiteExportUrl({
+    required String format,
+    required String date,
+    String? projectCode,
+  }) => _apiService.absoluteUrl(
+    backend: backend,
+    endpoint: Uri(
+      path: ApiEndpoints.dailySiteExport(format),
+      queryParameters: {'date': date, 'project_code': ?projectCode},
+    ).toString(),
+  );
+
+  // ── Requisition summarizer (top sheet) ────────────────────────────────────
+
+  Future<List<UtilsCompanyModel>> fetchSummarizerCompanies() async {
+    final companies = _map(
+      await _get(ApiEndpoints.summarizerUtils, {'static': 'true'}),
+    )['companies'];
+    if (companies is! List) return const [];
+    return companies
+        .whereType<Map>()
+        .map((e) => UtilsCompanyModel.fromJson(Map<String, dynamic>.from(e)))
+        .toList(growable: false);
+  }
+
+  Future<TopSheet> fetchTopSheet({
+    required String companyId,
+    required String date,
+    String? search,
+  }) async => TopSheet.fromJson(
+    _map(
+      await _get(ApiEndpoints.topSheetList, {
+        'company_id': companyId,
+        'date': date,
+        'search': ?search,
+      }),
+    ),
+  );
+
+  Future<void> updateTopSheetRow(String id, Map<String, dynamic> data) async {
+    _decode(
+      await _apiService.patch(
+        ApiEndpoints.topSheetRowUpdate(id),
+        data: data,
+        requiresAuth: true,
+        backend: backend,
+      ),
+    );
+  }
+
+  /// Queues a run for [date]. Unchanged projects are reused unless [force];
+  /// [rowIds] limits it to those rows, which is also the only way to replace
+  /// a summary written by hand.
+  Future<void> summarize({
+    required String date,
+    bool force = false,
+    List<String>? rowIds,
+  }) async {
+    await _post(ApiEndpoints.topSheetSummarize, {
+      'date': date,
+      'force': force,
+      if (rowIds != null)
+        'header_ids': [for (final id in rowIds) int.parse(id)],
+    });
+  }
+
+  Future<SummarizeJob> fetchSummarizeStatus(String date) async =>
+      SummarizeJob.fromJson(
+        _map(await _get(ApiEndpoints.topSheetSummarizeStatus, {'date': date})),
+      );
+
+  Future<SummarizerAnalytics> fetchSummarizerAnalytics({
+    required String companyId,
+    required String date,
+  }) async => SummarizerAnalytics.fromJson(
+    _map(
+      await _get(ApiEndpoints.summarizerAnalytics, {
+        'company_id': companyId,
+        'date': date,
+      }),
+    ),
+  );
+
+  Future<AuditHistoryByIdResponse<Object>> fetchTopSheetRowHistory(
+    String id,
+  ) async => AuditHistoryByIdResponse<Object>.fromJson(
+    json: _map(await _get(ApiEndpoints.topSheetRowHistory(id))),
+    moduleDataParser: (json) => json,
+  );
+
+  /// [format] is `pdf`, `excel` or `image`.
+  String topSheetExportUrl({required String format, required String date}) =>
+      _apiService.absoluteUrl(
+        backend: backend,
+        endpoint: Uri(
+          path: ApiEndpoints.topSheetExport(format),
+          queryParameters: {'date': date},
+        ).toString(),
+      );
 
   // ── Linked records ────────────────────────────────────────────────────────
 

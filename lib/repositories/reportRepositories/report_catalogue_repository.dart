@@ -3,6 +3,7 @@ import 'package:file_saver/file_saver.dart';
 
 import '../../models/reports/report_catalogue_models.dart';
 import '../../models/reports/report_models.dart';
+import '../../models/utils_paginated_list_model.dart';
 import '../../services/api_service.dart';
 import '../../services/download_manager.dart';
 import '../../utils/api_exception.dart';
@@ -43,14 +44,16 @@ class ReportCatalogueRepository {
     );
   }
 
+  /// [params] narrow the lists that depend on another filter.
   Future<ReportUtilsResponse> fetchUtils({
     required String endpoint,
     required BackendSource backend,
-    required int companyId,
+    Object? companyId,
+    Map<String, dynamic> params = const {},
   }) async {
     final response = await _apiService.get(
       endpoint,
-      queryParams: {'company_id': companyId},
+      queryParams: {'company_id': ?companyId, ...params},
       requiresAuth: true,
       backend: backend,
     );
@@ -61,10 +64,48 @@ class ReportCatalogueRepository {
     throw _exception(response.statusCode, decoded, 'Failed to load filters');
   }
 
+  /// One page of a remote filter's options: `{results: [{id, label}], next}`,
+  /// where `next` only says whether there is another page.
+  Future<UtilsPaginatedList<ReportFilterOption>> fetchLookup({
+    required String endpoint,
+    required BackendSource backend,
+    required Object companyId,
+    int page = 1,
+    String? search,
+    Map<String, dynamic> params = const {},
+  }) async {
+    final response = await _apiService.get(
+      endpoint,
+      queryParams: {
+        'company_id': companyId,
+        'page': page,
+        'search': ?search,
+        ...params,
+      },
+      requiresAuth: true,
+      backend: backend,
+    );
+    final decoded = _apiService.safeDecode(response.data);
+    if (_isSuccess(response.statusCode) && decoded is Map) {
+      final rows = decoded['results'];
+      final results = [
+        if (rows is List)
+          for (final row in rows.whereType<Map>())
+            ReportFilterOption.fromJson(row.cast<String, dynamic>()),
+      ];
+      return UtilsPaginatedList(
+        count: results.length,
+        next: decoded['next'] == true ? '?page=${page + 1}' : null,
+        results: results,
+      );
+    }
+    throw _exception(response.statusCode, decoded, 'Failed to load options');
+  }
+
   Future<ReportPreviewResponse> fetchPreview({
     required String endpoint,
     required BackendSource backend,
-    required int companyId,
+    required Object companyId,
     required int page,
     required int pageSize,
     String? search,
@@ -98,7 +139,7 @@ class ReportCatalogueRepository {
   Future<void> viewPdf({
     required String endpoint,
     required BackendSource backend,
-    required int companyId,
+    required Object companyId,
     required String fileName,
     String? search,
     Map<String, dynamic> filters = const {},
@@ -128,7 +169,7 @@ class ReportCatalogueRepository {
   Future<DownloadResult> downloadExcel({
     required String endpoint,
     required BackendSource backend,
-    required int companyId,
+    required Object companyId,
     required String fileName,
     String? search,
     Map<String, dynamic> filters = const {},
@@ -159,7 +200,7 @@ class ReportCatalogueRepository {
   String _buildExportUrl({
     required String endpoint,
     required BackendSource backend,
-    required int companyId,
+    required Object companyId,
     required String? search,
     required Map<String, dynamic> filters,
   }) {

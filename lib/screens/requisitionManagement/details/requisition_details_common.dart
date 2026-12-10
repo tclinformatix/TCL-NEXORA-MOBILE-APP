@@ -45,11 +45,15 @@ class RequisitionMessage extends StatelessWidget {
   final String text;
   final VoidCallback? onRetry;
 
+  /// What can be done about it, besides retrying.
+  final Widget? action;
+
   const RequisitionMessage({
     super.key,
     required this.icon,
     required this.text,
     this.onRetry,
+    this.action,
   });
 
   @override
@@ -73,6 +77,7 @@ class RequisitionMessage extends StatelessWidget {
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('Retry'),
             ),
+          ?action,
         ],
       ),
     );

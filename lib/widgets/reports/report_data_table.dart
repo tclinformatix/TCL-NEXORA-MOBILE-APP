@@ -291,7 +291,7 @@ class _ReportDataTableState extends State<ReportDataTable> {
 
   num _share(Map<String, dynamic> row, double total) {
     if (total == 0 || widget.shareColumn == null) return 0;
-    return _asNum(row[widget.shareColumn]) / total;
+    return _asNum(row[widget.shareColumn]) / total * 100;
   }
 
   String _rowKind(Map<String, dynamic> row) =>
@@ -349,8 +349,8 @@ class ReportValueFormatter {
       return NumberFormat('#,##0.00').format(_asNum(value));
     }
     if (normalized == 'percent' || normalized == 'percentage') {
-      final number = _asNum(value).toDouble();
-      return '${(number.abs() <= 1 ? number * 100 : number).toStringAsFixed(1)}%';
+      // The server's percentages run 0–100, so 0.8 is under one percent.
+      return '${_asNum(value).toDouble().toStringAsFixed(1)}%';
     }
     if (normalized == 'bool' || normalized == 'boolean') {
       return value == true || value.toString().toLowerCase() == 'true'

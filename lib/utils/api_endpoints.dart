@@ -2309,6 +2309,60 @@ class ApiEndpoints {
   static const String requisitionExportExcel =
       '$requisitionManagementBaseUrl/requisitions-export/excel/';
 
+  // Daily site requisitions: the lines on one day's sheet.
+  static const String dailySiteUtils =
+      '$requisitionUtilsBaseUrl/summary-lines/informations/utils/';
+  static const String dailySiteBaseUrl =
+      '$requisitionManagementBaseUrl/daily-requisition-summary-line-item';
+  static const String dailySiteLines = '$dailySiteBaseUrl/list/';
+  static const String dailySiteLineCreate = '$dailySiteBaseUrl/create/';
+  static String dailySiteLineUpdate(String pk) =>
+      '$dailySiteBaseUrl/$pk/update/';
+  static String dailySiteLineDelete(String pk) =>
+      '$dailySiteBaseUrl/$pk/delete/';
+  static const String dailySiteBulkDelete = '$dailySiteBaseUrl/bulk-delete/';
+  static String dailySiteLineHistory(String pk) =>
+      '$dailySiteBaseUrl/$pk/history/';
+  static const String dailySiteModelHistory =
+      '$dailySiteBaseUrl/model-history/';
+
+  /// [format] is `pdf`, `excel` or `image`.
+  static String dailySiteExport(String format) =>
+      '$requisitionManagementBaseUrl/daily-site-requisition-export/$format/';
+
+  static const String summarizerUtils =
+      '$requisitionUtilsBaseUrl/summary-header/informations/utils/';
+  static const String topSheetBaseUrl =
+      '$requisitionManagementBaseUrl/daily-requisition-summary-header';
+  static const String topSheetList = '$topSheetBaseUrl/list/';
+  static String topSheetRowUpdate(String pk) => '$topSheetBaseUrl/$pk/update/';
+  static String topSheetRowHistory(String pk) =>
+      '$topSheetBaseUrl/$pk/history/';
+  static const String topSheetModelHistory = '$topSheetBaseUrl/model-history/';
+  static const String topSheetSummarize = '$topSheetBaseUrl/summarize/';
+  static const String topSheetSummarizeStatus =
+      '$topSheetBaseUrl/summarize-status/';
+  static const String summarizerAnalytics = '$topSheetBaseUrl/analytics/';
+
+  /// [format] is `pdf`, `excel` or `image`.
+  static String topSheetExport(String format) =>
+      '$requisitionManagementBaseUrl/daily-site-requisition-top-sheet-export/$format/';
+
+  static const String requisitionReportsBaseUrl =
+      '$requisitionManagementBaseUrl/reports';
+  static const String requisitionReportsCatalogue =
+      '$requisitionReportsBaseUrl/catalogue/list/';
+  static const String requisitionReportsUtils =
+      '$requisitionReportsBaseUrl/catalogue/utils/';
+  static String requisitionReportPreview(String slug) =>
+      '$requisitionReportsBaseUrl/$slug/preview/';
+  static String requisitionReportPdf(String slug) =>
+      '$requisitionReportsBaseUrl/$slug/pdf/';
+  static String requisitionReportExcel(String slug) =>
+      '$requisitionReportsBaseUrl/$slug/excel/';
+  static String requisitionReportLookup(String path) =>
+      '$requisitionReportsBaseUrl/lookups/$path/';
+
   static const String requisitionLinesUtils =
       '$requisitionUtilsBaseUrl/lines/informations/utils/';
 

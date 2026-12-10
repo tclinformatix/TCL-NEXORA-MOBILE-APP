@@ -366,7 +366,7 @@ class _RequisitionLineFormModalState extends State<RequisitionLineFormModal> {
                   maxLines: 3,
                 ),
                 const SizedBox(height: 20),
-                FilledButton.icon(
+                ElevatedButton.icon(
                   onPressed: _saving ? null : () => _save(addAnother: false),
                   icon: const Icon(Icons.check_rounded),
                   label: Text(_isEdit ? 'Save Changes' : 'Add Item'),

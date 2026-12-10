@@ -336,7 +336,7 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
                   maxLines: 4,
                 ),
                 const SizedBox(height: 20),
-                FilledButton.icon(
+                ElevatedButton.icon(
                   onPressed: loading ? null : _submit,
                   icon: const Icon(Icons.check_rounded),
                   label: Text(_isEdit ? 'Save Changes' : 'Create Requisition'),

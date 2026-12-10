@@ -14,6 +14,7 @@ import '../../services/api_service.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/filters/company_filter_dropdown.dart';
+import '../../widgets/filters/debounced_search_controller.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
@@ -29,11 +30,22 @@ class ReportScreen extends StatelessWidget {
   final String currentRoute;
   final String permissionFeature;
   final int? companyId;
+
+  /// For a backend with its own company ids: the HRM company to find there,
+  /// used when [companyId] is not given.
+  final String? companyReference;
   final String utilsEndpoint;
   final String previewEndpoint;
   final String pdfEndpoint;
   final String excelEndpoint;
   final BackendSource backend;
+
+  /// Needed by reports with server-searched (`remote`) filters.
+  final String Function(String path)? lookupEndpoint;
+
+  /// The permission that unlocks PDF and Excel: `export`, except in a module
+  /// that has no such action and lets whoever may view download.
+  final String exportAction;
 
   const ReportScreen({
     super.key,
@@ -41,11 +53,14 @@ class ReportScreen extends StatelessWidget {
     required this.currentRoute,
     required this.permissionFeature,
     required this.companyId,
+    this.companyReference,
     required this.utilsEndpoint,
     required this.previewEndpoint,
     required this.pdfEndpoint,
     required this.excelEndpoint,
     required this.backend,
+    this.lookupEndpoint,
+    this.exportAction = PermissionAction.export,
   });
 
   @override
@@ -60,12 +75,15 @@ class ReportScreen extends StatelessWidget {
         pdfEndpoint: pdfEndpoint,
         excelEndpoint: excelEndpoint,
         backend: backend,
+        lookupEndpoint: lookupEndpoint,
+        exportAction: exportAction,
       ),
       child: _ReportView(
         report: report,
         currentRoute: currentRoute,
         permissionFeature: permissionFeature,
         companyId: companyId,
+        companyReference: companyReference,
       ),
     );
   }
@@ -76,13 +94,17 @@ class _ReportView extends StatefulWidget {
   final String currentRoute;
   final String permissionFeature;
   final int? companyId;
+  final String? companyReference;
 
   const _ReportView({
     required this.report,
     required this.currentRoute,
     required this.permissionFeature,
     required this.companyId,
+    required this.companyReference,
   });
+
+  bool get hasCompany => companyId != null || companyReference != null;
 
   @override
   State<_ReportView> createState() => _ReportViewState();
@@ -114,9 +136,17 @@ class _ReportViewState extends State<_ReportView> {
     super.initState();
     for (final filter in _drawerFilters) {
       if (filter.type == 'date' || filter.type == 'text') {
-        _filterControllers[filter.key] = TextEditingController();
+        _filterControllers[filter.key] = TextEditingController(
+          text: filter.defaultDate,
+        );
       } else if (filter.type.toLowerCase() == 'select') {
-        _selectSearchControllers[filter.key] = TextEditingController();
+        _selectSearchControllers[filter.key] = filter.isRemote
+            ? DebouncedSearchController((query) {
+                if (mounted) {
+                  context.read<ReportProvider>().searchLookup(filter, query);
+                }
+              })
+            : TextEditingController();
       }
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _initialize());
@@ -139,16 +169,17 @@ class _ReportViewState extends State<_ReportView> {
   }
 
   Future<void> _initialize() async {
-    final companyId = widget.companyId;
-    if (companyId == null) return;
+    if (!widget.hasCompany) return;
     await context.read<ReportProvider>().initialize(
       context: context,
-      companyId: companyId,
+      companyId: widget.companyId,
+      companyReference: widget.companyReference,
     );
   }
 
   Future<void> _refresh() async {
     final provider = context.read<ReportProvider>();
+    if (provider.companyId == null) return _initialize();
     await provider.checkActionPermissions(context: context, forceRefresh: true);
     if (!mounted || !provider.hasViewPermission) return;
     await Future.wait([
@@ -176,26 +207,27 @@ class _ReportViewState extends State<_ReportView> {
     _searchDebounce?.cancel();
     _filterDebounce?.cancel();
     _searchController.clear();
-    for (final controller in _filterControllers.values) {
-      controller.clear();
-    }
+    _resetFilterControllers();
     setState(() {});
     await context.read<ReportProvider>().resetFilters();
   }
 
+  /// Text filters go empty and date filters back to their defaults.
+  void _resetFilterControllers() {
+    for (final filter in _drawerFilters) {
+      _filterControllers[filter.key]?.text = filter.defaultDate ?? '';
+    }
+  }
+
   Future<void> _onCompanyChanged(Object? value) async {
     final provider = context.read<ReportProvider>();
-    final companyId = value is int
-        ? value
-        : int.tryParse(value?.toString() ?? '');
+    final companyId = ReportProvider.parseCompanyId(value);
     if (companyId == null || companyId == provider.companyId) return;
 
     _searchDebounce?.cancel();
     _filterDebounce?.cancel();
     _searchController.clear();
-    for (final controller in _filterControllers.values) {
-      controller.clear();
-    }
+    _resetFilterControllers();
     setState(() {});
     await provider.selectCompany(companyId);
   }
@@ -316,15 +348,14 @@ class _ReportViewState extends State<_ReportView> {
   }
 
   List<Widget> _body(ReportProvider provider, BuildContext scaffoldContext) {
-    if (widget.companyId == null) {
-      return const [
-        _ReportMessage(
-          icon: Icons.apartment_outlined,
-          title: 'Company unavailable',
-          message: 'A company is required to load this report.',
-        ),
-      ];
-    }
+    const noCompany = [
+      _ReportMessage(
+        icon: Icons.apartment_outlined,
+        title: 'Company unavailable',
+        message: 'A company is required to load this report.',
+      ),
+    ];
+    if (!widget.hasCompany) return noCompany;
     if (provider.permissionStatus == DataUiStatus.initial ||
         provider.permissionStatus == DataUiStatus.loading ||
         provider.previewStatus == DataUiStatus.loading) {
@@ -357,6 +388,26 @@ class _ReportViewState extends State<_ReportView> {
           ),
         ),
       ];
+    }
+    // The company is still being looked up, or could not be.
+    if (provider.companyId == null) {
+      return switch (provider.utilsStatus) {
+        DataUiStatus.empty => noCompany,
+        DataUiStatus.error => [
+          _ReportMessage(
+            icon: Icons.error_outline_rounded,
+            title: 'Unable to load report',
+            message: provider.utilsError ?? 'Failed to load your company.',
+            actionLabel: 'Try again',
+            onAction: _initialize,
+          ),
+        ],
+        _ => const [
+          SliverFillRemaining(
+            child: GenericSkeletonLoader(itemCount: 6, itemHeight: 150),
+          ),
+        ],
+      };
     }
     final missing = provider.missingRequiredFilters;
     if (missing.isNotEmpty) {
@@ -432,9 +483,7 @@ class _ReportViewState extends State<_ReportView> {
           filterLocally: true,
           items: provider.optionsFor('companies'),
           displayText: (company) => company.name,
-          idOf: (company) => company.id is int
-              ? company.id
-              : int.tryParse(company.id.toString()),
+          idOf: (company) => ReportProvider.parseCompanyId(company.id),
           selectedId: provider.companyId,
           onChanged: _onCompanyChanged,
           isLoading: provider.utilsStatus == DataUiStatus.loading,
@@ -448,21 +497,40 @@ class _ReportViewState extends State<_ReportView> {
   Widget _filter(ReportFilterDefinition filter, ReportProvider provider) {
     switch (filter.type.toLowerCase()) {
       case 'select':
-        final options = provider.optionsFor(filter.source);
+        final locked = provider.isFilterLocked(filter);
+        final lookup = filter.isRemote ? provider.lookupFor(filter.key) : null;
+        final search = _selectSearchControllers[filter.key];
         return EntityFilterDropdown<ReportFilterOption>(
           isDense: true,
           isRequired: filter.isRequired,
           label: filter.label,
           defaultValue: filter.placeholder ?? 'All ${filter.label}',
-          searchController: _selectSearchControllers[filter.key],
+          searchController: search,
           searchHint: 'Search ${filter.label}',
-          filterLocally: true,
-          items: options,
+          filterLocally: lookup == null,
+          items: locked
+              ? const []
+              : lookup?.items ?? provider.optionsFor(filter.source),
           displayText: (option) => option.displayName,
           idOf: (option) => option.id,
           selectedId: provider.filterValue(filter.key),
           onChanged: (value) => provider.setFilter(filter.key, value),
-          isLoading: provider.utilsStatus == DataUiStatus.loading,
+          enabled: !locked,
+          disabledHint: locked
+              ? 'Select ${provider.parentOf(filter)!.label} first'
+              : null,
+          isLoading: lookup != null
+              ? provider.isLookupLoading(filter.key)
+              : provider.utilsStatus == DataUiStatus.loading ||
+                    (filter.dependsOn != null && provider.reloadingOptions),
+          onOpen: lookup == null
+              ? null
+              : () => provider.openLookup(filter, search?.text ?? ''),
+          hasMore: lookup?.hasMore ?? false,
+          isLoadingMore: lookup?.isLoadingMore ?? false,
+          onLoadMore: lookup == null
+              ? null
+              : () => provider.loadMoreLookup(filter),
         );
       case 'boolean':
         return _BooleanFilterTile(
@@ -472,21 +540,20 @@ class _ReportViewState extends State<_ReportView> {
         );
       case 'date':
         final controller = _filterControllers[filter.key]!;
-        final selected = DateTime.tryParse(
-          provider.filterValue(filter.key)?.toString() ?? '',
-        );
+        final chosen = provider.filterValue(filter.key)?.toString();
+        final selected = DateTime.tryParse(chosen ?? filter.defaultDate ?? '');
         return CustomTextFormField(
           controller: controller,
           label: filter.label,
           hint: filter.placeholder ?? 'Select date',
           isDense: true,
           isReadOnly: true,
-          suffixIcon: selected == null
+          suffixIcon: chosen == null
               ? const Icon(Icons.calendar_today_outlined, size: 18)
               : IconButton(
                   tooltip: 'Clear ${filter.label}',
                   onPressed: () {
-                    controller.clear();
+                    controller.text = filter.defaultDate ?? '';
                     provider.setFilter(filter.key, null);
                   },
                   icon: const Icon(Icons.close_rounded, size: 18),
@@ -525,7 +592,7 @@ class _ReportViewState extends State<_ReportView> {
     if (picked == null || !mounted) return;
     final value = DateFormat('yyyy-MM-dd').format(picked);
     _filterControllers[filter.key]!.text = value;
-    await provider.setFilter(filter.key, value);
+    await provider.setDateFilter(filter, value);
   }
 }
 

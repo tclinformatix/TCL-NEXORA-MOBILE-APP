@@ -14,7 +14,9 @@ import 'package:nexora/providers/assetManagementProviders/asset_fuel_log_provide
 import 'package:nexora/providers/assetManagementProviders/asset_work_log_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_maintenance_plan_provider.dart';
 import 'package:nexora/providers/requisitionManagementProviders/approved_requisition_list_provider.dart';
+import 'package:nexora/providers/requisitionManagementProviders/daily_site_requisition_provider.dart';
 import 'package:nexora/providers/requisitionManagementProviders/requisition_list_provider.dart';
+import 'package:nexora/providers/requisitionManagementProviders/requisition_summarizer_provider.dart';
 import 'package:nexora/repositories/requisitionManagementRepositories/requisition_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_fuel_log_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_work_log_repository.dart';
@@ -1760,6 +1762,18 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => ApprovedRequisitionListProvider(
             repository: context.read<RequisitionRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => DailySiteRequisitionProvider(
+            repository: context.read<RequisitionRepository>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => RequisitionSummarizerProvider(
+            repository: context.read<RequisitionRepository>(),
+            downloadManager: context.read<DownloadManager>(),
           ),
         ),
         Provider(

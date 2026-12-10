@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/screens/attendance/widgets/analytics_kpi_tile.dart';
-import 'package:nexora/utils/string_transformations.dart';
 import 'package:nexora/widgets/general/kpi_grid.dart';
 
 import '../../models/reports/report_models.dart';
@@ -91,13 +90,13 @@ class _ReportSectionWidget extends StatelessWidget {
 
   Widget _info(BuildContext context) {
     final entries = section.data.entries.toList(growable: false);
-    String normalizeKey(String key) {
-      return key
-          .trim()
-          .replaceAll(RegExp(r'[^a-zA-Z0-9_]+'), '')
-          .replaceAll('_', ' ')
-          .capitalizeEach();
-    }
+    // A key is either `item_type` or already worded, like `As At`.
+    String normalizeKey(String key) => key
+        .split(RegExp(r'[_\s]+'))
+        .where((word) => word.isNotEmpty)
+        .map((word) => '${word[0].toUpperCase()}${word.substring(1)}')
+        .join(' ');
+
     return SectionCard(
       elevation: 12,
       title: section.header.isEmpty ? 'Information' : section.header,
@@ -212,6 +211,30 @@ class _ReportSectionWidget extends StatelessWidget {
       growable: false,
     );
     final fallback = Theme.of(context).colorScheme.primary;
+    if (chart.kind == 'grouped_bar' || chart.kind == 'stacked_bar') {
+      // Several value columns per label, named as `[column, label]` pairs.
+      final series = chart.series
+          .whereType<List>()
+          .where((pair) => pair.length >= 2)
+          .toList(growable: false);
+      return AppStackedColumnChart(
+        categories: [for (final point in data) point.name],
+        series: [
+          for (var index = 0; index < series.length; index++)
+            ChartSeries(
+              name: series[index][1].toString(),
+              color: _seriesColor(
+                series[index][0].toString(),
+                palette[index % palette.length],
+              ),
+              values: [
+                for (final row in chartRows)
+                  _asNum(row[series[index][0].toString()]),
+              ],
+            ),
+        ],
+      );
+    }
     return switch (chart.kind) {
       'donut' || 'pie' => AppDonutChart(
         data: data,
@@ -245,6 +268,7 @@ Color _metricColor(String? value) => switch (value?.toLowerCase()) {
   'danger' || 'error' || 'red' => AppTheme.dangerColor,
   'info' || 'teal' => Colors.teal,
   'secondary' || 'purple' => AppTheme.secondaryColor,
+  'muted' => Colors.blueGrey,
   _ => AppTheme.primaryColor,
 };
 
@@ -263,6 +287,12 @@ IconData _metricIcon(String label) {
   }
   return Icons.description_outlined;
 }
+
+Color _seriesColor(String column, Color fallback) => switch (column) {
+  'approved' => Colors.green,
+  'rejected' => AppTheme.dangerColor,
+  _ => fallback,
+};
 
 IconData _chartIcon(String kind) => switch (kind) {
   'donut' || 'pie' => Icons.donut_large_outlined,

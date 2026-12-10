@@ -75,7 +75,10 @@ import '../screens/loan/my_loans_screen.dart';
 import '../screens/loan/utils/loan_utils.dart'
     show LoanDetailsArgs, MyLoanDetailsArgs;
 import '../screens/requisitionManagement/approved_requisition_list_screen.dart';
+import '../screens/requisitionManagement/daily_site_requisition_screen.dart';
 import '../screens/requisitionManagement/requisition_list_screen.dart';
+import '../screens/requisitionManagement/requisition_reports_screen.dart';
+import '../screens/requisitionManagement/requisition_summarizer_screen.dart';
 import '../screens/projectManagement/boq_header_line_items_screen.dart';
 import '../screens/projectManagement/boq_management_screen.dart';
 import '../screens/projectManagement/project_works_screen.dart';
@@ -905,6 +908,22 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
         'approved-requisitions',
         'Approved Requisitions',
         screen: (context) => const ApprovedRequisitionListScreen(),
+      ),
+      FeatureSpec(
+        'daily-site-requisitions',
+        'Daily Site Requisitions',
+        screen: (context) => const DailySiteRequisitionScreen(),
+      ),
+      FeatureSpec(
+        'requisition-summarizer',
+        'Requisition Summarizer',
+        screen: (context) => const RequisitionSummarizerScreen(),
+        web: ['requisition-summarizer', 'top-sheet'],
+      ),
+      FeatureSpec(
+        'requisition-reports',
+        'Requisition Reports',
+        screen: (context) => const RequisitionReportsScreen(),
       ),
     ],
   ),

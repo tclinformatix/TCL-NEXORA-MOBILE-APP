@@ -86,6 +86,8 @@ class EmergencyPayoutReportScreen extends StatelessWidget {
       report: report,
       currentRoute: AppRoutes.emergencyAdvancePayoutReports,
       permissionFeature: PermissionFeature.emergencyAdvancePayout,
+      // The module has no export action; the server lets its viewers export.
+      exportAction: PermissionAction.view,
       companyId: companyId,
       utilsEndpoint: ApiEndpoints.salaryAdvanceReportsUtils,
       previewEndpoint: ApiEndpoints.salaryAdvanceReportPreview(report.slug),

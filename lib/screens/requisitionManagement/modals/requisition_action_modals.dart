@@ -176,7 +176,7 @@ class _RequisitionLinePickerModalState
       SliverPadding(
         padding: const EdgeInsets.symmetric(vertical: 12),
         sliver: SliverToBoxAdapter(
-          child: FilledButton(
+          child: ElevatedButton(
             onPressed: _selected.isEmpty
                 ? null
                 : () => Navigator.pop(context, (
@@ -309,7 +309,7 @@ class _AddToSummaryModalState extends State<AddToSummaryModal> {
                   onChanged: (id) => setState(() => _selected = id as String?),
                 ),
               const SizedBox(height: 16),
-              FilledButton.icon(
+              ElevatedButton.icon(
                 onPressed: _selected == null
                     ? null
                     : () => Navigator.pop(context, _selected),
@@ -465,7 +465,7 @@ class _AdjustQuantitiesModalState extends State<AdjustQuantitiesModal> {
                 maxLines: 4,
               ),
               const SizedBox(height: 16),
-              FilledButton.icon(
+              ElevatedButton.icon(
                 onPressed: _submit,
                 icon: const Icon(Icons.check_rounded),
                 label: const Text('Save Adjustment'),

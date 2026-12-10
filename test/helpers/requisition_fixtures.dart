@@ -16,6 +16,9 @@ typedef ApiCall = ({
 class FakeDownloadManager extends Fake implements DownloadManager {
   final List<({String url, String fileName})> downloads = [];
 
+  /// Set to make the next downloads fail.
+  bool fails = false;
+
   @override
   Future<DownloadResult> downloadToDownloads({
     required String url,
@@ -25,6 +28,7 @@ class FakeDownloadManager extends Fake implements DownloadManager {
     int? notificationId,
     void Function(int receivedBytes, int totalBytes)? onProgress,
   }) async {
+    if (fails) throw Exception('download failed');
     downloads.add((url: url, fileName: fileName));
     return DownloadResult(fileName: fileName, savedPath: null);
   }

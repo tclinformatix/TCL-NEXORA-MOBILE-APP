@@ -194,6 +194,11 @@ class PermissionFeature {
   static const requisitionList = "requisition-list";
   static const approvedRequisitions = "approved-requisitions";
   static const dailySiteRequisitions = "daily-site-requisitions";
+
+  /// Opens the summarizer page; what can be done there is under [topSheet].
+  static const requisitionSummarizer = "requisition-summarizer";
+  static const requisitionReports = "requisition-reports";
+  static const topSheet = "top-sheet";
   static const raisedRequisitionsForPurchase =
       "raised-requisitions-for-purchase";
 }

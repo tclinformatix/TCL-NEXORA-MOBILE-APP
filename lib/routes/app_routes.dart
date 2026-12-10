@@ -87,6 +87,7 @@ import '../screens/loan/my_loan_details_screen.dart';
 import '../screens/loan/utils/loan_utils.dart'
     show LoanDetailsArgs, MyLoanDetailsArgs;
 import '../screens/requisitionManagement/requisition_details_screen.dart';
+import '../screens/requisitionManagement/requisition_reports_screen.dart';
 import '../screens/investmentManagement/employee_investment_details_screen.dart';
 import '../screens/investmentManagement/my_investment_request_details_screen.dart';
 import '../screens/salaryAdvance/emergency_advance_payout_details_screen.dart';
@@ -450,6 +451,14 @@ class AppRoutes {
       '/requisition-management/requisition-details';
   static const String approvedRequisitionList =
       '/requisition-management/approved-requisitions';
+  static const String dailySiteRequisitions =
+      '/requisition-management/daily-site-requisitions';
+  static const String requisitionSummarizer =
+      '/requisition-management/requisition-summarizer';
+  static const String requisitionReports =
+      '/requisition-management/requisition-reports';
+  static const String requisitionReport =
+      '/requisition-management/requisition-reports/report';
 
   // Asset Management Routes
   static const String assetCategory = '/asset-management/asset-category';
@@ -864,6 +873,7 @@ class AppRoutes {
       return LeavePolicyDetailsScreen(leavePolicyId: args);
     },
     leaveReport: (context) => const LeaveReportScreen(),
+    requisitionReport: (context) => const RequisitionReportScreen(),
     leaveBalanceDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return LeaveBalanceDetailsScreen(leaveBalanceId: args);

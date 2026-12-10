@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +7,8 @@ import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/expandable_fab.dart';
 import '../../../widgets/general/text_item_display_widgets.dart';
+
+export '../../../widgets/filters/debounced_search_controller.dart';
 
 String requisitionDate(DateTime? date) =>
     date == null ? '—' : DateFormat('d MMM yyyy').format(date.toLocal());
@@ -65,32 +65,6 @@ Widget? requisitionFab(List<RequisitionAction> actions) {
         ),
     ],
   );
-}
-
-/// A search box whose text drives a server-side search, debounced. Give every
-/// paged dropdown its own, owned by the `State` that hosts it.
-class DebouncedSearchController extends TextEditingController {
-  final void Function(String query) onSearch;
-  Timer? _timer;
-  String _last = '';
-
-  DebouncedSearchController(this.onSearch) {
-    addListener(_changed);
-  }
-
-  void _changed() {
-    final query = text.trim();
-    if (query == _last) return;
-    _last = query;
-    _timer?.cancel();
-    _timer = Timer(const Duration(milliseconds: 500), () => onSearch(query));
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
 }
 
 /// A read-only field that opens the date picker, with a clear button.

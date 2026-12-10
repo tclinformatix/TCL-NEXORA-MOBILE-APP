@@ -90,7 +90,7 @@ void main() {
         tester,
         find.descendant(
           of: find.byType(RequisitionFormModal),
-          matching: find.bySubtype<FilledButton>(),
+          matching: find.bySubtype<ElevatedButton>(),
         ),
       );
 
@@ -116,7 +116,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(RequisitionFormModal),
-          matching: find.bySubtype<FilledButton>(),
+          matching: find.bySubtype<ElevatedButton>(),
         ),
       );
       for (var i = 0; i < 6; i++) {

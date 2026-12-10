@@ -4,9 +4,12 @@ import 'package:nexora/models/permission_models.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/providers/requisitionManagementProviders/approved_requisition_list_provider.dart';
+import 'package:nexora/providers/requisitionManagementProviders/daily_site_requisition_provider.dart';
 import 'package:nexora/providers/requisitionManagementProviders/requisition_list_provider.dart';
+import 'package:nexora/providers/requisitionManagementProviders/requisition_summarizer_provider.dart';
 import 'package:nexora/repositories/requisitionManagementRepositories/requisition_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
+import 'package:nexora/services/api_service.dart';
 import 'package:nexora/services/download_manager.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:provider/provider.dart';
@@ -54,6 +57,7 @@ Future<void> openRequisitionPage(
   addTearDown(tester.view.reset);
 
   final repository = RequisitionRepository(apiService: api);
+  final downloader = downloads ?? FakeDownloadManager();
   await tester.pumpWidget(
     MultiProvider(
       providers: [
@@ -61,9 +65,22 @@ Future<void> openRequisitionPage(
         ChangeNotifierProvider<PermissionsProvider>.value(
           value: RequisitionPermissions(denied),
         ),
+        Provider<ApiService>.value(value: api),
         Provider<RequisitionRepository>.value(value: repository),
-        Provider<DownloadManager>.value(
-          value: downloads ?? FakeDownloadManager(),
+        Provider<DownloadManager>.value(value: downloader),
+        ChangeNotifierProvider(
+          create: (_) => DailySiteRequisitionProvider(
+            repository: repository,
+            downloadManager: downloader,
+            now: () => DateTime(2026, 12, 10, 9),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => RequisitionSummarizerProvider(
+            repository: repository,
+            downloadManager: downloader,
+            now: () => DateTime(2026, 12, 10, 9),
+          ),
         ),
         ChangeNotifierProvider(
           create: (_) => RequisitionListProvider(repository: repository),

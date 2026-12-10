@@ -837,6 +837,20 @@ view and Excel download belong in the report app-bar overflow menu, use
 `.../reports/<slug>/pdf/` and `.../reports/<slug>/excel/`, pass the same filters, and are gated by
 `export`. Surface backend errors (including PDF row-limit 404 responses) verbatim where practical.
 
+A catalogue may also declare these, all handled by `ReportScreen` / `ReportProvider`:
+
+- `remote: true` + `lookupPath`: a `select` searched on the server a page at a time
+  (`{results: [{id, label}], next: bool}`). The wrapper passes `lookupEndpoint(path)`.
+- `dependsOn` (+ `dependsOnParam`): disabled until the parent filter has a value, cleared when it
+  changes. The value goes to the lookup, or for a utils `source` list refetches the utils with it.
+- A `default` on a `date` filter: shown and sent until the user picks another.
+- A backend with its own company ids (ERP): pass `companyReference` (the HRM company id) with
+  `companyId: null`; the id is found in the utils `companies` by `reference_id`.
+- `grouped_bar` / `stacked_bar` charts take `series: [[column, label], ...]`.
+- Percentages arrive as 0–100 (`0.8` is 0.8%); never rescale them.
+- A module with no `export` action passes `exportAction: PermissionAction.view` to `ReportScreen`
+  (Emergency Payout Reports).
+
 Leave Reports is the reference integration: `LeaveReportsScreen` configures the HRM backend,
 `PermissionFeature.leaveReports`, `AppRoutes.leaveReports`, and
 `ApiEndpoints.leaveReportsCatalogue`. Its endpoint family is declared in `api_endpoints.dart` as
@@ -1844,7 +1858,28 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
 - Compact card type scale: `RequisitionCardText` (`cardTitle` / `cardValue` / `cardDetail`).
 - Tests: `test/widgets/requisition_*_test.dart` over `test/helpers/requisition_fixtures.dart` (fake
   ERP; `failures[endpoint]` makes one call fail) and `requisition_test_app.dart`.
-- Not built yet: Daily Site Requisitions, Requisition Summarizer / Top Sheet, Requisition Reports.
+- **Daily Site Requisitions** (`DailySiteRequisitionScreen`) is one day's sheet, not a paged list:
+  the server groups it by project, then header type, and the totals are summed from the lines. New
+  lines always land on *today's* sheet whatever day is on screen, so adding one switches to today.
+  Its utils are `summary-lines/informations/utils/` and its permissions `daily-site-requisitions`.
+  An edit re-prices the line (`DailySiteLine.amountFor` mirrors the server's rule), and bulk delete is
+  all or nothing, at most 500 lines. The export covers the day and project, not the header type or
+  search. Tests: `test/widgets/daily_site_requisition_test.dart` over `daily_site_fixtures.dart`.
+- **Requisition Summarizer** (`RequisitionSummarizerScreen`) is the day's *top sheet*: one written
+  summary per project. The drawer entry is `requisition-summarizer`; everything on the page is
+  `top-sheet` (`create` generates, and is also what the run's status endpoint asks for). Projects not
+  yet summarized are only counted (`unsummarized_count`), never listed.
+- **Generating is a background run that is polled** (`summarize/`, then `summarize-status/`): 1.5s
+  while it moves, backing off to 5s, paused while the app is in the background, dropped when the page
+  closes or the day changes. Read `state` and `is_running`; `status` only says PENDING or SUCCESS.
+  A hand-edited summary survives every date-wide run, so replacing one means naming it in
+  `header_ids` (the app asks first).
+- Insights are a sheet behind an app-bar icon (`SummarizerInsightsModal`). The two pages link to each
+  other with the day as the route argument (`openOn`). `SheetExportModal` and `RequisitionDayBar` are
+  shared by both. Tests: `test/widgets/requisition_summarizer_test.dart` over
+  `summarizer_fixtures.dart`; a running progress bar never settles, so those pump by hand.
+- **Requisition Reports** is the shared catalogue flow on the ERP (`requisition_reports_screen.dart`,
+  see "Reports catalogue and report screens").
 - Not exercised against a live backend.
 
 ### Asset Management (`lib/screens/assetManagement/asset_details_screen.dart`)
