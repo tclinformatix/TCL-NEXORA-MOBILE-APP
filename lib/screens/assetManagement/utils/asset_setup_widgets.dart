@@ -484,6 +484,75 @@ class AssetPickerField extends StatelessWidget {
   }
 }
 
+/// A dropdown over a handful of choices, keys to names.
+class AssetChoiceField extends StatelessWidget {
+  final String label;
+  final String hint;
+  final Map<String, String> choices;
+  final String? value;
+  final ValueChanged<String?> onChanged;
+  final bool isRequired;
+  final bool isDense;
+  final IconData? icon;
+  final double width;
+
+  const AssetChoiceField({
+    super.key,
+    required this.label,
+    required this.hint,
+    required this.choices,
+    required this.value,
+    required this.onChanged,
+    this.isRequired = false,
+    this.isDense = false,
+    this.icon,
+    this.width = double.infinity,
+  });
+
+  @override
+  Widget build(BuildContext context) =>
+      EntityFilterDropdown<MapEntry<String, String>>(
+        label: label,
+        icon: icon,
+        width: width,
+        isDense: isDense,
+        isRequired: isRequired,
+        defaultValue: hint,
+        items: choices.entries.toList(growable: false),
+        displayText: (e) => e.value,
+        idOf: (e) => e.key,
+        selectedId: value,
+        filterLocally: true,
+        onChanged: (v) => onChanged(v as String?),
+      );
+}
+
+/// Asks before doing something. True when the user goes ahead.
+Future<bool> confirmAssetAction(
+  BuildContext context, {
+  required String title,
+  required String subtitle,
+  required String confirmLabel,
+  required IconData icon,
+  required Color color,
+  bool irreversible = false,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => ActionConfirmationDialog(
+        isIrreversible: irreversible,
+        formKey: GlobalKey<FormState>(),
+        icon: icon,
+        primaryColor: color,
+        title: title,
+        subtitle: subtitle,
+        confirmLabel: confirmLabel,
+        confirmIcon: icon,
+        onConfirm: () async => Navigator.pop(context, true),
+      ),
+    ) ??
+    false;
+
 // ── Formatting ──────────────────────────────────────────────────────────────
 
 /// `2026-01-31` as "31 Jan 2026"; anything else as it came.
@@ -504,6 +573,22 @@ Color assetStatusColor(String status) => switch (status) {
   'BREAKDOWN' || 'LOST' => AppTheme.dangerColor,
   _ => Colors.blueGrey,
 };
+
+/// The colour of an asset request's status key.
+Color assetRequestStatusColor(String status) => switch (status) {
+  'SUBMITTED' => Colors.blue,
+  'APPROVED' => Colors.teal,
+  'REJECTED' => AppTheme.dangerColor,
+  _ => Colors.blueGrey,
+};
+
+/// The colour of an allocation, by its name, such as "Waiting for Stock".
+Color assetAllocationColor(String allocation) =>
+    switch (allocation.toLowerCase()) {
+      'assigned' => Colors.indigo,
+      'waiting for stock' => Colors.orange,
+      _ => Colors.blueGrey,
+    };
 
 /// One button for one action, an expanding one for more.
 Widget? assetFab(List<ActionButton> actions) {

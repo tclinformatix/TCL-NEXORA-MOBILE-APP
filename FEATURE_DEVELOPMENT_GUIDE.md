@@ -1915,6 +1915,20 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
 - Meter readings, fuel logs, work logs and maintenance plans are not rebuilt yet and are not listed
   in the drawer. Not exercised against a live backend.
 
+### Asset Requests (`asset_request_screens.dart`, `asset_request_details_screen.dart`)
+
+- My and All are one list and one details page; `AssetRequestScope` (in
+  `asset_request_repository.dart`) holds what differs: permission, routes, utils endpoint.
+- A new paged list with search and a filter drawer: extend `AssetPagedListProvider` and build it with
+  `AssetPagedListView`. A details page that is one column of cards: `AssetRecordPage`.
+- The requester writes, submits and resubmits (the server's `can_*` flags plus the permission), and
+  sees the signatories read-only. Approving happens on the All page (`SignatoryTaskType.assetrequest`).
+- An approved request is "Waiting for Stock" until an asset is assigned. Removing an assignment posts
+  the **assignment's** id to the `asset-request` route.
+- The backend ignores a requester filter on the All list, so the app does not offer one.
+- Backend bug: submit and resubmit look up a hard-coded line manager (`TCL10095`).
+- Tests: `test/widgets/asset_request_test.dart`. Not exercised against a live backend.
+
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 
 - A single sidebar-reachable screen (`overtime` feature/permission) whose two tabs — Overtime Type and

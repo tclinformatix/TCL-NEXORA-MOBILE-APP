@@ -20,6 +20,7 @@ import '../screens/assetManagement/asset_meter_reading_screen.dart';
 import '../screens/assetManagement/asset_work_log_screen.dart';
 import '../screens/assetManagement/asset_maintenance_plan_screen.dart';
 import '../screens/assetManagement/asset_subcategory_screen.dart';
+import '../screens/assetManagement/asset_request_screens.dart';
 import '../screens/assetManagement/asset_screen.dart';
 import '../screens/assetManagement/asset_signatory_screen.dart';
 import '../screens/attendance/attendance_reports_screen.dart';
@@ -955,6 +956,21 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
         'asset',
         'Assets',
         screen: (context) => const AssetScreen(),
+        record: RecordLink(AppRoutes.assetDetails, stringId: true),
+      ),
+      FeatureSpec(
+        'my-asset-requests',
+        'My Asset Requests',
+        screen: (context) => const MyAssetRequestScreen(),
+        // The server's notifications also call it `asset-request`.
+        web: ['my-asset-requests', 'asset-request'],
+        record: RecordLink(AppRoutes.myAssetRequestDetails, stringId: true),
+      ),
+      FeatureSpec(
+        'all-asset-requests',
+        'All Asset Requests',
+        screen: (context) => const AllAssetRequestScreen(),
+        record: RecordLink(AppRoutes.allAssetRequestDetails, stringId: true),
       ),
       FeatureSpec(
         'asset-meter-reading',
@@ -978,12 +994,6 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
         'asset-maintenance-plan',
         'Asset Maintenance Plans',
         screen: (context) => const AssetMaintenancePlanScreen(),
-        listed: false,
-      ),
-      FeatureSpec(
-        'asset-requests',
-        'Asset Requests',
-        route: AppRoutes.assetRequests,
         listed: false,
       ),
     ],

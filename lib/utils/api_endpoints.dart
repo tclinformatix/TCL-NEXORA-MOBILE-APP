@@ -2186,6 +2186,39 @@ class ApiEndpoints {
       '$assetBaseUrl/$pk/get-asset-history/';
   static const String assetUtils = '$assetManagementUtilsBaseUrl/asset/utils/';
 
+  // Asset Requests. The requester's own and everyone's are two routes with the
+  // same read paths; [base] is one of these two.
+  static const String myAssetRequestBaseUrl =
+      '$assetManagementBaseUrl/my-asset-request';
+  static const String allAssetRequestBaseUrl =
+      '$assetManagementBaseUrl/asset-request';
+  static String assetRequestList(String base) => '$base/list/';
+  static String assetRequestDetails(String base, String pk) =>
+      '$base/$pk/details/';
+  static String assetRequestHistoryById(String base, String pk) =>
+      '$base/$pk/get-asset-request-history/';
+  static String assetRequestHistory(String base) =>
+      '$base/get-asset-request-model-history/';
+  static const String assetRequestCreate = '$myAssetRequestBaseUrl/create/';
+  static String assetRequestUpdate(String pk) =>
+      '$myAssetRequestBaseUrl/$pk/update/';
+  static String assetRequestDelete(String pk) =>
+      '$myAssetRequestBaseUrl/$pk/delete/';
+  static String assetRequestSubmit(String pk) =>
+      '$myAssetRequestBaseUrl/$pk/submit/';
+  static String assetRequestResubmit(String pk) =>
+      '$myAssetRequestBaseUrl/$pk/resubmit/';
+  static String assetRequestAssign(String pk) =>
+      '$allAssetRequestBaseUrl/$pk/assign/';
+
+  /// Takes the assignment's id, not the request's.
+  static String assetRequestRemoveAssignment(String assignmentId) =>
+      '$allAssetRequestBaseUrl/$assignmentId/remove/';
+  static const String myAssetRequestUtils =
+      '$assetManagementUtilsBaseUrl/my-asset-request/utils/';
+  static const String allAssetRequestUtils =
+      '$assetManagementUtilsBaseUrl/asset-request/utils/';
+
   // Asset Fuel Log
   static const String assetFuelLogBaseUrl =
       '$assetManagementBaseUrl/asset-fuel-log';

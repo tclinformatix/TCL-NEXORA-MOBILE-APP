@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_setup_repository.dart';
 import 'package:nexora/screens/assetManagement/asset_class_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_details_screen.dart';
+import 'package:nexora/screens/assetManagement/asset_request_details_screen.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_request_repository.dart';
 import 'package:nexora/screens/auth/login_screen.dart';
 import 'package:nexora/screens/auth/reset_password_screen.dart';
 import 'package:nexora/screens/auth/signup_screen.dart';
@@ -480,7 +482,13 @@ class AppRoutes {
   static const String assetWorkLog = '/asset-management/asset-work-log';
   static const String assetMaintenancePlan =
       '/asset-management/asset-maintenance-plan';
-  static const String assetRequests = '/asset-management/asset-requests';
+  static const String myAssetRequests = '/asset-management/my-asset-requests';
+  static const String allAssetRequests =
+      '/asset-management/all-asset-requests';
+  static const String myAssetRequestDetails =
+      '/asset-management/my-asset-requests/details';
+  static const String allAssetRequestDetails =
+      '/asset-management/all-asset-requests/details';
 
   // General
   static const String settings = '/settings';
@@ -568,6 +576,14 @@ class AppRoutes {
     resetPassword,
     requiredPasswordChange,
   };
+
+  static Widget _assetRequestDetails(
+    BuildContext context,
+    AssetRequestScope scope,
+  ) => AssetRequestDetailsScreen(
+    scope: scope,
+    id: '${ModalRoute.of(context)?.settings.arguments}',
+  );
 
   static Widget _assetClassDetails(BuildContext context, AssetClassKind kind) {
     final record =
@@ -909,7 +925,6 @@ class AppRoutes {
 
 
 
-    // assetRequests: (context) => const AssetRequestsScreen(),
     attendanceWorkshiftDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return WorkshiftDetailsScreen(workshiftId: args);
@@ -932,9 +947,14 @@ class AppRoutes {
     },
     attendanceReport: (context) => const AttendanceReportScreen(),
 
+    // A web link gives the id as a number, the app as text.
     assetDetails: (context) => AssetDetailsScreen(
-      id: ModalRoute.of(context)?.settings.arguments as String,
+      id: '${ModalRoute.of(context)?.settings.arguments}',
     ),
+    myAssetRequestDetails: (context) =>
+        _assetRequestDetails(context, AssetRequestScope.mine),
+    allAssetRequestDetails: (context) =>
+        _assetRequestDetails(context, AssetRequestScope.all),
     assetCategoryDetails: (context) =>
         _assetClassDetails(context, AssetClassKind.category),
     assetSubCategoryDetails: (context) =>

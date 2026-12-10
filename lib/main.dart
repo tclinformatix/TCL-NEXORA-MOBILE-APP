@@ -17,6 +17,7 @@ import 'package:nexora/repositories/assetManagementRepositories/asset_work_log_r
 import 'package:nexora/repositories/assetManagementRepositories/asset_maintenance_plan_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_meter_reading_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_repository.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_request_repository.dart';
 import 'package:nexora/providers/pageFinderProviders/page_finder_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/services/page_visit_store.dart';
@@ -852,6 +853,10 @@ Future<void> main() async {
         Provider(
           create: (context) =>
               AssetRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) =>
+              AssetRequestRepository(apiService: context.read<ApiService>()),
         ),
         Provider(
           create: (context) => AssetMeterReadingRepository(

@@ -74,17 +74,23 @@ class AssetPicker<T extends AssetOption> {
   Future<void> loadMore() => _list.loadMore(_fetch, _notify);
 }
 
-/// What an asset's filters and forms choose from, for one company.
-class AssetOptions extends ChangeNotifier {
+AssetOption assetLocationOption(Map<String, dynamic> json) => AssetOption(
+  id: '${json['id']}',
+  label: json['location_name']?.toString() ?? '',
+);
+
+AssetOption assetEmployeeOption(Map<String, dynamic> json) {
+  final employee = AssetEmployee.fromJson(json);
+  return AssetOption(id: employee.id, label: employee.label);
+}
+
+/// The dropdowns of one page's utils [endpoint], for one company.
+abstract class AssetOptionSource extends ChangeNotifier {
   final AssetApiRepository repository;
+  final String endpoint;
   String? companyId;
 
-  /// The sub categories offered are this category's.
-  String? categoryId;
-
-  Map<String, String> landUnits = const {};
-
-  AssetOptions(this.repository, {this.companyId});
+  AssetOptionSource(this.repository, this.endpoint, {this.companyId});
 
   bool _disposed = false;
 
@@ -99,40 +105,46 @@ class AssetOptions extends ChangeNotifier {
     if (!_disposed) super.notifyListeners();
   }
 
-  AssetPicker<T> _picker<T extends AssetOption>(
+  /// A dropdown over the utils list [key].
+  AssetPicker<T> picker<T extends AssetOption>(
     String key,
     T Function(Map<String, dynamic>) parse, {
     Map<String, dynamic>? Function()? params,
   }) => AssetPicker<T>.utils(
     repository: repository,
-    endpoint: ApiEndpoints.assetUtils,
+    endpoint: endpoint,
     key: key,
     parse: parse,
     companyId: () => companyId,
     params: params,
     notify: notifyListeners,
   );
+}
 
-  late final categories = _picker<AssetOption>(
+/// What an asset's filters and forms choose from.
+class AssetOptions extends AssetOptionSource {
+  /// The sub categories offered are this category's.
+  String? categoryId;
+
+  Map<String, String> landUnits = const {};
+
+  AssetOptions(AssetApiRepository repository, {super.companyId})
+    : super(repository, ApiEndpoints.assetUtils);
+
+  late final categories = picker<AssetOption>(
     'asset_categories',
     AssetOption.fromJson,
   );
 
-  late final subCategories = _picker<AssetSubCategoryOption>(
+  late final subCategories = picker<AssetSubCategoryOption>(
     'asset_sub_categories',
     AssetSubCategoryOption.fromJson,
     params: () => categoryId == null ? null : {'category_id': categoryId},
   );
 
-  late final locations = _picker<AssetOption>(
-    'locations',
-    (json) => AssetOption(
-      id: '${json['id']}',
-      label: json['location_name']?.toString() ?? '',
-    ),
-  );
+  late final locations = picker<AssetOption>('locations', assetLocationOption);
 
-  late final projects = _picker<AssetOption>(
+  late final projects = picker<AssetOption>(
     'projects',
     (json) => AssetOption(
       id: '${json['code']}',
@@ -140,10 +152,7 @@ class AssetOptions extends ChangeNotifier {
     ),
   );
 
-  late final employees = _picker<AssetOption>('employees', (json) {
-    final employee = AssetEmployee.fromJson(json);
-    return AssetOption(id: employee.id, label: employee.label);
-  });
+  late final employees = picker<AssetOption>('employees', assetEmployeeOption);
 
   /// The first page of every list.
   Future<void> load() => Future.wait([

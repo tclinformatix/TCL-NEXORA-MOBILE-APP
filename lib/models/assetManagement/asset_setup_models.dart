@@ -34,9 +34,11 @@ class AssetSetupStatic {
   final Map<String, String> depreciationMethods;
   final Map<String, String> conventions;
 
-  /// The Assets page's own: where an asset is in its life, and land units.
+  /// The statuses of whatever the page lists.
   final Map<String, String> statuses;
   final Map<String, String> landUnits;
+  final Map<String, String> requestTypes;
+  final Map<String, String> durationTypes;
 
   const AssetSetupStatic({
     this.companies = const [],
@@ -46,6 +48,8 @@ class AssetSetupStatic {
     this.conventions = const {},
     this.statuses = const {},
     this.landUnits = const {},
+    this.requestTypes = const {},
+    this.durationTypes = const {},
   });
 
   factory AssetSetupStatic.fromJson(Map<String, dynamic> json) =>
@@ -57,7 +61,10 @@ class AssetSetupStatic {
         levels: _choices(json['asset_field_requirement_level']),
         depreciationMethods: _choices(json['asset_depreciation_method']),
         conventions: _choices(json['asset_depreciation_convention']),
-        statuses: _choices(json['asset_status']),
+        // The Assets page calls it `asset_status`, the others `status`.
+        statuses: _choices(json['asset_status'] ?? json['status']),
+        requestTypes: _choices(json['request_type']),
+        durationTypes: _choices(json['duration_type']),
         landUnits: _choices(json['land_area_units']),
       );
 }

@@ -18,12 +18,6 @@ const _notBuilt = {
   'loan/loan-repayments',
 };
 
-/// Routes some entry names that have no screen: the web has the page, the app
-/// does not.
-const _routesWithoutScreen = {
-  AppRoutes.assetRequests,
-};
-
 String _name(PlacedFeature f) => '${f.group.key}/${f.feature.slug}';
 
 Iterable<PlacedFeature> get _listed =>
@@ -105,7 +99,6 @@ void main() {
 
     expect(
       missing.difference({
-        ..._routesWithoutScreen,
         // Listed but not built (see _notBuilt): the "not found" path.
         for (final name in _notBuilt)
           AppRoutes.resolveRoute(name.split('/').first, name.split('/').last),

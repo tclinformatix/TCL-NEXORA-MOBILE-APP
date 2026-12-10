@@ -3,8 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
+import 'package:nexora/providers/signatory_details_provider.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_repository.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_request_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_setup_repository.dart';
+import 'package:nexora/repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/services/api_service.dart';
 import 'package:nexora/theme/app_theme.dart';
@@ -341,6 +344,12 @@ Future<void> openAssetPage(
         Provider<ApiService>.value(value: api),
         Provider(create: (_) => AssetSetupRepository(apiService: api)),
         Provider(create: (_) => AssetRepository(apiService: api)),
+        Provider(create: (_) => AssetRequestRepository(apiService: api)),
+        ChangeNotifierProvider(
+          create: (_) => SignatoryDetailsProvider(
+            repository: ErpSignatoryApprovalsRepository(apiService: api),
+          ),
+        ),
       ],
       child: ToastificationWrapper(
         child: MaterialApp(

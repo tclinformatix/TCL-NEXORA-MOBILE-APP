@@ -174,6 +174,8 @@ class PermissionFeature {
   static const assetFieldRequirement = "asset-field-requirement";
   static const assetSubCategorySignatory = "asset-subcategory-signatory";
   static const asset = "asset";
+  static const myAssetRequests = "my-asset-requests";
+  static const allAssetRequests = "all-asset-requests";
   static const assetMeterReading = "asset-meter-reading";
   static const assetFuelLog = "asset-fuel-log";
   static const assetWorkLog = "asset-work-log";
