@@ -36,21 +36,12 @@ class AssetRequestOptions extends AssetOptionSource {
     params: () => categoryId == null ? null : {'category_id': categoryId},
   );
 
-  late final projects = picker<AssetOption>(
-    'projects',
-    (json) => AssetOption(
-      id: '${json['project_code']}',
-      label: '${json['project_name']} (${json['project_code']})',
-    ),
-  );
+  late final projects = picker<AssetOption>('projects', assetProjectOption);
 
   /// Assets that are free to hand out. Only the all-requests utils has them.
   late final assets = picker<AssetOption>(
     'assets',
-    (json) => AssetOption(
-      id: '${json['asset_pk']}',
-      label: '${json['asset_name']} (${json['asset_code']})',
-    ),
+    assetFreeOption,
     params: () => {
       'category_id': ?categoryId,
       'sub_category_id': ?subCategoryId,

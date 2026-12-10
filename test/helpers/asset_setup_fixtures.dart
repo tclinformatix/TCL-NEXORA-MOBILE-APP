@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/providers/signatory_details_provider.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_assignment_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_request_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_setup_repository.dart';
@@ -345,6 +346,7 @@ Future<void> openAssetPage(
         Provider(create: (_) => AssetSetupRepository(apiService: api)),
         Provider(create: (_) => AssetRepository(apiService: api)),
         Provider(create: (_) => AssetRequestRepository(apiService: api)),
+        Provider(create: (_) => AssetAssignmentRepository(apiService: api)),
         ChangeNotifierProvider(
           create: (_) => SignatoryDetailsProvider(
             repository: ErpSignatoryApprovalsRepository(apiService: api),

@@ -20,6 +20,7 @@ import '../screens/assetManagement/asset_meter_reading_screen.dart';
 import '../screens/assetManagement/asset_work_log_screen.dart';
 import '../screens/assetManagement/asset_maintenance_plan_screen.dart';
 import '../screens/assetManagement/asset_subcategory_screen.dart';
+import '../screens/assetManagement/asset_assignment_screen.dart';
 import '../screens/assetManagement/asset_request_screens.dart';
 import '../screens/assetManagement/asset_screen.dart';
 import '../screens/assetManagement/asset_signatory_screen.dart';
@@ -971,6 +972,12 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
         'All Asset Requests',
         screen: (context) => const AllAssetRequestScreen(),
         record: RecordLink(AppRoutes.allAssetRequestDetails, stringId: true),
+      ),
+      FeatureSpec(
+        'asset-assignment',
+        'Asset Assignments',
+        screen: (context) => const AssetAssignmentScreen(),
+        record: RecordLink(AppRoutes.assetAssignmentDetails, stringId: true),
       ),
       FeatureSpec(
         'asset-meter-reading',

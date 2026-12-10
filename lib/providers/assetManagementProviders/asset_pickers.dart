@@ -84,6 +84,17 @@ AssetOption assetEmployeeOption(Map<String, dynamic> json) {
   return AssetOption(id: employee.id, label: employee.label);
 }
 
+/// An asset that is free to hand out.
+AssetOption assetFreeOption(Map<String, dynamic> json) => AssetOption(
+  id: '${json['asset_pk']}',
+  label: '${json['asset_name']} (${json['asset_code']})',
+);
+
+AssetOption assetProjectOption(Map<String, dynamic> json) => AssetOption(
+  id: '${json['project_code']}',
+  label: '${json['project_name']} (${json['project_code']})',
+);
+
 /// The dropdowns of one page's utils [endpoint], for one company.
 abstract class AssetOptionSource extends ChangeNotifier {
   final AssetApiRepository repository;

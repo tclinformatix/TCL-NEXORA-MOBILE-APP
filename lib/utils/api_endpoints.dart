@@ -2219,6 +2219,24 @@ class ApiEndpoints {
   static const String allAssetRequestUtils =
       '$assetManagementUtilsBaseUrl/asset-request/utils/';
 
+  // Asset Assignments
+  static const String assetAssignmentBaseUrl =
+      '$assetManagementBaseUrl/asset-assignment';
+  static const String assetAssignmentList = '$assetAssignmentBaseUrl/list/';
+  static String assetAssignmentDetails(String pk) =>
+      '$assetAssignmentBaseUrl/$pk/details/';
+  static const String assetAssignmentCreate = '$assetAssignmentBaseUrl/create/';
+  static String assetAssignmentUpdate(String pk) =>
+      '$assetAssignmentBaseUrl/$pk/update/';
+  static String assetAssignmentRemove(String pk) =>
+      '$assetAssignmentBaseUrl/$pk/remove/';
+  static String assetAssignmentHistoryById(String pk) =>
+      '$assetAssignmentBaseUrl/$pk/get-asset-assignment-history/';
+  static const String assetAssignmentHistory =
+      '$assetAssignmentBaseUrl/get-asset-assignment-model-history/';
+  static const String assetAssignmentUtils =
+      '$assetManagementUtilsBaseUrl/asset-assignment/utils/';
+
   // Asset Fuel Log
   static const String assetFuelLogBaseUrl =
       '$assetManagementBaseUrl/asset-fuel-log';

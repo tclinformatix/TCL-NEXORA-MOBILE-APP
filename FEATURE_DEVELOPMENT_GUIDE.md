@@ -1929,6 +1929,20 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
 - Backend bug: submit and resubmit look up a hard-coded line manager (`TCL10095`).
 - Tests: `test/widgets/asset_request_test.dart`. Not exercised against a live backend.
 
+### Asset Assignments (`asset_assignment_screen.dart`, `asset_assignment_details_screen.dart`)
+
+- List, details, create, edit and remove, on `AssetPagedListView` and `AssetRecordPage`. Remove is a
+  `PATCH` that ends the assignment today and frees the asset.
+- An edit can change dates, location, project, condition and notes, not the asset or the operator
+  (the server ignores them).
+- The record names its location without an id, so the edit form shows the name as the placeholder and
+  sends `location` only when another is picked. It also does not name its company: the edit form takes
+  the asset's company, else the user's own.
+- No asset filter: the utils' asset list holds only unassigned assets. Search covers asset name/code.
+- Backend bug: the history of an assignment made without a request fails (it reads the requester
+  unchecked).
+- Tests: `test/widgets/asset_assignment_test.dart`. Not exercised against a live backend.
+
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 
 - A single sidebar-reachable screen (`overtime` feature/permission) whose two tabs — Overtime Type and

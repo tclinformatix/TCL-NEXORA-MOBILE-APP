@@ -3,6 +3,7 @@ import 'package:nexora/widgets/general/permission_reload.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_setup_repository.dart';
 import 'package:nexora/screens/assetManagement/asset_class_details_screen.dart';
+import 'package:nexora/screens/assetManagement/asset_assignment_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_request_details_screen.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_request_repository.dart';
@@ -489,6 +490,9 @@ class AppRoutes {
       '/asset-management/my-asset-requests/details';
   static const String allAssetRequestDetails =
       '/asset-management/all-asset-requests/details';
+  static const String assetAssignments = '/asset-management/asset-assignment';
+  static const String assetAssignmentDetails =
+      '/asset-management/asset-assignment/details';
 
   // General
   static const String settings = '/settings';
@@ -955,6 +959,9 @@ class AppRoutes {
         _assetRequestDetails(context, AssetRequestScope.mine),
     allAssetRequestDetails: (context) =>
         _assetRequestDetails(context, AssetRequestScope.all),
+    assetAssignmentDetails: (context) => AssetAssignmentDetailsScreen(
+      id: '${ModalRoute.of(context)?.settings.arguments}',
+    ),
     assetCategoryDetails: (context) =>
         _assetClassDetails(context, AssetClassKind.category),
     assetSubCategoryDetails: (context) =>
