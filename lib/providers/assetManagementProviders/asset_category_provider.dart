@@ -110,7 +110,7 @@ class AssetCategoryProvider extends ChangeNotifier {
     }
   }
 
-  selectCompany(String? id) async {
+  Future<void> selectCompany(String? id) async {
     if (id != _selectedCompanyId) {
       _selectedCompanyId = id;
       notifyListeners();
@@ -295,8 +295,8 @@ class AssetCategoryProvider extends ChangeNotifier {
 
     try {
       final data = assetCategoryDetail.toJson();
-      data.remove(['id']);
-      data.remove(['asset_field_requirements']);
+      data.remove('id');
+      data.remove('asset_field_requirements');
 
       await _repository.updateAssetCategory(assetCategoryDetail.id.toString(), data);
       CustomToast.showToast('Asset category updated successfully', type: ToastType.success);
@@ -410,7 +410,7 @@ class AssetCategoryProvider extends ChangeNotifier {
     }
   }
 
-  resetDataAndState() {
+  void resetDataAndState() {
     _assetCategories = const [];
     _assetCategoryListStatus = DataUiStatus.initial;
     _localSearchResults = null;

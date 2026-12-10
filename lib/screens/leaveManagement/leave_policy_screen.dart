@@ -140,7 +140,7 @@ class _LeavePolicyScreenState extends State<LeavePolicyScreen> {
       isScrollControlled: true,
       requestFocus: false,
       builder: (_) => Consumer<LeavePolicyProvider>(
-        builder: (context, provider, __) => AuditHistoryByIdModal(
+        builder: (context, provider, _) => AuditHistoryByIdModal(
           fetchAuditHistory: () =>
               provider.fetchHistoryById(policy.id, force: true),
           title: 'Leave Policy History',

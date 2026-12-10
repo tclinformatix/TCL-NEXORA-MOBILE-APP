@@ -82,13 +82,13 @@ class EmployeeHierarchyRepository extends EmployeeRepositoryBase {
         ApiEndpoints.employeeHierarchyFetch,
         queryParams: {
           'company_id': companyId,
-          if (locationId != null) 'location_id': locationId,
-          if (departmentId != null) 'department_id': departmentId,
-          if (designationId != null) 'designation_id': designationId,
+          'location_id': ?locationId,
+          'department_id': ?departmentId,
+          'designation_id': ?designationId,
           if (employeeId != null && employeeId.isNotEmpty)
             'employee_id': employeeId,
           if (search != null && search.isNotEmpty) 'search': search,
-          if (page != null) 'page': page,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch reporting lines',
@@ -182,8 +182,8 @@ class EmployeeHierarchyRepository extends EmployeeRepositoryBase {
         ApiEndpoints.employeeHierarchyGraph,
         queryParams: {
           'company_id': companyId,
-          if (locationId != null) 'location_id': locationId,
-          if (departmentId != null) 'department_id': departmentId,
+          'location_id': ?locationId,
+          'department_id': ?departmentId,
           if (focused) 'employee_id': employeeId,
           if (focused) 'direction': direction.apiValue,
           if (focused && depth != null) 'depth': depth,

@@ -106,11 +106,11 @@ class CompanyDesignationRepository {
       // Without `paginated` (or a `page`) the route answers a bare array, not
       // the paged object, which would read as an empty list.
       'paginated': true,
-      if (departmentId != null) 'department_id': departmentId,
-      if (isManagement != null) 'is_management': isManagement,
-      if (isExecutive != null) 'is_executive': isExecutive,
+      'department_id': ?departmentId,
+      'is_management': ?isManagement,
+      'is_executive': ?isExecutive,
       if (search != null && search.isNotEmpty) 'search': search,
-      if (page != null) 'page': page,
+      'page': ?page,
       'page_size': pageSize,
     };
 

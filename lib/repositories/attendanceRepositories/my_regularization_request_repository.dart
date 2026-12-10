@@ -83,13 +83,13 @@ class MyRegularizationRequestRepository {
     final response = await _apiService.get(
       ApiEndpoints.myRegularizationRequestFetch,
       queryParams: {
-        if (companyId != null) 'company_id': companyId,
+        'company_id': ?companyId,
         if (requestedStatus != null && requestedStatus.isNotEmpty)
           'requested_status': requestedStatus,
         if (status != null && status.isNotEmpty) 'status': status,
         if (startDate != null) 'start_date': apiDate(startDate),
         if (endDate != null) 'end_date': apiDate(endDate),
-        if (page != null) 'page': page,
+        'page': ?page,
         'page_size': pageSize,
       },
       requiresAuth: true,

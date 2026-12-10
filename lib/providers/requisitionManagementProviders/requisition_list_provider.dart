@@ -407,8 +407,9 @@ class RequisitionListProvider extends ChangeNotifier
     if (page == null && restoredPage != null && restoredPage != 1) {
       await fetchRequisitions(searchQuery: searchQuery, page: restoredPage);
       // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error)
+      if (_listStatus == DataUiStatus.error) {
         await fetchRequisitions(searchQuery: searchQuery, page: 1);
+      }
       return;
     }
     if (_listStatus == DataUiStatus.loading) return;

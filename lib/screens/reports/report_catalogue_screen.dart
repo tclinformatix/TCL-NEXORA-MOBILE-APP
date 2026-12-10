@@ -187,7 +187,7 @@ class _ReportCatalogueViewState extends State<_ReportCatalogueView> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
         sliver: SliverList.separated(
           itemCount: provider.groups.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 24),
+          separatorBuilder: (_, _) => const SizedBox(height: 24),
           itemBuilder: (context, index) => _ReportGroupSection(
             group: provider.groups[index],
             onReportSelected: widget.onReportSelected,

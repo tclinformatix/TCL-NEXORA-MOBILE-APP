@@ -4,8 +4,6 @@ import '../../models/employee/employee_edit_models.dart';
 import '../../models/employee/employee_list_models.dart';
 import '../../models/permission_models.dart';
 import '../../repositories/employeeRepositories/employee_details_repository.dart';
-import '../../repositories/employeeRepositories/employee_form_repository.dart';
-import '../../repositories/employeeRepositories/employee_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
@@ -41,13 +39,9 @@ class EditEmployeeProvider extends AddEmployeeProvider {
 
   EditEmployeeProvider({
     required EmployeeDetailsRepository detailsRepository,
-    required EmployeeFormRepository formRepository,
-    required EmployeeRepository employeeRepository,
-  }) : _details = detailsRepository,
-       super(
-         formRepository: formRepository,
-         employeeRepository: employeeRepository,
-       );
+    required super.formRepository,
+    required super.employeeRepository,
+  }) : _details = detailsRepository;
 
   @override
   bool get isEditing => true;

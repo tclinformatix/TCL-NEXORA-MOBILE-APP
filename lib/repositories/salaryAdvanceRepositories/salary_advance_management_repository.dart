@@ -47,7 +47,7 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
   }) async {
     final params = <String, dynamic>{
       if (static_) 'static': true,
-      if (companyId != null) 'company_id': companyId,
+      'company_id': ?companyId,
       if (employee) 'employee': true,
       if (employeeSearch != null && employeeSearch.isNotEmpty)
         'employee_search': employeeSearch,
@@ -99,15 +99,15 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
     int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     final params = <String, dynamic>{
-      if (companyId != null) 'company_id': companyId,
+      'company_id': ?companyId,
       if (employeeId != null && employeeId.isNotEmpty)
         'employee_id': employeeId,
       if (status != null && status.isNotEmpty) 'status': status,
-      if (payPeriodId != null) 'pay_period_id': payPeriodId,
+      'pay_period_id': ?payPeriodId,
       if (startDate != null && startDate.isNotEmpty) 'start_date': startDate,
       if (endDate != null && endDate.isNotEmpty) 'end_date': endDate,
       if (search != null && search.isNotEmpty) 'search': search,
-      if (page != null) 'page': page,
+      'page': ?page,
       'page_size': pageSize,
     };
 
@@ -406,7 +406,7 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
       queryParams: {
         'employee': employeeId,
         'recovery_start_period': payPeriodId,
-        if (excludeAdvanceId != null) 'exclude_advance': excludeAdvanceId,
+        'exclude_advance': ?excludeAdvanceId,
         if (loanAdjustments != null)
           'loan_adjustments': jsonEncode(loanAdjustments),
         if (outstandingSkips != null)
@@ -435,7 +435,7 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
       ApiEndpoints.salaryAdvanceManagementCompanyStatistics,
       queryParams: {
         'company_id': companyId,
-        if (payPeriodId != null) 'pay_period_id': payPeriodId,
+        'pay_period_id': ?payPeriodId,
         if (startDate != null && startDate.isNotEmpty) 'start_date': startDate,
         if (endDate != null && endDate.isNotEmpty) 'end_date': endDate,
       },

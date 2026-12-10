@@ -1687,7 +1687,7 @@ class EmergencyAdvancePayoutDetail extends EmergencyAdvancePayoutListItem {
   /// failed (the advance then stays a linked draft). Null otherwise.
   final String? submitError;
 
-  EmergencyAdvancePayoutDetail.fromJson(Map<String, dynamic> json)
+  EmergencyAdvancePayoutDetail.fromJson(super.json)
     : employee = MyEarlyPayoutEmployeeModel.fromJson(
         _asMap(json['employee_details']),
       ),
@@ -1710,5 +1710,5 @@ class EmergencyAdvancePayoutDetail extends EmergencyAdvancePayoutListItem {
         json['route_started_by_info'],
       ),
       submitError = _nullableString(json['submit_error']),
-      super.fromJson(json);
+      super.fromJson();
 }

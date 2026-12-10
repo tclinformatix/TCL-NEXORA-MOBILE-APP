@@ -69,10 +69,10 @@ class EmployeeSalaryStructureRepository extends EmployeeRepositoryBase {
           'company_id': companyId,
           if (employeeId != null && employeeId.isNotEmpty)
             'employee_id': employeeId,
-          if (structureId != null) 'salary_structure_id': structureId,
-          if (isActive != null) 'is_active': isActive,
+          'salary_structure_id': ?structureId,
+          'is_active': ?isActive,
           if (search != null && search.isNotEmpty) 'search': search,
-          if (page != null) 'page': page,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch employee salary structures',

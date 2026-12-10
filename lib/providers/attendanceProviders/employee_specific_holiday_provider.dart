@@ -400,8 +400,9 @@ class EmployeeSpecificHolidayProvider extends ChangeNotifier
     if (page == null && restoredPage != null && restoredPage != 1) {
       await fetchHolidays(force: force, page: restoredPage);
       // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error)
+      if (_listStatus == DataUiStatus.error) {
         await fetchHolidays(force: force, page: 1);
+      }
       return;
     }
     if (!force && _listStatus == DataUiStatus.loading) return;

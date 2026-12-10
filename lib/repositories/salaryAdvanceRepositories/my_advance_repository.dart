@@ -69,7 +69,7 @@ class MyAdvanceRepository extends SalaryAdvanceRepositoryBase {
       ApiEndpoints.myAdvanceHeadroom,
       queryParams: {
         'recovery_start_period': payPeriodId,
-        if (excludeAdvanceId != null) 'exclude_advance': excludeAdvanceId,
+        'exclude_advance': ?excludeAdvanceId,
       },
       failureMessage: 'Could not work out the advance limit',
     );

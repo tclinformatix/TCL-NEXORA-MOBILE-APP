@@ -263,8 +263,9 @@ class CompanyDepartmentTypeProvider extends ChangeNotifier
     if (page == null && restoredPage != null && restoredPage != 1) {
       await fetchDepartmentTypes(page: restoredPage);
       // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error)
+      if (_listStatus == DataUiStatus.error) {
         await fetchDepartmentTypes(page: 1);
+      }
       return;
     }
     final companyId = _selectedCompanyId;

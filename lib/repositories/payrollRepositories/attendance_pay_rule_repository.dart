@@ -208,9 +208,9 @@ class AttendancePayRuleRepository {
       queryParams: {
         'company_id': companyId,
         if (status != null && status.isNotEmpty) 'status': status,
-        if (locationId != null) 'location_id': locationId,
-        if (departmentId != null) 'department_id': departmentId,
-        if (isActive != null) 'is_active': isActive,
+        'location_id': ?locationId,
+        'department_id': ?departmentId,
+        'is_active': ?isActive,
         if (search != null && search.isNotEmpty) 'search': search,
       },
       requiresAuth: true,

@@ -332,7 +332,7 @@ class EmergencyContactDraft {
   Map<String, String> toFields({String? employeeId}) {
     final trimmedAddress = address.trim();
     return {
-      if (employeeId != null) 'employee_id': employeeId,
+      'employee_id': ?employeeId,
       'employee_emergency_contact_name': name.trim(),
       'employee_emergency_contact_relationship': relationship,
       'employee_emergency_contact_no': number.trim(),

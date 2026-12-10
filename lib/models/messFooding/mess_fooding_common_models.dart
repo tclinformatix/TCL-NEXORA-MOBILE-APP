@@ -1,6 +1,7 @@
 /// Parsing helpers and the small shapes every mess fooding model shares: the
 /// company, the pay period, an employee and a location as the utils lists and
 /// the nested `…_information` objects send them.
+library;
 
 int messFoodingInt(dynamic v, [int fallback = 0]) {
   if (v is int) return v;

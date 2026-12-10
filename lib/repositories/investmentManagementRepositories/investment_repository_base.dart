@@ -97,7 +97,7 @@ abstract class InvestmentRepositoryBase {
       await getJson(
         endpoints.fetch,
         queryParams: {
-          if (companyId != null) 'company_id': companyId,
+          'company_id': ?companyId,
           if (employeeId != null && employeeId.isNotEmpty)
             'employee_id': employeeId,
           if (investmentType != null && investmentType.isNotEmpty)
@@ -106,7 +106,7 @@ abstract class InvestmentRepositoryBase {
             'fiscal_year': fiscalYear,
           if (status != null && status.isNotEmpty) 'status': status,
           if (search != null && search.isNotEmpty) 'search': search,
-          if (page != null) 'page': page,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch investment declarations',

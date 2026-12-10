@@ -22,7 +22,7 @@ class OvertimeRepository {
   }) async {
     final params = <String, dynamic>{
       if (static_) 'static': true,
-      if (companyId != null) 'company_id': companyId,
+      'company_id': ?companyId,
     };
 
     final response = await _apiService.get(
@@ -59,7 +59,7 @@ class OvertimeRepository {
   }) async {
     final params = <String, dynamic>{
       'company_id': companyId,
-      if (page != null) 'page': page,
+      'page': ?page,
       if (search != null && search.isNotEmpty) 'search': search,
       'page_size': pageSize,
     };
@@ -228,7 +228,7 @@ class OvertimeRepository {
   }) async {
     final params = <String, dynamic>{
       if (static_) 'static': true,
-      if (companyId != null) 'company_id': companyId,
+      'company_id': ?companyId,
       if (overtimeType) 'overtime_type': true,
       if (overtimeTypeSearch != null && overtimeTypeSearch.isNotEmpty)
         'overtime_type_search': overtimeTypeSearch,
@@ -279,13 +279,13 @@ class OvertimeRepository {
     int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     final params = <String, dynamic>{
-      if (companyId != null) 'company_id': companyId,
-      if (overtimeTypeId != null) 'overtime_type_id': overtimeTypeId,
+      'company_id': ?companyId,
+      'overtime_type_id': ?overtimeTypeId,
       if (employeeId != null && employeeId.isNotEmpty)
         'employee_id': employeeId,
       if (status != null && status.isNotEmpty) 'status': status,
       if (search != null && search.isNotEmpty) 'search': search,
-      if (page != null) 'page': page,
+      'page': ?page,
       'page_size': pageSize,
     };
 
@@ -435,7 +435,7 @@ class OvertimeRepository {
   }) async {
     final response = await _apiService.patch(
       ApiEndpoints.overtimeRecordApprove(pk.toString()),
-      data: {'status': status, if (remarks != null) 'remarks': remarks},
+      data: {'status': status, 'remarks': ?remarks},
       requiresAuth: true,
       backend: backend,
     );

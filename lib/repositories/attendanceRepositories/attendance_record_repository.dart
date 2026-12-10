@@ -372,12 +372,12 @@ class AttendanceRecordRepository {
   }) async {
     final params = <String, dynamic>{
       if (static_) 'static': true,
-      if (companyId != null) 'company_id': companyId,
+      'company_id': ?companyId,
       if (location) 'location': true,
       if (department) 'department': true,
       if (locationSearch != null && locationSearch.isNotEmpty)
         'location_search': locationSearch,
-      if (locationId != null) 'location_id': locationId,
+      'location_id': ?locationId,
       if (departmentSearch != null && departmentSearch.isNotEmpty)
         'department_search': departmentSearch,
       ...?pageParams,
@@ -420,13 +420,13 @@ class AttendanceRecordRepository {
     int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     final params = <String, dynamic>{
-      if (companyId != null) 'company_id': companyId,
-      if (locationId != null) 'location_id': locationId,
-      if (departmentId != null) 'department_id': departmentId,
+      'company_id': ?companyId,
+      'location_id': ?locationId,
+      'department_id': ?departmentId,
       if (status != null && status.isNotEmpty) 'status': status,
       'date': date,
       if (search != null && search.isNotEmpty) 'search': search,
-      if (page != null) 'page': page,
+      'page': ?page,
       'page_size': pageSize,
     };
 

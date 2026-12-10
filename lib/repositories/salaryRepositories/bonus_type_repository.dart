@@ -68,11 +68,11 @@ class BonusTypeRepository {
       'company_id': companyId,
       if (calculationType != null && calculationType.isNotEmpty)
         'calculation_type': calculationType,
-      if (isTaxable != null) 'is_taxable': isTaxable,
-      if (isRecurring != null) 'is_recurring': isRecurring,
-      if (isActive != null) 'is_active': isActive,
+      'is_taxable': ?isTaxable,
+      'is_recurring': ?isRecurring,
+      'is_active': ?isActive,
       if (search != null && search.isNotEmpty) 'search': search,
-      if (page != null) 'page': page,
+      'page': ?page,
       'page_size': pageSize,
     };
 

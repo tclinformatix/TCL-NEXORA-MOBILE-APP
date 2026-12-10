@@ -105,10 +105,10 @@ class EmployeePayItemRepository extends EmployeeRepositoryBase {
         endpoints.fetch,
         queryParams: {
           'company_id': companyId,
-          if (typeId != null) kind.typeFilterKey: typeId,
-          if (isActive != null) 'is_active': isActive,
+          kind.typeFilterKey: ?typeId,
+          'is_active': ?isActive,
           if (search != null && search.isNotEmpty) 'search': search,
-          if (page != null) 'page': page,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch employee ${_noun}s',

@@ -3,7 +3,6 @@ import '../../models/salaryAdvance/employee_early_payout_models.dart';
 import '../../models/salaryAdvance/my_early_payout_models.dart';
 import '../../models/utils_paginated_list_model.dart';
 import '../../services/api_service.dart';
-import '../../services/download_manager.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';
 import 'early_payout_repository_base.dart';
@@ -17,14 +16,11 @@ import 'early_payout_repository_base.dart';
 /// creating a request for an employee, mark-as-paid and the audit history.
 class EmployeeEarlyPayoutRepository extends EarlyPayoutRepositoryBase {
   EmployeeEarlyPayoutRepository({
-    required ApiService apiService,
-    required DownloadManager downloadManager,
-    BackendSource backend = BackendSource.hrm,
+    required super.apiService,
+    required super.downloadManager,
+    super.backend = BackendSource.hrm,
   }) : super(
-         apiService: apiService,
-         downloadManager: downloadManager,
          endpoints: EarlyPayoutEndpoints.management,
-         backend: backend,
        );
 
   /// `utils/?company_id=…&payroll_run_id=…&employee=true` — one page of the

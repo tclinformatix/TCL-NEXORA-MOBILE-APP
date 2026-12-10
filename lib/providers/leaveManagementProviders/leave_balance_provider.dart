@@ -372,8 +372,9 @@ class LeaveBalanceProvider extends ChangeNotifier
     if (page == null && restoredPage != null && restoredPage != 1) {
       await fetchLeaveBalances(force: force, page: restoredPage);
       // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error)
+      if (_listStatus == DataUiStatus.error) {
         await fetchLeaveBalances(force: force, page: 1);
+      }
       return;
     }
     final companyId = _selectedCompanyId;

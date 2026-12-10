@@ -450,7 +450,7 @@ class _InvestmentFormModalState extends State<InvestmentFormModal> {
     final fiscalYears = {
       ...investmentFiscalYearOptions(),
       // An existing declaration may sit outside the offered range.
-      if (selectedYear != null) selectedYear,
+      ?selectedYear,
     }.toList()..sort();
     final types = widget.investmentTypes.entries.toList();
     final currentType = _selectedType;

@@ -62,7 +62,7 @@ class IndustryRepository {
       if (industryType != null && industryType.isNotEmpty)
         'industry_type': industryType,
       if (search != null && search.isNotEmpty) 'search': search,
-      if (page != null) 'page': page,
+      'page': ?page,
       'page_size': pageSize,
     };
 

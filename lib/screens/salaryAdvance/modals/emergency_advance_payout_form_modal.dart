@@ -85,7 +85,7 @@ class EmergencyAdvanceOverCapConfirmation extends StatelessWidget {
   final bool confirmed;
   final ValueChanged<bool> onChanged;
 
-  const EmergencyAdvanceOverCapConfirmation({
+  const EmergencyAdvanceOverCapConfirmation({super.key, 
     required this.excess,
     required this.cap,
     required this.isPayroll,

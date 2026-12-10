@@ -153,9 +153,9 @@ class EmployeeIdSettingsRepository {
     final params = <String, dynamic>{
       'company_id': companyId,
       if (idFormat != null && idFormat.isNotEmpty) 'id_format': idFormat,
-      if (isActive != null) 'is_active': isActive,
+      'is_active': ?isActive,
       if (search != null && search.isNotEmpty) 'search': search,
-      if (page != null) 'page': page,
+      'page': ?page,
       'page_size': pageSize,
     };
 
@@ -238,9 +238,9 @@ class EmployeeIdSettingsRepository {
       ApiEndpoints.employeeIdSettingsPreview,
       data: {
         'location_id': locationId,
-        if (departmentId != null) 'department_id': departmentId,
-        if (companyId != null) 'company_id': companyId,
-        if (settingId != null) 'setting_id': settingId,
+        'department_id': ?departmentId,
+        'company_id': ?companyId,
+        'setting_id': ?settingId,
       },
       requiresAuth: true,
       backend: backend,
@@ -260,7 +260,7 @@ class EmployeeIdSettingsRepository {
       ApiEndpoints.employeeIdSettingsGenerate,
       data: {
         'location_id': locationId,
-        if (departmentId != null) 'department_id': departmentId,
+        'department_id': ?departmentId,
       },
       requiresAuth: true,
       backend: backend,
@@ -291,7 +291,7 @@ class EmployeeIdSettingsRepository {
       ApiEndpoints.employeeIdSettingsAnalyzeSpecific,
       data: {
         'location_id': locationId,
-        if (departmentId != null) 'department_id': departmentId,
+        'department_id': ?departmentId,
       },
       requiresAuth: true,
       backend: backend,

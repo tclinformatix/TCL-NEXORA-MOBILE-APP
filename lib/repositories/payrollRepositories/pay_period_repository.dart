@@ -76,7 +76,7 @@ class PayPeriodRepository {
         'company_id': companyId,
         if (status != null && status.isNotEmpty) 'status': status,
         if (search != null && search.isNotEmpty) 'search': search,
-        if (page != null) 'page': page,
+        'page': ?page,
         'page_size': pageSize,
       },
       requiresAuth: true,

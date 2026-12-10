@@ -94,7 +94,7 @@ class SalaryAppraisalSettingRepository {
         ApiEndpoints.salaryAppraisalSettingFetch,
         queryParams: {
           'company_id': companyId,
-          if (page != null) 'page': page,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch salary appraisal settings',

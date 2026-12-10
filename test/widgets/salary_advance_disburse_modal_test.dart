@@ -24,7 +24,7 @@ SalaryAdvanceListItemModel _item(
   'advance_amount': amount,
   'status': status,
   'disbursed_total': disbursed,
-  if (left != null) 'outstanding_to_disburse': left,
+  'outstanding_to_disburse': ?left,
 });
 
 class _FakeRepository implements SalaryAdvanceManagementRepository {

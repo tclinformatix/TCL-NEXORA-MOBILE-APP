@@ -33,7 +33,7 @@ class CustomToast {
 
   /// Returns a [Color] based on the [ToastType].
   /// To be used by the [Fluttertoast.showToast] method.
-  static _getToastColor(ToastType? type) {
+  static MaterialColor _getToastColor(ToastType? type) {
     switch (type) {
       case ToastType.success:
         return Colors.green;
@@ -50,7 +50,7 @@ class CustomToast {
 
   /// Returns a [ToastificationType] based on the [ToastType].
   /// To be used by the [toastification.show] method
-  static _getToastificationType(ToastType? type) {
+  static ToastificationType _getToastificationType(ToastType? type) {
     switch (type) {
       case ToastType.success:
         return ToastificationType.success;

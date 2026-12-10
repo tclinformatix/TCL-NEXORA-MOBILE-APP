@@ -311,7 +311,7 @@ class ProjectsProvider extends ChangeNotifier {
   }
 
   // Select project type filter
-  setSelectedProjectTypeId(String? id) {
+  void setSelectedProjectTypeId(String? id) {
     _selectedProjectTypeId = id;
     notifyListeners();
   }

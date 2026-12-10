@@ -85,7 +85,7 @@ abstract class OffboardingPolicyRepositoryBase
         queryParams: {
           'company_id': companyId,
           if (search != null && search.isNotEmpty) 'search': search,
-          if (page != null) 'page': page,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch notice period policies',

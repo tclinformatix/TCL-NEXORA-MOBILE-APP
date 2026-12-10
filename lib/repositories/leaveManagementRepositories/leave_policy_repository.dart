@@ -45,9 +45,9 @@ class LeavePolicyRepository {
       ApiEndpoints.leavePolicyFetch,
       queryParams: {
         'company_id': companyId,
-        if (isActive != null) 'is_active': isActive,
+        'is_active': ?isActive,
         if (search != null && search.isNotEmpty) 'search': search,
-        if (page != null) 'page': page,
+        'page': ?page,
         'page_size': pageSize,
       },
       requiresAuth: true,

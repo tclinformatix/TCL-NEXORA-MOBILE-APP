@@ -89,7 +89,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
     super.dispose();
   }
 
-  _refresh() async {
+  Future<void> _refresh() async {
     await context.read<AccountingVoucherDetailsProvider>().checkActionPermissions(context: context);
     if (!mounted) return;
     await Future.wait([
@@ -878,7 +878,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
     );
   }
 
-  _openAddNewLineDialog() async {
+  Future<void> _openAddNewLineDialog() async {
     final provider = context.read<AccountingVoucherDetailsProvider>();
 
     final GlobalKey<FormState> newLineFormKey = GlobalKey<FormState>();

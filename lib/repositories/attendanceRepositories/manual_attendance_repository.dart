@@ -46,12 +46,12 @@ class ManualAttendanceRepository {
   }) async {
     final params = <String, dynamic>{
       if (static_) 'static': true,
-      if (companyId != null) 'company_id': companyId,
+      'company_id': ?companyId,
       if (location) 'location': true,
       if (department) 'department': true,
       if (employee) 'employee': true,
       if (leave) 'leave': true,
-      if (locationId != null) 'location_id': locationId,
+      'location_id': ?locationId,
       // The bulk-update form's employee list is date-dependent (which
       // employees have a record to update on the chosen day), so a `date`
       // is passed on every employee fetch there.
@@ -60,7 +60,7 @@ class ManualAttendanceRepository {
       // natural analog of `location_id` (the `list-employees` endpoint takes
       // it) — used to scope the employee list by department in the bulk
       // update form. Harmlessly ignored by the backend if unsupported.
-      if (departmentId != null) 'department_id': departmentId,
+      'department_id': ?departmentId,
       if (locationSearch != null && locationSearch.isNotEmpty)
         'location_search': locationSearch,
       if (departmentSearch != null && departmentSearch.isNotEmpty)
@@ -107,15 +107,15 @@ class ManualAttendanceRepository {
     int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     final params = <String, dynamic>{
-      if (companyId != null) 'company_id': companyId,
-      if (locationId != null) 'location_id': locationId,
-      if (departmentId != null) 'department_id': departmentId,
+      'company_id': ?companyId,
+      'location_id': ?locationId,
+      'department_id': ?departmentId,
       if (employeeId != null && employeeId.isNotEmpty)
         'employee_id': employeeId,
       if (status != null && status.isNotEmpty) 'status': status,
       'date': date,
       if (search != null && search.isNotEmpty) 'search': search,
-      if (page != null) 'page': page,
+      'page': ?page,
       'page_size': pageSize,
     };
 

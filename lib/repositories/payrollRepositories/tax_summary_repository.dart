@@ -127,13 +127,13 @@ class TaxSummaryRepository {
       'Failed to fetch payroll runs',
       queryParams: {
         'company_id': companyId,
-        if (locationId != null) 'location_id': locationId,
+        'location_id': ?locationId,
         if (fiscalStart != null && fiscalStart.isNotEmpty)
           'fiscal_start_year': fiscalStart,
         if (fiscalEnd != null && fiscalEnd.isNotEmpty)
           'fiscal_end_year': fiscalEnd,
         if (search != null && search.isNotEmpty) 'search': search,
-        if (page != null) 'page': page,
+        'page': ?page,
         'page_size': pageSize,
       },
     );

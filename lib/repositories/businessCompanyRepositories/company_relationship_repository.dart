@@ -68,12 +68,12 @@ class CompanyRelationshipRepository {
     int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     final params = <String, dynamic>{
-      if (companyId != null) 'company_id': companyId,
+      'company_id': ?companyId,
       if (relationshipType != null && relationshipType.isNotEmpty)
         'relationship_type': relationshipType,
-      if (isActive != null) 'is_active': isActive,
+      'is_active': ?isActive,
       if (search != null && search.isNotEmpty) 'search': search,
-      if (page != null) 'page': page,
+      'page': ?page,
       'page_size': pageSize,
     };
 

@@ -66,11 +66,11 @@ class SalaryGradeRepository {
   }) async {
     final params = <String, dynamic>{
       'company_id': companyId,
-      if (isActive != null) 'is_active': isActive,
+      'is_active': ?isActive,
       if (minSalary != null && minSalary.isNotEmpty) 'min_salary': minSalary,
       if (maxSalary != null && maxSalary.isNotEmpty) 'max_salary': maxSalary,
       if (search != null && search.isNotEmpty) 'search': search,
-      if (page != null) 'page': page,
+      'page': ?page,
       'page_size': pageSize,
     };
 

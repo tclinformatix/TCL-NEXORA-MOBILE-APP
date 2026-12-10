@@ -24,7 +24,7 @@ class EmployeeFormRepository extends EmployeeRepositoryBase {
       queryParams: {
         'company_id': companyId,
         'location_id': locationId,
-        if (departmentId != null) 'department_id': departmentId,
+        'department_id': ?departmentId,
       },
       failureMessage: 'Failed to generate the employee ID',
     );

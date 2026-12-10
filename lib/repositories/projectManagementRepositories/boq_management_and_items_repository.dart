@@ -49,7 +49,7 @@ class BoqManagementRepository {
   Future<BoqLineItemUtils> fetchBoqLineItemUtils({required String? companyId, String? projectCode}) async {
     final response = await _apiService.get(
       ApiEndpoints.boqLineUtils,
-      queryParams: {'company_id': companyId, if (projectCode != null) 'project_code': projectCode},
+      queryParams: {'company_id': companyId, 'project_code': ?projectCode},
       requiresAuth: true,
       backend: backend,
     );
@@ -247,7 +247,7 @@ class BoqManagementRepository {
       queryParams: {
         'boq_header_pk': boqHeaderPk,
         if (searchText != null && searchText.isNotEmpty) 'search': searchText,
-        if (page != null) 'page': page,
+        'page': ?page,
         'page_size': pageSize,
       },
       requiresAuth: true,
@@ -280,11 +280,11 @@ class BoqManagementRepository {
       ApiEndpoints.boqCompanyLineFetch,
       queryParams: {
         'company_id': companyId,
-        if (boqHeaderPk != null) 'boq_header_pk': boqHeaderPk,
-        if (projectCode != null) 'project_code': projectCode,
-        if (workBreakdownId != null) 'work_breakdown_id': workBreakdownId,
+        'boq_header_pk': ?boqHeaderPk,
+        'project_code': ?projectCode,
+        'work_breakdown_id': ?workBreakdownId,
         if (searchText != null && searchText.isNotEmpty) 'search': searchText,
-        if (page != null) 'page': page,
+        'page': ?page,
         'page_size': pageSize,
       },
       requiresAuth: true,

@@ -43,7 +43,7 @@ class EmployeeLeaveManagementRepository {
       ...?employeePageParams,
       ...?leavePageParams,
       if (staticData) 'static': true,
-      if (companyId != null) 'company_id': companyId,
+      'company_id': ?companyId,
       if (location) 'location': true,
       if (locationSearch != null && locationSearch.isNotEmpty)
         'location_search': locationSearch,
@@ -93,15 +93,15 @@ class EmployeeLeaveManagementRepository {
     final response = await _apiService.get(
       ApiEndpoints.employeeLeaveManagementFetch,
       queryParams: {
-        if (companyId != null) 'company_id': companyId,
+        'company_id': ?companyId,
         if (locationIds.isNotEmpty) 'location_ids': locationIds,
         if (employeeId != null && employeeId.isNotEmpty)
           'employee_id': employeeId,
-        if (leavePolicyId != null) 'leave_policy_id': leavePolicyId,
+        'leave_policy_id': ?leavePolicyId,
         if (status != null && status.isNotEmpty) 'status': status,
         if (startDate != null && startDate.isNotEmpty) 'start_date': startDate,
         if (endDate != null && endDate.isNotEmpty) 'end_date': endDate,
-        if (page != null) 'page': page,
+        'page': ?page,
         'page_size': pageSize,
         if (search != null && search.isNotEmpty) 'search': search,
       },
@@ -353,7 +353,7 @@ class EmployeeLeaveManagementRepository {
         'employee_id': employeeId,
         'leave_start_date': leaveStartDate,
         'leave_end_date': leaveEndDate,
-        if (leaveRequestId != null) 'leave_request_id': leaveRequestId,
+        'leave_request_id': ?leaveRequestId,
       },
       requiresAuth: true,
       backend: backend,

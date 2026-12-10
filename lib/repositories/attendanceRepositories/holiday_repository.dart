@@ -39,7 +39,7 @@ class HolidayRepository {
       ApiEndpoints.companyHolidayUtils,
       queryParams: {
         if (staticData) 'static': true,
-        if (companyId != null) 'company_id': companyId,
+        'company_id': ?companyId,
         if (location) 'location': true,
         if (locationSearch != null && locationSearch.isNotEmpty)
           'location_search': locationSearch,
@@ -65,8 +65,8 @@ class HolidayRepository {
       ApiEndpoints.companyHolidayFetch,
       queryParams: {
         'company_id': companyId,
-        if (locationId != null) 'location_id': locationId,
-        if (page != null) 'page': page,
+        'location_id': ?locationId,
+        'page': ?page,
         if (search != null && search.isNotEmpty) 'search': search,
         'page_size': pageSize,
       },
@@ -197,9 +197,9 @@ class HolidayRepository {
       ApiEndpoints.employeeSpecificHolidayUtils,
       queryParams: {
         if (staticData) 'static': true,
-        if (companyId != null) 'company_id': companyId,
-        if (locationId != null) 'location_id': locationId,
-        if (departmentId != null) 'department_id': departmentId,
+        'company_id': ?companyId,
+        'location_id': ?locationId,
+        'department_id': ?departmentId,
         if (location) 'location': true,
         if (department) 'department': true,
         if (designation) 'designation': true,
@@ -243,13 +243,13 @@ class HolidayRepository {
     final response = await _apiService.get(
       ApiEndpoints.employeeSpecificHolidayFetch,
       queryParams: {
-        if (companyId != null) 'company_id': companyId,
-        if (locationId != null) 'location_id': locationId,
-        if (departmentId != null) 'department_id': departmentId,
-        if (designationId != null) 'designation_id': designationId,
+        'company_id': ?companyId,
+        'location_id': ?locationId,
+        'department_id': ?departmentId,
+        'designation_id': ?designationId,
         if (employeeId != null && employeeId.isNotEmpty)
           'employee_id': employeeId,
-        if (page != null) 'page': page,
+        'page': ?page,
         if (search != null && search.isNotEmpty) 'search': search,
         'page_size': pageSize,
       },

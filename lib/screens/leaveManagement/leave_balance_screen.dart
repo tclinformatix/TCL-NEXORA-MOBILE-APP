@@ -195,7 +195,7 @@ class _LeaveBalanceScreenState extends State<LeaveBalanceScreen> {
       isScrollControlled: true,
       requestFocus: false,
       builder: (_) => Consumer<LeaveBalanceProvider>(
-        builder: (context, provider, __) => AuditHistoryByIdModal(
+        builder: (context, provider, _) => AuditHistoryByIdModal(
           fetchAuditHistory: () =>
               provider.fetchHistoryById(balance.id, force: true),
           title: 'Leave Balance History',

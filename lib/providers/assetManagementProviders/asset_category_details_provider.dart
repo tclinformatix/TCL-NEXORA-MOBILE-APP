@@ -564,7 +564,7 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
     }
   }
 
-  resetDataAndState() {
+  void resetDataAndState() {
     _companyId = null;
     _hasViewPermission = false;
     _hasCreatePermission = false;

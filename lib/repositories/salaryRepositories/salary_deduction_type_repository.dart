@@ -69,10 +69,10 @@ class SalaryDeductionTypeRepository {
       if (category != null && category.isNotEmpty) 'category': category,
       if (calculationType != null && calculationType.isNotEmpty)
         'calculation_type': calculationType,
-      if (isMandatory != null) 'is_mandatory': isMandatory,
-      if (isActive != null) 'is_active': isActive,
+      'is_mandatory': ?isMandatory,
+      'is_active': ?isActive,
       if (search != null && search.isNotEmpty) 'search': search,
-      if (page != null) 'page': page,
+      'page': ?page,
       'page_size': pageSize,
     };
 

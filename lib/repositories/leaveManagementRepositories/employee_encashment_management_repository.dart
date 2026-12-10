@@ -19,12 +19,10 @@ import 'encashment_request_repository_base.dart';
 class EmployeeEncashmentManagementRepository
     extends EncashmentRequestRepositoryBase {
   EmployeeEncashmentManagementRepository({
-    required ApiService apiService,
-    BackendSource backend = BackendSource.hrm,
+    required super.apiService,
+    super.backend = BackendSource.hrm,
   }) : super(
-         apiService: apiService,
          endpoints: EncashmentEndpoints.management,
-         backend: backend,
        );
 
   /// `utils/?static=true` — the companies and the status choices.
@@ -75,9 +73,9 @@ class EmployeeEncashmentManagementRepository
         params: {
           'encashable': true,
           'employee_id': employeeId,
-          if (companyId != null) 'company_id': companyId,
-          if (year != null) 'year': year,
-          if (encashmentId != null) 'encashment_id': encashmentId,
+          'company_id': ?companyId,
+          'year': ?year,
+          'encashment_id': ?encashmentId,
         },
         failureMessage: 'Failed to fetch encashment summary',
       ),
@@ -101,12 +99,12 @@ class EmployeeEncashmentManagementRepository
     final response = await apiService.get(
       endpoints.fetch,
       queryParams: {
-        if (companyId != null) 'company_id': companyId,
+        'company_id': ?companyId,
         if (employeeId != null && employeeId.isNotEmpty)
           'employee_id': employeeId,
         if (status != null && status.isNotEmpty) 'status': status,
-        if (year != null) 'year': year,
-        if (page != null) 'page': page,
+        'year': ?year,
+        'page': ?page,
         'page_size': pageSize,
         if (search != null && search.isNotEmpty) 'search': search,
       },

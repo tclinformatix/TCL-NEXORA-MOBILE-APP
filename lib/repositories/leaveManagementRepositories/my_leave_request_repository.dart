@@ -36,7 +36,7 @@ class MyLeaveRequestRepository {
     final params = <String, dynamic>{
       ...?leavePageParams,
       if (staticData) 'static': true,
-      if (companyId != null) 'company_id': companyId,
+      'company_id': ?companyId,
       if (leave) 'leave': true,
       if (leaveSearch != null && leaveSearch.isNotEmpty)
         'leave_search': leaveSearch,
@@ -76,11 +76,11 @@ class MyLeaveRequestRepository {
     final response = await _apiService.get(
       ApiEndpoints.myLeaveRequestFetch,
       queryParams: {
-        if (leavePolicyId != null) 'leave_policy_id': leavePolicyId,
+        'leave_policy_id': ?leavePolicyId,
         if (status != null && status.isNotEmpty) 'status': status,
         if (startDate != null && startDate.isNotEmpty) 'start_date': startDate,
         if (endDate != null && endDate.isNotEmpty) 'end_date': endDate,
-        if (page != null) 'page': page,
+        'page': ?page,
         'page_size': pageSize,
         if (search != null && search.isNotEmpty) 'search': search,
       },
@@ -165,7 +165,7 @@ class MyLeaveRequestRepository {
         'leave_policy_id': leavePolicyId,
         'leave_start_date': leaveStartDate,
         'leave_end_date': leaveEndDate,
-        if (leaveRequestId != null) 'leave_request_id': leaveRequestId,
+        'leave_request_id': ?leaveRequestId,
       },
       requiresAuth: true,
       backend: backend,
@@ -344,8 +344,8 @@ class MyLeaveRequestRepository {
     final response = await _apiService.get(
       ApiEndpoints.myLeaveRequestLeaveBalance,
       queryParams: {
-        if (year != null) 'year': year,
-        if (companyId != null) 'company_id': companyId,
+        'year': ?year,
+        'company_id': ?companyId,
       },
       requiresAuth: true,
       backend: backend,

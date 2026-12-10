@@ -78,8 +78,8 @@ class ManualTaxRepository {
     final params = <String, dynamic>{
       'company_id': companyId,
       for (final kind in kinds) kind.flag: true,
-      if (locationId != null) 'location_id': locationId,
-      if (departmentId != null) 'department_id': departmentId,
+      'location_id': ?locationId,
+      'department_id': ?departmentId,
     };
     if (kinds.length == 1) {
       final kind = kinds.single;
@@ -117,13 +117,13 @@ class ManualTaxRepository {
       'Failed to fetch manual taxes',
       queryParams: {
         'company_id': companyId,
-        if (locationId != null) 'location_id': locationId,
-        if (departmentId != null) 'department_id': departmentId,
-        if (designationId != null) 'designation_id': designationId,
+        'location_id': ?locationId,
+        'department_id': ?departmentId,
+        'designation_id': ?designationId,
         if (employeeId != null && employeeId.isNotEmpty)
           'employee_id': employeeId,
         if (search != null && search.isNotEmpty) 'search': search,
-        if (page != null) 'page': page,
+        'page': ?page,
         'page_size': pageSize,
       },
     );

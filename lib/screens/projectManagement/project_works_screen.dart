@@ -258,7 +258,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
         projectFromWorkItem: "$projectName ($projectCode)",
         projectWorkFromWorkItem: "$projectWorkName ($projectWorkId)",
         fetchProjectsForCompany: (_) async => const [],
-        fetchProjectWorksForProject: (_, __) async => const [],
+        fetchProjectWorksForProject: (_, _) async => const [],
         previewCode: provider.previewBoqHeaderCode,
       )
     );

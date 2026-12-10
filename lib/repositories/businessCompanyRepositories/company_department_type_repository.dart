@@ -61,7 +61,7 @@ class CompanyDepartmentTypeRepository {
     final params = <String, dynamic>{
       'company_id': companyId,
       if (search != null && search.isNotEmpty) 'search': search,
-      if (page != null) 'page': page,
+      'page': ?page,
       'page_size': pageSize,
     };
 

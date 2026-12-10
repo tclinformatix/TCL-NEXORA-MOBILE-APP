@@ -44,7 +44,7 @@ class LoanManagementRepository extends SalaryAdvanceRepositoryBase
       ApiEndpoints.loanManagementUtils,
       queryParams: {
         if (static_) 'static': true,
-        if (companyId != null) 'company_id': companyId,
+        'company_id': ?companyId,
         if (employee) 'employee': true,
         if (employeeSearch != null && employeeSearch.isNotEmpty)
           'employee_search': employeeSearch,
@@ -77,16 +77,16 @@ class LoanManagementRepository extends SalaryAdvanceRepositoryBase
     final json = await getJson(
       ApiEndpoints.loanManagementFetch,
       queryParams: {
-        if (companyId != null) 'company_id': companyId,
+        'company_id': ?companyId,
         if (employeeId != null && employeeId.isNotEmpty)
           'employee_id': employeeId,
         if (status != null && status.isNotEmpty) 'status': status,
-        if (loanTypeId != null) 'loan_type_id': loanTypeId,
-        if (payPeriodId != null) 'pay_period_id': payPeriodId,
+        'loan_type_id': ?loanTypeId,
+        'pay_period_id': ?payPeriodId,
         if (startDate != null && startDate.isNotEmpty) 'start_date': startDate,
         if (endDate != null && endDate.isNotEmpty) 'end_date': endDate,
         if (search != null && search.isNotEmpty) 'search': search,
-        if (page != null) 'page': page,
+        'page': ?page,
         'page_size': pageSize,
       },
       failureMessage: 'Failed to fetch loans',
@@ -351,7 +351,7 @@ class LoanManagementRepository extends SalaryAdvanceRepositoryBase
       ApiEndpoints.loanManagementCompanyStatistics,
       queryParams: {
         'company_id': companyId,
-        if (payPeriodId != null) 'pay_period_id': payPeriodId,
+        'pay_period_id': ?payPeriodId,
         if (startDate != null && startDate.isNotEmpty) 'start_date': startDate,
         if (endDate != null && endDate.isNotEmpty) 'end_date': endDate,
       },

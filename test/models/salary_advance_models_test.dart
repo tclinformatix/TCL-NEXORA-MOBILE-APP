@@ -166,7 +166,7 @@ void main() {
       'employee_name': 'Syed Niloy',
       'advance_amount': '30000.00',
       'status': 'APPROVED',
-      if (conversion != null) 'conversion': conversion,
+      'conversion': ?conversion,
     };
 
     test('reads what the conversion pays and the run it pays through', () {

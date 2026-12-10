@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 /// Pairs with `SelectionModeBar` + `BulkActionBar`
 /// (`lib/widgets/general/selection_mode_widgets.dart`) for the UI half of
 /// the pattern. A screen enters selection mode via [enterSelectionMode]
-/// (long-press on a row, or a "Bulk <Action>" app-bar menu entry), toggles
+/// (long-press on a row, or a "Bulk Action" app-bar menu entry), toggles
 /// individual rows with [toggleSelection], and drives a "Select All" /
 /// "Deselect All" control with [selectableIds] + [selectAll] /
 /// [deselectAll]. [T] is the selected items' id type (`int`, `String`, …).

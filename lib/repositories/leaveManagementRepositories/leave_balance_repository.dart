@@ -29,7 +29,7 @@ class LeaveBalanceRepository {
         ...?leavePageParams,
         ...?employeePageParams,
         if (staticData) 'static': true,
-        if (companyId != null) 'company_id': companyId,
+        'company_id': ?companyId,
         if (leave) 'leave': true,
         if (leaveSearch != null && leaveSearch.isNotEmpty)
           'leave_search': leaveSearch,
@@ -64,11 +64,11 @@ class LeaveBalanceRepository {
       ApiEndpoints.leaveBalanceFetch,
       queryParams: {
         'company_id': companyId,
-        if (year != null) 'year': year,
-        if (leavePolicyId != null) 'leave_policy_id': leavePolicyId,
+        'year': ?year,
+        'leave_policy_id': ?leavePolicyId,
         if (employeeId != null && employeeId.isNotEmpty)
           'employee_id': employeeId,
-        if (page != null) 'page': page,
+        'page': ?page,
         'page_size': pageSize,
         if (search != null && search.isNotEmpty) 'search': search,
       },

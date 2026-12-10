@@ -896,8 +896,8 @@ class FakeEmergencyAdvanceRepository
     return EmergencyAdvancePayoutDetail.fromJson({
       ...detailJson(id),
       if (amount != null) 'amount': amount.toStringAsFixed(2),
-      if (reason != null) 'reason': reason,
-      if (remarks != null) 'remarks': remarks,
+      'reason': ?reason,
+      'remarks': ?remarks,
     });
   }
 

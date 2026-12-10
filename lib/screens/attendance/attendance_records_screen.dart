@@ -485,15 +485,13 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
                     ),
                   ),
                 ] else if (provider.listStatus == DataUiStatus.empty) ...[
-                  if (_buildIngestHealthBanner(provider) case final banner?)
-                    banner,
+                  ?_buildIngestHealthBanner(provider),
                   _buildInfoBanner(provider),
                   _noItemsView(provider),
                 ] else if (provider.listStatus == DataUiStatus.initial) ...[
                   const SliverToBoxAdapter(child: SizedBox.shrink()),
                 ] else ...[
-                  if (_buildIngestHealthBanner(provider) case final banner?)
-                    banner,
+                  ?_buildIngestHealthBanner(provider),
                   _buildInfoBanner(provider),
                   _buildListView(context, provider),
                 ],

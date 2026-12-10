@@ -139,15 +139,14 @@ abstract class WorkingLocationTransferRepositoryBase
       await getJson(
         endpoints.fetch,
         queryParams: {
-          if (companyId != null) 'company_id': companyId,
+          'company_id': ?companyId,
           if (employeeId != null && employeeId.isNotEmpty)
             'employee_id': employeeId,
-          if (currentLocationId != null) 'current_location': currentLocationId,
-          if (transferredLocationId != null)
-            'transferred_location': transferredLocationId,
+          'current_location': ?currentLocationId,
+          'transferred_location': ?transferredLocationId,
           if (status != null && status.isNotEmpty) 'status': status,
           if (search != null && search.isNotEmpty) 'search': search,
-          if (page != null) 'page': page,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch working location transfers',

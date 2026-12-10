@@ -130,7 +130,7 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
     super.initState();
   }
 
-  _refresh() async {
+  Future<void> _refresh() async {
     final provider = context.read<AccountingVoucherTypeProvider>();
     await provider.checkActionPermissions(context: context,forceRefresh: true);
     if (!mounted) return;

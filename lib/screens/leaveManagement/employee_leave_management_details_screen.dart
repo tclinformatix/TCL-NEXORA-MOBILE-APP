@@ -124,7 +124,7 @@ class _EmployeeLeaveManagementDetailsScreenState
       isScrollControlled: true,
       requestFocus: false,
       builder: (_) => Consumer<EmployeeLeaveManagementDetailsProvider>(
-        builder: (context, current, __) => AuditHistoryByIdModal(
+        builder: (context, current, _) => AuditHistoryByIdModal(
           fetchAuditHistory: () =>
               current.fetchHistoryById(widget.leaveRequestId, force: true),
           title: 'Leave Request History',

@@ -690,7 +690,7 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
     );
   }
 
-  _openDeleteModal(BuildContext context, RequisitionLineItemModel item) async {
+  Future<void> _openDeleteModal(BuildContext context, RequisitionLineItemModel item) async {
     final provider = context.read<RequisitionDetailsProvider>();
 
     await showDialog(
@@ -714,7 +714,7 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
     );
   }
 
-  _openLineAuditHistoryModal(BuildContext context, String lineId) {
+  void _openLineAuditHistoryModal(BuildContext context, String lineId) {
     showModalBottomSheet(
       context: context,
       useSafeArea: true,

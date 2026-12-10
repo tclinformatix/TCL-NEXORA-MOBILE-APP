@@ -42,7 +42,7 @@ class CompanyGroupRepository {
   }) async {
     final params = <String, dynamic>{
       if (search != null && search.isNotEmpty) 'search': search,
-      if (page != null) 'page': page,
+      'page': ?page,
       'page_size': pageSize,
     };
 

@@ -57,9 +57,9 @@ class MessFoodingConfigRepository extends MessFoodingRepositoryBase {
         ApiEndpoints.messFoodingConfigFetch,
         queryParams: {
           'company_id': companyId,
-          if (locationId != null) 'location_id': locationId,
+          'location_id': ?locationId,
           if (search != null && search.isNotEmpty) 'search': search,
-          if (page != null) 'page': page,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch mess fooding configs',

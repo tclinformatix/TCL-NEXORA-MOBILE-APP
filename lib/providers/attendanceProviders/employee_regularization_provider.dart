@@ -182,8 +182,9 @@ class EmployeeRegularizationProvider extends ChangeNotifier
     if (page == null && restoredPage != null && restoredPage != 1) {
       await fetchRegularizations(page: restoredPage);
       // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error)
+      if (_listStatus == DataUiStatus.error) {
         await fetchRegularizations(page: 1);
+      }
       return;
     }
     if (_listStatus == DataUiStatus.loading) return;

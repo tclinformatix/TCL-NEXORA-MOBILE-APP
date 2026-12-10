@@ -127,13 +127,13 @@ abstract class EarlyPayoutRepositoryBase {
       await getJson(
         endpoints.fetch,
         queryParams: {
-          if (companyId != null) 'company_id': companyId,
-          if (payrollRunId != null) 'payroll_run_id': payrollRunId,
+          'company_id': ?companyId,
+          'payroll_run_id': ?payrollRunId,
           if (employeeId != null && employeeId.isNotEmpty)
             'employee_id': employeeId,
           if (status != null && status.isNotEmpty) 'status': status,
           if (search != null && search.isNotEmpty) 'search': search,
-          if (page != null) 'page': page,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch early payouts',

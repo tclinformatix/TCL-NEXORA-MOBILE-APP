@@ -135,12 +135,12 @@ class SalaryStructureRepository {
         ApiEndpoints.salaryStructureFetch,
         queryParams: {
           'company_id': companyId,
-          if (salaryGradeId != null) 'salary_grade_id': salaryGradeId,
+          'salary_grade_id': ?salaryGradeId,
           if (salaryType != null && salaryType.isNotEmpty)
             'salary_type': salaryType,
-          if (isActive != null) 'is_active': isActive,
+          'is_active': ?isActive,
           if (search != null && search.isNotEmpty) 'search': search,
-          if (page != null) 'page': page,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch salary structures',
@@ -313,8 +313,8 @@ class SalaryStructureRepository {
         ApiEndpoints.salaryStructureEmployees(pk.toString()),
         queryParams: {
           if (search != null && search.isNotEmpty) 'search': search,
-          if (isActive != null) 'is_active': isActive,
-          if (page != null) 'page': page,
+          'is_active': ?isActive,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch the assigned employees',

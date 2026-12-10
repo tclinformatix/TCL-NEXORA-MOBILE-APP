@@ -74,10 +74,10 @@ class LoanTypeRepository {
           'max_loan_calculation_type': limitType,
         if (interestMethod != null && interestMethod.isNotEmpty)
           'interest_method': interestMethod,
-        if (allowMultiple != null) 'allow_multiple': allowMultiple,
-        if (isActive != null) 'is_active': isActive,
+        'allow_multiple': ?allowMultiple,
+        'is_active': ?isActive,
         if (search != null && search.isNotEmpty) 'search': search,
-        if (page != null) 'page': page,
+        'page': ?page,
         'page_size': pageSize,
       },
       requiresAuth: true,

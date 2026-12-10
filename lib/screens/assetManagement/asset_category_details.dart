@@ -138,7 +138,7 @@ class _CategoryDetails extends StatelessWidget {
     );
   }
 
-  _openEditCategoryModal(BuildContext context, AssetCategoryDetail existing) async {
+  Future<void> _openEditCategoryModal(BuildContext context, AssetCategoryDetail existing) async {
     final provider = context.read<AssetCategoryDetailsProvider>();
     final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,

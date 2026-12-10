@@ -12,12 +12,10 @@ import 'encashment_request_repository_base.dart';
 /// the utils lookups, which are specific to the signed-in employee.
 class MyEncashmentRequestRepository extends EncashmentRequestRepositoryBase {
   MyEncashmentRequestRepository({
-    required ApiService apiService,
-    BackendSource backend = BackendSource.hrm,
+    required super.apiService,
+    super.backend = BackendSource.hrm,
   }) : super(
-         apiService: apiService,
          endpoints: EncashmentEndpoints.self,
-         backend: backend,
        );
 
   /// `utils/?static=true` — the status choices for the list filter.
@@ -41,8 +39,8 @@ class MyEncashmentRequestRepository extends EncashmentRequestRepositoryBase {
       await fetchUtilsJson(
         params: {
           'encashable': true,
-          if (year != null) 'year': year,
-          if (encashmentId != null) 'encashment_id': encashmentId,
+          'year': ?year,
+          'encashment_id': ?encashmentId,
         },
         failureMessage: 'Failed to fetch encashment summary',
       ),
@@ -64,8 +62,8 @@ class MyEncashmentRequestRepository extends EncashmentRequestRepositoryBase {
       endpoints.fetch,
       queryParams: {
         if (status != null && status.isNotEmpty) 'status': status,
-        if (year != null) 'year': year,
-        if (page != null) 'page': page,
+        'year': ?year,
+        'page': ?page,
         'page_size': pageSize,
       },
       requiresAuth: true,

@@ -305,8 +305,9 @@ class EmergencyAdvancePayoutDetailsProvider extends ChangeNotifier
         successMessage: 'Paid from payroll — the record is resolved',
         failureMessage: 'The payment did not go through. Nothing was paid.',
         messageFor: (result) {
-          if (result.isResolved)
+          if (result.isResolved) {
             return 'Paid from payroll — the record is resolved';
+          }
           final excess =
               result.resolution.advance?.id ?? result.excessAdvanceId;
           return 'Salary paid. Disburse the advance for the rest'

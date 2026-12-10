@@ -333,7 +333,7 @@ Map<String, dynamic> _line({
   'calculation_type': calculationType,
   'rate': rate,
   'amount': amount,
-  if (category != null) 'category': category,
+  'category': ?category,
 };
 
 Map<String, dynamic> breakdownJson({

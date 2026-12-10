@@ -100,10 +100,10 @@ class CompanyDepartmentRepository {
   }) async {
     final params = <String, dynamic>{
       'company_id': companyId,
-      if (locationId != null) 'location_id': locationId,
-      if (departmentTypeId != null) 'department_type_id': departmentTypeId,
+      'location_id': ?locationId,
+      'department_type_id': ?departmentTypeId,
       if (search != null && search.isNotEmpty) 'search': search,
-      if (page != null) 'page': page,
+      'page': ?page,
       'page_size': pageSize,
     };
 

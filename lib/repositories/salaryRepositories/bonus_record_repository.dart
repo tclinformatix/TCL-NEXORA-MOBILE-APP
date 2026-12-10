@@ -136,13 +136,13 @@ class BonusRecordRepository {
           if (status != null && status.isNotEmpty) 'status': status,
           if (employeeId != null && employeeId.isNotEmpty)
             'employee_id': employeeId,
-          if (bonusTypeId != null) 'bonus_type_id': bonusTypeId,
-          if (payPeriodId != null) 'pay_period_id': payPeriodId,
+          'bonus_type_id': ?bonusTypeId,
+          'pay_period_id': ?payPeriodId,
           if (dateFrom != null && dateFrom.isNotEmpty)
             'bonus_date_from': dateFrom,
           if (dateTo != null && dateTo.isNotEmpty) 'bonus_date_to': dateTo,
           if (search != null && search.isNotEmpty) 'search': search,
-          if (page != null) 'page': page,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch bonus records',

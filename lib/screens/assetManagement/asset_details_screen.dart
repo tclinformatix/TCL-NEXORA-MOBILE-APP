@@ -1815,7 +1815,7 @@ class _CustodianHistoryModal extends StatelessWidget {
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: history.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (context, i) {
                     final item = history[i];
                     final info = item.custodianInformation;
@@ -1883,7 +1883,7 @@ class _StatusHistoryModal extends StatelessWidget {
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: history.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (context, i) {
                     final item = history[i];
                     final date = item.createdAt != null ? DateFormat('dd MMM yyyy, hh:mm:ss a').format(item.createdAt!) : '—';
@@ -1936,7 +1936,7 @@ class _AssignmentHistoryModal extends StatelessWidget {
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: history.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (context, i) {
                     final item = history[i];
                     final from = DateFormat('yyyy-MM-dd').format(item.assignedFrom);

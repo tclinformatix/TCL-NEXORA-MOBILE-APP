@@ -139,7 +139,7 @@ class AccountingVoucherRepository {
       'cost_center_id': costCenterId,
       'debit': debit,
       'credit': credit,
-      if (description != null) 'description': description,
+      'description': ?description,
     };
     payload.removeWhere((key, value) => value == null);
 
@@ -173,10 +173,10 @@ class AccountingVoucherRepository {
   }) async {
     final payload = <String, dynamic>{
       if (accountId != null) 'account_id': accountId.toString(),
-      if (costCenterId != null) 'cost_center_id': costCenterId,
-      if (debit != null) 'debit': debit,
-      if (credit != null) 'credit': credit,
-      if (description != null) 'description': description,
+      'cost_center_id': ?costCenterId,
+      'debit': ?debit,
+      'credit': ?credit,
+      'description': ?description,
     };
     payload.removeWhere((key, value) => value == null);
 
@@ -433,12 +433,12 @@ class AccountingVoucherRepository {
   }) async {
     final queryParams = {
       'company_id': companyUuid,
-      if (voucherTypeUuid != null) 'journal_id': voucherTypeUuid,
+      'journal_id': ?voucherTypeUuid,
       if (dateFrom != null) 'start_date': dateFrom.toIso8601String().split('T').first,
       if (dateTo != null) 'end_date': dateTo.toIso8601String().split('T').first,
       if (voucherEntryStatus != null) 'status': voucherEntryStatus.toUpperCase(),
-      if (search != null) 'search': search,
-      if (page != null) 'page': page,
+      'search': ?search,
+      'page': ?page,
       'page_size': pageSize,
     };
 

@@ -229,8 +229,9 @@ class WorkshiftsProvider extends ChangeNotifier
   Future<void> fetchUtils({bool force = false}) async {
     if (!force &&
         (_utilsStatus == DataUiStatus.loading ||
-            _utilsStatus == DataUiStatus.loaded))
+            _utilsStatus == DataUiStatus.loaded)) {
       return;
+    }
 
     _utilsStatus = DataUiStatus.loading;
     _utilsError = null;
@@ -380,8 +381,9 @@ class WorkshiftsProvider extends ChangeNotifier
     if (companyId == null) return;
 
     if (loadMore) {
-      if (_filterDepartmentsLoadingMore || !_filterDepartmentsPage.hasMore)
+      if (_filterDepartmentsLoadingMore || !_filterDepartmentsPage.hasMore) {
         return;
+      }
       _filterDepartmentsLoadingMore = true;
       notifyListeners();
     } else if (reset) {

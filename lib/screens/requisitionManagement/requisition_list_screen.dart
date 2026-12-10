@@ -1667,20 +1667,25 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
       'to_store': _selectedToStoreId,
       'priority': _selectedPriority,
     };
-    if (_selectedCostCenterId != null)
+    if (_selectedCostCenterId != null) {
       payload['cost_center'] = _selectedCostCenterId;
-    if (_descriptionController.text.trim().isNotEmpty)
+    }
+    if (_descriptionController.text.trim().isNotEmpty) {
       payload['description'] = _descriptionController.text.trim();
-    if (_remarksController.text.trim().isNotEmpty)
+    }
+    if (_remarksController.text.trim().isNotEmpty) {
       payload['remarks'] = _remarksController.text.trim();
-    if (_requiredByDate != null)
+    }
+    if (_requiredByDate != null) {
       payload['required_by_date'] = DateFormat(
         'yyyy-MM-dd',
       ).format(_requiredByDate!);
-    if (_expectedDeliveryDate != null)
+    }
+    if (_expectedDeliveryDate != null) {
       payload['expected_delivery_date'] = DateFormat(
         'yyyy-MM-dd',
       ).format(_expectedDeliveryDate!);
+    }
     return payload;
   }
 

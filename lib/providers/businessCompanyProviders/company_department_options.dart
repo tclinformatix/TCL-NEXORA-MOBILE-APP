@@ -117,7 +117,7 @@ class CompanyDepartmentOptions {
         final response = await _repository.fetchOptions(
           companyId: companyId,
           lists: {list},
-          search: {if (search != null) list: search},
+          search: {list: ?search},
           pageParams: pageParams,
         );
         return pick(response);

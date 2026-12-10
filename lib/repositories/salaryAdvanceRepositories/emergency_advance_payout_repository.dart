@@ -167,13 +167,13 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
           'company_id': companyId,
           if (employeeId != null && employeeId.isNotEmpty)
             'employee_id': employeeId,
-          if (payPeriodId != null) 'pay_period_id': payPeriodId,
+          'pay_period_id': ?payPeriodId,
           if (status != null && status.isNotEmpty) 'status': status,
           if (route != null && route.isNotEmpty) 'route': route,
           if (nextAction != null && nextAction.isNotEmpty)
             'next_action': nextAction,
           if (search != null && search.isNotEmpty) 'search': search,
-          if (page != null) 'page': page,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch emergency advances',
@@ -197,7 +197,7 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
           'company_id': companyId,
           if (employeeId != null && employeeId.isNotEmpty)
             'employee_id': employeeId,
-          if (payPeriodId != null) 'pay_period_id': payPeriodId,
+          'pay_period_id': ?payPeriodId,
           if (route != null && route.isNotEmpty) 'route': route,
           if (search != null && search.isNotEmpty) 'search': search,
         },
@@ -369,8 +369,8 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
         if (amount != null) 'amount': _amountParam(amount),
         // Needed for an amount above the predicted maximum.
         if (amount != null && acknowledgeOverCap) 'acknowledge_over_cap': true,
-        if (reason != null) 'reason': reason,
-        if (remarks != null) 'remarks': remarks,
+        'reason': ?reason,
+        'remarks': ?remarks,
       },
       requiresAuth: true,
       backend: backend,
