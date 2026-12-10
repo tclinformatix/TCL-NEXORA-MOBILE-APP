@@ -1882,6 +1882,25 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
   see "Reports catalogue and report screens").
 - Not exercised against a live backend.
 
+### Asset setup (`lib/screens/assetManagement/`: Categories, Sub Categories, Signatories)
+
+- Categories and sub categories are one list view and one details page; `AssetClassKind` (in
+  `asset_setup_repository.dart`) holds what differs. Providers are owned by their screens.
+- Field rules come back with the field's **label**, not its key, and the level as either
+  "Required" or `REQUIRED`.
+- The two create calls name the company differently: `company` for a category, `company_id` for a
+  sub category. A sub category never changes category.
+- An approval chain cannot skip a level, so a new level takes the next number and only the last
+  one can be deleted. The permission is `asset-subcategory-signatory`.
+- Utils follow the ERP flag contract and tolerate the old bare arrays.
+- Details: each tab is its own `Scaffold`; Overview has the edit / history / delete FAB, Field Rules
+  and Sub Categories a create FAB. Empty states are centred. Signatories picks the sub category in
+  the filter drawer and names it in the app bar subtitle.
+- Tests: `test/widgets/asset_setup_test.dart` with `test/helpers/asset_setup_fixtures.dart`.
+- The rest of Asset Management (Assets, requests, assignments, returns, logs) is not rebuilt yet
+  and is not listed in the drawer.
+- Not exercised against a live backend.
+
 ### Asset Management (`lib/screens/assetManagement/asset_details_screen.dart`)
 
 - Reference example for a details screen with **dynamic** tabs (only shows the Meter/Fuel/Work Log

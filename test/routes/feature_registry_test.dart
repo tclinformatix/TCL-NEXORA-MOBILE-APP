@@ -21,7 +21,6 @@ const _notBuilt = {
 /// Routes some entry names that have no screen: the web has the page, the app
 /// does not.
 const _routesWithoutScreen = {
-  AppRoutes.assetSubCategorySignatory,
   AppRoutes.assetRequests,
 };
 

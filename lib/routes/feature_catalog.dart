@@ -21,6 +21,7 @@ import '../screens/assetManagement/asset_work_log_screen.dart';
 import '../screens/assetManagement/asset_maintenance_plan_screen.dart';
 import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/assetManagement/asset_screen.dart';
+import '../screens/assetManagement/asset_signatory_screen.dart';
 import '../screens/attendance/attendance_reports_screen.dart';
 import '../screens/dashboards/approval_reports_screen.dart';
 import '../screens/employees/employee_reports_screen.dart';
@@ -932,7 +933,7 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
     label: 'Asset Management',
     icon: Icons.inventory_2_outlined,
     section: DrawerSection.erp,
-    listed: false,
+    // Only the rebuilt pages are listed; the rest still call the old API.
     features: [
       FeatureSpec(
         'asset-category',
@@ -945,35 +946,46 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
         screen: (context) => const AssetSubCategoryScreen(),
       ),
       FeatureSpec(
-        'asset-sub-category-signatory',
+        'asset-subcategory-signatory',
         'Asset Sub Category Signatory',
         route: AppRoutes.assetSubCategorySignatory,
+        screen: (context) => const AssetSignatoryScreen(),
       ),
-      FeatureSpec('asset', 'Assets', screen: (context) => const AssetScreen()),
+      FeatureSpec(
+        'asset',
+        'Assets',
+        screen: (context) => const AssetScreen(),
+        listed: false,
+      ),
       FeatureSpec(
         'asset-meter-reading',
         'Asset Meter Readings',
         screen: (context) => const AssetMeterReadingScreen(),
+        listed: false,
       ),
       FeatureSpec(
         'asset-fuel-log',
         'Asset Fuel Logs',
         screen: (context) => const AssetFuelLogScreen(),
+        listed: false,
       ),
       FeatureSpec(
         'asset-work-log',
         'Asset Work Logs',
         screen: (context) => const AssetWorkLogScreen(),
+        listed: false,
       ),
       FeatureSpec(
         'asset-maintenance-plan',
         'Asset Maintenance Plans',
         screen: (context) => const AssetMaintenancePlanScreen(),
+        listed: false,
       ),
       FeatureSpec(
         'asset-requests',
         'Asset Requests',
         route: AppRoutes.assetRequests,
+        listed: false,
       ),
     ],
   ),

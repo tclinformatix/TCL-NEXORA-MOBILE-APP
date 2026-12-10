@@ -1,0 +1,155 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../models/assetManagement/asset_setup_models.dart';
+import '../../models/permission_models.dart';
+import '../../models/utils_company_model.dart';
+import '../../repositories/assetManagementRepositories/asset_setup_repository.dart';
+import '../../utils/api_exception.dart';
+import '../../utils/common_primitives.dart';
+import '../../widgets/general/show_toast_message.dart';
+import '../authProviders/auth_provider.dart';
+import '../permissions_provider.dart';
+
+const _networkError =
+    'Network error. Please check your connection and try again.';
+
+/// The server's words for [error], else [fallback].
+String assetErrorText(Object error, String fallback) =>
+    error is ApiException ? error.message ?? fallback : _networkError;
+
+/// What every asset setup page shares: its permissions, and saving with a
+/// toast either way. Each is owned by its screen.
+abstract class AssetSetupProvider extends ChangeNotifier {
+  final AssetSetupRepository repository;
+
+  AssetSetupProvider(this.repository);
+
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  /// A reply can land after the page has gone.
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  DataUiStatus _permissionStatus = DataUiStatus.initial;
+  Set<String> _allowed = const {};
+
+  DataUiStatus get permissionStatus => _permissionStatus;
+
+  /// Everything the page may ask [can] about.
+  List<PermissionCheckRequest> get permissionRequests;
+
+  bool can(String feature, String action) =>
+      _allowed.contains('$feature:$action');
+
+  Future<void> checkPermissions(BuildContext context) async {
+    _permissionStatus = DataUiStatus.loading;
+    notifyListeners();
+
+    final permissions = context.read<PermissionsProvider>();
+    ownCompanyReference = context
+        .read<AuthProvider>()
+        .currentUser
+        ?.companyId
+        ?.toString();
+    final results = await permissions.bulkCheckPermissions(
+      requests: permissionRequests,
+      userId:
+          permissions.loadedUserId ??
+          context.read<AuthProvider>().currentUser!.username,
+      forceRefresh: true,
+    );
+    _allowed = {
+      for (final result in results)
+        if (result.allowed) '${result.feature}:${result.action}',
+    };
+    _permissionStatus = DataUiStatus.loaded;
+    notifyListeners();
+  }
+
+  /// The HRM id of the user's company, which picks the default company.
+  String? ownCompanyReference;
+
+  bool _isSaving = false;
+  bool get isSaving => _isSaving;
+
+  /// Runs one write. Returns whether it worked, having said so either way.
+  Future<bool> save(
+    Future<void> Function() write, {
+    required String done,
+    required String failed,
+  }) async {
+    if (_isSaving) return false;
+    _isSaving = true;
+    notifyListeners();
+    try {
+      await write();
+      CustomToast.showToast(done, type: ToastType.success);
+      return true;
+    } catch (e) {
+      CustomToast.showToast(assetErrorText(e, failed), type: ToastType.error);
+      return false;
+    } finally {
+      _isSaving = false;
+      notifyListeners();
+    }
+  }
+}
+
+/// A setup page scoped to one of the user's companies.
+abstract class AssetCompanyProvider extends AssetSetupProvider {
+  AssetCompanyProvider(super.repository);
+
+  /// The utils endpoint this page's permission opens.
+  String get utilsEndpoint;
+
+  DataUiStatus utilsStatus = DataUiStatus.initial;
+  String? utilsError;
+  AssetSetupStatic choices = const AssetSetupStatic();
+  String? companyId;
+
+  UtilsCompanyModel? get company =>
+      choices.companies.where((c) => c.id == companyId).firstOrNull;
+
+  /// The choices and companies, then whatever [loadCompanyOptions] needs. A
+  /// [companyId] already set (brought back by navigation) is kept when the
+  /// user still has it.
+  Future<void> loadUtils() async {
+    utilsStatus = DataUiStatus.loading;
+    utilsError = null;
+    notifyListeners();
+    try {
+      choices = await repository.fetchStatic(utilsEndpoint);
+      final companies = choices.companies;
+      if (company == null) {
+        companyId =
+            (companies
+                        .where((c) => c.referenceId == ownCompanyReference)
+                        .firstOrNull ??
+                    companies.firstOrNull)
+                ?.id;
+      }
+      if (companyId == null) {
+        utilsStatus = DataUiStatus.error;
+        utilsError = 'No company is available to you.';
+      } else {
+        await loadCompanyOptions();
+        utilsStatus = DataUiStatus.loaded;
+      }
+    } catch (e) {
+      utilsStatus = DataUiStatus.error;
+      utilsError = assetErrorText(e, 'Failed to load the filters');
+    }
+    notifyListeners();
+  }
+
+  Future<void> loadCompanyOptions() async {}
+}

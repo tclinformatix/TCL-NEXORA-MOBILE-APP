@@ -1,6 +1,8 @@
 import 'package:nexora/routes/feature_registry.dart';
 import 'package:nexora/widgets/general/permission_reload.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_setup_repository.dart';
+import 'package:nexora/screens/assetManagement/asset_class_details_screen.dart';
 import 'package:nexora/screens/auth/login_screen.dart';
 import 'package:nexora/screens/auth/reset_password_screen.dart';
 import 'package:nexora/screens/auth/signup_screen.dart';
@@ -463,6 +465,10 @@ class AppRoutes {
   // Asset Management Routes
   static const String assetCategory = '/asset-management/asset-category';
   static const String assetSubCategory = '/asset-management/asset-sub-category';
+  static const String assetCategoryDetails =
+      '/asset-management/asset-category/details';
+  static const String assetSubCategoryDetails =
+      '/asset-management/asset-sub-category/details';
   static const String assetSubCategorySignatory =
       '/asset-management/asset-sub-category-signatory';
   static const String asset = '/asset-management/asset';
@@ -563,6 +569,17 @@ class AppRoutes {
 
   /// Every named route. A signed-in screen is wrapped so that it is rebuilt
   /// when a permission it asked about changes while it is open.
+  static Widget _assetClassDetails(BuildContext context, AssetClassKind kind) {
+    final record =
+        ModalRoute.of(context)?.settings.arguments
+            as ({String id, String companyId});
+    return AssetClassDetailsScreen(
+      kind: kind,
+      id: record.id,
+      companyId: record.companyId,
+    );
+  }
+
   static Map<String, WidgetBuilder> get routes => {
     for (final entry in {..._screens, ...FeatureRegistry.screens}.entries)
       entry.key: _signedOutRoutes.contains(entry.key)
@@ -889,7 +906,6 @@ class AppRoutes {
     },
 
 
-    // assetSubCategorySignatory: (context) => const AssetSubCategorySignatoryScreen(),
 
     // assetRequests: (context) => const AssetRequestsScreen(),
     attendanceWorkshiftDetails: (context) {
@@ -913,6 +929,11 @@ class AppRoutes {
       return CompanyHolidayDetailsScreen(holidayId: args);
     },
     attendanceReport: (context) => const AttendanceReportScreen(),
+
+    assetCategoryDetails: (context) =>
+        _assetClassDetails(context, AssetClassKind.category),
+    assetSubCategoryDetails: (context) =>
+        _assetClassDetails(context, AssetClassKind.subCategory),
 
     requisitionDetails: (context) {
       String args = ModalRoute.of(context)?.settings.arguments as String;

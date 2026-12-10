@@ -2148,6 +2148,28 @@ class ApiEndpoints {
       '$assetManagementUtilsBaseUrl/sub-category/utils/';
   static String assetSubCategoryAssetFetch(String pk) =>
       '$assetSubCategoryBaseUrl/$pk/list-asset/';
+  static String assetSubCategoryRuleHistory(
+    String subCategoryPk,
+    String fieldPk,
+  ) =>
+      '$assetSubCategoryBaseUrl/$subCategoryPk/field-requirement/$fieldPk/get-asset-field-requirement-history/';
+
+  // Asset sub category approval levels (the signatory chain)
+  static const String assetApprovalLevelBaseUrl =
+      '$assetManagementBaseUrl/asset-sub-category-approval-level';
+  static const String assetApprovalLevels = '$assetApprovalLevelBaseUrl/list/';
+  static const String assetApprovalLevelCreate =
+      '$assetApprovalLevelBaseUrl/create/';
+  static String assetApprovalLevelUpdate(String pk) =>
+      '$assetApprovalLevelBaseUrl/$pk/update/';
+  static String assetApprovalLevelDelete(String pk) =>
+      '$assetApprovalLevelBaseUrl/$pk/delete/';
+  static String assetApprovalLevelHistory(String pk) =>
+      '$assetApprovalLevelBaseUrl/$pk/get-approval-level-history/';
+  static const String assetApprovalLevelModelHistory =
+      '$assetApprovalLevelBaseUrl/get-approval-level-model-history/';
+  static const String assetApprovalLevelUtils =
+      '$assetManagementUtilsBaseUrl/asset-sub-category-approval-level/utils/';
 
   // Assets
   static const String assetBaseUrl = '$assetManagementBaseUrl/asset';
