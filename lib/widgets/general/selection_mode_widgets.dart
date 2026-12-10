@@ -21,17 +21,24 @@ class SelectionModeBar extends StatelessWidget {
   final VoidCallback onToggleSelectAll;
   final VoidCallback onCancel;
 
+  /// Set when Select All covers only some rows (those matching a search), so
+  /// the counts alone can't say whether they are all ticked.
+  final bool? allSelected;
+
   const SelectionModeBar({
     super.key,
     required this.selectedCount,
     required this.selectableCount,
     required this.onToggleSelectAll,
     required this.onCancel,
+    this.allSelected,
   });
 
   @override
   Widget build(BuildContext context) {
-    final allSelected = selectableCount > 0 && selectedCount >= selectableCount;
+    final allSelected =
+        this.allSelected ??
+        (selectableCount > 0 && selectedCount >= selectableCount);
 
     return Padding(
       padding: const EdgeInsets.only(

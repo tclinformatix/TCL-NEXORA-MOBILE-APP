@@ -156,7 +156,7 @@ optionally a tabbed details page). This is the exact sequence used to build the 
   provider (`loading` at the start of `checkPermissions`, `loaded` at the end), and have `build()`
   check `permissionStatus == initial || loading` first (show a spinner) before checking
   `hasViewPermission`. See `WorkshiftDetailsProvider`/`WorkshiftDetailsScreen` for the fix — several
-  older list screens (`WorkshiftsScreen`, `AttendanceSettingsScreen`, `RequisitionListScreen`) still
+  older list screens (`WorkshiftsScreen`, `AttendanceSettingsScreen`) still
   have the un-gated version and *may* exhibit the same flash; fix it if you touch one of them, don't
   go out of your way to fix others proactively.
 
@@ -615,6 +615,12 @@ write-up) that every new feature's utils endpoint follows:
   (`WorkshiftsProvider._loadCompanyScopedData`) still `Future.wait` separate calls — migrate if you
   touch them. Note the initial company-scoped load has no filter selected yet, so even a normally
   location-scoped list (department) can be batched with the rest in that first call.
+- **ERP utils follow the same contract, but not on the deployed ERP yet.** The refactor (shared
+  `MetadataBuilder`: `static`, one flag per key, `<key>_search`, `<key>_page`) is on ERP-API branch
+  `sakib2186_utils_refactor` and covers accounting, asset, inventory, procurement, project,
+  requisition and system manager; it was not in `production` as of 2026-12-10. The deployed ERP
+  answers the same keys with bare arrays and ignores the flags and the search. An ERP feature must
+  read both until the merge — see `requisitionUtilsPage` and `RequisitionRepository.fetchUtilsPage`.
 
 ---
 
@@ -753,7 +759,7 @@ never "no call": the group's cancel-on-dispose always sends a `false`.
 
 ### List screen
 
-Shape (see `workshifts_screen.dart` / `attendance_settings_screen.dart` / `requisition_list_screen.dart`):
+Shape (see `workshifts_screen.dart` / `attendance_settings_screen.dart` / `requisition_list_view.dart`):
 
 - `StatefulWidget` with a search `TextEditingController` (+ debounce `Timer`, ~800ms) and one
   `TextEditingController` per filter that has a search box. Declare these as `State` fields (disposed in
@@ -867,7 +873,7 @@ utils/preview, and PDF/Excel actions expose busy state and user-visible backend 
 
 The filter icon lives in the search bar's `suffixIcon`, not the app bar's `actions` — see
 `salary_advance_management.dart` for the reference shape, now applied across the plain (non-tabbed)
-list screens (`requisition_list_screen.dart`, `asset_screen.dart`, `workshifts_screen.dart`, etc.):
+list screens (`requisition_list_view.dart`, `asset_screen.dart`, `workshifts_screen.dart`, etc.):
 
 ```dart
 appBarBottomWidget: PreferredSize(
@@ -1809,16 +1815,37 @@ Used by My Profile and by the Basic Info header of Employee Details.
 
 ### Requisition Management (`lib/screens/requisitionManagement/`)
 
-- Predates the `FeatureFilterDrawer`/`EntityFilterDropdown`/`CompanyFilterDropdown` widgets — still
-  uses its own hand-rolled filter drawer (more filters than most features: project/status/priority/
-  createdBy/date-range), and its own hand-rolled company-match logic. Worth migrating if you touch
-  this file, but it's a bigger lift than the single-company-filter migrations already done.
-- Has a genuinely separate `requisitionList` vs `requisitionDetails` `PermissionFeature` (most
-  features, including Workshifts, use one feature key for both list and details) — check the actual
-  permission registry rather than assuming one pattern.
-- `RequisitionDetailsProvider` is the reference example for a details provider with *many* more
-  action permissions than the standard six (approve/reject/override/submit/export/excelExport) and
-  for PDF/Excel export via a `DownloadManager`.
+Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the web's
+`requisition-management/` pages (behaviour). The first ERP module on the current patterns.
+
+- **Both list pages are one widget.** `RequisitionListView<P>` is generic over its provider;
+  `ApprovedRequisitionListProvider` only overrides `viewFeature` and `fixedStatus`.
+- **There is no company filter.** The ERP always lists the signed-in user's own company, whatever
+  the query says, so the provider picks that company (matched on `User.companyId` against the
+  utils' `reference_id`) to scope the pickers and new records.
+- **Permissions are all under `requisition-list`** (line items and details included); the approved
+  list also accepts `approved-requisitions`, and raising for a purchase order needs
+  `raised-requisitions-for-purchase` create. Signatory and quantity-adjustment buttons follow the
+  server's `can_*` answers, not a permission.
+- **Line items:** a budgeted item is reached by project work → BOQ → BOQ line → item
+  (`RequisitionLineFormProvider`); the item cannot be changed once added. A unit price of zero is
+  refused on create but accepted on update. Each line can be raised for a purchase order only once.
+- `RequisitionDetailsProvider` is created by its route, so sheets are handed the instance.
+- **The details page is five tabs** (Overview, Line Items, Purchase Orders, Material Issues, Stock
+  Transfers) under `PermissionTabsView`. Each linked list is its own `RequisitionSection<T>`, so one
+  failing stays in its tab. Tabs are not kept alive (two would put two FABs with one hero tag on
+  screen), so anything that must survive a tab switch, like the line search, lives in the provider.
+- **Bulk line actions** are selection mode on the Line Items tab. "Add to Summary" needs
+  `daily-site-requisitions` create and skips lines whose `can_add_to_summary` is false; "Raise for PO"
+  sends `raise_entire` when every line is ticked. The list pages have no lines loaded, so their
+  "Raise for PO" fetches them into `RequisitionLinePickerModal` first.
+- **Item history** (`RequisitionItemHistoryScreen`) is opened from a line's menu; its filter choices
+  come from the summary endpoint's `facets`.
+- Compact card type scale: `RequisitionCardText` (`cardTitle` / `cardValue` / `cardDetail`).
+- Tests: `test/widgets/requisition_*_test.dart` over `test/helpers/requisition_fixtures.dart` (fake
+  ERP; `failures[endpoint]` makes one call fail) and `requisition_test_app.dart`.
+- Not built yet: Daily Site Requisitions, Requisition Summarizer / Top Sheet, Requisition Reports.
+- Not exercised against a live backend.
 
 ### Asset Management (`lib/screens/assetManagement/asset_details_screen.dart`)
 

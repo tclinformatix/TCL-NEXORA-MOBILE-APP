@@ -889,7 +889,6 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
     label: 'Requisition Management',
     icon: Icons.request_page_outlined,
     section: DrawerSection.erp,
-    listed: false,
     features: [
       FeatureSpec(
         'requisition-list',

@@ -192,7 +192,8 @@ class PermissionFeature {
   static const erpSignatoryEngine = "erp-signatory-engine";
   static const erpSignatoryLayers = "erp-signatory-layers";
   static const requisitionList = "requisition-list";
-  static const requisitionDetails = "requisition";
+  static const approvedRequisitions = "approved-requisitions";
+  static const dailySiteRequisitions = "daily-site-requisitions";
   static const raisedRequisitionsForPurchase =
       "raised-requisitions-for-purchase";
 }

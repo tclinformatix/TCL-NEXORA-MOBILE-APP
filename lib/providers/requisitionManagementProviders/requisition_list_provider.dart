@@ -1,593 +1,532 @@
-import 'dart:developer';
-
-import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:nexora/models/audit_history_models.dart';
-import 'package:nexora/models/permission_models.dart';
-import 'package:nexora/models/requisitionManagement/requisition_list_models.dart';
-import 'package:nexora/repositories/requisitionManagementRepositories/requisition_list_repository.dart';
-import 'package:nexora/utils/api_exception.dart';
-import 'package:nexora/utils/common_primitives.dart';
-import 'package:nexora/utils/permission_registry.dart';
-import 'package:nexora/widgets/general/show_toast_message.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/audit_history_models.dart';
+import '../../models/permission_models.dart';
+import '../../models/requisitionManagement/requisition_models.dart';
+import '../../models/requisitionManagement/requisition_utils_models.dart';
 import '../../models/utils_company_model.dart';
-import '../authProviders/auth_provider.dart';
-import '../permissions_provider.dart';
+import '../../repositories/requisitionManagementRepositories/requisition_repository.dart';
 import '../../routes/navigation_restorable.dart';
+import '../../utils/api_exception.dart';
+import '../../utils/common_primitives.dart';
+import '../../utils/pagination_utils.dart';
+import '../../utils/permission_registry.dart';
+import '../../widgets/general/show_toast_message.dart';
+import '../authProviders/auth_provider.dart';
+import '../leaveManagementProviders/paged_option_list.dart';
+import '../permissions_provider.dart';
 
+/// A paginated requisition list with its filters. The Requisition List page
+/// uses it as is; [ApprovedRequisitionListProvider] narrows it to approved
+/// requisitions.
 class RequisitionListProvider extends ChangeNotifier
     implements NavigationRestorable {
-  final RequisitionListRepository _repository;
+  final RequisitionRepository repository;
 
-  RequisitionListProvider({required RequisitionListRepository repository})
-    : _repository = repository;
+  RequisitionListProvider({required this.repository});
+
+  static const String _networkError =
+      'Network error. Please check your connection and try again.';
+
+  /// The permission feature whose `view` opens this list.
+  String get viewFeature => PermissionFeature.requisitionList;
+
+  /// A status this list is limited to, which the user cannot change.
+  String? get fixedStatus => null;
 
   // ── Permissions ───────────────────────────────────────────────────────────
 
+  DataUiStatus _permissionStatus = DataUiStatus.initial;
   bool _hasViewPermission = false;
   bool _hasCreatePermission = false;
-  bool _hasEditPermission = false;
   bool _hasDeletePermission = false;
   bool _hasAuditViewPermission = false;
   bool _hasAuditViewModelPermission = false;
-  bool _hasRaiseRequisitionForPoPermission = false;
+  bool _hasRaiseForPoPermission = false;
 
+  DataUiStatus get permissionStatus => _permissionStatus;
   bool get hasViewPermission => _hasViewPermission;
   bool get hasCreatePermission => _hasCreatePermission;
-  bool get hasEditPermission => _hasEditPermission;
   bool get hasDeletePermission => _hasDeletePermission;
   bool get hasAuditViewPermission => _hasAuditViewPermission;
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
-  bool get hasRaiseRequisitionForPoPermission =>
-      _hasRaiseRequisitionForPoPermission;
+  bool get hasRaiseForPoPermission => _hasRaiseForPoPermission;
 
   Future<void> checkActionPermissions({
-    bool? forceRefresh,
     required BuildContext context,
+    bool forceRefresh = false,
   }) async {
-    _listStatus = DataUiStatus.loading;
+    _permissionStatus = DataUiStatus.loading;
     notifyListeners();
 
-    final permissionProvider = context.read<PermissionsProvider>();
-    final results = await permissionProvider.bulkCheckPermissions(
-      requests: [
-        PermissionCheckRequest(
-          PermissionFeature.requisitionList,
-          PermissionAction.view,
-        ),
-        PermissionCheckRequest(
-          PermissionFeature.requisitionList,
-          PermissionAction.create,
-        ),
-        PermissionCheckRequest(
-          PermissionFeature.requisitionList,
-          PermissionAction.update,
-        ),
-        PermissionCheckRequest(
-          PermissionFeature.requisitionList,
-          PermissionAction.delete,
-        ),
-        PermissionCheckRequest(
-          PermissionFeature.requisitionList,
-          PermissionAction.auditView,
-        ),
-        PermissionCheckRequest(
-          PermissionFeature.requisitionList,
-          PermissionAction.auditViewModel,
-        ),
-        PermissionCheckRequest(
-          PermissionFeature.raisedRequisitionsForPurchase,
-          PermissionAction.create,
-        ),
-      ],
-      userId:
-          permissionProvider.loadedUserId ??
-          context.read<AuthProvider>().currentUser!.username,
-      forceRefresh: forceRefresh ?? false,
+    final permissions = context.read<PermissionsProvider>();
+    _ownCompanyReference = context
+        .read<AuthProvider>()
+        .currentUser
+        ?.companyId
+        ?.toString();
+    const list = PermissionFeature.requisitionList;
+    final view = PermissionCheckRequest(viewFeature, PermissionAction.view);
+    final create = PermissionCheckRequest(list, PermissionAction.create);
+    final delete = PermissionCheckRequest(list, PermissionAction.delete);
+    final audit = PermissionCheckRequest(list, PermissionAction.auditView);
+    final modelAudit = PermissionCheckRequest(
+      list,
+      PermissionAction.auditViewModel,
+    );
+    final raise = PermissionCheckRequest(
+      PermissionFeature.raisedRequisitionsForPurchase,
+      PermissionAction.create,
     );
 
-    for (var result in results) {
-      if (result.feature == PermissionFeature.requisitionList) {
-        switch (result.action) {
-          case PermissionAction.view:
-            _hasViewPermission = result.allowed;
-            break;
-          case PermissionAction.create:
-            _hasCreatePermission = result.allowed;
-            break;
-          case PermissionAction.update:
-            _hasEditPermission = result.allowed;
-            break;
-          case PermissionAction.delete:
-            _hasDeletePermission = result.allowed;
-            break;
-          case PermissionAction.auditView:
-            _hasAuditViewPermission = result.allowed;
-            break;
-          case PermissionAction.auditViewModel:
-            _hasAuditViewModelPermission = result.allowed;
-            break;
-        }
-      }
-      if (result.feature == PermissionFeature.raisedRequisitionsForPurchase) {
-        _hasRaiseRequisitionForPoPermission = result.allowed;
-      }
-    }
+    final results = await permissions.bulkCheckPermissions(
+      requests: [view, create, delete, audit, modelAudit, raise],
+      userId:
+          permissions.loadedUserId ??
+          context.read<AuthProvider>().currentUser!.username,
+      forceRefresh: forceRefresh,
+    );
 
-    _listStatus = DataUiStatus.loaded;
+    bool allowed(PermissionCheckRequest request) => results.any(
+      (r) =>
+          r.feature == request.feature &&
+          r.action == request.action &&
+          r.allowed,
+    );
+
+    _hasViewPermission = allowed(view);
+    _hasCreatePermission = allowed(create);
+    _hasDeletePermission = allowed(delete);
+    _hasAuditViewPermission = allowed(audit);
+    _hasAuditViewModelPermission = allowed(modelAudit);
+    _hasRaiseForPoPermission = allowed(raise);
+    _permissionStatus = DataUiStatus.loaded;
     notifyListeners();
   }
 
-  // ── Statuses ──────────────────────────────────────────────────────────────
+  // ── Utils ─────────────────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
-  DataUiStatus _historyByIdStatus = DataUiStatus.initial;
+  String? _utilsError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
-  DataUiStatus get historyByIdStatus => _historyByIdStatus;
-
-  // ── Errors ────────────────────────────────────────────────────────────────
-
-  String? _utilsError;
-  String? _listError;
-  String? _historyByIdError;
-
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
-  String? get historyByIdError => _historyByIdError;
 
-  // ── Utils data ────────────────────────────────────────────────────────────
+  /// The user's own company. The ERP only ever lists its requisitions, so
+  /// there is no company to choose: it scopes the pickers and new records.
+  UtilsCompanyModel? _company;
+  String? _ownCompanyReference;
+  Map<String, String> _statusMap = const {};
+  Map<String, String> _priorityMap = const {};
 
-  RequisitionInfoUtils? _infoUtils;
-  List<UtilsCompanyModel> _filterCompanies = const [];
-  Map<String, String> _statusMap = {};
-  Map<String, String> _priorityMap = {};
-  List<RequisitionProjectModel> _filterProjects = const [];
-  List<RequisitionUtilsEmployeeModel> _filterEmployees = const [];
-
-  RequisitionInfoUtils? get infoUtils => _infoUtils;
-  List<UtilsCompanyModel> get filterCompanies => _filterCompanies;
+  UtilsCompanyModel? get company => _company;
   Map<String, String> get statusMap => _statusMap;
   Map<String, String> get priorityMap => _priorityMap;
-  List<RequisitionProjectModel> get filterProjects => _filterProjects;
-  List<RequisitionUtilsEmployeeModel> get filterEmployees => _filterEmployees;
 
-  // ── Filter selections ─────────────────────────────────────────────────────
+  final projectOptions = PagedOptionList<RequisitionProjectOption>();
+  final employeeOptions = PagedOptionList<RequisitionOption>();
 
-  String? _selectedCompanyId;
+  /// Statuses and companies, then the selected company's projects and
+  /// employees.
+  Future<void> fetchUtils({bool force = false}) async {
+    if (!force &&
+        (_utilsStatus == DataUiStatus.loading ||
+            _utilsStatus == DataUiStatus.loaded)) {
+      return;
+    }
+    _utilsStatus = DataUiStatus.loading;
+    _utilsError = null;
+    notifyListeners();
+
+    try {
+      final utils = await repository.fetchStaticUtils();
+      final companies = utils.companies;
+      _statusMap = utils.statuses;
+      _priorityMap = utils.priorities;
+      _company =
+          companies
+              .where((c) => c.referenceId == _ownCompanyReference)
+              .firstOrNull ??
+          companies.firstOrNull;
+      await _loadCompanyOptions();
+      _utilsStatus = DataUiStatus.loaded;
+    } on ApiException catch (e) {
+      _utilsStatus = DataUiStatus.error;
+      _utilsError = e.message ?? 'Failed to load requisition filters';
+    } catch (_) {
+      _utilsStatus = DataUiStatus.error;
+      _utilsError = _networkError;
+    }
+    notifyListeners();
+  }
+
+  Future<void> _loadCompanyOptions() async {
+    final companyId = _company?.id;
+    if (companyId == null) return;
+    final blocks = await repository.fetchUtilsBlocks(
+      companyId: companyId,
+      keys: const ['projects', 'employees'],
+    );
+    projectOptions.setPage(
+      requisitionUtilsPage(blocks['projects'], RequisitionOption.project),
+    );
+    employeeOptions.setPage(
+      requisitionUtilsPage(blocks['employees'], RequisitionOption.employee),
+    );
+  }
+
+  PagedOptionFetcher<T> _fetcher<T extends RequisitionOption>(
+    String key,
+    T Function(Map<String, dynamic>) parse,
+  ) => (search, pageParams) async {
+    final companyId = _company?.id;
+    if (companyId == null) return null;
+    try {
+      return await repository.fetchUtilsPage(
+        companyId: companyId,
+        key: key,
+        parse: parse,
+        search: search,
+        pageParams: pageParams,
+      );
+    } catch (_) {
+      return null;
+    }
+  };
+
+  Future<void> searchProjects(String query) => projectOptions.search(
+    query,
+    _fetcher('projects', RequisitionOption.project),
+    notifyListeners,
+  );
+
+  Future<void> loadMoreProjects() => projectOptions.loadMore(
+    _fetcher('projects', RequisitionOption.project),
+    notifyListeners,
+  );
+
+  Future<void> searchEmployees(String query) => employeeOptions.search(
+    query,
+    _fetcher('employees', RequisitionOption.employee),
+    notifyListeners,
+  );
+
+  Future<void> loadMoreEmployees() => employeeOptions.loadMore(
+    _fetcher('employees', RequisitionOption.employee),
+    notifyListeners,
+  );
+
+  // ── Filters ───────────────────────────────────────────────────────────────
+
   String? _selectedProjectCode;
   String? _selectedStatus;
   String? _selectedPriority;
   String? _selectedCreatedById;
   String? _dateFrom;
   String? _dateTo;
+  bool? _selectedRaisedForPo;
+  String? _approvalDateFrom;
+  String? _approvalDateTo;
+  String? _searchQuery;
 
-  String? get selectedCompanyId => _selectedCompanyId;
   String? get selectedProjectCode => _selectedProjectCode;
-
-  /// How many filters the drawer has set (search excluded); the filter
-  /// button's badge shows it.
-  int get activeFilterCount =>
-      (_selectedProjectCode != null ? 1 : 0) +
-      (_selectedPriority != null ? 1 : 0) +
-      (_selectedCreatedById != null ? 1 : 0) +
-      (_selectedStatus != null ? 1 : 0) +
-      (_dateFrom != null ? 1 : 0) +
-      (_dateTo != null ? 1 : 0);
   String? get selectedStatus => _selectedStatus;
   String? get selectedPriority => _selectedPriority;
   String? get selectedCreatedById => _selectedCreatedById;
   String? get dateFrom => _dateFrom;
   String? get dateTo => _dateTo;
+  bool? get selectedRaisedForPo => _selectedRaisedForPo;
+  String? get approvalDateFrom => _approvalDateFrom;
+  String? get approvalDateTo => _approvalDateTo;
 
-  UtilsCompanyModel? get selectedCompany {
-    final id = _selectedCompanyId;
-    if (id == null) return null;
-    try {
-      return _filterCompanies.firstWhere((c) => c.id == id);
-    } catch (_) {
-      return null;
-    }
-  }
+  /// How many filters the drawer has set (search excluded).
+  int get activeFilterCount => [
+    _selectedProjectCode,
+    _selectedStatus,
+    _selectedPriority,
+    _selectedCreatedById,
+    _dateFrom,
+    _dateTo,
+    _selectedRaisedForPo,
+    _approvalDateFrom,
+    _approvalDateTo,
+  ].nonNulls.length;
 
-  // ── List data ─────────────────────────────────────────────────────────────
+  bool get hasActiveFilters => activeFilterCount > 0 || _searchQuery != null;
 
-  List<RequisitionListItemModel> _requisitions = const [];
-  List<RequisitionListItemModel> get requisitions => _requisitions;
-
-  RequisitionStatisticsModel? _statistics;
-  RequisitionStatisticsModel? get statistics => _statistics;
-
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = 20;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
-
-  // ── History ───────────────────────────────────────────────────────────────
-
-  AuditHistoryByIdResponse<RequisitionHistoryByIdData>? _historyById;
-  String? _lastHistoryByIdId;
-
-  AuditHistoryByIdResponse<RequisitionHistoryByIdData>? get historyById =>
-      _historyById;
-
-  // ── Utils ─────────────────────────────────────────────────────────────────
-
-  Future<void> fetchUtils() async {
-    if (_utilsStatus == DataUiStatus.loading) return;
-    _utilsStatus = DataUiStatus.loading;
-    _utilsError = null;
+  Future<void> _applyFilter() async {
     notifyListeners();
-
-    try {
-      RequisitionInfoUtils infoUtils = await _repository.fetchInformationUtils(
-        companyId: _selectedCompanyId,
-      );
-
-      _infoUtils = infoUtils;
-      _filterCompanies = infoUtils.companies;
-      _statusMap = infoUtils.requisitionStatus;
-      _priorityMap = infoUtils.requisitionPriority;
-      _filterProjects = infoUtils.projects;
-      _filterEmployees = infoUtils.employees;
-
-      if (_selectedCompanyId == null && _filterCompanies.isNotEmpty) {
-        _selectedCompanyId = _filterCompanies.first.id;
-        infoUtils = await _repository.fetchInformationUtils(
-          companyId: _selectedCompanyId,
-        );
-        _filterCompanies = infoUtils.companies;
-        _statusMap = infoUtils.requisitionStatus;
-        _priorityMap = infoUtils.requisitionPriority;
-        _filterProjects = infoUtils.projects;
-        _filterEmployees = infoUtils.employees;
-      }
-
-      _utilsStatus = DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(
-        e.message ?? 'Failed to load utils',
-        name: 'RequisitionListProvider.fetchUtils',
-      );
-      _utilsStatus = DataUiStatus.error;
-      _utilsError = e.message ?? 'Failed to load filter data';
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'RequisitionListProvider.fetchUtils');
-      _utilsStatus = DataUiStatus.error;
-      _utilsError =
-          'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
+    await fetchRequisitions(page: 1);
   }
 
-  Future<RequisitionInfoUtils> fetchUtilsForModal({
-    String? companyId,
-    String? projectCode,
-  }) async {
-    return _repository.fetchInformationUtils(
-      companyId: companyId,
-      projectCode: projectCode,
-    );
-  }
-
-  // ── Filter selection methods ───────────────────────────────────────────────
-
-  Future<void> selectCompany(String? id) async {
-    if (id == _selectedCompanyId) return;
-    _selectedCompanyId = id;
-    notifyListeners();
-    await fetchRequisitions();
-  }
-
-  Future<void> selectProject(String? code) async {
-    if (code == _selectedProjectCode) return;
+  Future<void> selectProject(String? code) {
     _selectedProjectCode = code;
-    notifyListeners();
-    await fetchRequisitions();
+    return _applyFilter();
   }
 
-  Future<void> selectStatus(String? key) async {
-    if (key == _selectedStatus) return;
-    _selectedStatus = key;
-    notifyListeners();
-    await fetchRequisitions();
+  Future<void> selectStatus(String? status) {
+    _selectedStatus = status;
+    return _applyFilter();
   }
 
-  Future<void> selectPriority(String? key) async {
-    if (key == _selectedPriority) return;
-    _selectedPriority = key;
-    notifyListeners();
-    await fetchRequisitions();
+  Future<void> selectPriority(String? priority) {
+    _selectedPriority = priority;
+    return _applyFilter();
   }
 
-  Future<void> selectCreatedBy(String? id) async {
-    if (id == _selectedCreatedById) return;
-    _selectedCreatedById = id;
-    notifyListeners();
-    await fetchRequisitions();
+  Future<void> selectCreatedBy(String? employeeId) {
+    _selectedCreatedById = employeeId;
+    return _applyFilter();
   }
 
-  Future<void> selectDateFrom(String? date) async {
-    if (date == _dateFrom) return;
+  Future<void> selectRaisedForPo(bool? raised) {
+    _selectedRaisedForPo = raised;
+    return _applyFilter();
+  }
+
+  Future<void> selectDateFrom(String? date) {
     _dateFrom = date;
-    notifyListeners();
-    await fetchRequisitions();
+    return _applyFilter();
   }
 
-  Future<void> selectDateTo(String? date) async {
-    if (date == _dateTo) return;
+  Future<void> selectDateTo(String? date) {
     _dateTo = date;
-    notifyListeners();
-    await fetchRequisitions();
+    return _applyFilter();
   }
 
-  Future<void> resetFilters() async {
-    _selectedCompanyId = null;
+  Future<void> selectApprovalDateFrom(String? date) {
+    _approvalDateFrom = date;
+    return _applyFilter();
+  }
+
+  Future<void> selectApprovalDateTo(String? date) {
+    _approvalDateTo = date;
+    return _applyFilter();
+  }
+
+  void _clearFilters() {
     _selectedProjectCode = null;
     _selectedStatus = null;
     _selectedPriority = null;
     _selectedCreatedById = null;
     _dateFrom = null;
     _dateTo = null;
-
-    final firstCompany = filterCompanies.firstOrNull;
-    if (firstCompany != null) {
-      _selectedCompanyId = firstCompany.id;
-    }
-
-    notifyListeners();
-    await fetchRequisitions();
+    _selectedRaisedForPo = null;
+    _approvalDateFrom = null;
+    _approvalDateTo = null;
+    _searchQuery = null;
   }
 
-  // ── Search ────────────────────────────────────────────────────────────────
+  /// Clears every filter and the search.
+  Future<void> resetFilters() {
+    _clearFilters();
+    return _applyFilter();
+  }
 
   Future<void> handleSearch(String query) async {
-    if (query.isEmpty) {
-      await fetchRequisitions();
-      return;
-    }
-    await fetchRequisitions(searchQuery: query);
-  }
-
-  void clearSearch() {
-    fetchRequisitions();
-  }
-
-  // ── Pagination ────────────────────────────────────────────────────────────
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
+    final next = query.trim().isEmpty ? null : query.trim();
+    if (next == _searchQuery) return;
+    _searchQuery = next;
     await fetchRequisitions(page: 1);
   }
 
+  // ── List ──────────────────────────────────────────────────────────────────
+
+  DataUiStatus _listStatus = DataUiStatus.initial;
+  String? _listError;
+  List<RequisitionListItem> _requisitions = const [];
+  RequisitionStatisticsModel? _statistics;
+  int? _currentPage;
+  int? _totalPages;
+  int _pageSize = PaginationUtils.defaultPageSize;
+
+  /// Only the latest list request may land.
+  int _listToken = 0;
+
+  DataUiStatus get listStatus => _listStatus;
+  String? get listError => _listError;
+  List<RequisitionListItem> get requisitions => _requisitions;
+  RequisitionStatisticsModel? get statistics => _statistics;
+  int? get currentPage => _currentPage;
+  int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
+  bool get canGoPrevious => (_currentPage ?? 1) > 1;
+  bool get canGoNext => (_currentPage ?? 1) < (_totalPages ?? 1);
+
+  Future<void> goToFirstPage() => fetchRequisitions(page: 1);
+  Future<void> goToLastPage() => fetchRequisitions(page: _totalPages);
   Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchRequisitions(page: _currentPage! - 1);
+    if (canGoPrevious) await fetchRequisitions(page: _currentPage! - 1);
   }
 
   Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchRequisitions(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchRequisitions(page: _totalPages);
+    if (canGoNext) await fetchRequisitions(page: _currentPage! + 1);
   }
 
   Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > _totalPages!) return;
+    if (page < 1 || page > (_totalPages ?? 1)) return;
     await fetchRequisitions(page: page);
   }
 
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
+  Future<void> changePageSize(int size) async {
+    if (size == _pageSize) return;
+    _pageSize = size;
     notifyListeners();
     await fetchRequisitions(page: 1);
   }
 
-  // ── CRUD ──────────────────────────────────────────────────────────────────
-
-  Future<void> fetchRequisitions({String? searchQuery, int? page}) async {
+  Future<void> fetchRequisitions({int? page}) async {
     final restoredPage = _takeRestoredPage();
     if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchRequisitions(searchQuery: searchQuery, page: restoredPage);
+      await fetchRequisitions(page: restoredPage);
       // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) {
-        await fetchRequisitions(searchQuery: searchQuery, page: 1);
-      }
+      if (_listStatus == DataUiStatus.error) await fetchRequisitions(page: 1);
       return;
     }
-    if (_listStatus == DataUiStatus.loading) return;
+
+    final token = ++_listToken;
     _listStatus = DataUiStatus.loading;
     _listError = null;
+    notifyListeners();
 
     try {
-      final response = await _repository.fetchRequisitions(
-        company: _selectedCompanyId,
+      final response = await repository.fetchRequisitions(
         project: _selectedProjectCode,
-        status: _selectedStatus,
+        status: fixedStatus ?? _selectedStatus,
         priority: _selectedPriority,
         createdBy: _selectedCreatedById,
         dateFrom: _dateFrom,
         dateTo: _dateTo,
-        search: searchQuery,
+        raisedForPo: _selectedRaisedForPo,
+        approvalDateFrom: _approvalDateFrom,
+        approvalDateTo: _approvalDateTo,
+        search: _searchQuery,
         page: page,
         pageSize: _pageSize,
       );
+      if (token != _listToken) return;
       _requisitions = response.results;
       _statistics = response.statistics;
-      _currentPage = response.pagination.currentPage;
-      _totalPages = response.pagination.totalPages;
+      _currentPage = response.currentPage;
+      _totalPages = response.totalPages;
       _listStatus = response.results.isEmpty
           ? DataUiStatus.empty
           : DataUiStatus.loaded;
-      notifyListeners();
     } on ApiException catch (e) {
-      log(
-        e.message ?? 'Failed to load requisitions',
-        name: 'RequisitionListProvider.fetchRequisitions.ApiException',
-      );
+      if (token != _listToken) return;
       _listStatus = DataUiStatus.error;
       _listError = e.message ?? 'Failed to load requisitions';
-      notifyListeners();
-    } catch (e) {
-      log(
-        e.toString(),
-        name: 'RequisitionListProvider.fetchRequisitions.Exception',
-      );
+    } catch (_) {
+      if (token != _listToken) return;
       _listStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
+      _listError = _networkError;
     }
+    notifyListeners();
   }
 
-  Future<void> createRequisition(Map<String, dynamic> data) async {
-    _listStatus = DataUiStatus.loading;
-    notifyListeners();
-
-    try {
-      await _repository.createRequisition(data);
-      CustomToast.showToast(
-        'Requisition created successfully',
-        type: ToastType.success,
-      );
-      _listStatus = DataUiStatus.loaded;
-      await fetchRequisitions();
-    } on ApiException catch (e) {
-      log(
-        e.message ?? 'Failed to create requisition',
-        name: 'RequisitionListProvider.createRequisition',
-      );
-      _listStatus = DataUiStatus.loaded;
-      CustomToast.showToast(
-        e.message ?? 'Failed to create requisition',
-        type: ToastType.error,
-      );
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'RequisitionListProvider.createRequisition');
-      _listStatus = DataUiStatus.loaded;
-      CustomToast.showToast(
-        'Network error. Please check your connection and try again.',
-        type: ToastType.error,
-      );
-      notifyListeners();
-    }
+  /// Re-fetches the current page after a change made elsewhere. Does nothing
+  /// if the list was never loaded (a details page opened by a link).
+  /// [afterDelete] steps back when the deleted row was the page's only one.
+  Future<void> refreshList({bool afterDelete = false}) async {
+    if (_listStatus == DataUiStatus.initial) return;
+    final page = _currentPage ?? 1;
+    final emptiesPage = afterDelete && _requisitions.length == 1 && page > 1;
+    await fetchRequisitions(page: emptiesPage ? page - 1 : page);
   }
 
-  Future<void> deleteRequisition(String id) async {
-    _listStatus = DataUiStatus.loading;
-    notifyListeners();
+  // ── Actions ───────────────────────────────────────────────────────────────
 
+  Future<bool> _run(
+    Future<void> Function() action, {
+    required String success,
+    required String failure,
+  }) async {
     try {
-      final message = await _repository.deleteRequisition(id);
-      CustomToast.showToast(message, type: ToastType.success);
-      _listStatus = DataUiStatus.loaded;
-      await fetchRequisitions();
+      await action();
+      CustomToast.showToast(success, type: ToastType.success);
+      return true;
     } on ApiException catch (e) {
-      log(
-        e.message ?? 'Failed to delete requisition',
-        name: 'RequisitionListProvider.deleteRequisition',
-      );
-      _listStatus = DataUiStatus.loaded;
-      CustomToast.showToast(
-        e.message ?? 'Failed to delete requisition',
-        type: ToastType.error,
-      );
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'RequisitionListProvider.deleteRequisition');
-      _listStatus = DataUiStatus.loaded;
-      CustomToast.showToast(
-        'Network error. Please check your connection and try again.',
-        type: ToastType.error,
-      );
-      notifyListeners();
+      CustomToast.showToast(e.message ?? failure, type: ToastType.error);
+    } catch (_) {
+      CustomToast.showToast(_networkError, type: ToastType.error);
     }
+    return false;
+  }
+
+  /// Creates a draft and returns its id, or null if it was refused.
+  Future<String?> createRequisition(Map<String, dynamic> data) async {
+    String? id;
+    final created = await _run(
+      () async => id = await repository.createRequisition(data),
+      success: 'Requisition created as a draft',
+      failure: 'Failed to create requisition',
+    );
+    if (created) await fetchRequisitions(page: 1);
+    return id;
+  }
+
+  Future<bool> deleteRequisition(String id) async {
+    final deleted = await _run(
+      () => repository.deleteRequisition(id),
+      success: 'Requisition deleted',
+      failure: 'Failed to delete requisition',
+    );
+    if (deleted) await refreshList(afterDelete: true);
+    return deleted;
+  }
+
+  /// All of the requisition's lines when [lineIds] is null.
+  Future<bool> raiseForPo(
+    String requisitionId,
+    String remarks, {
+    List<String>? lineIds,
+  }) async {
+    final raised = await _run(
+      () => repository.raiseForPo(
+        requisitionId: requisitionId,
+        lineItemIds: lineIds,
+        remarks: remarks,
+      ),
+      success: 'Requisition raised for purchase order',
+      failure: 'Failed to raise for purchase order',
+    );
+    if (raised) await refreshList();
+    return raised;
   }
 
   // ── History ───────────────────────────────────────────────────────────────
 
-  Future<void> fetchHistoryById({
-    required String id,
-    bool force = false,
-  }) async {
-    if (!force &&
-        (_historyByIdStatus == DataUiStatus.loading ||
-            (_historyByIdStatus == DataUiStatus.loaded &&
-                _lastHistoryByIdId == id))) {
-      return;
-    }
+  DataUiStatus _historyStatus = DataUiStatus.initial;
+  String? _historyError;
+  AuditHistoryByIdResponse<RequisitionHistoryByIdData>? _history;
 
-    _lastHistoryByIdId = id;
-    _historyByIdStatus = DataUiStatus.loading;
-    _historyByIdError = null;
+  DataUiStatus get historyStatus => _historyStatus;
+  String? get historyError => _historyError;
+  AuditHistoryByIdResponse<RequisitionHistoryByIdData>? get history => _history;
+
+  Future<void> fetchHistory(String id) async {
+    _history = null;
+    _historyStatus = DataUiStatus.loading;
+    _historyError = null;
     notifyListeners();
-
     try {
-      final result = await _repository.fetchRequisitionHistoryById(id);
-      _historyById = result;
-      _historyByIdStatus = result.history.isEmpty
+      _history = await repository.fetchHistoryById(id);
+      _historyStatus = _history!.history.isEmpty
           ? DataUiStatus.empty
           : DataUiStatus.loaded;
-      notifyListeners();
     } on ApiException catch (e) {
-      log(
-        e.message ?? 'Failed to load history',
-        name: 'RequisitionListProvider.fetchHistoryById',
-      );
-      _historyById = null;
-      _historyByIdStatus = DataUiStatus.error;
-      _historyByIdError = e.message ?? 'Failed to load history';
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'RequisitionListProvider.fetchHistoryById');
-      _historyById = null;
-      _historyByIdStatus = DataUiStatus.error;
-      _historyByIdError =
-          'Network error. Please check your connection and try again.';
-      notifyListeners();
+      _historyStatus = DataUiStatus.error;
+      _historyError = e.message ?? 'Failed to load history';
+    } catch (_) {
+      _historyStatus = DataUiStatus.error;
+      _historyError = _networkError;
     }
+    notifyListeners();
   }
 
-  Future<RequisitionLinesByRequisitionResponse> fetchRequisitionLines(
-    String id,
-  ) {
-    return _repository.fetchRequisitionLinesByRequisition(id);
-  }
-
-  Future<RaisedForPoResponse> raiseRequisitionForPo({
-    required String requisitionId,
-    required List<String> lineItemIds,
-    required bool raiseEntire,
-    required String remarks,
-  }) {
-    return _repository.raiseRequisitionForPo(
-      requisitionId: requisitionId,
-      lineItemIds: lineItemIds,
-      raiseEntire: raiseEntire,
-      remarks: remarks,
-    );
-  }
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
   int? _restoredPage;
 
   int? _takeRestoredPage() {
@@ -597,62 +536,63 @@ class RequisitionListProvider extends ChangeNotifier
   }
 
   @override
-  Map<String, Object?>? captureNavigationState() {
-    return {
-      'page': _currentPage ?? _restoredPage,
-      'company': _selectedCompanyId,
-      'project': _selectedProjectCode,
-      'status': _selectedStatus,
-      'priority': _selectedPriority,
-      'createdBy': _selectedCreatedById,
-    };
-  }
+  Map<String, Object?>? captureNavigationState() => {
+    'page': _currentPage ?? _restoredPage,
+    'project': _selectedProjectCode,
+    'status': _selectedStatus,
+    'priority': _selectedPriority,
+    'createdBy': _selectedCreatedById,
+    'dateFrom': _dateFrom,
+    'dateTo': _dateTo,
+    'raisedForPo': _selectedRaisedForPo,
+    'approvalDateFrom': _approvalDateFrom,
+    'approvalDateTo': _approvalDateTo,
+    'search': _searchQuery,
+  };
 
   @override
   void restoreNavigationState(Map<String, Object?> state) {
-    _selectedCompanyId = state['company'] as String?;
     _selectedProjectCode = state['project'] as String?;
     _selectedStatus = state['status'] as String?;
     _selectedPriority = state['priority'] as String?;
     _selectedCreatedById = state['createdBy'] as String?;
+    _dateFrom = state['dateFrom'] as String?;
+    _dateTo = state['dateTo'] as String?;
+    _selectedRaisedForPo = state['raisedForPo'] as bool?;
+    _approvalDateFrom = state['approvalDateFrom'] as String?;
+    _approvalDateTo = state['approvalDateTo'] as String?;
+    _searchQuery = state['search'] as String?;
     _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   void resetDataAndState() {
+    _listToken++;
     _restoredPage = null;
-    _requisitions = const [];
-    _statistics = null;
-    _listStatus = DataUiStatus.initial;
-    _listError = null;
-    _currentPage = null;
-    _totalPages = null;
-    _selectedCompanyId = null;
-    _selectedProjectCode = null;
-    _selectedStatus = null;
-    _selectedPriority = null;
-    _selectedCreatedById = null;
-    _dateFrom = null;
-    _dateTo = null;
-    _filterCompanies = const [];
-    _filterProjects = const [];
-    _filterEmployees = const [];
-    _statusMap = {};
-    _priorityMap = {};
-    _infoUtils = null;
-    _utilsStatus = DataUiStatus.initial;
-    _utilsError = null;
-    _historyById = null;
-    _historyByIdStatus = DataUiStatus.initial;
-    _historyByIdError = null;
-    _lastHistoryByIdId = null;
+    _permissionStatus = DataUiStatus.initial;
     _hasViewPermission = false;
     _hasCreatePermission = false;
-    _hasEditPermission = false;
     _hasDeletePermission = false;
     _hasAuditViewPermission = false;
     _hasAuditViewModelPermission = false;
-    _hasRaiseRequisitionForPoPermission = false;
+    _hasRaiseForPoPermission = false;
+    _utilsStatus = DataUiStatus.initial;
+    _utilsError = null;
+    _company = null;
+    _statusMap = const {};
+    _priorityMap = const {};
+    projectOptions.reset();
+    employeeOptions.reset();
+    _clearFilters();
+    _listStatus = DataUiStatus.initial;
+    _listError = null;
+    _requisitions = const [];
+    _statistics = null;
+    _currentPage = null;
+    _totalPages = null;
+    _history = null;
+    _historyStatus = DataUiStatus.initial;
+    _historyError = null;
     notifyListeners();
   }
 }

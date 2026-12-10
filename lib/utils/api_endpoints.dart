@@ -2280,6 +2280,30 @@ class ApiEndpoints {
 
   static String requisitionSubmit(String pk) =>
       '$requisitionsListBaseUrl/$pk/submit-requisition/';
+  static String requisitionReopen(String pk) =>
+      '$requisitionsListBaseUrl/$pk/reopen-requisition/';
+  static String requisitionAdjustQuantities(String pk) =>
+      '$requisitionsListBaseUrl/$pk/adjust-line-quantities/';
+  static String requisitionQuantityAdjustments(String pk) =>
+      '$requisitionsListBaseUrl/$pk/quantity-adjustments/';
+  static const String requisitionBudgetStatsForItem =
+      '$requisitionUtilsBaseUrl/budget-stats-for-item/';
+  static String requisitionPurchaseOrders(String pk) =>
+      '$requisitionsListBaseUrl/$pk/purchase-orders/';
+  static String requisitionMaterialIssues(String pk) =>
+      '$requisitionsListBaseUrl/$pk/material-issues/';
+  static String requisitionStockTransfers(String pk) =>
+      '$requisitionsListBaseUrl/$pk/stock-transfers/';
+  static String requisitionRefreshBudget(String pk) =>
+      '$requisitionsListBaseUrl/$pk/refresh-budget-snapshot/';
+  static const String requisitionItemHistory =
+      '$requisitionUtilsBaseUrl/fetch-by-params/';
+  static const String requisitionItemHistorySummary =
+      '$requisitionUtilsBaseUrl/item-history-summary/';
+  static const String requisitionItemHistoryExportPdf =
+      '$requisitionManagementBaseUrl/item-requisition-history-export/pdf/';
+  static const String requisitionItemHistoryExportExcel =
+      '$requisitionManagementBaseUrl/item-requisition-history-export/excel/';
   static const String requisitionExportPdf =
       '$requisitionManagementBaseUrl/requisitions-export/pdf/';
   static const String requisitionExportExcel =
@@ -2302,6 +2326,8 @@ class ApiEndpoints {
       '$requisitionLinesBaseUrl/$pk/delete-line-item/';
   static String requisitionLineItemHistoryById(String pk) =>
       '$requisitionLinesBaseUrl/$pk/get-line-item-history/';
+  static const String requisitionLinesAddToToday =
+      '$requisitionLinesBaseUrl/add-multiple-to-today/';
 
   static const String procurementBaseUrl = '/procurement';
   static const String requisitionRaiseForPo =

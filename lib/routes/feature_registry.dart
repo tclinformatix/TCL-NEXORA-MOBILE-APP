@@ -132,10 +132,13 @@ class FeatureRegistry {
 
   static final List<FeatureGroupSpec> groups = buildFeatureCatalog();
 
-  /// The groups the drawer shows, in order.
+  /// The groups the drawer shows, in order: section by section as
+  /// [DrawerSection] declares them (System last, above Settings and About App),
+  /// and in catalog order within a section.
   static final List<FeatureGroupSpec> listedGroups = [
-    for (final group in groups)
-      if (group.listed) group,
+    for (final section in DrawerSection.values)
+      for (final group in groups)
+        if (group.listed && group.section == section) group,
   ];
 
   static FeatureGroupSpec? listedGroup(String key) {

@@ -14,9 +14,8 @@ import 'package:nexora/providers/assetManagementProviders/asset_fuel_log_provide
 import 'package:nexora/providers/assetManagementProviders/asset_work_log_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_maintenance_plan_provider.dart';
 import 'package:nexora/providers/requisitionManagementProviders/approved_requisition_list_provider.dart';
-import 'package:nexora/providers/requisitionManagementProviders/requisition_details_provider.dart';
 import 'package:nexora/providers/requisitionManagementProviders/requisition_list_provider.dart';
-import 'package:nexora/repositories/requisitionManagementRepositories/requisition_list_repository.dart';
+import 'package:nexora/repositories/requisitionManagementRepositories/requisition_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_fuel_log_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_work_log_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_maintenance_plan_repository.dart';
@@ -884,7 +883,7 @@ Future<void> main() async {
         ),
         Provider(
           create: (context) =>
-              RequisitionListRepository(apiService: context.read<ApiService>()),
+              RequisitionRepository(apiService: context.read<ApiService>()),
         ),
         ChangeNotifierProvider(
           create: (context) => AuthProvider(
@@ -1755,18 +1754,12 @@ Future<void> main() async {
         ),
         ChangeNotifierProvider(
           create: (context) => RequisitionListProvider(
-            repository: context.read<RequisitionListRepository>(),
+            repository: context.read<RequisitionRepository>(),
           ),
         ),
         ChangeNotifierProvider(
           create: (context) => ApprovedRequisitionListProvider(
-            repository: context.read<RequisitionListRepository>(),
-          ),
-        ),
-        ChangeNotifierProvider(
-          create: (context) => RequisitionDetailsProvider(
-            repository: context.read<RequisitionListRepository>(),
-            downloadManager: context.read<DownloadManager>(),
+            repository: context.read<RequisitionRepository>(),
           ),
         ),
         Provider(

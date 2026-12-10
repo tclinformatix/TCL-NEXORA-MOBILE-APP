@@ -171,6 +171,24 @@ void main() {
     },
   );
 
+  test('the drawer lists each section in one block, System last', () {
+    final listed = FeatureRegistry.listedGroups;
+    final sections = listed.map((g) => g.section.index).toList();
+
+    expect(sections, [...sections]..sort());
+    expect(DrawerSection.values.last, DrawerSection.system);
+    expect(listed.last.key, 'permissions');
+    // The priorities the permission tree is sorted by follow the same order.
+    expect(
+      listed.map((g) => FeatureRegistry.groupPriority(g.key)),
+      List.generate(listed.length, (i) => i + 1),
+    );
+    expect(
+      FeatureRegistry.groupPriority('requisition-management'),
+      lessThan(FeatureRegistry.groupPriority('permissions')),
+    );
+  });
+
   test('the account pages the finder adds are registered screens', () {
     for (final route in [
       AppRoutes.myProfile,
