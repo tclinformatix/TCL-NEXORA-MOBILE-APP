@@ -21,6 +21,10 @@ class AssetClassListProvider extends AssetCompanyProvider
   }) : super(repository);
 
   @override
+  AssetSetupRepository get repository =>
+      super.repository as AssetSetupRepository;
+
+  @override
   String get utilsEndpoint => kind.utilsEndpoint;
 
   @override

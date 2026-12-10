@@ -1,6 +1,7 @@
 import '../../models/assetManagement/asset_setup_models.dart';
 import '../../models/permission_models.dart';
 import '../../models/utils_paginated_list_model.dart';
+import '../../repositories/assetManagementRepositories/asset_setup_repository.dart';
 import '../../routes/navigation_restorable.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
@@ -11,7 +12,11 @@ import 'asset_setup_provider.dart';
 /// Who approves asset requests: a chain of levels for one sub category.
 class AssetSignatoryProvider extends AssetCompanyProvider
     implements NavigationRestorable {
-  AssetSignatoryProvider(super.repository);
+  AssetSignatoryProvider(AssetSetupRepository super.repository);
+
+  @override
+  AssetSetupRepository get repository =>
+      super.repository as AssetSetupRepository;
 
   static const feature = PermissionFeature.assetSubCategorySignatory;
 

@@ -955,7 +955,6 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
         'asset',
         'Assets',
         screen: (context) => const AssetScreen(),
-        listed: false,
       ),
       FeatureSpec(
         'asset-meter-reading',

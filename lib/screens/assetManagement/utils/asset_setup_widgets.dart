@@ -1,13 +1,18 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../modals/audit_history_by_id_modal.dart';
 import '../../../modals/audit_history_modal.dart';
+import '../../../models/assetManagement/asset_setup_models.dart';
 import '../../../models/audit_history_models.dart';
+import '../../../providers/assetManagementProviders/asset_pickers.dart';
 import '../../../providers/assetManagementProviders/asset_setup_provider.dart';
-import '../../../repositories/assetManagementRepositories/asset_setup_repository.dart';
+import '../../../repositories/assetManagementRepositories/asset_api_repository.dart';
 import '../../../services/api_service.dart';
+import '../../../theme/app_theme.dart';
 import '../../../utils/common_primitives.dart';
 import '../../../widgets/dialogs/confirmation_dialogs.dart';
+import '../../../widgets/filters/entity_filter_dropdown.dart';
 import '../../../widgets/general/expandable_fab.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 
@@ -118,7 +123,7 @@ Future<bool> confirmAssetDelete(
 /// One record's history.
 void showAssetHistory(
   BuildContext context, {
-  required AssetSetupRepository repository,
+  required AssetApiRepository repository,
   required String endpoint,
   required String title,
   required String name,
@@ -363,6 +368,142 @@ class AssetCard extends StatelessWidget {
     );
   }
 }
+
+// ── Details tabs ────────────────────────────────────────────────────────────
+
+/// One tab of a details page: its own floating button over a pull-to-refresh
+/// scroll of [sliver].
+class AssetDetailTab extends StatelessWidget {
+  final String storageKey;
+  final Future<void> Function() onRefresh;
+  final Widget sliver;
+  final Widget? fab;
+
+  const AssetDetailTab({
+    super.key,
+    required this.storageKey,
+    required this.onRefresh,
+    required this.sliver,
+    this.fab,
+  });
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    resizeToAvoidBottomInset: false,
+    floatingActionButton: fab,
+    body: RefreshIndicator(
+      onRefresh: onRefresh,
+      child: CustomScrollView(
+        key: PageStorageKey(storageKey),
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [sliver],
+      ),
+    ),
+  );
+}
+
+/// Cards from the top, with room under the last for the floating button.
+Widget assetCardsSliver(List<Widget> children) => SliverPadding(
+  padding: const EdgeInsets.only(top: 12, bottom: 88),
+  sliver: SliverList.list(children: children),
+);
+
+/// An empty, error or loading state, in the middle of what is left.
+Widget assetCentredSliver(Widget child) =>
+    SliverFillRemaining(hasScrollBody: false, child: Center(child: child));
+
+// ── Pickers ─────────────────────────────────────────────────────────────────
+
+/// A dropdown over an [AssetPicker]. The caller listens to whatever owns the
+/// picker, and keeps [search] for as long as the pick should be remembered.
+class AssetPickerField extends StatelessWidget {
+  final AssetPicker<AssetOption> picker;
+  final TextEditingController search;
+  final String label;
+  final String hint;
+  final IconData? icon;
+  final String? selectedId;
+
+  /// Shown for [selectedId] when it is not on a loaded page, as a saved value
+  /// often is not.
+  final AssetOption? known;
+
+  final bool isRequired;
+  final bool isDense;
+  final bool enabled;
+  final String? disabledHint;
+  final double width;
+  final ValueChanged<String?> onChanged;
+
+  const AssetPickerField({
+    super.key,
+    required this.picker,
+    required this.search,
+    required this.label,
+    required this.hint,
+    this.icon,
+    required this.selectedId,
+    this.known,
+    this.isRequired = false,
+    this.isDense = false,
+    this.enabled = true,
+    this.disabledHint,
+    this.width = double.infinity,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final saved = known;
+    return EntityFilterDropdown<AssetOption>(
+      label: label,
+      icon: icon,
+      width: width,
+      isDense: isDense,
+      isRequired: isRequired,
+      enabled: enabled,
+      disabledHint: disabledHint,
+      defaultValue: hint,
+      items: [
+        if (saved != null &&
+            saved.id == selectedId &&
+            picker.byId(selectedId) == null)
+          saved,
+        ...picker.items,
+      ],
+      displayText: (o) => o.label,
+      idOf: (o) => o.id,
+      selectedId: selectedId,
+      searchController: search,
+      searchHint: 'Search ${label.toLowerCase()}',
+      hasMore: picker.hasMore,
+      isLoadingMore: picker.isLoadingMore,
+      onLoadMore: picker.loadMore,
+      onChanged: (id) => onChanged(id as String?),
+    );
+  }
+}
+
+// ── Formatting ──────────────────────────────────────────────────────────────
+
+/// `2026-01-31` as "31 Jan 2026"; anything else as it came.
+String assetDate(String? value) {
+  if (value == null || value.isEmpty) return '—';
+  final date = DateTime.tryParse(value);
+  return date == null ? value : DateFormat('d MMM yyyy').format(date);
+}
+
+String assetMoney(double amount) => NumberFormat('#,##0.##').format(amount);
+
+/// The colour of an asset's status.
+Color assetStatusColor(String status) => switch (status) {
+  'ACTIVE' => Colors.teal,
+  'ASSIGNED' => Colors.indigo,
+  'IDLE' => Colors.orange,
+  'UNDER_MAINTENANCE' => Colors.deepOrange,
+  'BREAKDOWN' || 'LOST' => AppTheme.dangerColor,
+  _ => Colors.blueGrey,
+};
 
 /// One button for one action, an expanding one for more.
 Widget? assetFab(List<ActionButton> actions) {

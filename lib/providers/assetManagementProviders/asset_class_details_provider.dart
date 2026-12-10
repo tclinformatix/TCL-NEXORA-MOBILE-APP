@@ -29,6 +29,10 @@ class AssetClassDetailsProvider extends AssetSetupProvider {
     required this.companyId,
   }) : super(repository);
 
+  @override
+  AssetSetupRepository get repository =>
+      super.repository as AssetSetupRepository;
+
   static const _rules = PermissionFeature.assetFieldRequirement;
 
   @override
@@ -53,6 +57,8 @@ class AssetClassDetailsProvider extends AssetSetupProvider {
         PermissionFeature.assetSubCategory,
         PermissionAction.create,
       ),
+    PermissionCheckRequest(PermissionFeature.asset, PermissionAction.create),
+    PermissionCheckRequest(PermissionFeature.asset, PermissionAction.view),
   ];
 
   bool get canView => can(kind.feature, PermissionAction.view);
@@ -66,6 +72,9 @@ class AssetClassDetailsProvider extends AssetSetupProvider {
   bool get canViewRuleHistory => can(_rules, PermissionAction.auditView);
   bool get canCreateSubCategory =>
       can(PermissionFeature.assetSubCategory, PermissionAction.create);
+  bool get canCreateAsset =>
+      can(PermissionFeature.asset, PermissionAction.create);
+  bool get canViewAsset => can(PermissionFeature.asset, PermissionAction.view);
 
   DataUiStatus status = DataUiStatus.initial;
   String? error;

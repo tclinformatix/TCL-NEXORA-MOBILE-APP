@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/assetManagement/asset_setup_models.dart';
 import '../../models/permission_models.dart';
 import '../../models/utils_company_model.dart';
-import '../../repositories/assetManagementRepositories/asset_setup_repository.dart';
+import '../../repositories/assetManagementRepositories/asset_api_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
@@ -18,10 +18,10 @@ const _networkError =
 String assetErrorText(Object error, String fallback) =>
     error is ApiException ? error.message ?? fallback : _networkError;
 
-/// What every asset setup page shares: its permissions, and saving with a
-/// toast either way. Each is owned by its screen.
+/// What every asset page shares: its permissions, and saving with a toast
+/// either way. Each is owned by its screen.
 abstract class AssetSetupProvider extends ChangeNotifier {
-  final AssetSetupRepository repository;
+  final AssetApiRepository repository;
 
   AssetSetupProvider(this.repository);
 
@@ -104,7 +104,7 @@ abstract class AssetSetupProvider extends ChangeNotifier {
   }
 }
 
-/// A setup page scoped to one of the user's companies.
+/// An asset page scoped to one of the user's companies.
 abstract class AssetCompanyProvider extends AssetSetupProvider {
   AssetCompanyProvider(super.repository);
 

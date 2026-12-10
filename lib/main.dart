@@ -3,9 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_details_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_management_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_details_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_meter_reading_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_fuel_log_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_work_log_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_maintenance_plan_provider.dart';
@@ -1686,20 +1684,6 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => SignatoryDetailsProvider(
             repository: context.read<ErpSignatoryApprovalsRepository>(),
-          ),
-        ),
-        ChangeNotifierProvider(
-          create: (context) =>
-              AssetProvider(repository: context.read<AssetRepository>()),
-        ),
-        ChangeNotifierProvider(
-          create: (context) => AssetDetailsProvider(
-            repository: context.read<AssetRepository>(),
-            meterReadingRepository: context.read<AssetMeterReadingRepository>(),
-            fuelLogRepository: context.read<AssetFuelLogRepository>(),
-            workLogRepository: context.read<AssetWorkLogRepository>(),
-            maintenancePlanRepository: context
-                .read<AssetMaintenancePlanRepository>(),
           ),
         ),
         ChangeNotifierProvider(

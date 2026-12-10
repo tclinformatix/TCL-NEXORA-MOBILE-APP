@@ -1102,7 +1102,7 @@ Reference: `signatory_layers_screen.dart` + `SignatoryLayersProvider`.
 
 ### Details screen (with tabs)
 
-Shape (see `workshift_details_screen.dart`, or `asset_details_screen.dart` for a version with
+Shape (see `workshift_details_screen.dart`, or `employee_details_screen.dart` for a version with
 permission/data-driven *dynamic* tabs instead of a fixed set):
 
 - Own `StatefulWidget` + own `ChangeNotifier` provider (separate from the list provider — even if it
@@ -1897,17 +1897,23 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
   and Sub Categories a create FAB. Empty states are centred. Signatories picks the sub category in
   the filter drawer and names it in the app bar subtitle.
 - Tests: `test/widgets/asset_setup_test.dart` with `test/helpers/asset_setup_fixtures.dart`.
-- The rest of Asset Management (Assets, requests, assignments, returns, logs) is not rebuilt yet
-  and is not listed in the drawer.
 - Not exercised against a live backend.
 
-### Asset Management (`lib/screens/assetManagement/asset_details_screen.dart`)
+### Assets (`lib/screens/assetManagement/asset_screen.dart`, `asset_details_screen.dart`)
 
-- Reference example for a details screen with **dynamic** tabs (only shows the Meter/Fuel/Work Log
-  tabs the asset's category actually requires, plus Maintenance Plans if the user has that
-  permission) instead of the fixed-tab-count approach Workshifts uses — needs
-  `TickerProviderStateMixin` (not `SingleTickerProviderStateMixin`) and a `_rebuildTabs()` that
-  recreates the `TabController` when the tab count changes.
+- Every asset repository extends `AssetApiRepository` (ERP calls, utils pages, audit history).
+  `AssetOptions` / `AssetPicker` (`asset_pickers.dart`) and `AssetPickerField` are the server-paged
+  dropdowns; reuse them for other asset pages.
+- Which fields a form or details page shows comes from field rules: the sub category's own plus the
+  ones inherited from the category (the category's win). Rules name fields by label;
+  `assetFieldLabels` maps them to the keys the API takes.
+- Edit sends only changed fields. `assetStatusMoves` mirrors the server's allowed status changes.
+- The server decides `can_edit` / `can_delete`; the buttons need that and the permission.
+- Backend bug (not fixed in the app): ERP `update_asset` checks the class's `status` instead of the
+  asset's, so every edit is refused until it is fixed there.
+- Tests: `test/widgets/asset_test.dart` with `test/helpers/asset_fixtures.dart`.
+- Meter readings, fuel logs, work logs and maintenance plans are not rebuilt yet and are not listed
+  in the drawer. Not exercised against a live backend.
 
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 
@@ -5781,7 +5787,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A new list screen from scratch | `lib/screens/attendance/workshifts_screen.dart` |
 | A new details screen with fixed tabs | `lib/screens/attendance/workshift_details_screen.dart` |
 | Editing many rows on a phone and saving them all-or-nothing, with an error per row | `lib/screens/attendance/employee_attendance_edit_screen.dart` — see [Attendance report editing](#attendance-report-editing-libscreensattendance) |
-| A new details screen with dynamic/conditional tabs | `lib/screens/assetManagement/asset_details_screen.dart` |
+| A new details screen with dynamic/conditional tabs | `lib/screens/employees/employee_details_screen.dart` (`_syncTabs`) |
 | A create/update form modal | `WorkshiftFormModal` in `workshifts_screen.dart`, or `AttendanceSettingsFormModal` in `attendance_settings_screen.dart` |
 | A provider with many action permissions + file export | `lib/providers/requisitionManagementProviders/requisition_details_provider.dart` |
 | A singular-record-per-company (not list) feature | `lib/providers/attendanceProviders/attendance_settings_provider.dart` + its screen |

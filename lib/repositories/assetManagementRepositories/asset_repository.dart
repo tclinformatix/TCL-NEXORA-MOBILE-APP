@@ -1,163 +1,43 @@
-import 'package:nexora/models/assetManagement/asset_models.dart';
-import 'package:nexora/models/audit_history_models.dart';
-import 'package:nexora/services/api_service.dart';
-import 'package:nexora/utils/api_endpoints.dart';
-import 'package:nexora/utils/api_exception.dart';
-import 'package:nexora/utils/pagination_utils.dart';
+import '../../models/assetManagement/asset_record_models.dart';
+import '../../utils/api_endpoints.dart';
+import 'asset_api_repository.dart';
 
-class AssetRepository {
-  final ApiService _apiService;
-  final BackendSource backend;
+export 'asset_api_repository.dart';
 
-  AssetRepository({
-    required ApiService apiService,
-    this.backend = BackendSource.erp,
-  }) : _apiService = apiService;
+/// The assets themselves.
+class AssetRepository extends AssetApiRepository {
+  AssetRepository({required super.apiService, super.backend});
 
-  Future<AssetListFetchResponse> fetchAssetList({
+  /// [filters] are the API's own query parameters, such as `status` or
+  /// `custodian_employee_id`.
+  Future<AssetPage<AssetRow>> fetchAssets({
     required String companyId,
-    String? categoryId,
-    String? subCategoryId,
-    String? status,
-    String? locationId,
-    String? projectCode,
-    String? custodianId,
+    Map<String, String> filters = const {},
     String? search,
     int? page,
-    int pageSize = PaginationUtils.defaultPageSize,
-  }) async {
-    final params = <String, dynamic>{
-      'page_size': pageSize,
-    };
-    if (categoryId != null) params['category_id'] = categoryId;
-    if (subCategoryId != null) params['sub_category_id'] = subCategoryId;
-    if (status != null) params['status'] = status;
-    if (locationId != null) params['current_location_id'] = locationId;
-    if (projectCode != null) params['project_code'] = projectCode;
-    if (custodianId != null) params['custodian_employee_id'] = custodianId;
-    if (search != null) params['search'] = search;
-    if (page != null) params['page'] = page;
+    int? pageSize,
+  }) async => AssetPage.fromJson(
+    await getJson(ApiEndpoints.assetFetch(companyId), {
+      ...filters,
+      'search': ?search,
+      'page': ?page,
+      'page_size': ?pageSize,
+    }),
+    AssetRow.fromJson,
+  );
 
-    final response = await _apiService.get(
-      ApiEndpoints.assetFetch(companyId),
-      queryParams: params,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetListFetchResponse.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
+  Future<AssetRecord> fetchAsset(String id) async =>
+      AssetRecord.fromJson(await getJson(ApiEndpoints.assetFetchById(id)));
 
-  Future<AssetDetailModel> createAsset(Map<String, dynamic> data) async {
-    final response = await _apiService.post(
-      ApiEndpoints.assetCreate,
-      data: data,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetDetailModel.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
+  /// Returns the new asset's id.
+  Future<String> createAsset(Map<String, dynamic> data) async =>
+      (await postJson(ApiEndpoints.assetCreate, data))['id']?.toString() ?? '';
 
-  Future<String> deleteAsset(String pk) async {
-    final response = await _apiService.delete(
-      ApiEndpoints.assetDelete(pk),
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return _apiService.extractMessage(decoded) ?? 'Asset deleted successfully';
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
+  Future<void> updateAsset(String id, Map<String, dynamic> data) =>
+      putJson(ApiEndpoints.assetUpdate(id), data);
 
-  Future<AssetUtilsResponse> fetchAssetUtils({String? companyId, String? categoryId}) async {
-    final params = <String, dynamic>{};
-    if (companyId != null) params['company_id'] = companyId;
-    if (categoryId != null) params['category_id'] = categoryId;
+  Future<void> changeStatus(String id, String status) =>
+      patchJson(ApiEndpoints.assetChangeStatus(id), {'status': status});
 
-    final response = await _apiService.get(
-      ApiEndpoints.assetUtils,
-      queryParams: params,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetUtilsResponse.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<AssetDetailModel> fetchAssetById(String pk) async {
-    final response = await _apiService.get(
-      ApiEndpoints.assetFetchById(pk),
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetDetailModel.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<AssetDetailModel> updateAsset(String pk, Map<String, dynamic> data) async {
-    final response = await _apiService.put(
-      ApiEndpoints.assetUpdate(pk),
-      data,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetDetailModel.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<void> changeAssetStatus(String pk, Map<String, dynamic> data) async {
-    final response = await _apiService.post(
-      ApiEndpoints.assetChangeStatus(pk),
-      data: data,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return;
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<AuditHistoryByIdResponse<AssetHistoryByIdData>> fetchAssetHistoryById(String pk) async {
-    final response = await _apiService.get(
-      ApiEndpoints.assetHistoryById(pk),
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AuditHistoryByIdResponse.fromJson(
-        json: decoded,
-        moduleDataParser: AssetHistoryByIdData.fromJson,
-      );
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
+  Future<void> deleteAsset(String id) => deleteAt(ApiEndpoints.assetDelete(id));
 }

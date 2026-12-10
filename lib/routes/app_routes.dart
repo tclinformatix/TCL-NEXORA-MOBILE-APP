@@ -3,6 +3,7 @@ import 'package:nexora/widgets/general/permission_reload.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_setup_repository.dart';
 import 'package:nexora/screens/assetManagement/asset_class_details_screen.dart';
+import 'package:nexora/screens/assetManagement/asset_details_screen.dart';
 import 'package:nexora/screens/auth/login_screen.dart';
 import 'package:nexora/screens/auth/reset_password_screen.dart';
 import 'package:nexora/screens/auth/signup_screen.dart';
@@ -472,6 +473,7 @@ class AppRoutes {
   static const String assetSubCategorySignatory =
       '/asset-management/asset-sub-category-signatory';
   static const String asset = '/asset-management/asset';
+  static const String assetDetails = '/asset-management/asset/details';
   static const String assetMeterReading =
       '/asset-management/asset-meter-reading';
   static const String assetFuelLog = '/asset-management/asset-fuel-log';
@@ -567,8 +569,6 @@ class AppRoutes {
     requiredPasswordChange,
   };
 
-  /// Every named route. A signed-in screen is wrapped so that it is rebuilt
-  /// when a permission it asked about changes while it is open.
   static Widget _assetClassDetails(BuildContext context, AssetClassKind kind) {
     final record =
         ModalRoute.of(context)?.settings.arguments
@@ -580,6 +580,8 @@ class AppRoutes {
     );
   }
 
+  /// Every named route. A signed-in screen is wrapped so that it is rebuilt
+  /// when a permission it asked about changes while it is open.
   static Map<String, WidgetBuilder> get routes => {
     for (final entry in {..._screens, ...FeatureRegistry.screens}.entries)
       entry.key: _signedOutRoutes.contains(entry.key)
@@ -930,6 +932,9 @@ class AppRoutes {
     },
     attendanceReport: (context) => const AttendanceReportScreen(),
 
+    assetDetails: (context) => AssetDetailsScreen(
+      id: ModalRoute.of(context)?.settings.arguments as String,
+    ),
     assetCategoryDetails: (context) =>
         _assetClassDetails(context, AssetClassKind.category),
     assetSubCategoryDetails: (context) =>

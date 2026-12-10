@@ -75,6 +75,7 @@ class RequisitionDateField extends StatefulWidget {
   final String? value;
   final ValueChanged<String?> onChanged;
   final bool isDense;
+  final bool isRequired;
   final DateTime? firstDate;
 
   const RequisitionDateField({
@@ -83,6 +84,7 @@ class RequisitionDateField extends StatefulWidget {
     required this.value,
     required this.onChanged,
     this.isDense = false,
+    this.isRequired = false,
     this.firstDate,
   });
 
@@ -135,6 +137,7 @@ class _RequisitionDateFieldState extends State<RequisitionDateField> {
       hint: 'Select date',
       isReadOnly: true,
       isDense: widget.isDense,
+      isRequired: widget.isRequired,
       maxLines: 1,
       prefixIcon: const Icon(Icons.event_rounded),
       suffixIcon: widget.value == null

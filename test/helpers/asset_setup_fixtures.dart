@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_setup_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/services/api_service.dart';
@@ -209,7 +210,8 @@ class FakeAssetApi extends Fake implements ApiService {
     };
   }
 
-  dynamic _answer(String endpoint, Map<String, dynamic> query) {
+  /// What a GET of [endpoint] sends back. Other asset fakes add to it.
+  dynamic answer(String endpoint, Map<String, dynamic> query) {
     if (endpoint == ApiEndpoints.assetCategoryUtils ||
         endpoint == ApiEndpoints.assetSubCategoryUtils ||
         endpoint == ApiEndpoints.assetApprovalLevelUtils) {
@@ -239,6 +241,9 @@ class FakeAssetApi extends Fake implements ApiService {
     return <String, dynamic>{'history': <dynamic>[], 'total_changes': 0};
   }
 
+  /// What a write to [endpoint] sends back.
+  dynamic written(String method, String endpoint) => <String, dynamic>{};
+
   Response<dynamic> _record(
     String method,
     String endpoint, [
@@ -258,8 +263,8 @@ class FakeAssetApi extends Fake implements ApiService {
       data: failure != null
           ? {'error': failure}
           : method == 'GET'
-          ? _answer(endpoint, query ?? const {})
-          : <String, dynamic>{},
+          ? answer(endpoint, query ?? const {})
+          : written(method, endpoint),
     );
   }
 
@@ -335,6 +340,7 @@ Future<void> openAssetPage(
         ),
         Provider<ApiService>.value(value: api),
         Provider(create: (_) => AssetSetupRepository(apiService: api)),
+        Provider(create: (_) => AssetRepository(apiService: api)),
       ],
       child: ToastificationWrapper(
         child: MaterialApp(

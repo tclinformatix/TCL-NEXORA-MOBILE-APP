@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/assetManagement/asset_record_models.dart';
 import '../../models/assetManagement/asset_setup_models.dart';
 import '../../models/permission_models.dart';
 import '../../providers/assetManagementProviders/asset_class_details_provider.dart';
@@ -18,6 +19,8 @@ import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../permissions/shared/permission_details_scaffold.dart';
 import 'asset_class_list_view.dart';
+import 'asset_screen.dart';
+import 'modals/asset_form_modals.dart';
 import 'modals/asset_setup_modals.dart';
 import 'utils/asset_setup_widgets.dart';
 
@@ -126,6 +129,42 @@ class _DetailsPageState extends State<_DetailsPage>
       onSave: _provider.createSubCategory,
     ),
   );
+
+  Future<void> _openAsset(String id) async {
+    await openAsset(id);
+    if (mounted) await _provider.loadAssets();
+  }
+
+  /// A new asset filed here, with what this page already says filled in.
+  Future<void> _createAsset(AssetClassDetail record) async {
+    final here = AssetOption(id: record.id, label: record.name);
+    final categoryId = record.categoryId;
+    final id = await showAssetCreate(
+      context,
+      companyId: _provider.companyId,
+      category: _kind.isCategory
+          ? here
+          : categoryId == null
+          ? null
+          : AssetOption(id: categoryId, label: record.categoryName ?? ''),
+      subCategory: _kind.isCategory || categoryId == null
+          ? null
+          : AssetSubCategoryOption(
+              id: record.id,
+              label: record.name,
+              // The category's rules win, so they come last.
+              rules: assetRuleSchema([
+                ...record.rules,
+                ...record.inheritedRules,
+              ]),
+            ),
+    );
+    if (id == null || !mounted) return;
+    await _provider.loadAssets();
+    if (mounted && id.isNotEmpty && _provider.canViewAsset) {
+      await _openAsset(id);
+    }
+  }
 
   void _addRule() => showAssetSheet<void>(
     context,
@@ -253,36 +292,19 @@ class _DetailsPageState extends State<_DetailsPage>
                 _subCategories(provider),
                 fab: _subCategoryFab(provider),
               ),
-            _tab('assets', _assets(provider)),
+            _tab('assets', _assets(provider), fab: _assetCreateFab(record)),
           ],
         ),
       ),
     );
   }
 
-  /// One tab, with its own floating button.
-  Widget _tab(String key, Widget sliver, {Widget? fab}) => Scaffold(
-    resizeToAvoidBottomInset: false,
-    floatingActionButton: fab,
-    body: RefreshIndicator(
-      onRefresh: _refresh,
-      child: CustomScrollView(
-        key: PageStorageKey(key),
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [sliver],
-      ),
-    ),
+  Widget _tab(String key, Widget sliver, {Widget? fab}) => AssetDetailTab(
+    storageKey: key,
+    onRefresh: _refresh,
+    sliver: sliver,
+    fab: fab,
   );
-
-  /// Cards from the top, with room under the last for the floating button.
-  Widget _cards(List<Widget> children) => SliverPadding(
-    padding: const EdgeInsets.only(top: 12, bottom: 88),
-    sliver: SliverList.list(children: children),
-  );
-
-  /// An empty, error or loading state, in the middle of the tab.
-  Widget _centred(Widget child) =>
-      SliverFillRemaining(hasScrollBody: false, child: Center(child: child));
 
   // ── Floating buttons ──────────────────────────────────────────────────────
 
@@ -333,6 +355,15 @@ class _DetailsPageState extends State<_DetailsPage>
       ),
   ]);
 
+  Widget? _assetCreateFab(AssetClassDetail record) => assetFab([
+    if (_provider.canCreateAsset)
+      ActionButton(
+        icon: Icons.add_rounded,
+        tooltip: 'New Asset',
+        onPressed: () => _createAsset(record),
+      ),
+  ]);
+
   // ── Overview ──────────────────────────────────────────────────────────────
 
   Widget _overview(
@@ -346,7 +377,7 @@ class _DetailsPageState extends State<_DetailsPage>
     final theme = Theme.of(context);
     final hasDescription = record.description.trim().isNotEmpty;
 
-    return _cards([
+    return assetCardsSliver([
       InfoCardDetailed(
         margin: margin,
         icon: Icons.category_outlined,
@@ -473,7 +504,7 @@ class _DetailsPageState extends State<_DetailsPage>
 
   Widget _rules(AssetClassDetailsProvider provider, AssetClassDetail record) {
     if (!provider.canViewRules) {
-      return _centred(
+      return assetCentredSliver(
         const AssetMessage(
           icon: Icons.lock_outline_rounded,
           text: 'You do not have permission to see field rules.',
@@ -482,14 +513,14 @@ class _DetailsPageState extends State<_DetailsPage>
     }
     final inherited = record.inheritedRules;
     if (record.rules.isEmpty && inherited.isEmpty) {
-      return _centred(
+      return assetCentredSliver(
         const AssetMessage(
           icon: Icons.rule_rounded,
           text: 'No field rules yet. Assets are asked for no extra fields.',
         ),
       );
     }
-    return _cards([
+    return assetCardsSliver([
       for (final rule in record.rules)
         _ruleCard(rule, [
           if (provider.canUpdateRule)
@@ -528,19 +559,20 @@ class _DetailsPageState extends State<_DetailsPage>
     required VoidCallback onLoadMore,
     required Widget Function(T item) card,
   }) => switch (list.status) {
-    DataUiStatus.initial ||
-    DataUiStatus.loading => _centred(const CircularProgressIndicator()),
-    DataUiStatus.error => _centred(
+    DataUiStatus.initial || DataUiStatus.loading => assetCentredSliver(
+      const CircularProgressIndicator(),
+    ),
+    DataUiStatus.error => assetCentredSliver(
       AssetMessage(
         icon: Icons.error_outline_rounded,
         text: list.error!,
         onRetry: onRetry,
       ),
     ),
-    DataUiStatus.empty => _centred(
+    DataUiStatus.empty => assetCentredSliver(
       AssetMessage(icon: emptyIcon, text: emptyText),
     ),
-    _ => _cards([
+    _ => assetCardsSliver([
       for (final item in list.items) card(item),
       if (list.page.hasMore)
         Center(
@@ -585,11 +617,12 @@ class _DetailsPageState extends State<_DetailsPage>
     card: (asset) => AssetCard(
       title: asset.name,
       subtitle: [asset.code, ?asset.subCategoryName].join(' · '),
+      onTap: provider.canViewAsset ? () => _openAsset(asset.id) : null,
       chips: [
         if (asset.status.isNotEmpty)
           GenericChip(
             label: assetChoiceLabel(const {}, asset.status),
-            color: Colors.indigo,
+            color: assetStatusColor(asset.status),
           ),
       ],
       lines: [
