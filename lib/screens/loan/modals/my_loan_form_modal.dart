@@ -23,8 +23,10 @@ import '../utils/loan_utils.dart';
 /// There is no company or employee to pick (the request is always the
 /// signed-in employee's, in their own company). What the employee chooses is
 /// the loan type — which sets the interest rate and the ceilings the form warns
-/// about — then the amount, the installments and when repayment starts, which
-/// the backend suggests once a type is picked.
+/// about — then the amount, the installments, when repayment starts (which the
+/// backend suggests once a type is picked) and why they need the loan.
+///
+/// There is no Remarks field: an edit leaves any saved remarks as they are.
 class MyLoanFormModal extends StatelessWidget {
   /// The employee's company; scopes the loan-type lookup.
   final int companyId;
@@ -65,7 +67,7 @@ class _MyLoanFormState extends State<_MyLoanForm> {
   final _installmentsController = TextEditingController();
   final _repaymentStartController = TextEditingController();
   final _interestController = TextEditingController();
-  final _remarksController = TextEditingController();
+  final _reasonController = TextEditingController();
   final _loanTypeSearchController = TextEditingController();
 
   Timer? _loanTypeSearchDebounce;
@@ -105,7 +107,7 @@ class _MyLoanFormState extends State<_MyLoanForm> {
       _amountController.text = trimTrailingZeros(details.loanAmount);
       _installmentsController.text = details.totalInstallments.toString();
       _interestController.text = trimTrailingZeros(details.interestRate);
-      _remarksController.text = details.remarks;
+      _reasonController.text = details.reason;
     } else {
       _loanDate = DateTime.now();
       _loanDateController.text = _dateParam(_loanDate!);
@@ -138,7 +140,7 @@ class _MyLoanFormState extends State<_MyLoanForm> {
     _installmentsController.dispose();
     _repaymentStartController.dispose();
     _interestController.dispose();
-    _remarksController.dispose();
+    _reasonController.dispose();
     _loanTypeSearchController.dispose();
     _loanTypeSearchDebounce?.cancel();
     super.dispose();
@@ -252,7 +254,7 @@ class _MyLoanFormState extends State<_MyLoanForm> {
       'loan_date': _loanDateController.text.trim(),
       'total_installments': _installments,
       'interest_rate': _interestRate,
-      'remarks': _remarksController.text.trim(),
+      'reason': _reasonController.text.trim(),
       'repayment_start_date': _repaymentStartController.text.trim().isEmpty
           ? null
           : _repaymentStartController.text.trim(),
@@ -271,6 +273,8 @@ class _MyLoanFormState extends State<_MyLoanForm> {
       problem = 'Please enter the total installments';
     } else if (_repaymentStart == null) {
       problem = 'Please select the repayment start date';
+    } else if (_reasonController.text.trim().isEmpty) {
+      problem = 'Please enter the reason for the loan';
     } else if (problems.any) {
       problem =
           problems.amount ?? problems.installments ?? problems.repaymentStart;
@@ -369,7 +373,8 @@ class _MyLoanFormState extends State<_MyLoanForm> {
             installmentsController: _installmentsController,
             repaymentStartController: _repaymentStartController,
             interestController: _interestController,
-            remarksController: _remarksController,
+            reasonController: _reasonController,
+            reasonHint: 'Why do you need this loan?',
             problems: problems,
             estimate: estimatedInstallment(
               amount: _amount,

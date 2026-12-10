@@ -206,7 +206,7 @@ void main() {
       await _pickType(tester, 'Car Loan (CAR)');
       await tester.enterText(_field('Loan Amount'), '60000');
       await tester.enterText(_field('Total Installments'), '12');
-      await tester.enterText(_field('Remarks'), 'For the commute');
+      await tester.enterText(_field('Reason'), '  For the commute  ');
       await tester.pumpAndSettle();
 
       await tester.tap(find.text(_create));
@@ -218,9 +218,31 @@ void main() {
         'loan_date': today,
         'total_installments': 12,
         'interest_rate': 5.0,
-        'remarks': 'For the commute',
+        'reason': 'For the commute',
         'repayment_start_date': suggested,
       });
+    });
+
+    testWidgets('does not close without a reason, and spaces are not one', (
+      tester,
+    ) async {
+      await _open(tester, const MyLoanFormModal(companyId: 7));
+      await _pickType(tester, 'Car Loan (CAR)');
+      await tester.enterText(_field('Loan Amount'), '60000');
+      await tester.enterText(_field('Total Installments'), '12');
+      await tester.enterText(_field('Reason'), '   ');
+      await tester.pumpAndSettle();
+      // The employee's form asks for a reason only, not for remarks too.
+      expect(_field('Remarks'), findsNothing);
+
+      await tester.tap(find.text(_create));
+      await tester.pump();
+
+      expect(find.text('Apply for a Loan'), findsOneWidget);
+      expect(_result(tester), isNull);
+
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets('does not close while something required is missing', (
@@ -246,7 +268,7 @@ void main() {
 
   group('edit', () {
     final details = LoanDetailModel.fromJson(
-      loanDetailsJson(id: 55, installments: 12),
+      loanDetailsJson(id: 55, installments: 12, reason: 'Commute to work'),
     );
 
     testWidgets('opens with the saved terms', (tester) async {
@@ -261,7 +283,7 @@ void main() {
       expect(_text(tester, 'Loan Date'), '2026-10-01');
       expect(_text(tester, 'Repayment Start Date'), '2026-11-01');
       expect(_text(tester, 'Interest Rate (%)'), '5');
-      expect(_text(tester, 'Remarks'), 'For the commute');
+      expect(_text(tester, 'Reason'), 'Commute to work');
       // The saved type shows even before the list says anything about it.
       expect(find.text('Car Loan (CAR)'), findsOneWidget);
     });
@@ -305,7 +327,7 @@ void main() {
         'loan_date': '2026-10-01',
         'total_installments': 12,
         'interest_rate': 5.0,
-        'remarks': 'For the commute',
+        'reason': 'Commute to work',
         'repayment_start_date': '2026-11-01',
       });
     });

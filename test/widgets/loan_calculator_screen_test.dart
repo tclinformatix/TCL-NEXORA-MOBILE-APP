@@ -485,6 +485,26 @@ void main() {
         employeeId: 'TCL10125',
       ));
 
+      // The form is a lazy list, so the reason has to be scrolled to.
+      final reason = find.widgetWithText(
+        TextFormField,
+        'Why is this loan being requested?',
+      );
+      await tester.scrollUntilVisible(
+        reason,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(CustomScrollView).last,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.enterText(reason, 'School fees');
+      await tester.ensureVisible(
+        find.widgetWithText(ElevatedButton, 'Create Loan Request'),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(
         find.widgetWithText(ElevatedButton, 'Create Loan Request'),
       );
@@ -494,6 +514,7 @@ void main() {
       expect(created['employee'], 'TCL10125');
       expect(created['loan_type'], 3);
       expect(created['loan_amount'], '50000');
+      expect(created['reason'], 'School fees');
       expect(created['total_installments'], 12);
       expect(created['interest_rate'], 5.0);
       expect(

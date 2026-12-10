@@ -312,6 +312,10 @@ void main() {
       find.widgetWithText(TextFormField, 'Number of monthly installments'),
       '6',
     );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Why do you need this loan?'),
+      'School fees',
+    );
     await tester.ensureVisible(find.text('Create Loan Request'));
     await tester.tap(find.text('Create Loan Request'));
     await tester.pumpAndSettle();
@@ -319,6 +323,7 @@ void main() {
     expect(repo.createCalls.single['loan_type'], 3);
     expect(repo.createCalls.single['loan_amount'], '8000');
     expect(repo.createCalls.single['total_installments'], 6);
+    expect(repo.createCalls.single['reason'], 'School fees');
     // It is a Draft the employee still has to submit, so it lands on its page.
     expect(find.text('details page'), findsOneWidget);
     expect(_openedWith?.loanId, repo.createdId);

@@ -2416,6 +2416,12 @@ for the next lending-shaped module rather than copying the 650-line modal.
   client-side; the server works it out.
 - **The rate is never typed.** Picking a type sets it (shown read-only; sent on create only — the web's edit payload
   omits it).
+- **A reason is mandatory** (since 2026-12-09, API `c3f75204`, web `f5c286bef`). `EmployeeLoanSerializer` refuses a
+  create without a non-blank `reason` (*Reason is required.*) and an update that sends a blank one; an update that
+  leaves the key out still passes. Both forms send it trimmed, so a draft saved before the rule has to be given a
+  reason when it is next edited. As on the web, HR's form has **Reason and Remarks**, while the employee's has
+  **Reason only**: it sends no `remarks` key, so the PATCH keeps whatever is saved. `LoanTermsFields` takes the hint
+  (`reasonHint`) and leaves Remarks out when `remarksController` is null.
 - **Suggested repayment start.** Picking an employee **and** a type asks `suggestive-recovery/` and fills the date. The
   web calls a helper that doesn't exist in its API file, so it silently never fills it; the app does. Only on create
   (an edit keeps the saved date); a token drops an answer for a pick since changed. My Loan's twin has no employee
@@ -2513,7 +2519,7 @@ permission gate, `TabBar`), `utils/loan_calculator_tabs.dart` (Installment, Sche
 - **Apply for This Loan is the loan form, seeded** — not a second creation path. `LoanFormModal(seed: LoanFormSeed(…))`
   opens the create form pre-filled (employee, type, recommended amount, tenure), without the company dropdown (the
   calculator's company is decided), then fills the type's rate and asks for the suggested repayment start like a
-  hand-picked create. The calculator provider posts the popped payload to `LoanManagementRepository.createLoan` itself
+  hand-picked create. The mandatory reason is the one thing the user still has to type. The calculator provider posts the popped payload to `LoanManagementRepository.createLoan` itself
   (not via `LoanManagementProvider.createLoan`, which re-fetches a list that may never have been opened) and toasts; it
   needs `loan-management → create`, checked in the same permission call — without it the eligible result says so.
 - **Money arrives as strings.** The calculator returns raw `Decimal`s through the plain JSON encoder (the serializer-backed
@@ -5609,6 +5615,18 @@ tooling (and a migration / test fix), none of which the app sees.
 | Guidance book chapter list (web), AI service Redis config | Web / server only |
 
 Heads after this sync: HRM-API `9138750c`, HRM-SITE `67a64cc51`, ERP-API `554bc348`, TCL-AGENTIC-AI `274667c`. Not exercised against a live
+backend.
+
+### Web / backend sync of 2026-12-08 → 12-10
+
+Checked 2026-12-10 across `origin/production` of HRM-API, HRM-SITE, ERP-API and TCL-AGENTIC-AI. One commit each in HRM-API and HRM-SITE;
+ERP-API and TCL-AGENTIC-AI had nothing new.
+
+| Change | In the app |
+|---|---|
+| A loan needs a reason, on create and on any edit that sends one (API `c3f75204`, web `f5c286bef`) | [Loan Management & My Loans](#loan-management--my-loans-libscreensloan): a required *Reason* field on both loan forms, including the one the Loan Calculator opens |
+
+Heads after this sync: HRM-API `c3f75204`, HRM-SITE `f5c286bef`, ERP-API `554bc348`, TCL-AGENTIC-AI `274667c`. Not exercised against a live
 backend.
 
 ### Nexora AI (`lib/screens/nexoraAi/`, built 2026-12-03)
