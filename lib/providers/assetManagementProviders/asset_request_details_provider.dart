@@ -34,7 +34,12 @@ class AssetRequestDetailsProvider extends AssetSetupProvider {
         PermissionAction.assign,
     ])
       PermissionCheckRequest(scope.feature, action),
-    if (!scope.isMine)
+    if (scope.isMine)
+      PermissionCheckRequest(
+        PermissionFeature.myAssetReturnRequests,
+        PermissionAction.create,
+      )
+    else
       PermissionCheckRequest(PermissionFeature.asset, PermissionAction.view),
   ];
 
@@ -72,6 +77,13 @@ class AssetRequestDetailsProvider extends AssetSetupProvider {
       !scope.isMine &&
       _may(PermissionAction.delete) &&
       (record?.canRemoveAssignment ?? false) &&
+      record?.assignment.assignmentId != null;
+
+  /// The requester can ask to give back the asset they were handed.
+  bool get canReturnAsset =>
+      scope.isMine &&
+      can(PermissionFeature.myAssetReturnRequests, PermissionAction.create) &&
+      (record?.assignment.isAssigned ?? false) &&
       record?.assignment.assignmentId != null;
 
   DataUiStatus status = DataUiStatus.initial;

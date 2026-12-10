@@ -22,6 +22,7 @@ import '../screens/assetManagement/asset_maintenance_plan_screen.dart';
 import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/assetManagement/asset_assignment_screen.dart';
 import '../screens/assetManagement/asset_request_screens.dart';
+import '../screens/assetManagement/asset_return_screens.dart';
 import '../screens/assetManagement/asset_screen.dart';
 import '../screens/assetManagement/asset_signatory_screen.dart';
 import '../screens/attendance/attendance_reports_screen.dart';
@@ -978,6 +979,20 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
         'Asset Assignments',
         screen: (context) => const AssetAssignmentScreen(),
         record: RecordLink(AppRoutes.assetAssignmentDetails, stringId: true),
+      ),
+      FeatureSpec(
+        'my-asset-return-requests',
+        'My Return Requests',
+        screen: (context) => const MyAssetReturnScreen(),
+        record: RecordLink(AppRoutes.myAssetReturnDetails, stringId: true),
+      ),
+      FeatureSpec(
+        // The permission's name; the web calls the page something else.
+        'asset-return-request',
+        'All Return Requests',
+        screen: (context) => const AllAssetReturnScreen(),
+        web: ['all-asset-return-requests', 'asset-return-request'],
+        record: RecordLink(AppRoutes.allAssetReturnDetails, stringId: true),
       ),
       FeatureSpec(
         'asset-meter-reading',

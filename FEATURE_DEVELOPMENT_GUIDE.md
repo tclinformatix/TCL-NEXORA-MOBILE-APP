@@ -1943,6 +1943,20 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
   unchecked).
 - Tests: `test/widgets/asset_assignment_test.dart`. Not exercised against a live backend.
 
+### Asset Return Requests (`asset_return_screens.dart`, `asset_return_details_screen.dart`)
+
+- Same shape as Asset Requests: `AssetReturnScope` splits My and All.
+- The requester sends one for an asset they hold, either from the My list (category, then sub
+  category, then asset: the utils needs both ids) or with "Return Asset" on their asset request,
+  which has the asset already chosen. Edit and delete only while pending.
+- Approval is on the All page (`SignatoryTaskType.assetreturnrequest`); the server then removes the
+  assignment and frees the asset.
+- The All page's permission is `asset-return-request` while the web calls the page
+  `all-asset-return-requests`; the catalog entry lists both as web segments.
+- Backend bugs: a single record's history always fails (it filters on a `company` field the model
+  does not have), and the approve/reject notification links to the asset request page.
+- Tests: `test/widgets/asset_return_test.dart`. Not exercised against a live backend.
+
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 
 - A single sidebar-reachable screen (`overtime` feature/permission) whose two tabs — Overtime Type and

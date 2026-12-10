@@ -14,6 +14,21 @@ int? _int(dynamic value) => int.tryParse(_text(value));
 Map<String, dynamic> _map(dynamic value) =>
     value is Map ? Map<String, dynamic>.from(value) : const {};
 
+/// A record's `signatory_details`: the signatories of each approval layer.
+Map<int, List<SignatoryDetailModel>> assetSignatories(dynamic value) {
+  final signatories = <int, List<SignatoryDetailModel>>{};
+  for (final entry in _map(value).entries) {
+    final layer = int.tryParse(entry.key);
+    final entries = entry.value;
+    if (layer == null || entries is! List) continue;
+    signatories[layer] = entries
+        .whereType<Map>()
+        .map((e) => SignatoryDetailModel.fromJson(Map<String, dynamic>.from(e)))
+        .toList(growable: false);
+  }
+  return signatories;
+}
+
 /// The choices the requester's form offers when the server sends none.
 const assetRequestTypeNames = {'PERSONAL': 'Personal', 'PROJECT': 'Project'};
 const assetDurationTypeNames = {
@@ -187,18 +202,6 @@ class AssetRequestRecord {
     final subCategory = _map(json['sub_category']);
     final category = _map(subCategory['category']);
     final company = _map(json['company_information']);
-    final signatories = <int, List<SignatoryDetailModel>>{};
-    for (final entry in _map(json['signatory_details']).entries) {
-      final layer = int.tryParse(entry.key);
-      final value = entry.value;
-      if (layer == null || value is! List) continue;
-      signatories[layer] = value
-          .whereType<Map>()
-          .map(
-            (e) => SignatoryDetailModel.fromJson(Map<String, dynamic>.from(e)),
-          )
-          .toList(growable: false);
-    }
 
     return AssetRequestRecord(
       id: _text(json['id']),
@@ -227,7 +230,7 @@ class AssetRequestRecord {
       assignment: AssetRequestAssignment.fromJson(
         _map(json['asset_assignment']),
       ),
-      signatories: signatories,
+      signatories: assetSignatories(json['signatory_details']),
       signatoryHistory: SignatoryHistory.tryParse(json['signatory_history']),
       canEdit: json['can_edit'] == true,
       canSubmit: json['can_submit'] == true,

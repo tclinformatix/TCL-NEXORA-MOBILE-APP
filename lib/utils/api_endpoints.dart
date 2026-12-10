@@ -2237,6 +2237,29 @@ class ApiEndpoints {
   static const String assetAssignmentUtils =
       '$assetManagementUtilsBaseUrl/asset-assignment/utils/';
 
+  // Asset Return Requests. Like the requests, two routes with the same read
+  // paths; only the requester's can be written to.
+  static const String myAssetReturnBaseUrl =
+      '$assetManagementBaseUrl/my-asset-return-request';
+  static const String allAssetReturnBaseUrl =
+      '$assetManagementBaseUrl/asset-return-request';
+  static String assetReturnList(String base) => '$base/list/';
+  static String assetReturnDetails(String base, String pk) =>
+      '$base/$pk/details/';
+  static String assetReturnHistoryById(String base, String pk) =>
+      '$base/$pk/get-asset-return-request-history/';
+  static String assetReturnHistory(String base) =>
+      '$base/get-asset-return-request-model-history/';
+  static const String assetReturnCreate = '$myAssetReturnBaseUrl/create/';
+  static String assetReturnUpdate(String pk) =>
+      '$myAssetReturnBaseUrl/$pk/update/';
+  static String assetReturnDelete(String pk) =>
+      '$myAssetReturnBaseUrl/$pk/delete/';
+  static const String myAssetReturnUtils =
+      '$assetManagementUtilsBaseUrl/my-asset-return-request/utils/';
+  static const String allAssetReturnUtils =
+      '$assetManagementUtilsBaseUrl/asset-return-request/utils/';
+
   // Asset Fuel Log
   static const String assetFuelLogBaseUrl =
       '$assetManagementBaseUrl/asset-fuel-log';

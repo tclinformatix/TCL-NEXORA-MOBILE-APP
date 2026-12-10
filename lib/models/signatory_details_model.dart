@@ -19,6 +19,7 @@ enum SignatoryTaskType {
   boqbudgetingversion,
   requisition,
   assetrequest,
+  assetreturnrequest,
 }
 
 class SignatoryDetailModel {

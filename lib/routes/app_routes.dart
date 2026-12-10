@@ -5,6 +5,8 @@ import 'package:nexora/repositories/assetManagementRepositories/asset_setup_repo
 import 'package:nexora/screens/assetManagement/asset_class_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_assignment_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_details_screen.dart';
+import 'package:nexora/screens/assetManagement/asset_return_details_screen.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_return_repository.dart';
 import 'package:nexora/screens/assetManagement/asset_request_details_screen.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_request_repository.dart';
 import 'package:nexora/screens/auth/login_screen.dart';
@@ -490,6 +492,14 @@ class AppRoutes {
       '/asset-management/my-asset-requests/details';
   static const String allAssetRequestDetails =
       '/asset-management/all-asset-requests/details';
+  static const String myAssetReturns =
+      '/asset-management/my-asset-return-requests';
+  static const String allAssetReturns =
+      '/asset-management/asset-return-request';
+  static const String myAssetReturnDetails =
+      '/asset-management/my-asset-return-requests/details';
+  static const String allAssetReturnDetails =
+      '/asset-management/asset-return-request/details';
   static const String assetAssignments = '/asset-management/asset-assignment';
   static const String assetAssignmentDetails =
       '/asset-management/asset-assignment/details';
@@ -585,6 +595,14 @@ class AppRoutes {
     BuildContext context,
     AssetRequestScope scope,
   ) => AssetRequestDetailsScreen(
+    scope: scope,
+    id: '${ModalRoute.of(context)?.settings.arguments}',
+  );
+
+  static Widget _assetReturnDetails(
+    BuildContext context,
+    AssetReturnScope scope,
+  ) => AssetReturnDetailsScreen(
     scope: scope,
     id: '${ModalRoute.of(context)?.settings.arguments}',
   );
@@ -962,6 +980,10 @@ class AppRoutes {
     assetAssignmentDetails: (context) => AssetAssignmentDetailsScreen(
       id: '${ModalRoute.of(context)?.settings.arguments}',
     ),
+    myAssetReturnDetails: (context) =>
+        _assetReturnDetails(context, AssetReturnScope.mine),
+    allAssetReturnDetails: (context) =>
+        _assetReturnDetails(context, AssetReturnScope.all),
     assetCategoryDetails: (context) =>
         _assetClassDetails(context, AssetClassKind.category),
     assetSubCategoryDetails: (context) =>

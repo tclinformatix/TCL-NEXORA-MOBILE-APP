@@ -582,6 +582,14 @@ Color assetRequestStatusColor(String status) => switch (status) {
   _ => Colors.blueGrey,
 };
 
+/// The colour of a return request's status key.
+Color assetReturnStatusColor(String status) => switch (status) {
+  'PENDING' => Colors.orange,
+  'APPROVED' => Colors.teal,
+  'REJECTED' => AppTheme.dangerColor,
+  _ => Colors.blueGrey,
+};
+
 /// The colour of an allocation, by its name, such as "Waiting for Stock".
 Color assetAllocationColor(String allocation) =>
     switch (allocation.toLowerCase()) {

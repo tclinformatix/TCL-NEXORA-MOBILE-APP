@@ -5,6 +5,7 @@ import '../../models/assetManagement/asset_request_models.dart';
 import '../../models/permission_models.dart';
 import '../../providers/assetManagementProviders/asset_request_details_provider.dart';
 import '../../repositories/assetManagementRepositories/asset_request_repository.dart';
+import '../../repositories/assetManagementRepositories/asset_return_repository.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
@@ -13,8 +14,10 @@ import '../../widgets/cards/info_card.dart';
 import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/sections/signatory_details_section.dart';
+import 'asset_return_screens.dart';
 import 'asset_screen.dart';
 import 'modals/asset_request_modals.dart';
+import 'modals/asset_return_modals.dart';
 import 'utils/asset_record_page.dart';
 import 'utils/asset_setup_widgets.dart';
 
@@ -138,6 +141,21 @@ class _DetailsPageState extends State<_DetailsPage> {
     if (confirmed && mounted) await _provider.removeAssignment();
   }
 
+  Future<void> _returnAsset(AssetRequestRecord record) async {
+    final assignment = record.assignment;
+    final id = await showAssetReturnCreate(
+      context,
+      companyId: record.companyId,
+      target: (
+        assignmentId: assignment.assignmentId!,
+        label: assignment.assetName ?? 'The assigned asset',
+      ),
+    );
+    if (id == null || id.isEmpty || !mounted) return;
+    await openAssetReturn(AssetReturnScope.mine, id);
+    if (mounted) await _provider.load();
+  }
+
   Future<void> _delete(AssetRequestRecord record) async {
     final confirmed = await confirmAssetDelete(
       context,
@@ -220,6 +238,13 @@ class _DetailsPageState extends State<_DetailsPage> {
         color: AppTheme.dangerColor,
         tooltip: 'Remove Assignment',
         onPressed: () => _removeAssignment(record),
+      ),
+    if (provider.canReturnAsset)
+      ActionButton(
+        icon: Icons.assignment_return_outlined,
+        color: Colors.teal,
+        tooltip: 'Return Asset',
+        onPressed: () => _returnAsset(record),
       ),
     if (provider.canSubmit)
       ActionButton(
