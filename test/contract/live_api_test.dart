@@ -89,8 +89,9 @@ void main() {
         final status = response.statusCode ?? 0;
         // 400 (a filter the call needs) and 403 (this user's access) still mean
         // the endpoint is there; 404 and 5xx mean the app and the API disagree.
-        if (status == 404 || status >= 500)
+        if (status == 404 || status >= 500) {
           broken.add('$status GET ${e['path']} ($backend)');
+        }
       }
       expect(broken, isEmpty);
     },

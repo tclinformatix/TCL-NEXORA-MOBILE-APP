@@ -443,8 +443,9 @@ Object? _completed(String key, Object? answer) {
       'requires_work_log': true,
     };
   }
-  if (key.endsWith('/company-designation/fetch-all/') && answer is List)
+  if (key.endsWith('/company-designation/fetch-all/') && answer is List) {
     return _page(answer);
+  }
   // Budget lines come grouped: by item type, then by category.
   if (key.endsWith('-boq-budgeting-line/') && key.contains('/fetch-')) {
     const total = {'total_cost': 1000.5, 'total_quantity': 12};
@@ -549,8 +550,9 @@ void serveSampleData(
   Object? changed(Object? answer) => change == null ? answer : change(answer);
   server.handle((r) {
     final key = sampleKey(r.method, r.path);
-    if (_report(r.path) case final report?)
+    if (_report(r.path) case final report?) {
       return FakeResponse(200, changed(report));
+    }
     // Asked for without a page, the roles come as a plain list.
     if (r.path.endsWith('/role/fetch-all/') &&
         !r.uri.queryParameters.containsKey('page')) {

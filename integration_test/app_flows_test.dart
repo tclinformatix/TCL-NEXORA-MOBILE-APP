@@ -6,7 +6,7 @@ import 'flows/payroll_flow.dart';
 
 /// The app's main journeys on a device or emulator, against the fake server:
 ///
-///   flutter test integration_test -d <device>
+///   `flutter test integration_test -d <device>`
 ///
 /// test/flows/app_flows_test.dart runs the same flows on the host.
 void main() {

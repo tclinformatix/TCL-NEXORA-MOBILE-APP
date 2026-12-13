@@ -68,8 +68,9 @@ String _describe(WidgetTester tester, Element e) {
     of: find.byElementPredicate((x) => x == e),
     matching: find.byType(Text),
   );
-  if (texts.evaluate().isNotEmpty)
+  if (texts.evaluate().isNotEmpty) {
     text = (texts.evaluate().first.widget as Text).data;
+  }
   final tip = w is IconButton
       ? w.tooltip
       : (w is FloatingActionButton ? w.tooltip : null);
@@ -209,8 +210,9 @@ void crawlPages({
         for (var i = 0; i < 4; i++) {
           await tester.pump(const Duration(milliseconds: 300));
           final e = tester.takeException();
-          if (e != null)
+          if (e != null) {
             failures.add('$where: ${e.toString().split('\n').first}');
+          }
         }
       }
 

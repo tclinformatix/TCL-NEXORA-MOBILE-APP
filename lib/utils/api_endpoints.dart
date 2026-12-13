@@ -1830,11 +1830,11 @@ class ApiEndpoints {
   static const String accountingFiscalYearFetchAll =
       accountingFiscalYearBaseUrl;
   static const String accountingFiscalYearCreate =
-      '${accountingFiscalYearBaseUrl}/create-fiscal-year/';
+      '$accountingFiscalYearBaseUrl/create-fiscal-year/';
   static String accountingFiscalYearUpdate(String pk) =>
-      '${accountingFiscalYearBaseUrl}/update-fiscal-year/$pk/';
+      '$accountingFiscalYearBaseUrl/update-fiscal-year/$pk/';
   static String accountingFiscalYearDelete(String pk) =>
-      '${accountingFiscalYearBaseUrl}/delete-fiscal-year/$pk/';
+      '$accountingFiscalYearBaseUrl/delete-fiscal-year/$pk/';
   static const String accountingFiscalYearHistory =
       '$accountingFiscalYearBaseUrl/get-fiscal-year-model-history/';
   static String accountingFiscalYearHistoryById(String pk) =>
@@ -1846,11 +1846,11 @@ class ApiEndpoints {
   static const String accountingFiscalPeriodFetchAll =
       accountingFiscalPeriodBaseUrl;
   static const String accountingFiscalPeriodCreate =
-      '${accountingFiscalPeriodBaseUrl}/create-fiscal-period/';
+      '$accountingFiscalPeriodBaseUrl/create-fiscal-period/';
   static String accountingFiscalPeriodUpdate(String pk) =>
-      '${accountingFiscalPeriodBaseUrl}/update-fiscal-period/$pk/';
+      '$accountingFiscalPeriodBaseUrl/update-fiscal-period/$pk/';
   static String accountingFiscalPeriodDelete(String pk) =>
-      '${accountingFiscalPeriodBaseUrl}/delete-fiscal-period/$pk/';
+      '$accountingFiscalPeriodBaseUrl/delete-fiscal-period/$pk/';
   static const String accountingFiscalPeriodHistory =
       '$accountingFiscalPeriodBaseUrl/get-fiscal-period-model-history/';
   static String accountingFiscalPeriodHistoryById(String pk) =>

@@ -67,6 +67,7 @@ dev_dependencies:
     sdk: flutter
   patrol: ^4.12.0
 
+  test_api: any
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true

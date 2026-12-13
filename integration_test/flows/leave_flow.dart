@@ -170,8 +170,9 @@ class LeaveBackend {
         final pending = requests
             .where((x) => x['status'] == 'pending')
             .firstOrNull;
-        if (pending == null)
+        if (pending == null) {
           return const FakeResponse(400, {'error': 'Already decided'});
+        }
         pending['status'] = 'approved';
         pending['comments'] = (r.body as Map)['comments'];
         return const FakeResponse(200, {'message': 'Leave request approved'});
