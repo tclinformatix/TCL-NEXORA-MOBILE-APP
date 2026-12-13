@@ -10,7 +10,6 @@ import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/filters/debounced_search_controller.dart';
-import '../../widgets/general/chips.dart';
 import '../../widgets/general/expandable_fab.dart';
 import 'modals/asset_return_modals.dart';
 import 'utils/asset_paged_list_view.dart';
@@ -212,23 +211,24 @@ class _ListPageState extends State<_ListPage> {
     final assignment = row.assignment;
     final operator = assignment.operatorName;
     return AssetCard(
+      tag: assignment.assetCode,
       title: assignment.assetName,
-      subtitle: assignment.assetCode,
       onTap: () => _open(row.id),
-      chips: [
-        if (row.status.isNotEmpty)
-          GenericChip(
-            label: row.status,
-            color: assetReturnStatusColor(row.statusKey),
-          ),
-      ],
-      lines: [
+      status: row.status.isEmpty
+          ? null
+          : (label: row.status, color: assetReturnStatusColor(row.statusKey)),
+      details: [
         if (!_scope.isMine && operator != null)
-          (
-            Icons.person_outline_rounded,
-            '$operator (${assignment.operatorId ?? '—'})',
-          ),
-        if (row.reason.isNotEmpty) (Icons.notes_rounded, row.reason),
+          CardDetail('Operator', '$operator (${assignment.operatorId ?? '—'})'),
+        if (assignment.status.isNotEmpty)
+          CardDetail('Assignment', assignment.status),
+        if (assignment.assignedFrom != null)
+          CardDetail('Assigned From', assetDate(assignment.assignedFrom)),
+        if (assignment.assignedTo != null)
+          CardDetail('Assigned To', assetDate(assignment.assignedTo)),
+        if (row.condition.isNotEmpty) CardDetail('Condition', row.condition),
+        if (row.reason.isNotEmpty)
+          CardDetail('Reason', row.reason, maxLines: 2),
       ],
       actions: [
         if (provider.canViewHistory)

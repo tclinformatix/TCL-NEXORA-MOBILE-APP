@@ -19,7 +19,6 @@ import '../../widgets/filters/debounced_search_controller.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
-import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
@@ -437,33 +436,26 @@ class AssetClassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final subCategories = row.subCategoryCount;
     return AssetCard(
+      tag: row.code,
       title: row.name,
       subtitle: row.categoryName,
       onTap: onTap,
       actions: actions,
-      chips: [
-        if (row.code.isNotEmpty)
-          GenericChip(label: row.code, color: Colors.indigo),
-        if (row.isDepreciable != null)
-          GenericChip(
-            label: row.isDepreciable! ? 'Depreciable' : 'Not depreciable',
-            color: row.isDepreciable! ? Colors.teal : Colors.blueGrey,
-          ),
-      ],
-      lines: [
+      status: row.isDepreciable == null
+          ? null
+          : (
+              label: row.isDepreciable! ? 'Depreciable' : 'Not depreciable',
+              color: row.isDepreciable! ? Colors.teal : Colors.blueGrey,
+            ),
+      details: [
         if (row.isDepreciable == true && row.depreciationMethod != null)
-          (
-            Icons.trending_down_rounded,
+          CardDetail(
+            'Depreciation',
             assetChoiceLabel(methods, row.depreciationMethod),
           ),
-        (
-          Icons.inventory_2_outlined,
-          [
-            if (subCategories != null)
-              assetCount(subCategories, 'sub category', 'sub categories'),
-            assetCount(row.assetCount, 'asset'),
-          ].join(' · '),
-        ),
+        if (subCategories != null)
+          CardDetail('Sub Categories', '$subCategories'),
+        CardDetail('Assets', '${row.assetCount}'),
       ],
     );
   }

@@ -12,7 +12,6 @@ import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_card.dart';
-import '../../widgets/general/chips.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
@@ -485,16 +484,14 @@ class _DetailsPageState extends State<_DetailsPage>
   ]) => AssetCard(
     title: rule.field,
     actions: actions,
-    chips: [
-      GenericChip(
-        label: assetChoiceLabel(const {}, rule.level),
-        color: switch (rule.level) {
-          'REQUIRED' => AppTheme.dangerColor,
-          'OPTIONAL' => Colors.teal,
-          _ => Colors.blueGrey,
-        },
-      ),
-    ],
+    status: (
+      label: assetChoiceLabel(const {}, rule.level),
+      color: switch (rule.level) {
+        'REQUIRED' => AppTheme.dangerColor,
+        'OPTIONAL' => Colors.teal,
+        _ => Colors.blueGrey,
+      },
+    ),
   );
 
   Widget _heading(String text) => Padding(
@@ -615,21 +612,19 @@ class _DetailsPageState extends State<_DetailsPage>
     onRetry: provider.loadAssets,
     onLoadMore: provider.loadMoreAssets,
     card: (asset) => AssetCard(
+      tag: asset.code,
       title: asset.name,
-      subtitle: [asset.code, ?asset.subCategoryName].join(' · '),
+      subtitle: asset.subCategoryName,
       onTap: provider.canViewAsset ? () => _openAsset(asset.id) : null,
-      chips: [
-        if (asset.status.isNotEmpty)
-          GenericChip(
-            label: assetChoiceLabel(const {}, asset.status),
-            color: assetStatusColor(asset.status),
-          ),
-      ],
-      lines: [
-        if (asset.location != null)
-          (Icons.location_on_outlined, asset.location!),
-        if (asset.custodian != null)
-          (Icons.person_outline_rounded, asset.custodian!),
+      status: asset.status.isEmpty
+          ? null
+          : (
+              label: assetChoiceLabel(const {}, asset.status),
+              color: assetStatusColor(asset.status),
+            ),
+      details: [
+        if (asset.location != null) CardDetail('Location', asset.location!),
+        if (asset.custodian != null) CardDetail('Custodian', asset.custodian!),
       ],
     ),
   );

@@ -73,11 +73,23 @@ void main() {
 
       expect(find.text('Delivery Truck'), findsOneWidget);
       expect(find.text('VEH-0061'), findsOneWidget);
-      expect(find.text('Rahim Uddin (101)'), findsNWidgets(2));
-      expect(find.text('Since 1 Dec 2026'), findsOneWidget);
-      expect(find.text('1 Dec 2026 to 5 Dec 2026'), findsOneWidget);
+      expect(
+        find.text('Operator: Rahim Uddin (101)', findRichText: true),
+        findsNWidgets(2),
+      );
+      expect(
+        find.text('Assigned From: 1 Dec 2026', findRichText: true),
+        findsNWidgets(2),
+      );
+      expect(
+        find.text('Assigned To: 5 Dec 2026', findRichText: true),
+        findsOneWidget,
+      );
       // Only the first was made for a request.
-      expect(find.text('For a Request'), findsOneWidget);
+      expect(
+        find.text('For Request By: Rahim Uddin', findRichText: true),
+        findsOneWidget,
+      );
       expect(
         api
             .callsTo(ApiEndpoints.assetAssignmentList)

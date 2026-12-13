@@ -166,7 +166,11 @@ void main() {
       expect(find.text('Active'), findsOneWidget);
       expect(find.text('Idle'), findsOneWidget);
       expect(find.text('Vehicles · Trucks'), findsNWidgets(2));
-      expect(find.text('2,500,000 · Bought 15 Mar 2026'), findsNWidgets(2));
+      expect(find.text('Cost: 2,500,000', findRichText: true), findsNWidgets(2));
+      expect(
+        find.text('Purchased: 15 Mar 2026', findRichText: true),
+        findsNWidgets(2),
+      );
       expect(api.callsTo(_listEndpoint).single.query['page'], 1);
     });
 
@@ -602,12 +606,18 @@ void main() {
       await openTab(tester, 'Assignments');
       expect(find.text('Salma Akter'), findsOneWidget);
       expect(find.text('1 Apr 2026 – 1 May 2026'), findsOneWidget);
-      expect(find.text('Hauling gravel'), findsOneWidget);
+      expect(
+        find.text('Notes: Hauling gravel', findRichText: true),
+        findsOneWidget,
+      );
 
       await openTab(tester, 'Custodians');
       expect(find.text('Rahim Uddin (101)'), findsOneWidget);
       expect(find.text('Since 1 Apr 2026'), findsOneWidget);
-      expect(find.text('Driver'), findsOneWidget);
+      expect(
+        find.text('Designation: Driver', findRichText: true),
+        findsOneWidget,
+      );
 
       await openTab(tester, 'Status History');
       expect(find.text('01-04-2026 09:00:00 AM'), findsOneWidget);

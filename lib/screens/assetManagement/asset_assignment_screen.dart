@@ -10,7 +10,6 @@ import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/filters/debounced_search_controller.dart';
-import '../../widgets/general/chips.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../requisitionManagement/utils/requisition_widgets.dart'
     show RequisitionDateField;
@@ -222,31 +221,19 @@ class _ListPageState extends State<_ListPage> {
     final from = row.assignedFrom;
     final until = row.assignedTo;
     return AssetCard(
+      tag: row.assetCode,
       title: row.assetName,
-      subtitle: row.assetCode,
       onTap: () => _open(row.id),
-      chips: [
-        if (row.status.isNotEmpty)
-          GenericChip(
-            label: row.status,
-            color: assetAllocationColor(row.status),
-          ),
-        if (row.requesterName != null)
-          const GenericChip(label: 'For a Request', color: Colors.teal),
-      ],
-      lines: [
+      status: row.status.isEmpty
+          ? null
+          : (label: row.status, color: assetAllocationColor(row.status)),
+      details: [
         if (operator != null)
-          (
-            Icons.person_outline_rounded,
-            '$operator (${row.operatorId ?? '—'})',
-          ),
-        if (from != null)
-          (
-            Icons.event_outlined,
-            until == null
-                ? 'Since ${assetDate(from)}'
-                : '${assetDate(from)} to ${assetDate(until)}',
-          ),
+          CardDetail('Operator', '$operator (${row.operatorId ?? '—'})'),
+        if (row.requesterName != null)
+          CardDetail('For Request By', row.requesterName!),
+        if (from != null) CardDetail('Assigned From', assetDate(from)),
+        if (until != null) CardDetail('Assigned To', assetDate(until)),
       ],
       actions: [
         if (provider.canViewHistory)

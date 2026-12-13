@@ -11,10 +11,16 @@ import '../../../repositories/assetManagementRepositories/asset_api_repository.d
 import '../../../services/api_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/common_primitives.dart';
+import '../../../widgets/cards/standard_list_card.dart';
 import '../../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../../widgets/filters/entity_filter_dropdown.dart';
+import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/expandable_fab.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
+
+// What a list card is given, so the pages that build [AssetCard]s need no import.
+export '../../../widgets/cards/standard_list_card.dart'
+    show CardDetail, CardStatus;
 
 // ── Sheets and dialogs ──────────────────────────────────────────────────────
 
@@ -262,12 +268,21 @@ class AssetMessage extends StatelessWidget {
 
 typedef AssetAction = ({IconData icon, String label, VoidCallback onTap});
 
-/// A compact list card: a title, a line under it, chips and detail lines.
+/// A list card on the app's list-card layout ([StandardListCard]): the [tag]
+/// (a code or number) top left with the [title] under it, the status top right,
+/// a plain [subtitle], the [details] on a panel and, where the web table has
+/// the column, a [footer].
 class AssetCard extends StatelessWidget {
   final String title;
   final String? subtitle;
-  final List<Widget> chips;
-  final List<(IconData, String)> lines;
+
+  /// A short identifier in a chip, top left, such as an asset code.
+  final String? tag;
+  final Color tagColor;
+  final CardStatus? status;
+  final List<CardDetail> details;
+  final String? footer;
+  final List<Widget> footerChips;
   final VoidCallback? onTap;
 
   /// No menu is shown when empty.
@@ -277,96 +292,46 @@ class AssetCard extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
-    this.chips = const [],
-    this.lines = const [],
+    this.tag,
+    this.tagColor = AppTheme.secondaryColor,
+    this.status,
+    this.details = const [],
+    this.footer,
+    this.footerChips = const [],
     this.onTap,
     this.actions = const [],
   });
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final shape = RoundedSuperellipseBorder(
-      borderRadius: BorderRadius.circular(16),
-    );
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      shape: shape,
-      child: InkWell(
-        onTap: onTap,
-        customBorder: shape,
-        child: Padding(
-          // Less above when there is a menu, which brings its own height.
-          padding: EdgeInsets.fromLTRB(12, actions.isEmpty ? 8 : 4, 4, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.textTheme.bodyMedium?.color,
-                          ),
-                        ),
-                        if (subtitle != null)
-                          Text(subtitle!, style: theme.textTheme.labelLarge),
-                      ],
-                    ),
+  Widget build(BuildContext context) => StandardListCard(
+    tag: tag == null || tag!.isEmpty
+        ? null
+        : GenericChip(label: tag!, color: tagColor),
+    title: title,
+    subtitle: subtitle == null || subtitle!.isEmpty ? null : subtitle,
+    status: status,
+    details: details,
+    footer: footer,
+    footerChips: footerChips,
+    onTap: onTap,
+    menu: actions.isEmpty
+        ? null
+        : PopupMenuButton<AssetAction>(
+            tooltip: 'Actions for $title',
+            padding: EdgeInsets.zero,
+            onSelected: (action) => action.onTap(),
+            itemBuilder: (_) => [
+              for (final action in actions)
+                PopupMenuItem(
+                  value: action,
+                  child: Row(
+                    spacing: 8,
+                    children: [Icon(action.icon, size: 18), Text(action.label)],
                   ),
-                  if (actions.isEmpty)
-                    const SizedBox(width: 8)
-                  else
-                    SizedBox(
-                      height: 28,
-                      width: 32,
-                      child: PopupMenuButton<AssetAction>(
-                        tooltip: 'Actions for $title',
-                        padding: EdgeInsets.zero,
-                        iconSize: 20,
-                        icon: const Icon(Icons.more_vert_rounded),
-                        onSelected: (action) => action.onTap(),
-                        itemBuilder: (_) => [
-                          for (final action in actions)
-                            PopupMenuItem(
-                              value: action,
-                              child: Row(
-                                spacing: 8,
-                                children: [
-                                  Icon(action.icon, size: 18),
-                                  Text(action.label),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-              if (chips.isNotEmpty)
-                Wrap(spacing: 6, runSpacing: 4, children: chips),
-              for (final (icon, text) in lines)
-                Row(
-                  spacing: 6,
-                  children: [
-                    Icon(icon, size: 14, color: theme.colorScheme.outline),
-                    Expanded(
-                      child: Text(text, style: theme.textTheme.labelLarge),
-                    ),
-                  ],
                 ),
             ],
           ),
-        ),
-      ),
-    );
-  }
+  );
 }
 
 // ── Details tabs ────────────────────────────────────────────────────────────
@@ -560,6 +525,16 @@ String assetDate(String? value) {
   if (value == null || value.isEmpty) return '—';
   final date = DateTime.tryParse(value);
   return date == null ? value : DateFormat('d MMM yyyy').format(date);
+}
+
+/// An ISO time as "31 Jan 2026, 3:05 PM" in local time; anything else as it
+/// came.
+String assetDateTime(String? value) {
+  if (value == null || value.isEmpty) return '—';
+  final time = DateTime.tryParse(value);
+  return time == null
+      ? value
+      : DateFormat('d MMM yyyy, h:mm a').format(time.toLocal());
 }
 
 String assetMoney(double amount) => NumberFormat('#,##0.##').format(amount);

@@ -91,8 +91,15 @@ void main() {
       expect(find.text('Vehicles'), findsOneWidget);
       expect(find.text('VEH'), findsOneWidget);
       expect(find.text('Depreciable'), findsOneWidget);
-      expect(find.text('Straight Line'), findsOneWidget);
-      expect(find.text('2 sub categories · 1 asset'), findsOneWidget);
+      expect(
+        find.text('Depreciation: Straight Line', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Sub Categories: 2', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text('Assets: 1', findRichText: true), findsOneWidget);
       final query = api.callsTo(ApiEndpoints.assetCategoryFetch).last.query;
       expect(query['company_id'], ownCompanyId);
       expect(query.containsKey('search'), isFalse);
@@ -281,7 +288,7 @@ void main() {
       final api = FakeAssetApi();
       await openAssetPage(tester, api, _subCategoryPage);
       expect(find.text('Trucks'), findsOneWidget);
-      expect(find.text('3 assets'), findsOneWidget);
+      expect(find.text('Assets: 3', findRichText: true), findsOneWidget);
 
       await tap(tester, find.byTooltip('Filters'));
       await _pick(tester, 'All Categories', 'Computers');
@@ -627,9 +634,14 @@ void main() {
 
       await openChain(tester);
 
-      expect(find.text('Level 1 · Department Head'), findsOneWidget);
-      expect(find.text('Level 2 · Finance'), findsOneWidget);
-      expect(find.text('Karim Mia (102) · Manager'), findsOneWidget);
+      expect(find.text('Level 1'), findsOneWidget);
+      expect(find.text('Department Head'), findsOneWidget);
+      expect(find.text('Level 2'), findsOneWidget);
+      expect(find.text('Finance'), findsOneWidget);
+      expect(
+        find.text('Karim Mia (102): Manager', findRichText: true),
+        findsOneWidget,
+      );
       final query = api.callsTo(ApiEndpoints.assetApprovalLevels).last.query;
       expect(query['company_id'], ownCompanyId);
       expect(query['category_id'], '1');
@@ -665,7 +677,7 @@ void main() {
       await openAssetPage(tester, api, _signatoryPage);
       await openChain(tester);
 
-      await _cardAction(tester, 'Level 1 · Department Head', 'Edit');
+      await _cardAction(tester, 'Department Head', 'Edit');
       await _enter(tester, 'Level Name', 'Head');
       await _submit(tester, 'Save Changes');
 
@@ -684,13 +696,13 @@ void main() {
 
       await tap(
         tester,
-        find.byTooltip('Actions for Level 1 · Department Head'),
+        find.byTooltip('Actions for Department Head'),
       );
       expect(find.text('Delete'), findsNothing);
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
 
-      await _cardAction(tester, 'Level 2 · Finance', 'Delete');
+      await _cardAction(tester, 'Finance', 'Delete');
       await _confirmDelete(tester);
 
       expect(

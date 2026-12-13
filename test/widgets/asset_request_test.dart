@@ -47,7 +47,8 @@ Future<void> _pick(
   String placeholder,
   String value,
 ) async {
-  await tap(tester, find.text(placeholder));
+  // The list behind the sheet can carry the same word (a request's type).
+  await tap(tester, find.text(placeholder).last);
   await tap(tester, find.text(value).last);
 }
 
@@ -118,12 +119,16 @@ void main() {
       await openAssetPage(tester, api, _myList);
 
       expect(find.text('Trucks'), findsOneWidget);
-      expect(find.text('Vehicles · Qty 2'), findsNWidgets(2));
+      expect(find.text('Vehicles'), findsNWidgets(2));
+      expect(find.text('Qty: 2', findRichText: true), findsNWidgets(2));
       expect(find.text('Draft'), findsOneWidget);
       expect(find.text('Waiting for Stock'), findsOneWidget);
-      expect(find.text('Needed by 15 Mar 2099'), findsNWidgets(2));
+      expect(
+        find.text('Required By: 15 Mar 2099', findRichText: true),
+        findsNWidgets(2),
+      );
       // Their own name is not worth a line.
-      expect(find.text('Rahim Uddin (101)'), findsNothing);
+      expect(find.textContaining('Rahim Uddin', findRichText: true), findsNothing);
       expect(
         api.callsTo(_myListEndpoint).single.query['company_id'],
         ownCompanyId,
@@ -134,7 +139,10 @@ void main() {
       final api = FakeAssetRequestApi();
       await openAssetPage(tester, api, _allList);
 
-      expect(find.text('Rahim Uddin (101)'), findsNWidgets(2));
+      expect(
+        find.text('Requester: Rahim Uddin (101)', findRichText: true),
+        findsNWidgets(2),
+      );
       expect(api.callsTo(ApiEndpoints.assetRequestList(_all)), hasLength(1));
       expect(api.callsTo(_myListEndpoint), isEmpty);
     });

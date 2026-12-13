@@ -254,33 +254,32 @@ class _ListPageState extends State<_ListPage> {
     // Only an approved request is waiting for, or has, an asset.
     final allocation = row.statusKey == 'APPROVED' ? row.assignmentStatus : '';
     return AssetCard(
+      tag: row.requestType,
       title: row.subCategoryName,
-      subtitle: [
-        if (row.categoryName.isNotEmpty) row.categoryName,
-        'Qty ${row.quantity}',
-      ].join(' · '),
+      subtitle: row.categoryName,
       onTap: () => _open(row.id),
-      chips: [
-        if (row.status.isNotEmpty)
-          GenericChip(
-            label: row.status,
-            color: assetRequestStatusColor(row.statusKey),
-          ),
+      status: row.status.isEmpty
+          ? null
+          : (label: row.status, color: assetRequestStatusColor(row.statusKey)),
+      details: [
+        if (!_scope.isMine)
+          CardDetail('Requester', '${row.requesterName} (${row.requesterId})'),
+        CardDetail('Qty', '${row.quantity}'),
+        if (row.project != null) CardDetail('Project', row.project!),
+        if (row.requiredDate != null)
+          CardDetail('Required By', assetDate(row.requiredDate)),
+        if (row.description != null)
+          CardDetail('Description', row.description!, maxLines: 2),
+      ],
+      footer: row.createdAt == null
+          ? null
+          : 'Created ${assetDateTime(row.createdAt)}',
+      footerChips: [
         if (allocation.isNotEmpty)
           GenericChip(
             label: allocation,
             color: assetAllocationColor(allocation),
           ),
-      ],
-      lines: [
-        if (!_scope.isMine)
-          (
-            Icons.person_outline_rounded,
-            '${row.requesterName} (${row.requesterId})',
-          ),
-        (Icons.sell_outlined, [row.requestType, ?row.project].join(' · ')),
-        if (row.requiredDate != null)
-          (Icons.event_outlined, 'Needed by ${assetDate(row.requiredDate)}'),
       ],
       actions: [
         if (provider.canViewHistory)

@@ -108,8 +108,11 @@ void main() {
 
       expect(find.text('Delivery Truck'), findsOneWidget);
       expect(find.text('Pending'), findsOneWidget);
-      expect(find.text('The job is done'), findsNWidgets(2));
-      expect(find.text('Rahim Uddin (101)'), findsNothing);
+      expect(
+        find.text('Reason: The job is done', findRichText: true),
+        findsNWidgets(2),
+      );
+      expect(find.textContaining('Rahim Uddin', findRichText: true), findsNothing);
       expect(
         api.callsTo(_myListEndpoint).single.query['company_id'],
         ownCompanyId,
@@ -120,7 +123,10 @@ void main() {
       final api = FakeAssetReturnApi();
       await openAssetPage(tester, api, _allList);
 
-      expect(find.text('Rahim Uddin (101)'), findsNWidgets(2));
+      expect(
+        find.text('Operator: Rahim Uddin (101)', findRichText: true),
+        findsNWidgets(2),
+      );
       expect(api.callsTo(ApiEndpoints.assetReturnList(_all)), hasLength(1));
       expect(api.callsTo(_myListEndpoint), isEmpty);
       expect(find.byTooltip('New Return Request'), findsNothing);

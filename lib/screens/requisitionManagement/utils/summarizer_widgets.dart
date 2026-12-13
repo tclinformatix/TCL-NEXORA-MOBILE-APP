@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../models/requisitionManagement/summarizer_models.dart';
 import '../../../theme/app_theme.dart';
+import '../../../widgets/cards/standard_list_card.dart';
 import '../../../widgets/general/chips.dart';
 import 'daily_site_widgets.dart';
 import 'requisition_widgets.dart';
@@ -83,7 +84,8 @@ class TopSheetTotalsCard extends StatelessWidget {
   }
 }
 
-/// One project's summary.
+/// One project's summary, on the app's list-card layout
+/// ([StandardListCard]).
 class TopSheetCard extends StatelessWidget {
   final TopSheetRow row;
 
@@ -94,55 +96,34 @@ class TopSheetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final status = row.statusLabel;
-    final particulars = row.particulars;
     final remarks = row.remarks;
 
-    return Card(
-      margin: _cardMargin,
-      shape: _cardShape,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 6,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text(row.projectName, style: theme.cardTitle)),
-                // Held to the title's line, so it leaves no gap under it.
-                if (menu case final menu?)
-                  SizedBox(height: 28, width: 32, child: menu),
-              ],
-            ),
-            if (status != null || row.isStale)
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  if (status != null)
-                    OutlinedChip(
-                      label: status,
-                      color: _statusColor(row.status),
-                    ),
-                  if (row.isStale)
-                    const OutlinedChip(
-                      label: 'Lines changed',
-                      color: Colors.orange,
-                    ),
-                ],
-              ),
-            Text(
-              particulars ?? 'No summary written',
-              style: particulars == null ? theme.cardDetail : theme.cardValue,
-            ),
-            DailySiteFigures(amount: row.amount, paid: row.paid, due: row.due),
-            if (remarks != null)
-              RequisitionCardRow(icon: Icons.notes_rounded, text: remarks),
-          ],
+    return StandardListCard(
+      title: row.projectName,
+      subtitle: row.particulars ?? 'No summary written',
+      status: status == null
+          ? null
+          : (label: status, color: _statusColor(row.status)),
+      menu: menu,
+      details: [
+        CardDetail('Amount', requisitionMoney(row.amount)),
+        CardDetail(
+          'Paid',
+          requisitionMoney(row.paid),
+          valueColor: row.paid > 0 ? Colors.green : null,
         ),
-      ),
+        CardDetail(
+          'Due',
+          requisitionMoney(row.due),
+          valueColor: row.due > 0 ? AppTheme.dangerColor : null,
+        ),
+        if (remarks != null) CardDetail('Remarks', remarks, maxLines: 2),
+      ],
+      footerChips: [
+        if (row.isStale)
+          const GenericChip(label: 'Lines changed', color: Colors.orange),
+      ],
     );
   }
 }

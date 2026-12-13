@@ -347,18 +347,16 @@ class _SignatoryPageState extends State<_SignatoryPage> {
           itemBuilder: (context, index) {
             final level = provider.levels[index];
             return AssetCard(
-              title: 'Level ${level.number} · ${level.name}',
+              tag: 'Level ${level.number}',
+              title: level.name,
               subtitle: assetCount(
                 level.signatories.length,
                 'signatory',
                 'signatories',
               ),
-              lines: [
+              details: [
                 for (final person in level.signatories)
-                  (
-                    Icons.person_outline_rounded,
-                    [person.label, ?person.designation].join(' · '),
-                  ),
+                  CardDetail(person.label, person.designation ?? '—'),
               ],
               actions: [
                 if (provider.canUpdate)

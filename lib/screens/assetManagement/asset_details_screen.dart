@@ -421,18 +421,17 @@ class _DetailsPageState extends State<_DetailsPage>
         AssetCard(
           title: entry.operator ?? entry.location ?? 'Assignment',
           subtitle: _period(entry.from, entry.to),
-          chips: [
-            if (entry.status != null)
-              GenericChip(label: entry.status!, color: Colors.indigo),
-          ],
-          lines: [
+          status: entry.status == null
+              ? null
+              : (label: entry.status!, color: Colors.indigo),
+          details: [
             if (entry.operator != null && entry.location != null)
-              (Icons.location_on_outlined, entry.location!),
-            if (entry.project != null)
-              (Icons.work_outline_rounded, entry.project!),
+              CardDetail('Location', entry.location!),
+            if (entry.project != null) CardDetail('Project', entry.project!),
             if (entry.condition != null)
-              (Icons.health_and_safety_outlined, entry.condition!),
-            if (entry.notes != null) (Icons.notes_rounded, entry.notes!),
+              CardDetail('Condition', entry.condition!),
+            if (entry.notes != null)
+              CardDetail('Notes', entry.notes!, maxLines: 2),
           ],
         ),
     ]);
@@ -450,9 +449,9 @@ class _DetailsPageState extends State<_DetailsPage>
         AssetCard(
           title: entry.name,
           subtitle: _period(entry.from, entry.to),
-          lines: [
+          details: [
             if (entry.designation != null)
-              (Icons.badge_outlined, entry.designation!),
+              CardDetail('Designation', entry.designation!),
           ],
         ),
     ]);

@@ -100,9 +100,12 @@ void main() {
       expect(find.text('REQ-2026-001'), findsOneWidget);
       expect(find.text('Rampura Residential Tower'), findsOneWidget);
       expect(find.text('Tanvir Ltd'), findsOneWidget);
-      expect(find.text('Requested by Rahim Uddin'), findsOneWidget);
-      expect(find.text('1 item'), findsOneWidget);
-      expect(find.text('5,000'), findsOneWidget);
+      expect(
+        find.text('Creator: Rahim Uddin', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text('Items: 1', findRichText: true), findsOneWidget);
+      expect(find.text('Total: 5,000', findRichText: true), findsOneWidget);
       expect(_lastQuery(api).containsKey('status'), isFalse);
     });
 
@@ -118,8 +121,12 @@ void main() {
         size('Rampura Residential Tower'),
         theme.textTheme.labelLarge?.fontSize,
       );
+      // The details are rich text: the title's span carries the style.
+      final creator = tester.widget<RichText>(
+        find.text('Creator: Rahim Uddin', findRichText: true),
+      );
       expect(
-        size('Requested by Rahim Uddin'),
+        (creator.text as TextSpan).children!.first.style?.fontSize,
         theme.textTheme.labelLarge?.fontSize,
       );
     });
@@ -139,7 +146,7 @@ void main() {
       );
       await openRequisitionPage(tester, api, _list);
 
-      expect(find.text('PO PO-1, PO-2'), findsOneWidget);
+      expect(find.text('PO: PO-1, PO-2', findRichText: true), findsOneWidget);
       expect(find.text('Raised for PO'), findsOneWidget);
       expect(find.text('Partly Fulfilled'), findsOneWidget);
     });

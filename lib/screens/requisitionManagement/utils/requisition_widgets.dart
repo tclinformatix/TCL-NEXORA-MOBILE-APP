@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../models/requisitionManagement/requisition_models.dart';
 import '../../../utils/color_resolver.dart';
+import '../../../widgets/cards/standard_list_card.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/expandable_fab.dart';
@@ -216,7 +217,9 @@ class RequisitionCardRow extends StatelessWidget {
   );
 }
 
-/// One row of a requisition list.
+/// One row of a requisition list, on the app's list-card layout
+/// ([StandardListCard]): priority top left, status top right, then the number,
+/// the project, what the web table shows as columns, and when it was created.
 class RequisitionCard extends StatelessWidget {
   final RequisitionListItem requisition;
   final VoidCallback onTap;
@@ -233,119 +236,44 @@ class RequisitionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final r = requisition;
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 4, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 2,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(r.requisitionNo, style: theme.cardTitle),
-                          Text(
-                            r.projectName,
-                            style: theme.cardDetail,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  ?menu,
-                  if (menu == null) const SizedBox(width: 8),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    RequisitionStatusChip(
-                      status: r.status,
-                      label: r.statusDisplay,
-                    ),
-                    RequisitionPriorityChip(
-                      priority: r.priority,
-                      label: r.priorityDisplay,
-                    ),
-                    if (r.raisedForPo)
-                      const GenericChip(
-                        label: 'Raised for PO',
-                        color: Colors.indigo,
-                      ),
-                    if (r.fulfilmentStatus != 'NOT_STARTED')
-                      GenericChip(
-                        label: fulfilmentLabel(r.fulfilmentStatus),
-                        color: Colors.teal,
-                      ),
-                  ],
-                ),
-              ),
-              if (r.description != null)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Text(
-                    r.description!,
-                    style: theme.cardDetail,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              if (r.requestedByName != null)
-                RequisitionCardRow(
-                  icon: Icons.person_outline_rounded,
-                  text: 'Requested by ${r.requestedByName}',
-                ),
-              RequisitionCardRow(
-                icon: Icons.event_rounded,
-                text:
-                    'Created ${requisitionDate(r.createdAt)}'
-                    '${r.requiredByDate == null ? '' : ' · Required by ${requisitionDate(r.requiredByDate)}'}',
-              ),
-              if (r.purchaseOrderNos.isNotEmpty)
-                RequisitionCardRow(
-                  icon: Icons.receipt_long_rounded,
-                  text: 'PO ${r.purchaseOrderNos.join(', ')}',
-                ),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      '${r.lineItemCount} item${r.lineItemCount == 1 ? '' : 's'}',
-                      style: theme.cardDetail,
-                    ),
-                    Text(
-                      requisitionMoney(r.totalAmount),
-                      style: theme.cardTitle,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+    final creator = r.createdByName ?? r.requestedByName;
+    return StandardListCard(
+      tag: GenericChip(
+        label: r.priorityDisplay,
+        color: ColorResolver.requisitionPriorityColor(r.priority),
       ),
+      title: r.requisitionNo,
+      subtitle: r.projectName,
+      status: (
+        label: r.statusDisplay,
+        color: ColorResolver.requisitionStatusColor(r.status),
+      ),
+      onTap: onTap,
+      menu: menu,
+      details: [
+        if (r.description != null)
+          CardDetail('Description', r.description!, maxLines: 3),
+        if (r.requiredByDate != null)
+          CardDetail('Required By', requisitionDate(r.requiredByDate)),
+        if (creator != null) CardDetail('Creator', creator),
+        CardDetail('Items', '${r.lineItemCount}'),
+        CardDetail('Total', requisitionMoney(r.totalAmount)),
+        if (r.purchaseOrderNos.isNotEmpty)
+          CardDetail('PO', r.purchaseOrderNos.join(', ')),
+      ],
+      footer: r.createdAt == null
+          ? null
+          : 'Created ${requisitionDateTime(r.createdAt)}',
+      footerChips: [
+        if (r.raisedForPo)
+          const GenericChip(label: 'Raised for PO', color: Colors.indigo),
+        if (r.fulfilmentStatus != 'NOT_STARTED')
+          GenericChip(
+            label: fulfilmentLabel(r.fulfilmentStatus),
+            color: Colors.teal,
+          ),
+      ],
     );
   }
 }

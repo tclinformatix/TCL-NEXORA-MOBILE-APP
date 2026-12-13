@@ -694,6 +694,7 @@ period report is a smaller `AppBarChart` example.
 |---|---|
 | `InfoCard` + `InfoRow` | Read-only "detail" display sections (icon+title header, divider, list of label/value rows). `InfoRow` auto-distributes label/value column width based on relative text length (clamped 30/70) when both are plain text; pass `valueWidget` instead of `value` for a custom widget (badge, chip, etc.) in the value slot. `InfoCard.margin` is optional — omit it if you're spacing cards via an outer `Row`/`Column`, set it if cards stack in a plain vertical list. |
 | `OutlinedInfoCard` / `OutlinedErrorCard` | Bordered info/error banners — used inside `FeatureFilterDrawer` for the utils-error state, and standalone elsewhere. |
+| `StandardListCard` (`standard_list_card.dart`) | The **list card layout**, so a new list card is data, not layout. Status = `SolidColorChip` (labelLarge) **top right**; top left is a `GenericChip` `tag` for the one other thing worth a chip, or, with none, the primary `title` (with a tag the title comes under it); `subtitle` = what immediately relates to the title, plain labelLarge; `details` (`CardDetail`s → `TitleValueText` in a `Wrap`) on a translucent blue-grey panel; `footer` = plain "Created …" line **only if the item carries it and the web table has that column**; `footerChips` for flags; `menu` is the popup menu. `AssetCard` (asset module) and `RequisitionCard` / `TopSheetCard` are thin wrappers. Details are rich text: tests find them with `find.text('Qty: 2', findRichText: true)`. |
 
 ### General — `lib/widgets/general/`
 
@@ -1860,7 +1861,7 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
   "Raise for PO" fetches them into `RequisitionLinePickerModal` first.
 - **Item history** (`RequisitionItemHistoryScreen`) is opened from a line's menu; its filter choices
   come from the summary endpoint's `facets`.
-- Compact card type scale: `RequisitionCardText` (`cardTitle` / `cardValue` / `cardDetail`).
+- List cards (`RequisitionCard`, `TopSheetCard`) are on `StandardListCard`; `RequisitionCardText` (`cardTitle` / `cardValue` / `cardDetail`) remains for the line cards and daily-site blocks.
 - Tests: `test/widgets/requisition_*_test.dart` over `test/helpers/requisition_fixtures.dart` (fake
   ERP; `failures[endpoint]` makes one call fail) and `requisition_test_app.dart`.
 - **Daily Site Requisitions** (`DailySiteRequisitionScreen`) is one day's sheet, not a paged list:

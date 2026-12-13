@@ -19,7 +19,6 @@ import '../../widgets/filters/debounced_search_controller.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
-import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
@@ -476,30 +475,23 @@ class _ListPageState extends State<_ListPage> {
   Widget _card(AssetListProvider provider, AssetRow row) {
     final kind = [?row.categoryName, ?row.subCategoryName].join(' · ');
     return AssetCard(
+      tag: row.code,
       title: row.name,
-      subtitle: row.code,
+      subtitle: kind,
       onTap: () => _open(row.id),
-      chips: [
-        if (row.status.isNotEmpty)
-          GenericChip(
-            label: assetChoiceLabel(provider.choices.statuses, row.status),
-            color: assetStatusColor(row.status),
-          ),
-      ],
-      lines: [
-        if (kind.isNotEmpty) (Icons.category_outlined, kind),
-        if (row.location != null) (Icons.location_on_outlined, row.location!),
-        if (row.custodian != null)
-          (Icons.person_outline_rounded, row.custodian!),
-        if (row.purchaseCost != null || row.purchaseDate != null)
-          (
-            Icons.sell_outlined,
-            [
-              if (row.purchaseCost != null) assetMoney(row.purchaseCost!),
-              if (row.purchaseDate != null)
-                'Bought ${assetDate(row.purchaseDate)}',
-            ].join(' · '),
-          ),
+      status: row.status.isEmpty
+          ? null
+          : (
+              label: assetChoiceLabel(provider.choices.statuses, row.status),
+              color: assetStatusColor(row.status),
+            ),
+      details: [
+        if (row.location != null) CardDetail('Location', row.location!),
+        if (row.custodian != null) CardDetail('Custodian', row.custodian!),
+        if (row.purchaseCost != null)
+          CardDetail('Cost', assetMoney(row.purchaseCost!)),
+        if (row.purchaseDate != null)
+          CardDetail('Purchased', assetDate(row.purchaseDate)),
       ],
       actions: [
         if (provider.canViewHistory)

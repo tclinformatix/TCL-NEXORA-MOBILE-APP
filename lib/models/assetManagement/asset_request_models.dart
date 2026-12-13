@@ -50,6 +50,7 @@ class AssetRequestRow {
   final String status;
   final String assignmentStatus;
   final String? description;
+  final String? createdAt;
 
   const AssetRequestRow({
     required this.id,
@@ -64,6 +65,7 @@ class AssetRequestRow {
     this.status = '',
     this.assignmentStatus = '',
     this.description,
+    this.createdAt,
   });
 
   /// The status as its key, such as `APPROVED`.
@@ -84,6 +86,7 @@ class AssetRequestRow {
       status: _text(json['status']),
       assignmentStatus: _text(json['asset_assignment_status']),
       description: _optional(json['description']),
+      createdAt: _optional(json['created_at']),
     );
   }
 }

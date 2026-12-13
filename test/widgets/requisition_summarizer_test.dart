@@ -123,7 +123,10 @@ void main() {
       expect(find.text('13,800'), findsOneWidget);
       expect(find.text('1 new to summarize'), findsOneWidget);
       expect(find.text('Diesel 100 ltr at 110 = 11,000.'), findsOneWidget);
-      expect(find.text('Urgent delivery'), findsOneWidget);
+      expect(
+        find.text('Remarks: Urgent delivery', findRichText: true),
+        findsOneWidget,
+      );
     });
 
     testWidgets('marks how each summary came to be', (tester) async {
