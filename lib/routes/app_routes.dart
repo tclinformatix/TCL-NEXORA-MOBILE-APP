@@ -5,6 +5,10 @@ import 'package:nexora/repositories/assetManagementRepositories/asset_setup_repo
 import 'package:nexora/screens/assetManagement/asset_class_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_assignment_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_details_screen.dart';
+import 'package:nexora/screens/assetManagement/asset_meter_reading_details_screen.dart';
+import 'package:nexora/screens/assetManagement/asset_fuel_log_details_screen.dart';
+import 'package:nexora/screens/assetManagement/asset_work_log_details_screen.dart';
+import 'package:nexora/screens/assetManagement/asset_maintenance_plan_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_return_details_screen.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_return_repository.dart';
 import 'package:nexora/screens/assetManagement/asset_request_details_screen.dart';
@@ -503,6 +507,14 @@ class AppRoutes {
   static const String assetAssignments = '/asset-management/asset-assignment';
   static const String assetAssignmentDetails =
       '/asset-management/asset-assignment/details';
+  static const String assetMeterReadingDetails =
+      '/asset-management/asset-meter-reading/details';
+  static const String assetFuelLogDetails =
+      '/asset-management/asset-fuel-log/details';
+  static const String assetWorkLogDetails =
+      '/asset-management/asset-work-log/details';
+  static const String assetMaintenancePlanDetails =
+      '/asset-management/asset-maintenance-plan/details';
 
   // General
   static const String settings = '/settings';
@@ -978,6 +990,24 @@ class AppRoutes {
     allAssetRequestDetails: (context) =>
         _assetRequestDetails(context, AssetRequestScope.all),
     assetAssignmentDetails: (context) => AssetAssignmentDetailsScreen(
+      id: '${ModalRoute.of(context)?.settings.arguments}',
+    ),
+    assetMeterReadingDetails: (context) => AssetMeterReadingDetailsScreen(
+      id: '${ModalRoute.of(context)?.settings.arguments}',
+    ),
+    assetFuelLogDetails: (context) => AssetFuelLogDetailsScreen(
+      id: '${ModalRoute.of(context)?.settings.arguments}',
+    ),
+    assetWorkLogDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      return args is Map
+          ? AssetWorkLogDetailsScreen(
+              id: '${args['id']}',
+              companyId: args['companyId'] as String?,
+            )
+          : AssetWorkLogDetailsScreen(id: '$args');
+    },
+    assetMaintenancePlanDetails: (context) => AssetMaintenancePlanDetailsScreen(
       id: '${ModalRoute.of(context)?.settings.arguments}',
     ),
     myAssetReturnDetails: (context) =>

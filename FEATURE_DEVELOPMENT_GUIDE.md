@@ -1918,8 +1918,8 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
 - Backend bug (not fixed in the app): ERP `update_asset` checks the class's `status` instead of the
   asset's, so every edit is refused until it is fixed there.
 - Tests: `test/widgets/asset_test.dart` with `test/helpers/asset_fixtures.dart`.
-- Meter readings, fuel logs, work logs and maintenance plans are not rebuilt yet and are not listed
-  in the drawer. Not exercised against a live backend.
+- Meter readings, fuel logs, work logs and maintenance plans are rebuilt too: see "Asset Logs" below.
+  Not exercised against a live backend.
 
 ### Asset Requests (`asset_request_screens.dart`, `asset_request_details_screen.dart`)
 
@@ -1962,6 +1962,39 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
 - Backend bugs: a single record's history always fails (it filters on a `company` field the model
   does not have), and the approve/reject notification links to the asset request page.
 - Tests: `test/widgets/asset_return_test.dart`. Not exercised against a live backend.
+
+### Asset Logs: Meter Readings, Fuel Logs, Work Logs, Maintenance Plans (`asset_{meter_reading,fuel_log,work_log,maintenance_plan}_screen.dart` and `_details_screen.dart`)
+
+- Four company-scoped record pages on one small kit. `asset_log_providers.dart` has `AssetLogListProvider<T>` /
+  `AssetLogDetailsProvider<T>` (permissions, delete, update, load) and `AssetLogOptions` (the `assets` picker, whose rows
+  key the asset as `id`, unlike the Assets page); `utils/asset_log_details_view.dart` is the whole details page
+  (`AssetRecordPage` plus an `ExpandableFab` of history / edit / delete) and takes only the cards, the history endpoint
+  and the form; `utils/asset_log_form.dart` has the refuse toast, number and time fields and `showAssetLogCreate`;
+  `utils/asset_log_totals.dart` is the totals card above the Fuel and Work lists.
+- Lists use `AssetCard` (`StandardListCard`): asset code as the tag, asset name as the title, meter / fuel type or
+  Active-Inactive as the status chip, the rest as details. No created/updated footer: none of the four web tables has
+  that column. `AssetPagedListView` gained a `header` slot and `AssetPagedListProvider` an `onPageLoaded` hook
+  (`AssetPage.raw` is the whole response) for the totals the Fuel (`grand_total_cost` / `filtered_total_cost`) and
+  Work (`grand_total_run_hours` / `filtered_total_run_hours`) lists send; the filtered figure shows only while filters
+  are set.
+- Create sends the asset and the fields; edit sends only what changed and never the asset. A meter reading or fuel log
+  a work log uses cannot be deleted (`can_delete`); work logs and plans carry no such flag.
+- Work log: the form first needs the asset, then offers that asset's meter readings and fuel logs
+  (`fetchReadings`: the work log utils with `asset_id`, `asset_meter_reading=true`, `asset_fuel_log=true`, which come back
+  as bare lists, not pages). Both are required, as on the web. Run hours are computed by the server (past midnight when
+  the end is not after the start); the form previews them. The details page needs `companyId` to list readings on edit
+  (the record does not carry it), so the list passes `{id, companyId}` as the route argument; opened by id alone
+  (deep link), edit keeps the readings and hides the project / cost centre / operator pickers.
+- Maintenance plan: exactly one of interval days or hours (a `CupertinoSlidingSegmentedControl` picks which; switching on
+  edit sends both keys, the unused one as null). The list has no `status`, so its chip is Active / Inactive and the
+  filters offer status and active state; the details page shows the computed status (On Track / Due / Overdue /
+  Inactive). The status choices come from `asset_maintainance_plan_status` (the server's typo).
+- Fuel log: supplier and slip number are required (web parity; the API treats the supplier as optional); the form shows
+  quantity x rate as the total, which the server recomputes.
+- Backend: the create endpoints save before checking the company permission (rolled back by the transaction, so
+  harmless); the maintenance-plan and meter routes spell "maintainance" / "meter-log".
+- Tests: `test/widgets/asset_log_test.dart` with `test/helpers/asset_log_fixtures.dart` (`FakeAssetLogApi`). Not
+  exercised against a live backend.
 
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 

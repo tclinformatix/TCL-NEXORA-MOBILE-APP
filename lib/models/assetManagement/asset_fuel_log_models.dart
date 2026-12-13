@@ -1,264 +1,139 @@
-import '../utils_company_model.dart';
+import 'asset_json.dart';
 
-class AssetFuelLogUtils {
-  final Map<String, String> fuelTypes;
-  final Map<String, String> fuelUnits;
-  final List<UtilsCompanyModel> companies;
-  final List<AssetFuelLogUtilsAsset>? assets;
-  final List<AssetFuelLogUtilsSupplier>? suppliers;
+// Fuel put into an asset.
 
-  AssetFuelLogUtils({
-    required this.fuelTypes,
-    required this.fuelUnits,
-    required this.companies,
-    this.assets,
-    this.suppliers,
-  });
+/// The fuel types and units by key, for a server that sends no choices.
+const assetFuelTypeNames = {
+  'GASOLINE_PETROL': 'Gasoline / Petrol',
+  'DIESEL': 'Diesel',
+  'KEROSINE': 'Kerosene',
+  'LPG': 'Liquid Petroleum Gas (LPG)',
+  'CNG': 'Compressed Natural Gas (CNG)',
+  'BIODIESEL': 'Bio-Diesel',
+  'HYDROGEN': 'Hydrogen Fuel',
+  'COAL': 'Coal',
+};
+const assetFuelUnitNames = {
+  'LTR': 'Ltr',
+  'GAL': 'Gallons',
+  'BBL': 'Barrels (BBL)',
+  'CFT': 'CFT',
+  'KG': 'Kilograms (KG)',
+  'KWH': 'KWh',
+};
 
-  factory AssetFuelLogUtils.fromJson(Map<String, dynamic> json) {
-    Map<String, String> parseStringMap(dynamic raw) {
-      final map = <String, String>{};
-      if (raw is Map) raw.forEach((k, v) => map[k.toString()] = v.toString());
-      return map;
-    }
-
-    return AssetFuelLogUtils(
-      fuelTypes: parseStringMap(json['fuel_type']),
-      fuelUnits: parseStringMap(json['fuel_unit']),
-      companies: (json['companies'] as List? ?? [])
-          .whereType<Map<String, dynamic>>()
-          .map(UtilsCompanyModel.fromJson)
-          .toList(growable: false),
-      assets: json['assets'] != null
-          ? (json['assets'] as List)
-              .whereType<Map<String, dynamic>>()
-              .map(AssetFuelLogUtilsAsset.fromJson)
-              .toList(growable: false)
-          : null,
-      suppliers: json['suppliers'] != null
-          ? (json['suppliers'] as List)
-              .whereType<Map<String, dynamic>>()
-              .map(AssetFuelLogUtilsSupplier.fromJson)
-              .toList(growable: false)
-          : null,
-    );
-  }
-}
-
-class AssetFuelLogUtilsAsset {
-  final int id;
-  final String assetCode;
-  final String name;
-
-  AssetFuelLogUtilsAsset({
-    required this.id,
-    required this.assetCode,
-    required this.name,
-  });
-
-  factory AssetFuelLogUtilsAsset.fromJson(Map<String, dynamic> json) {
-    return AssetFuelLogUtilsAsset(
-      id: json['id'] as int,
-      assetCode: json['asset_code'].toString(),
-      name: json['name'].toString(),
-    );
-  }
-
-  String get displayLabel => '$name ($assetCode)';
-}
-
-class AssetFuelLogUtilsSupplier {
+/// One row of the fuel log list.
+class FuelLogRow {
   final String id;
-  final String supplierName;
-
-  AssetFuelLogUtilsSupplier({required this.id, required this.supplierName});
-
-  factory AssetFuelLogUtilsSupplier.fromJson(Map<String, dynamic> json) {
-    return AssetFuelLogUtilsSupplier(
-      id: json['id'].toString(),
-      supplierName: json['supplier_name'].toString(),
-    );
-  }
-}
-
-class AssetFuelLogListItem {
-  final int id;
-  final int asset;
+  final String assetId;
   final String assetCode;
   final String assetName;
-  final DateTime fuelDate;
-  final String fuelType;
-  final double quantity;
-  final String unit;
-  final double ratePerUnit;
-  final double totalCost;
-  final String? supplier;
-  final String? slipNo;
-  final bool canDelete;
-
-  const AssetFuelLogListItem({
-    required this.id,
-    required this.asset,
-    required this.assetCode,
-    required this.assetName,
-    required this.fuelDate,
-    required this.fuelType,
-    required this.quantity,
-    required this.unit,
-    required this.ratePerUnit,
-    required this.totalCost,
-    this.supplier,
-    this.slipNo,
-    required this.canDelete,
-  });
-
-  factory AssetFuelLogListItem.fromJson(Map<String, dynamic> json) {
-    return AssetFuelLogListItem(
-      id: json['id'] as int,
-      asset: json['asset'] as int,
-      assetCode: json['asset_code'].toString(),
-      assetName: json['asset_name'].toString(),
-      fuelDate: DateTime.parse(json['fuel_date'].toString()),
-      fuelType: json['fuel_type'].toString(),
-      quantity: double.parse(json['quantity'].toString()),
-      unit: json['unit'].toString(),
-      ratePerUnit: double.parse(json['rate_per_unit'].toString()),
-      totalCost: double.parse(json['total_cost'].toString()),
-      supplier: json['supplier']?.toString(),
-      slipNo: json['slip_no']?.toString(),
-      canDelete: json['can_delete'] as bool? ?? false,
-    );
-  }
-}
-
-class AssetFuelLogListResponse {
-  final int count;
-  final int totalPages;
-  final int currentPage;
-  final int? pageSize;
-  final String? next;
-  final String? previous;
-  final List<AssetFuelLogListItem> results;
-  final double grandTotalCost;
-  final double filteredTotalCost;
-
-  const AssetFuelLogListResponse({
-    required this.count,
-    required this.totalPages,
-    required this.currentPage,
-    this.pageSize,
-    this.next,
-    this.previous,
-    required this.results,
-    required this.grandTotalCost,
-    required this.filteredTotalCost,
-  });
-
-  factory AssetFuelLogListResponse.fromJson(Map<String, dynamic> json) {
-    return AssetFuelLogListResponse(
-      count: json['count'] as int,
-      totalPages: json['total_pages'] as int,
-      currentPage: json['current_page'] as int,
-      pageSize: json['page_size'] as int?,
-      next: json['next']?.toString(),
-      previous: json['previous']?.toString(),
-      results: (json['results'] as List)
-          .whereType<Map<String, dynamic>>()
-          .map(AssetFuelLogListItem.fromJson)
-          .toList(growable: false),
-      grandTotalCost: (json['grand_total_cost'] as num?)?.toDouble() ?? 0.0,
-      filteredTotalCost: (json['filtered_total_cost'] as num?)?.toDouble() ?? 0.0,
-    );
-  }
-}
-
-class AssetFuelLogDetail {
-  final int id;
-  final int asset;
-  final String assetCode;
-  final String assetName;
-  final DateTime fuelDate;
-  final String fuelType;
-  final double quantity;
-  final String unit;
-  final double ratePerUnit;
-  final double totalCost;
-  final String? supplier;
-  final String? slipNo;
-  final String? notes;
-  final bool canDelete;
-
-  const AssetFuelLogDetail({
-    required this.id,
-    required this.asset,
-    required this.assetCode,
-    required this.assetName,
-    required this.fuelDate,
-    required this.fuelType,
-    required this.quantity,
-    required this.unit,
-    required this.ratePerUnit,
-    required this.totalCost,
-    this.supplier,
-    this.slipNo,
-    this.notes,
-    required this.canDelete,
-  });
-
-  factory AssetFuelLogDetail.fromJson(Map<String, dynamic> json) {
-    return AssetFuelLogDetail(
-      id: json['id'] as int,
-      asset: json['asset'] as int,
-      assetCode: json['asset_code'].toString(),
-      assetName: json['asset_name'].toString(),
-      fuelDate: DateTime.parse(json['fuel_date'].toString()),
-      fuelType: json['fuel_type'].toString(),
-      quantity: double.parse(json['quantity'].toString()),
-      unit: json['unit'].toString(),
-      ratePerUnit: double.parse(json['rate_per_unit'].toString()),
-      totalCost: double.parse(json['total_cost'].toString()),
-      supplier: json['supplier']?.toString(),
-      slipNo: json['slip_no']?.toString(),
-      notes: json['notes']?.toString(),
-      canDelete: json['can_delete'] as bool? ?? false,
-    );
-  }
-}
-
-class AssetFuelLogHistoryData {
-  final int fuelLogPk;
-  final String? assetName;
   final String? fuelDate;
-  final String? fuelType;
+  final String fuelType;
   final double? quantity;
-  final String? unit;
-  final double? ratePerUnit;
+  final String unit;
+  final double? rate;
   final double? totalCost;
-  final String? slipNo;
+  final String? supplierName;
+  final String slipNo;
+  final bool canDelete;
 
-  const AssetFuelLogHistoryData({
-    required this.fuelLogPk,
-    this.assetName,
+  const FuelLogRow({
+    required this.id,
+    this.assetId = '',
+    this.assetCode = '',
+    this.assetName = '',
     this.fuelDate,
-    this.fuelType,
+    this.fuelType = '',
     this.quantity,
-    this.unit,
-    this.ratePerUnit,
+    this.unit = '',
+    this.rate,
     this.totalCost,
-    this.slipNo,
+    this.supplierName,
+    this.slipNo = '',
+    this.canDelete = false,
   });
 
-  factory AssetFuelLogHistoryData.fromJson(Map<String, dynamic> json) {
-    return AssetFuelLogHistoryData(
-      fuelLogPk: json['fuel_log_pk'] as int? ?? 0,
-      assetName: json['asset_name']?.toString(),
-      fuelDate: json['fuel_date']?.toString(),
-      fuelType: json['fuel_type']?.toString(),
-      quantity: json['quantity'] != null ? (json['quantity'] as num).toDouble() : null,
-      unit: json['unit']?.toString(),
-      ratePerUnit: json['rate_per_unit'] != null ? (json['rate_per_unit'] as num).toDouble() : null,
-      totalCost: json['total_cost'] != null ? (json['total_cost'] as num).toDouble() : null,
-      slipNo: json['slip_no']?.toString(),
-    );
-  }
+  factory FuelLogRow.fromJson(Map<String, dynamic> json) => FuelLogRow(
+    id: assetText(json['id']),
+    assetId: assetText(json['asset']),
+    assetCode: assetText(json['asset_code']),
+    assetName: assetText(json['asset_name']),
+    fuelDate: assetOptionalText(json['fuel_date']),
+    fuelType: assetText(json['fuel_type']),
+    quantity: assetDouble(json['quantity']),
+    unit: assetText(json['unit']),
+    rate: assetDouble(json['rate_per_unit']),
+    totalCost: assetDouble(json['total_cost']),
+    supplierName: assetOptionalText(json['supplier_name']),
+    slipNo: assetText(json['slip_no']),
+    canDelete: json['can_delete'] == true,
+  );
+}
+
+class FuelLogRecord {
+  final String id;
+  final String assetId;
+  final String assetCode;
+  final String assetName;
+  final String? fuelDate;
+  final String fuelType;
+  final double? quantity;
+  final String unit;
+  final double? rate;
+  final double? totalCost;
+  final String? supplierId;
+  final String? supplierName;
+  final String slipNo;
+  final String notes;
+  final bool canDelete;
+
+  const FuelLogRecord({
+    required this.id,
+    this.assetId = '',
+    this.assetCode = '',
+    this.assetName = '',
+    this.fuelDate,
+    this.fuelType = '',
+    this.quantity,
+    this.unit = '',
+    this.rate,
+    this.totalCost,
+    this.supplierId,
+    this.supplierName,
+    this.slipNo = '',
+    this.notes = '',
+    this.canDelete = false,
+  });
+
+  factory FuelLogRecord.fromJson(Map<String, dynamic> json) => FuelLogRecord(
+    id: assetText(json['id']),
+    assetId: assetText(json['asset']),
+    assetCode: assetText(json['asset_code']),
+    assetName: assetText(json['asset_name']),
+    fuelDate: assetOptionalText(json['fuel_date']),
+    fuelType: assetText(json['fuel_type']),
+    quantity: assetDouble(json['quantity']),
+    unit: assetText(json['unit']),
+    rate: assetDouble(json['rate_per_unit']),
+    totalCost: assetDouble(json['total_cost']),
+    supplierId: assetOptionalText(json['supplier']),
+    supplierName: assetOptionalText(json['supplier_name']),
+    slipNo: assetText(json['slip_no']),
+    notes: assetText(json['notes']),
+    canDelete: json['can_delete'] == true,
+  );
+}
+
+/// The cost of every fuel log of the company, and of those the filters keep.
+class FuelTotals {
+  final double? all;
+  final double? filtered;
+
+  const FuelTotals({this.all, this.filtered});
+
+  factory FuelTotals.fromJson(Map<String, dynamic> json) => FuelTotals(
+    all: assetDouble(json['grand_total_cost']),
+    filtered: assetDouble(json['filtered_total_cost']),
+  );
 }

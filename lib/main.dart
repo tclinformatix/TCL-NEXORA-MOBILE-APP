@@ -3,10 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_details_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_management_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_meter_reading_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_fuel_log_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_work_log_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_maintenance_plan_provider.dart';
 import 'package:nexora/providers/requisitionManagementProviders/approved_requisition_list_provider.dart';
 import 'package:nexora/providers/requisitionManagementProviders/daily_site_requisition_provider.dart';
 import 'package:nexora/providers/requisitionManagementProviders/requisition_list_provider.dart';
@@ -1699,28 +1695,6 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => SignatoryDetailsProvider(
             repository: context.read<ErpSignatoryApprovalsRepository>(),
-          ),
-        ),
-        ChangeNotifierProvider(
-          create: (context) => AssetMeterReadingProvider(
-            repository: context.read<AssetMeterReadingRepository>(),
-          ),
-        ),
-        ChangeNotifierProvider(
-          create: (context) => AssetFuelLogProvider(
-            repository: context.read<AssetFuelLogRepository>(),
-          ),
-        ),
-        ChangeNotifierProvider(
-          create: (context) => AssetWorkLogProvider(
-            repository: context.read<AssetWorkLogRepository>(),
-            meterReadingRepository: context.read<AssetMeterReadingRepository>(),
-            fuelLogRepository: context.read<AssetFuelLogRepository>(),
-          ),
-        ),
-        ChangeNotifierProvider(
-          create: (context) => AssetMaintenancePlanProvider(
-            repository: context.read<AssetMaintenancePlanRepository>(),
           ),
         ),
         ChangeNotifierProvider(

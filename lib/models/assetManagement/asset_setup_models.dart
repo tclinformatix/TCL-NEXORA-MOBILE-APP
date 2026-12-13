@@ -39,6 +39,9 @@ class AssetSetupStatic {
   final Map<String, String> landUnits;
   final Map<String, String> requestTypes;
   final Map<String, String> durationTypes;
+  final Map<String, String> meterTypes;
+  final Map<String, String> fuelTypes;
+  final Map<String, String> fuelUnits;
 
   const AssetSetupStatic({
     this.companies = const [],
@@ -50,6 +53,9 @@ class AssetSetupStatic {
     this.landUnits = const {},
     this.requestTypes = const {},
     this.durationTypes = const {},
+    this.meterTypes = const {},
+    this.fuelTypes = const {},
+    this.fuelUnits = const {},
   });
 
   factory AssetSetupStatic.fromJson(Map<String, dynamic> json) =>
@@ -61,8 +67,16 @@ class AssetSetupStatic {
         levels: _choices(json['asset_field_requirement_level']),
         depreciationMethods: _choices(json['asset_depreciation_method']),
         conventions: _choices(json['asset_depreciation_convention']),
-        // The Assets page calls it `asset_status`, the others `status`.
-        statuses: _choices(json['asset_status'] ?? json['status']),
+        // The Assets page calls it `asset_status`, the others `status`; the
+        // maintenance plans spell out theirs, with the server's typo.
+        statuses: _choices(
+          json['asset_status'] ??
+              json['status'] ??
+              json['asset_maintainance_plan_status'],
+        ),
+        meterTypes: _choices(json['meter_type']),
+        fuelTypes: _choices(json['fuel_type']),
+        fuelUnits: _choices(json['fuel_unit']),
         requestTypes: _choices(json['request_type']),
         durationTypes: _choices(json['duration_type']),
         landUnits: _choices(json['land_area_units']),

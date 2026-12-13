@@ -1,145 +1,46 @@
-import 'package:nexora/models/assetManagement/asset_meter_reading_models.dart';
-import 'package:nexora/models/audit_history_models.dart';
-import 'package:nexora/services/api_service.dart';
-import 'package:nexora/utils/api_endpoints.dart';
-import 'package:nexora/utils/api_exception.dart';
-import 'package:nexora/utils/pagination_utils.dart';
+import '../../models/assetManagement/asset_meter_reading_models.dart';
+import '../../utils/api_endpoints.dart';
+import 'asset_api_repository.dart';
 
-class AssetMeterReadingRepository {
-  final ApiService _apiService;
-  final BackendSource backend;
+export 'asset_api_repository.dart';
 
-  AssetMeterReadingRepository({
-    required ApiService apiService,
-    this.backend = BackendSource.erp,
-  }) : _apiService = apiService;
+class AssetMeterReadingRepository extends AssetApiRepository {
+  AssetMeterReadingRepository({required super.apiService, super.backend});
 
-  Future<AssetMeterReadingUtils> fetchUtils({String? companyId}) async {
-    final params = <String, dynamic>{};
-    if (companyId != null) params['company_id'] = companyId;
-
-    final response = await _apiService.get(
-      ApiEndpoints.assetMeterReadingUtils,
-      queryParams: params.isEmpty ? null : params,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetMeterReadingUtils.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<AssetMeterReadingListResponse> fetchList({
-    String? companyId,
-    int? assetId,
-    String? meterType,
-    String? dateFrom,
-    String? dateTo,
+  /// [filters] are the API's own query parameters, such as `asset_id`.
+  Future<AssetPage<MeterReadingRow>> fetchMeterReadings({
+    required String companyId,
+    Map<String, String> filters = const {},
     String? search,
     int? page,
-    int pageSize = PaginationUtils.defaultPageSize,
-  }) async {
-    final params = <String, dynamic>{
-      'page_size': pageSize,
-    };
-    if (companyId != null) params['company_id'] = companyId;
-    if (assetId != null) params['asset_id'] = assetId;
-    if (meterType != null) params['meter_type'] = meterType;
-    if (dateFrom != null) params['date_from'] = dateFrom;
-    if (dateTo != null) params['date_to'] = dateTo;
-    if (search != null) params['search'] = search;
-    if (page != null) params['page'] = page;
+    int? pageSize,
+  }) async => AssetPage.fromJson(
+    await getJson(ApiEndpoints.assetMeterReadingFetch, {
+      'company_id': companyId,
+      ...filters,
+      'search': ?search,
+      'page': ?page,
+      'page_size': ?pageSize,
+    }),
+    MeterReadingRow.fromJson,
+  );
 
-    final response = await _apiService.get(
-      ApiEndpoints.assetMeterReadingFetch,
-      queryParams: params.isEmpty ? null : params,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetMeterReadingListResponse.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<AssetMeterReadingDetail> fetchById(String pk) async {
-    final response = await _apiService.get(
-      ApiEndpoints.assetMeterReadingFetchById(pk),
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetMeterReadingDetail.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<AssetMeterReadingDetail> create(Map<String, dynamic> data) async {
-    final response = await _apiService.post(
-      ApiEndpoints.assetMeterReadingCreate,
-      data: data,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetMeterReadingDetail.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<AssetMeterReadingDetail> update(String pk, Map<String, dynamic> data) async {
-    final response = await _apiService.patch(
-      ApiEndpoints.assetMeterReadingUpdate(pk),
-      data: data,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetMeterReadingDetail.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<String> delete(String pk) async {
-    final response = await _apiService.delete(
-      ApiEndpoints.assetMeterReadingDelete(pk),
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return _apiService.extractMessage(decoded) ?? 'Deleted successfully';
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<AuditHistoryByIdResponse<AssetMeterReadingHistoryData>> fetchHistoryById(String pk) async {
-    final response = await _apiService.get(
-      ApiEndpoints.assetMeterReadingHistoryById(pk),
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AuditHistoryByIdResponse.fromJson(
-        json: decoded,
-        moduleDataParser: AssetMeterReadingHistoryData.fromJson,
+  Future<MeterReadingRecord> fetchMeterReading(String id) async =>
+      MeterReadingRecord.fromJson(
+        await getJson(ApiEndpoints.assetMeterReadingFetchById(id)),
       );
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
 
+  /// Returns the new meter reading's id.
+  Future<String> createMeterReading(Map<String, dynamic> data) async =>
+      (await postJson(
+        ApiEndpoints.assetMeterReadingCreate,
+        data,
+      ))['id']?.toString() ??
+      '';
+
+  Future<void> updateMeterReading(String id, Map<String, dynamic> data) =>
+      patchJson(ApiEndpoints.assetMeterReadingUpdate(id), data);
+
+  Future<void> deleteMeterReading(String id) =>
+      deleteAt(ApiEndpoints.assetMeterReadingDelete(id));
 }

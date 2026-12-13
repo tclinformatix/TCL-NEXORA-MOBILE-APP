@@ -45,6 +45,9 @@ class AssetPagedListView<T, P extends AssetPagedListProvider<T>>
   final List<ActionButton> Function(P provider) actions;
   final Widget Function(P provider, T row) card;
 
+  /// Shown above the cards once there are some, such as a list's totals.
+  final Widget? Function(P provider)? header;
+
   const AssetPagedListView({
     super.key,
     required this.route,
@@ -59,6 +62,7 @@ class AssetPagedListView<T, P extends AssetPagedListProvider<T>>
     required this.filters,
     required this.actions,
     required this.card,
+    this.header,
   });
 
   @override
@@ -298,6 +302,8 @@ class _AssetPagedListViewState<T, P extends AssetPagedListProvider<T>>
         ),
       ],
       _ => [
+        if (widget.header?.call(provider) case final header?)
+          SliverToBoxAdapter(child: header),
         SliverPadding(
           padding: const EdgeInsets.only(top: 4, bottom: 72),
           sliver: SliverList.builder(

@@ -7,6 +7,10 @@ import 'package:nexora/providers/signatory_details_provider.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_assignment_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_return_repository.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_meter_reading_repository.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_fuel_log_repository.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_work_log_repository.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_maintenance_plan_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_request_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_setup_repository.dart';
 import 'package:nexora/repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
@@ -349,6 +353,12 @@ Future<void> openAssetPage(
         Provider(create: (_) => AssetRequestRepository(apiService: api)),
         Provider(create: (_) => AssetAssignmentRepository(apiService: api)),
         Provider(create: (_) => AssetReturnRepository(apiService: api)),
+        Provider(create: (_) => AssetMeterReadingRepository(apiService: api)),
+        Provider(create: (_) => AssetFuelLogRepository(apiService: api)),
+        Provider(create: (_) => AssetWorkLogRepository(apiService: api)),
+        Provider(
+          create: (_) => AssetMaintenancePlanRepository(apiService: api),
+        ),
         ChangeNotifierProvider(
           create: (_) => SignatoryDetailsProvider(
             repository: ErpSignatoryApprovalsRepository(apiService: api),

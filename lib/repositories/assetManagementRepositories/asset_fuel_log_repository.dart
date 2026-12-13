@@ -1,145 +1,45 @@
-import 'package:nexora/models/assetManagement/asset_fuel_log_models.dart';
-import 'package:nexora/models/audit_history_models.dart';
-import 'package:nexora/services/api_service.dart';
-import 'package:nexora/utils/api_endpoints.dart';
-import 'package:nexora/utils/api_exception.dart';
-import 'package:nexora/utils/pagination_utils.dart';
+import '../../models/assetManagement/asset_fuel_log_models.dart';
+import '../../utils/api_endpoints.dart';
+import 'asset_api_repository.dart';
 
-class AssetFuelLogRepository {
-  final ApiService _apiService;
-  final BackendSource backend;
+export 'asset_api_repository.dart';
 
-  AssetFuelLogRepository({
-    required ApiService apiService,
-    this.backend = BackendSource.erp,
-  }) : _apiService = apiService;
+class AssetFuelLogRepository extends AssetApiRepository {
+  AssetFuelLogRepository({required super.apiService, super.backend});
 
-  Future<AssetFuelLogUtils> fetchUtils({String? companyId}) async {
-    final params = <String, dynamic>{};
-    if (companyId != null) params['company_id'] = companyId;
-
-    final response = await _apiService.get(
-      ApiEndpoints.assetFuelLogUtils,
-      queryParams: params.isEmpty ? null : params,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetFuelLogUtils.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<AssetFuelLogListResponse> fetchList({
-    String? companyId,
-    int? assetId,
-    String? fuelType,
-    String? dateFrom,
-    String? dateTo,
+  /// [filters] are the API's own query parameters, such as `asset_id`.
+  Future<AssetPage<FuelLogRow>> fetchFuelLogs({
+    required String companyId,
+    Map<String, String> filters = const {},
     String? search,
     int? page,
-    int pageSize = PaginationUtils.defaultPageSize,
-  }) async {
-    final params = <String, dynamic>{
-      'page_size': pageSize,
-    };
-    if (companyId != null) params['company_id'] = companyId;
-    if (assetId != null) params['asset_id'] = assetId;
-    if (fuelType != null) params['fuel_type'] = fuelType;
-    if (dateFrom != null) params['date_from'] = dateFrom;
-    if (dateTo != null) params['date_to'] = dateTo;
-    if (search != null) params['search'] = search;
-    if (page != null) params['page'] = page;
+    int? pageSize,
+  }) async => AssetPage.fromJson(
+    await getJson(ApiEndpoints.assetFuelLogFetch, {
+      'company_id': companyId,
+      ...filters,
+      'search': ?search,
+      'page': ?page,
+      'page_size': ?pageSize,
+    }),
+    FuelLogRow.fromJson,
+  );
 
-    final response = await _apiService.get(
-      ApiEndpoints.assetFuelLogFetch,
-      queryParams: params.isEmpty ? null : params,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetFuelLogListResponse.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
+  Future<FuelLogRecord> fetchFuelLog(String id) async => FuelLogRecord.fromJson(
+    await getJson(ApiEndpoints.assetFuelLogFetchById(id)),
+  );
 
-  Future<AssetFuelLogDetail> fetchById(String pk) async {
-    final response = await _apiService.get(
-      ApiEndpoints.assetFuelLogFetchById(pk),
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetFuelLogDetail.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
+  /// Returns the new fuel log's id.
+  Future<String> createFuelLog(Map<String, dynamic> data) async =>
+      (await postJson(
+        ApiEndpoints.assetFuelLogCreate,
+        data,
+      ))['id']?.toString() ??
+      '';
 
-  Future<AssetFuelLogDetail> create(Map<String, dynamic> data) async {
-    final response = await _apiService.post(
-      ApiEndpoints.assetFuelLogCreate,
-      data: data,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetFuelLogDetail.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
+  Future<void> updateFuelLog(String id, Map<String, dynamic> data) =>
+      patchJson(ApiEndpoints.assetFuelLogUpdate(id), data);
 
-  Future<AssetFuelLogDetail> update(String pk, Map<String, dynamic> data) async {
-    final response = await _apiService.patch(
-      ApiEndpoints.assetFuelLogUpdate(pk),
-      data: data,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetFuelLogDetail.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<String> delete(String pk) async {
-    final response = await _apiService.delete(
-      ApiEndpoints.assetFuelLogDelete(pk),
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return _apiService.extractMessage(decoded) ?? 'Deleted successfully';
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<AuditHistoryByIdResponse<AssetFuelLogHistoryData>> fetchHistoryById(String pk) async {
-    final response = await _apiService.get(
-      ApiEndpoints.assetFuelLogHistoryById(pk),
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AuditHistoryByIdResponse.fromJson(
-        json: decoded,
-        moduleDataParser: AssetFuelLogHistoryData.fromJson,
-      );
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
+  Future<void> deleteFuelLog(String id) =>
+      deleteAt(ApiEndpoints.assetFuelLogDelete(id));
 }

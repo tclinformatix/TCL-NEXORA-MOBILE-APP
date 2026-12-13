@@ -27,6 +27,9 @@ abstract class AssetPagedListProvider<T> extends AssetCompanyProvider
     required int pageSize,
   });
 
+  /// Called with each page that arrives, for what it carries besides rows.
+  void onPageLoaded(AssetPage<T> page) {}
+
   /// Loads the first page of every dropdown for [companyId] and the filters
   /// now set.
   Future<void> loadOptions();
@@ -141,6 +144,7 @@ abstract class AssetPagedListProvider<T> extends AssetCompanyProvider
         pageSize: pageSize,
       );
       if (token != _token) return;
+      onPageLoaded(result);
       rows = result.results;
       currentPage = result.currentPage;
       totalPages = result.totalPages < 1 ? 1 : result.totalPages;

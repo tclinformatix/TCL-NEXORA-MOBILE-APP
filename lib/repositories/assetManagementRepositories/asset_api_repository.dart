@@ -11,10 +11,15 @@ class AssetPage<T> {
   final int currentPage;
   final int totalPages;
 
+  /// The whole response, for what a list sends besides its rows, such as
+  /// totals.
+  final Map<String, dynamic> raw;
+
   const AssetPage({
     required this.results,
     this.currentPage = 1,
     this.totalPages = 1,
+    this.raw = const {},
   });
 
   /// Reads the server's paginated response.
@@ -25,6 +30,7 @@ class AssetPage<T> {
     results: UtilsPaginatedList.fromJson(json, parse).results,
     currentPage: json['current_page'] as int? ?? 1,
     totalPages: json['total_pages'] as int? ?? 1,
+    raw: json,
   );
 }
 
