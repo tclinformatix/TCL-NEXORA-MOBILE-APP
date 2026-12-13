@@ -240,6 +240,7 @@ class AppRoutes {
       '/payroll/payroll-run-management-records';
   static const String payrollDisbursement = '/payroll/payroll-disbursement';
   static const String payrollGroup = '/payroll/payroll-groups';
+  static const String payrollRecords = '/payroll/payroll-record-management';
   static const String payrollDisbursementDetails =
       '/payroll/payroll-disbursement-details';
   static const String bankAdvice = '/payroll/bank-advice';
@@ -361,6 +362,7 @@ class AppRoutes {
   static const String loanReport = 'loan/loan-report';
   static const String loanCalculator = '/loan/loan-calculator';
   static const String loanTypes = '/loan/loan-types';
+  static const String loanRepayments = '/loan/loan-repayments';
   static const String loanTypeDetails = '/loan/loan-types/details';
   static const String loanManagement = '/loan/loan-management';
   static const String loanManagementDetails = '/loan/loan-management-details';

@@ -35,7 +35,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Page 2/8'), findsOneWidget);
+    expect(find.text('Pg: 2/8'), findsOneWidget);
     expect(find.text('20/pg'), findsOneWidget);
     expect(find.byIcon(Icons.search_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -57,7 +57,7 @@ void main() {
 
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
-    expect(find.text('Page 2/8'), findsOneWidget);
+    expect(find.text('Pg: 2/8'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Jump to page'));
     await tester.pumpAndSettle();
@@ -67,7 +67,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(jumpedTo, 4);
-    expect(find.text('Page 2/8'), findsOneWidget);
+    expect(find.text('Pg: 2/8'), findsOneWidget);
   });
 
   testWidgets('reports page-size changes', (tester) async {

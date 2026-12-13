@@ -1,0 +1,108 @@
+# Store uploads, run by .github/workflows. The secrets each lane needs are
+# listed in docs/RELEASING.md.
+BUNDLE_IDS = { 'prod' => 'com.tclinformatix.nexora', 'staging' => 'com.tclinformatix.nexora.staging' }.freeze
+
+platform :android do
+  def play(**options)
+    upload_to_play_store(
+      json_key_data: ENV.fetch('PLAY_JSON'),
+      skip_upload_apk: true, skip_upload_metadata: true, skip_upload_changelogs: true,
+      skip_upload_images: true, skip_upload_screenshots: true, **options
+    )
+  end
+
+  # 'alpha' is Play's name for the default closed testing track.
+  def beta_track
+    track = ENV['PLAY_BETA_TRACK'].to_s
+    track.empty? ? 'alpha' : track
+  end
+
+  desc 'Uploads the bundle to closed testing'
+  lane :beta do |o|
+    play(track: beta_track, aab: o[:aab])
+  end
+
+  desc 'Moves a build from closed testing to production'
+  lane :promote do |o|
+    play(track: beta_track, track_promote_to: 'production', version_code: o[:build].to_i,
+         rollout: o[:rollout].to_s, skip_upload_aab: true)
+  end
+
+  desc 'raise, halt or complete the production rollout'
+  lane :rollout do |o|
+    case o[:action].to_s
+    when 'raise'
+      play(track: 'production', version_code: o[:build].to_i, rollout: o[:rollout].to_s, skip_upload_aab: true)
+    when 'complete'
+      play(track: 'production', version_code: o[:build].to_i, rollout: '1', skip_upload_aab: true)
+    when 'halt'
+      play(track: 'production', version_code: o[:build].to_i, release_status: 'halted',
+           rollout: o[:rollout].to_s, skip_upload_aab: true)
+    else
+      UI.user_error!("unknown action #{o[:action]}")
+    end
+  end
+end
+
+# Apple: switched off until the developer account exists (variable APPLE_READY).
+def asc_key
+  app_store_connect_api_key(key_id: ENV.fetch('ASC_KEY_ID'), issuer_id: ENV.fetch('ASC_ISSUER_ID'),
+                            key_content: ENV.fetch('ASC_API_KEY'))
+end
+
+def defines(flavor)
+  "--dart-define-from-file=config/#{flavor}.json --build-number=#{ENV.fetch('BUILD_NUMBER')}"
+end
+
+platform :ios do
+  desc 'Builds, signs and uploads to TestFlight'
+  lane :testflight_build do |o|
+    id = BUNDLE_IDS.fetch(o[:flavor])
+    setup_ci
+    key = asc_key
+    match(type: 'appstore', app_identifier: id, api_key: key, readonly: true)
+    update_code_signing_settings(
+      path: 'ios/Runner.xcodeproj', targets: ['Runner'], use_automatic_signing: false,
+      code_sign_identity: 'Apple Distribution', bundle_identifier: id,
+      team_id: ENV["sigh_#{id}_appstore_team-id"],
+      profile_name: ENV["sigh_#{id}_appstore_profile-name"],
+      build_configurations: ["Release-#{o[:flavor]}"]
+    )
+    sh("cd .. && flutter build ios --release --no-codesign --flavor #{o[:flavor]} #{defines(o[:flavor])}")
+    build_app(workspace: 'ios/Runner.xcworkspace', scheme: o[:flavor], configuration: "Release-#{o[:flavor]}",
+              export_method: 'app-store', output_directory: 'dist', output_name: "nexora-#{o[:flavor]}.ipa")
+    upload_to_testflight(api_key: key, app_identifier: id, skip_waiting_for_build_processing: true)
+  end
+
+  desc 'Submits a TestFlight build for review, with a phased release'
+  lane :submit do |o|
+    upload_to_app_store(api_key: asc_key, app_version: o[:version].to_s, build_number: o[:build].to_s,
+                        skip_binary_upload: true, skip_metadata: true, skip_screenshots: true,
+                        submit_for_review: true, phased_release: true, force: true,
+                        precheck_include_in_app_purchases: false)
+  end
+end
+
+platform :mac do
+  desc 'Builds, signs and uploads to TestFlight'
+  lane :testflight_build do |o|
+    id = BUNDLE_IDS.fetch(o[:flavor])
+    setup_ci
+    key = asc_key
+    match(type: 'appstore', platform: 'macos', app_identifier: id, api_key: key, readonly: true,
+          additional_cert_types: ['mac_installer_distribution'])
+    sh("cd .. && flutter build macos --release --config-only --flavor #{o[:flavor]} #{defines(o[:flavor])}")
+    build_mac_app(workspace: 'macos/Runner.xcworkspace', scheme: o[:flavor], configuration: "Release-#{o[:flavor]}",
+                  export_method: 'app-store', output_directory: 'dist')
+    upload_to_testflight(api_key: key, app_identifier: id, app_platform: 'osx',
+                         skip_waiting_for_build_processing: true)
+  end
+
+  desc 'Submits a TestFlight build for review, with a phased release'
+  lane :submit do |o|
+    upload_to_app_store(api_key: asc_key, platform: 'osx', app_version: o[:version].to_s,
+                        build_number: o[:build].to_s, skip_binary_upload: true, skip_metadata: true,
+                        skip_screenshots: true, submit_for_review: true, phased_release: true, force: true,
+                        precheck_include_in_app_purchases: false)
+  end
+end

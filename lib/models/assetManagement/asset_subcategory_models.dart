@@ -1,6 +1,7 @@
 
 import '../utils_company_model.dart';
 import 'asset_category_models.dart';
+import 'package:nexora/utils/json_read.dart';
 
 class AssetSubCategoryListItem {
   final int id;
@@ -21,12 +22,12 @@ class AssetSubCategoryListItem {
 
   factory AssetSubCategoryListItem.fromJson(Map<String, dynamic> json) {
     return AssetSubCategoryListItem(
-      id: json['id'],
-      categoryId: json['category'],
-      categoryName: json['category_name'],
-      name: json['name'],
-      codePrefix: json['code_prefix'],
-      assetCount: json['asset_count'],
+      id: jsonInt(json['id']),
+      categoryId: jsonInt(json['category']),
+      categoryName: jsonString(json['category_name']),
+      name: jsonString(json['name']),
+      codePrefix: jsonString(json['code_prefix']),
+      assetCount: jsonInt(json['asset_count']),
     );
   }
 }
@@ -51,16 +52,16 @@ class AssetSubCategoryListFetchResponse {
   });
 
   factory AssetSubCategoryListFetchResponse.fromJson(Map<String, dynamic> json) {
-    final List<dynamic> resultsJson = json['results'];
+    final List<dynamic> resultsJson = jsonList(json['results']);
     final List<AssetSubCategoryListItem> results = resultsJson
         .map((json) => AssetSubCategoryListItem.fromJson(json))
         .toList(growable: false);
 
     return AssetSubCategoryListFetchResponse(
-      count: json['count'],
-      totalPages: json['total_pages'],
-      currentPage: json['current_page'],
-      pageSize: json['page_size'],
+      count: jsonInt(json['count']),
+      totalPages: jsonInt(json['total_pages']),
+      currentPage: jsonInt(json['current_page']),
+      pageSize: jsonIntOrNull(json['page_size']),
       next: json['next'],
       previous: json['previous'],
       results: results,
@@ -90,23 +91,23 @@ class AssetSubCategoryDetailModel {
   });
 
   factory AssetSubCategoryDetailModel.fromJson(Map<String, dynamic> json) {
-    final List<dynamic> inheritedFieldRequirementsJson = json['inherited_field_requirements'];
+    final List<dynamic> inheritedFieldRequirementsJson = jsonList(json['inherited_field_requirements']);
     final List<AssetCategoryFieldRequirement> inheritedFieldRequirements = inheritedFieldRequirementsJson
         .map((json) => AssetCategoryFieldRequirement.fromJson(json))
         .toList(growable: false);
 
-    final List<dynamic> fieldRequirementsJson = json['asset_sub_category_field_requirements'];
+    final List<dynamic> fieldRequirementsJson = jsonList(json['asset_sub_category_field_requirements']);
     final List<AssetSubCategoryFieldRequirement> fieldRequirements = fieldRequirementsJson
         .map((json) => AssetSubCategoryFieldRequirement.fromJson(json))
         .toList(growable: false);
 
     return AssetSubCategoryDetailModel(
-      id: json['id'],
-      name: json['name'],
-      categoryName: json['category_name'],
-      categoryId: json['category_id'],
-      codePrefix: json['code_prefix'],
-      description: json['description'],
+      id: jsonInt(json['id']),
+      name: jsonString(json['name']),
+      categoryName: jsonString(json['category_name']),
+      categoryId: jsonString(json['category_id']),
+      codePrefix: jsonString(json['code_prefix']),
+      description: jsonString(json['description']),
       inheritedFieldRequirements: inheritedFieldRequirements,
       fieldRequirements: fieldRequirements,
     );
@@ -130,11 +131,11 @@ class AssetSubCategoryFieldRequirement {
 
   factory AssetSubCategoryFieldRequirement.fromJson(Map<String, dynamic> json) {
     return AssetSubCategoryFieldRequirement(
-      id: json['id'],
-      subCategoryId: json['sub_category'],
-      subCategoryName: json['sub_category_name'],
-      fieldName: json['field_name'],
-      requirement: json['requirement'],
+      id: jsonInt(json['id']),
+      subCategoryId: jsonInt(json['sub_category']),
+      subCategoryName: jsonString(json['sub_category_name']),
+      fieldName: jsonString(json['field_name']),
+      requirement: jsonString(json['requirement']),
     );
   }
 
@@ -162,9 +163,9 @@ class AssetSubCategoryHistoryByIdData {
 
   factory AssetSubCategoryHistoryByIdData.fromJson(Map<String, dynamic> json) {
     return AssetSubCategoryHistoryByIdData(
-      id: json['asset_subcategory_id'],
-      name: json['asset_subcategory_name'],
-      codePrefix: json['asset_subcategory_code_prefix'],
+      id: jsonInt(json['asset_subcategory_id']),
+      name: jsonString(json['asset_subcategory_name']),
+      codePrefix: jsonString(json['asset_subcategory_code_prefix']),
     );
   }
 }
@@ -183,13 +184,13 @@ class AssetSubcategoryUtilsResponse {
   });
 
   factory AssetSubcategoryUtilsResponse.fromJson(Map<String, dynamic> json) {
-    final List<dynamic> companiesJson = json['companies'];
+    final List<dynamic> companiesJson = jsonList(json['companies']);
     final List<UtilsCompanyModel> companies = companiesJson
         .map((json) => UtilsCompanyModel.fromJson(json))
         .toList(growable: false);
 
-    final Map<String, dynamic> assetFieldChoices = json['asset_field_choices'];
-    final Map<String, dynamic> assetFieldRequirementLevel = json['asset_field_requirement_level'];
+    final Map<String, dynamic> assetFieldChoices = jsonMap(json['asset_field_choices']);
+    final Map<String, dynamic> assetFieldRequirementLevel = jsonMap(json['asset_field_requirement_level']);
 
     final List<dynamic>? categoriesJson = json['categories'];
     final List<AssetSubcategoryUtilsCategory>? categories = categoriesJson
@@ -220,9 +221,9 @@ class AssetSubcategoryUtilsCategory {
 
   factory AssetSubcategoryUtilsCategory.fromJson(Map<String, dynamic> json) {
     return AssetSubcategoryUtilsCategory(
-      id: json['id'],
-      name: json['name'],
-      codePrefix: json['code_prefix'],
+      id: jsonInt(json['id']),
+      name: jsonString(json['name']),
+      codePrefix: jsonString(json['code_prefix']),
       depreciationMethodKey: json['depreciation_method'],
     );
   }

@@ -189,7 +189,11 @@ class StandardListCard extends StatelessWidget {
                         if (footer != null)
                           Text(footer!, style: textTheme.labelLarge),
                         if (footerChips.isNotEmpty)
-                          Wrap(spacing: 6, runSpacing: 4, children: footerChips),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: footerChips,
+                          ),
                       ],
                     ),
                   ),

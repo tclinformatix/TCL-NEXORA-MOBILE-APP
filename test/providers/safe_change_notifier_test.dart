@@ -58,7 +58,8 @@ void main() {
     expect(
       offenders,
       isEmpty,
-      reason: 'Extend SafeChangeNotifier so a response arriving after sign-out '
+      reason:
+          'Extend SafeChangeNotifier so a response arriving after sign-out '
           '(which disposes every provider) cannot throw.',
     );
   });

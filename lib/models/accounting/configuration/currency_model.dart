@@ -1,3 +1,5 @@
+import 'package:nexora/utils/json_read.dart';
+
 class CurrencyModel {
   final int id;
   final String companyUuid;
@@ -16,12 +18,12 @@ class CurrencyModel {
   });
 
   factory CurrencyModel.fromJson(Map<String, dynamic> json) => CurrencyModel(
-    id: json["id"],
-    companyUuid: json["company"],
-    code: json["code"],
-    name: json["name"],
-    symbol: json["symbol"],
-    precision: json["precision"],
+    id: jsonInt(json["id"]),
+    companyUuid: jsonString(json["company"]),
+    code: jsonString(json["code"]),
+    name: jsonString(json["name"]),
+    symbol: jsonString(json["symbol"]),
+    precision: jsonInt(json["precision"]),
   );
 
   Map<String, dynamic> toJson() => {

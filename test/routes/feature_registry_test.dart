@@ -12,11 +12,7 @@ import 'package:nexora/routes/feature_registry.dart';
 /// Features the drawer lists that have no screen yet; the drawer opens "not
 /// found" for them and the page finder leaves them out. Remove an entry when
 /// its screen is built (a test below says when).
-const _notBuilt = {
-  // Payroll records are reached through Payroll Run's records hub.
-  'payroll/payroll-record-management',
-  'loan/loan-repayments',
-};
+const _notBuilt = <String>{};
 
 String _name(PlacedFeature f) => '${f.group.key}/${f.feature.slug}';
 

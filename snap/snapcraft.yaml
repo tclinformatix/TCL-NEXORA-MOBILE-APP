@@ -1,0 +1,29 @@
+# Packs the Linux tarball release.yml already built (dist/), so the snap holds
+# the same build as every other download.
+name: nexora
+title: Nexora
+summary: Nexora HR and ERP
+description: The Nexora app for attendance, leave, payroll, approvals and ERP work.
+base: core22
+grade: stable
+confinement: strict
+adopt-info: nexora
+architectures:
+  - build-on: amd64
+
+apps:
+  nexora:
+    command: nexora
+    extensions: [gnome]
+    desktop: nexora.desktop
+    plugs: [network, home, password-manager-service]
+
+parts:
+  nexora:
+    plugin: nil
+    source: .
+    stage-packages: [libsecret-1-0]
+    override-build: |
+      tar -xzf dist/nexora-*-linux-x64.tar.gz --strip-components=1 -C "$CRAFT_PART_INSTALL"
+      sed -i 's#^Icon=.*#Icon=${SNAP}/nexora.png#' "$CRAFT_PART_INSTALL/nexora.desktop"
+      craftctl set version="$(sed -nE 's/^version: *([0-9.]+).*/\1/p' pubspec.yaml)"

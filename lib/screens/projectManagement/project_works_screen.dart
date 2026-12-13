@@ -914,16 +914,12 @@ class ProjectDetailsDialog extends StatelessWidget {
 
                 TitleValueText(
                   title: 'Created:',
-                  value: detail.createdAt != null ? DateFormat('dd MMM yyyy, hh:mm a').format(
-                      DateTime.parse(detail.createdAt!).toLocal()
-                  ) : 'N/A',
+                  value: detail.createdAt != null ? _date(detail.createdAt!, 'dd MMM yyyy, hh:mm a', local: true) : 'N/A',
                 ),
 
                 TitleValueText(
                   title: 'Updated:',
-                  value: detail.updatedAt != null ? DateFormat('dd MMM yyyy, hh:mm a').format(
-                      DateTime.parse(detail.updatedAt!).toLocal()
-                  ) : 'N/A',
+                  value: detail.updatedAt != null ? _date(detail.updatedAt!, 'dd MMM yyyy, hh:mm a', local: true) : 'N/A',
                 ),
 
                 if (provider.hasProjectUpdatePermission) ...[
@@ -1164,8 +1160,8 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
     super.initState();
     if (widget.existing != null) {
       _nameController.text = widget.existing!.projectWorkName;
-      if (widget.existing!.expectedDeliveryDate != null) {
-        _expectedDeliveryDate = DateTime.parse(widget.existing!.expectedDeliveryDate!);
+      _expectedDeliveryDate = DateTime.tryParse(widget.existing!.expectedDeliveryDate ?? '');
+      if (_expectedDeliveryDate != null) {
         _expectedDeliveryDateController.text = DateFormat('dd-MM-yyyy').format(_expectedDeliveryDate!);
       }
       _selectedStatus = widget.existing!.projectWorkStatus;
@@ -1348,4 +1344,11 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
       ),
     );
   }
+}
+
+/// [raw] in [format], or [raw] itself when it is not a date.
+String _date(String raw, String format, {bool local = false}) {
+  final parsed = DateTime.tryParse(raw);
+  if (parsed == null) return raw.isEmpty ? '—' : raw;
+  return DateFormat(format).format(local ? parsed.toLocal() : parsed);
 }

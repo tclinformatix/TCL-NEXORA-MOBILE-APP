@@ -1,6 +1,7 @@
 import 'package:nexora/models/accounting/configuration/accounting_config_company_model.dart';
 import 'configuration/accounting_config_fiscal_models.dart';
 import 'configuration/currency_model.dart';
+import 'package:nexora/utils/json_read.dart';
 
 class VoucherTypeModel {
   final String? id;
@@ -34,17 +35,17 @@ class VoucherTypeModel {
   factory VoucherTypeModel.fromJson(Map<String, dynamic> json) {
     return VoucherTypeModel(
       id: json['id'],
-      companyUuid: json['company'],
+      companyUuid: jsonString(json['company']),
       companyName: json['company_name'],
       code: json['code'],
-      name: json['name'],
-      category: json['category'],
-      allowManual: json['allow_manual'] as bool,
+      name: jsonString(json['name']),
+      category: jsonString(json['category']),
+      allowManual: jsonBool(json['allow_manual']),
       sequencePrefix: json['sequence_prefix'],
-      defaultCurrencyId: json['default_currency'] as int,
+      defaultCurrencyId: jsonInt(json['default_currency']),
       defaultCurrencyName: json['default_currency_name'],
-      requiredFields: json['required_fields'],
-      requiredFieldsValues: json['required_fields_values'],
+      requiredFields: jsonMapOrNull(json['required_fields']),
+      requiredFieldsValues: jsonMapOrNull(json['required_fields_values']),
     );
   }
 
@@ -85,20 +86,20 @@ class AccountingVoucherUtilsModel {
 
   factory AccountingVoucherUtilsModel.fromJson(Map<String, dynamic> json) {
     return AccountingVoucherUtilsModel(
-      voucherStatuses: List<String>.from(json['journal_entry_statuses']),
-      companies: (json['companies'] as List)
+      voucherStatuses: List<String>.from(jsonList(json['journal_entry_statuses'])),
+      companies: jsonList(json['companies'])
           .map((company) => AccountingConfigCompanyModel.fromJson(company))
           .toList(growable: false),
-      companyVoucherTypes: json['company_journals'] is Map ? [] : (json['company_journals'] as List)
+      companyVoucherTypes: json['company_journals'] is Map ? [] : jsonList(json['company_journals'])
           .map((voucherType) => VoucherTypeModel.fromJson(voucherType))
           .toList(growable: false),
-      companyFiscalPeriods: json['company_fiscal_period'] is Map ? [] : (json['company_fiscal_period'] as List)
+      companyFiscalPeriods: json['company_fiscal_period'] is Map ? [] : jsonList(json['company_fiscal_period'])
           .map((period) => UtilsCompanyFiscalPeriodModel.fromJson(period))
           .toList(growable: false),
-      companyCurrencies: json['company_currency'] is Map ? [] : (json['company_currency'] as List)
+      companyCurrencies: json['company_currency'] is Map ? [] : jsonList(json['company_currency'])
           .map((currency) => CurrencyModel.fromJson(currency))
           .toList(growable: false),
-      accountingConfig: UtilsAccountingConfigModel.fromJson(json['accounting_condigurations'])
+      accountingConfig: UtilsAccountingConfigModel.fromJson(jsonMap(json['accounting_condigurations']))
     );
   }
 }
@@ -111,8 +112,8 @@ class VoucherLinesUtilsModel {
 
   factory VoucherLinesUtilsModel.fromJson(Map<String, dynamic> json) {
     return VoucherLinesUtilsModel(
-      accounts: (json['accounts'] as List).map((account) => VoucherLinesUtilsAccountModel.fromJson(account)).toList(),
-      costCenters: (json['cost_centers'] as List).map((costCenter) => VoucherLinesUtilsCostCenterModel.fromJson(costCenter)).toList(),
+      accounts: jsonList(json['accounts']).map((account) => VoucherLinesUtilsAccountModel.fromJson(account)).toList(),
+      costCenters: jsonList(json['cost_centers']).map((costCenter) => VoucherLinesUtilsCostCenterModel.fromJson(costCenter)).toList(),
     );
   }
 }
@@ -136,19 +137,19 @@ class VoucherLinesUtilsAccountModel {
 
   factory VoucherLinesUtilsAccountModel.fromJson(Map<String, dynamic> json) {
     return VoucherLinesUtilsAccountModel(
-      id: json['id'],
-      code: json['code'],
-      name: json['name'],
-      accountType: json['account_type'],
-      coaEntityType: json['coa_entity_type'],
-      coaEntityId: json['coa_entity_id'],
-      coaEntityName: json['coa_entity_name'],
-      parent: json['parent'],
-      description: json['description'],
-      isActive: json['is_active'],
-      isHeader: json['is_header'],
-      level: json['level'],
-      normalBalance: json['normal_balance']
+      id: jsonInt(json['id']),
+      code: jsonString(json['code']),
+      name: jsonString(json['name']),
+      accountType: jsonString(json['account_type']),
+      coaEntityType: jsonString(json['coa_entity_type']),
+      coaEntityId: jsonString(json['coa_entity_id']),
+      coaEntityName: jsonString(json['coa_entity_name']),
+      parent: jsonIntOrNull(json['parent']),
+      description: jsonString(json['description']),
+      isActive: jsonBool(json['is_active']),
+      isHeader: jsonBool(json['is_header']),
+      level: jsonInt(json['level']),
+      normalBalance: jsonString(json['normal_balance'])
     );
   }
 }
@@ -161,8 +162,8 @@ class VoucherLinesUtilsCostCenterModel {
 
   factory VoucherLinesUtilsCostCenterModel.fromJson(Map<String, dynamic> json) {
     return VoucherLinesUtilsCostCenterModel(
-      id: json['id'],
-      name: json['cost_center_name']
+      id: jsonString(json['id']),
+      name: jsonString(json['cost_center_name'])
     );
   }
 }
@@ -203,7 +204,7 @@ class UtilsAccountingConfigModel {
   factory UtilsAccountingConfigModel.fromJson(Map<String, dynamic> json) {
     return UtilsAccountingConfigModel(
       coaType: json['coa_type'] is Map ? null : json['coa_type'],
-      entityTypes: List<String>.from(json['entity_types']),
+      entityTypes: List<String>.from(jsonList(json['entity_types'])),
     );
   }
 }
@@ -224,10 +225,10 @@ class VoucherTypeHistoryByIdResponse {
   });
 
   factory VoucherTypeHistoryByIdResponse.fromJson(Map<String, dynamic> json) => VoucherTypeHistoryByIdResponse(
-    id: json['id'],
-    code: json['journal_code'],
-    name: json['journal_name'],
-    sequencePrefix: json['journal_sequence_prefix'],
-    companyName: json['company_name'],
+    id: jsonString(json['id']),
+    code: jsonString(json['journal_code']),
+    name: jsonString(json['journal_name']),
+    sequencePrefix: jsonString(json['journal_sequence_prefix']),
+    companyName: jsonString(json['company_name']),
   );
 }

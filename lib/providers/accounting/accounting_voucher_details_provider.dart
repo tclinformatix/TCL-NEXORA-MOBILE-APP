@@ -16,6 +16,7 @@ import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
+import 'package:nexora/utils/error_message.dart';
 
 class AccountingVoucherDetailsProvider extends SafeChangeNotifier {
   final AccountingVoucherRepository _repository;
@@ -120,9 +121,9 @@ class AccountingVoucherDetailsProvider extends SafeChangeNotifier {
       _actionStatus = DataUiStatus.error;
       _actionError = e.message ?? 'Failed to reverse voucher';
       CustomToast.showToast(_actionError!, type: ToastType.error);
-    } catch (_) {
+    } catch (error) {
       _actionStatus = DataUiStatus.error;
-      _actionError = 'Network error. Please check your connection and try again.';
+      _actionError = describeError(error);
       CustomToast.showToast(_actionError!, type: ToastType.error);
     } finally {
       notifyListeners();
@@ -274,7 +275,7 @@ class AccountingVoucherDetailsProvider extends SafeChangeNotifier {
     catch (e) {
       log(e.toString(), name: 'VoucherDetailsProvider.fetchVoucherEntryById.error');
       _voucherStatus = DataUiStatus.error;
-      _voucherError = 'Network error. Please check your connection and try again.';
+      _voucherError = describeError(e);
       notifyListeners();
     }
   }
@@ -326,7 +327,7 @@ class AccountingVoucherDetailsProvider extends SafeChangeNotifier {
     } catch (e) {
       log(e.toString(), name: "AccountingVoucherTypeProvider.fetchUtils.Exception");
       _utilsStatus = DataUiStatus.error;
-      _utilsError = 'Network error. Please check your connection and try again.';
+      _utilsError = describeError(e);
       notifyListeners();
     }
   }
@@ -361,9 +362,9 @@ class AccountingVoucherDetailsProvider extends SafeChangeNotifier {
       _actionStatus = DataUiStatus.error;
       _actionError = e.message ?? 'Failed to submit voucher';
       CustomToast.showToast(_actionError!, type: ToastType.error);
-    } catch (_) {
+    } catch (error) {
       _actionStatus = DataUiStatus.error;
-      _actionError = 'Network error. Please check your connection and try again.';
+      _actionError = describeError(error);
       CustomToast.showToast(_actionError!, type: ToastType.error);
     } finally {
       notifyListeners();
@@ -384,9 +385,9 @@ class AccountingVoucherDetailsProvider extends SafeChangeNotifier {
       _actionStatus = DataUiStatus.error;
       _actionError = e.message ?? 'Failed to resubmit voucher';
       CustomToast.showToast(_actionError!, type: ToastType.error);
-    } catch (_) {
+    } catch (error) {
       _actionStatus = DataUiStatus.error;
-      _actionError = 'Network error. Please check your connection and try again.';
+      _actionError = describeError(error);
       CustomToast.showToast(_actionError!, type: ToastType.error);
     } finally {
       notifyListeners();
@@ -411,9 +412,9 @@ class AccountingVoucherDetailsProvider extends SafeChangeNotifier {
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Export failed', type: ToastType.error);
       return null;
-    } catch (_) {
+    } catch (error) {
       CustomToast.showToast(
-        'Network error. Please check your connection and try again.',
+        describeError(error),
         type: ToastType.error,
       );
       return null;
@@ -438,9 +439,9 @@ class AccountingVoucherDetailsProvider extends SafeChangeNotifier {
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Export failed', type: ToastType.error);
       return null;
-    } catch (_) {
+    } catch (error) {
       CustomToast.showToast(
-        'Network error. Please check your connection and try again.',
+        describeError(error),
         type: ToastType.error,
       );
       return null;
@@ -469,9 +470,9 @@ class AccountingVoucherDetailsProvider extends SafeChangeNotifier {
       _actionStatus = DataUiStatus.error;
       _actionError = e.message ?? 'Failed to update voucher';
       CustomToast.showToast(_actionError!, type: ToastType.error);
-    } catch (_) {
+    } catch (error) {
       _actionStatus = DataUiStatus.error;
-      _actionError = 'Network error. Please check your connection and try again.';
+      _actionError = describeError(error);
       CustomToast.showToast(_actionError!, type: ToastType.error);
     } finally {
       notifyListeners();
@@ -505,9 +506,9 @@ class AccountingVoucherDetailsProvider extends SafeChangeNotifier {
       _actionStatus = DataUiStatus.error;
       _actionError = e.message ?? 'Failed to add voucher line';
       CustomToast.showToast(_actionError!, type: ToastType.error);
-    } catch (_) {
+    } catch (error) {
       _actionStatus = DataUiStatus.error;
-      _actionError = 'Network error. Please check your connection and try again.';
+      _actionError = describeError(error);
       CustomToast.showToast(_actionError!, type: ToastType.error);
     } finally {
       notifyListeners();
@@ -542,9 +543,9 @@ class AccountingVoucherDetailsProvider extends SafeChangeNotifier {
       _actionStatus = DataUiStatus.error;
       _actionError = e.message ?? 'Failed to update voucher line';
       CustomToast.showToast(_actionError!, type: ToastType.error);
-    } catch (_) {
+    } catch (error) {
       _actionStatus = DataUiStatus.error;
-      _actionError = 'Network error. Please check your connection and try again.';
+      _actionError = describeError(error);
       CustomToast.showToast(_actionError!, type: ToastType.error);
     } finally {
       notifyListeners();
@@ -567,9 +568,9 @@ class AccountingVoucherDetailsProvider extends SafeChangeNotifier {
       _actionStatus = DataUiStatus.error;
       _actionError = e.message ?? 'Failed to delete voucher line';
       CustomToast.showToast(_actionError!, type: ToastType.error);
-    } catch (_) {
+    } catch (error) {
       _actionStatus = DataUiStatus.error;
-      _actionError = 'Network error. Please check your connection and try again.';
+      _actionError = describeError(error);
       CustomToast.showToast(_actionError!, type: ToastType.error);
     } finally {
       notifyListeners();

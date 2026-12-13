@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:nexora/utils/json_read.dart';
 
 Map<String, dynamic> _asMap(dynamic value) =>
     value is Map<String, dynamic> ? value : const {};
@@ -307,7 +308,7 @@ class CanApprove {
   CanApprove({required this.canAction, required this.message});
 
   factory CanApprove.fromJson(Map<String, dynamic> json) {
-    return CanApprove(canAction: json['can_action'], message: json['message']);
+    return CanApprove(canAction: jsonBool(json['can_action']), message: jsonString(json['message']));
   }
 
   @override
@@ -324,8 +325,8 @@ class CanOverride {
 
   factory CanOverride.fromJson(Map<String, dynamic> json) {
     return CanOverride(
-      canOverride: json['can_override'],
-      reason: json['reason'],
+      canOverride: jsonBool(json['can_override']),
+      reason: jsonString(json['reason']),
     );
   }
 

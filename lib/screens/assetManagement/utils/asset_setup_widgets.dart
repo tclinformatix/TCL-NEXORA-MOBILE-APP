@@ -541,9 +541,8 @@ String assetMoney(double amount) => NumberFormat('#,##0.##').format(amount);
 
 /// A reading, quantity or total to three places, as the web shows them; "—"
 /// when there is none.
-String assetQuantity(double? value, {int digits = 3}) => value == null
-    ? '—'
-    : NumberFormat('#,##0.${'0' * digits}').format(value);
+String assetQuantity(double? value, {int digits = 3}) =>
+    value == null ? '—' : NumberFormat('#,##0.${'0' * digits}').format(value);
 
 /// The colour of an asset's status.
 Color assetStatusColor(String status) => switch (status) {

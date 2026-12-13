@@ -128,7 +128,10 @@ void main() {
         findsNWidgets(2),
       );
       // Their own name is not worth a line.
-      expect(find.textContaining('Rahim Uddin', findRichText: true), findsNothing);
+      expect(
+        find.textContaining('Rahim Uddin', findRichText: true),
+        findsNothing,
+      );
       expect(
         api.callsTo(_myListEndpoint).single.query['company_id'],
         ownCompanyId,

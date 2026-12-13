@@ -1011,9 +1011,7 @@ class HeaderDetailsDialog extends StatelessWidget {
                   if (detail.projectWork!.expectedDeliveryDate != null)...[
                     TitleValueText(
                       title: 'Due Date:',
-                      value: DateFormat('dd MMM yyyy').format(
-                        DateTime.parse(detail.projectWork!.expectedDeliveryDate!).toLocal(),
-                      ),
+                      value: _date(detail.projectWork!.expectedDeliveryDate!, 'dd MMM yyyy', local: true),
                     ),
                   ],
                 ],
@@ -1022,16 +1020,12 @@ class HeaderDetailsDialog extends StatelessWidget {
 
                 TitleValueText(
                   title: 'Created:',
-                  value: DateFormat('dd MMM yyyy, hh:mm a').format(
-                    DateTime.parse(detail.createdAt).toLocal(),
-                  ),
+                  value: _date(detail.createdAt, 'dd MMM yyyy, hh:mm a', local: true),
                 ),
 
                 TitleValueText(
                   title: 'Updated:',
-                  value: DateFormat('dd MMM yyyy, hh:mm a').format(
-                    DateTime.parse(detail.updatedAt).toLocal(),
-                  ),
+                  value: _date(detail.updatedAt, 'dd MMM yyyy, hh:mm a', local: true),
                 ),
 
                 if (provider.hasHeaderEditPermission) ...[
@@ -1779,4 +1773,11 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
       ),
     );
   }
+}
+
+/// [raw] in [format], or [raw] itself when it is not a date.
+String _date(String raw, String format, {bool local = false}) {
+  final parsed = DateTime.tryParse(raw);
+  if (parsed == null) return raw.isEmpty ? '—' : raw;
+  return DateFormat(format).format(local ? parsed.toLocal() : parsed);
 }

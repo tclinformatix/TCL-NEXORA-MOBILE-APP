@@ -316,7 +316,10 @@ void main() {
     test(
       'a separator the template lacks joins the parts, as the server does',
       () {
-        expect(sample(separator: '_'), 'TCL_LOC_0001');
+        expect(sample(separator: '-'), 'TCL-LOC-0001');
+        // The server checks the raw template, placeholder names included, and
+        // every placeholder contains '_': an '_' separator is never applied.
+        expect(sample(separator: '_'), 'TCLLOC0001');
         // Already in the template: the template wins.
         expect(
           sample(

@@ -255,7 +255,9 @@ class _ConversationTile extends StatelessWidget {
         child: ListTile(
           selected: active,
           selectedTileColor: AppTheme.secondaryColor.withAlpha(40),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           contentPadding: const EdgeInsets.only(left: 12, right: 0),
           enabled: enabled,
           onTap: onOpen,
@@ -280,7 +282,8 @@ class _ConversationTile extends StatelessWidget {
             tooltip: 'More',
             enabled: enabled,
             icon: const Icon(Icons.more_vert_rounded, size: 20),
-            onSelected: (choice) => choice == 'rename' ? onRename() : onRemove(),
+            onSelected: (choice) =>
+                choice == 'rename' ? onRename() : onRemove(),
             itemBuilder: (context) => const [
               PopupMenuItem(
                 value: 'rename',

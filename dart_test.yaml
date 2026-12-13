@@ -1,0 +1,6 @@
+tags:
+  # Boots the whole app against a fake server and opens every page.
+  smoke:
+
+  # Talks to a real backend; needs credentials (see test/contract/live_api_test.dart).
+  live:

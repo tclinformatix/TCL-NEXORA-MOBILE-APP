@@ -122,12 +122,12 @@ void main() {
 
     await _pickSignatory(
       tester,
-      hint: 'Search and select signatories for Layer 1…',
+      hint: 'Select signatories for Layer 1…',
       name: 'Alice Smith',
     );
     await _pickSignatory(
       tester,
-      hint: 'Search and select signatories for Layer 2…',
+      hint: 'Select signatories for Layer 2…',
       name: 'Bob Jones',
     );
 
@@ -156,7 +156,7 @@ void main() {
     await tester.pumpAndSettle();
     await _pickSignatory(
       tester,
-      hint: 'Search and select signatories for Layer 2…',
+      hint: 'Select signatories for Layer 2…',
       name: 'Bob Jones',
     );
 

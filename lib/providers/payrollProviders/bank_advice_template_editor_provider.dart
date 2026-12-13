@@ -34,7 +34,9 @@ class BankAdviceTemplateEditorProvider extends TemplateEditorBase {
         bodyFontSize: source.bodyFontSize,
       );
       _showLetterhead = source.showLetterhead;
-      _numberFormat = source.numberFormat;
+      if (source.numberFormat == BankAdviceNumberFormat.international) {
+        _numberFormat = BankAdviceNumberFormat.international;
+      }
     }
     seedBlocks(source?.blocks ?? catalogue.defaultBlocks);
   }

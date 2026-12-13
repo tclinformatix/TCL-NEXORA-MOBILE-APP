@@ -246,7 +246,7 @@ class CompanyDepartmentTypeProvider extends SafeChangeNotifier
   }
 
   Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > _totalPages!) return;
+    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
     await fetchDepartmentTypes(page: page);
   }
 

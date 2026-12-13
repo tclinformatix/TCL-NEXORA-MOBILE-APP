@@ -308,7 +308,8 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
     final companies = provider.companies;
     final companyLabels = companies.map((e) => e.name).where((e) => e.isNotEmpty).toList()..sort();
 
-    final currencies = provider.companyCurrenciesFromUtils;
+    // The currencies of the company chosen here, not of the list screen's.
+    final currencies = _utils?.companyCurrencies ?? provider.companyCurrenciesFromUtils;
     final currencyLabels = _currencyLabels(currencies);
 
     final initialCompanyLabel = widget.mode == VoucherTypeFormMode.create

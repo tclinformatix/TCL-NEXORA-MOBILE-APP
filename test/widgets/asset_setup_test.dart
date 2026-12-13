@@ -694,10 +694,7 @@ void main() {
       await openAssetPage(tester, api, _signatoryPage);
       await openChain(tester);
 
-      await tap(
-        tester,
-        find.byTooltip('Actions for Department Head'),
-      );
+      await tap(tester, find.byTooltip('Actions for Department Head'));
       expect(find.text('Delete'), findsNothing);
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();

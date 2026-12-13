@@ -23,6 +23,7 @@ import '../models/feature_models.dart';
 import '../providers/authProviders/auth_provider.dart';
 import '../routes/app_routes.dart';
 import '../routes/feature_registry.dart';
+import '../services/platform_capabilities.dart';
 import '../utils/common_primitives.dart';
 import 'nexoraAi/utils/nexora_ai_access.dart';
 import '../widgets/loaders/image_spinner.dart';
@@ -158,7 +159,11 @@ class _AppShellState extends State<AppShell> {
                   style: textButtonStyle,
                   onPressed: () {
                     Navigator.pop(context);
-                    FlutterAppMinimizerPlus.minimizeApp();
+                    if (PlatformCapabilities.current.minimize) {
+                      FlutterAppMinimizerPlus.minimizeApp();
+                    } else {
+                      SystemNavigator.pop();
+                    }
                   },
                   child: const Text('Yes'),
                 ),

@@ -1,0 +1,38 @@
+name: Publish downloads
+
+# Puts this run's Windows and Linux packages on the downloads site (R2) and
+# points the channel's manifest at them. Enabled by the variable R2_READY.
+on:
+  workflow_call:
+    inputs:
+      channel: {type: string, required: true}
+      build_number: {type: string, required: true}
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.channel }}
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: '{linux,windows}', path: dist, merge-multiple: true}
+      - name: Manifest
+        run: >
+          python3 tool/release_manifest.py dist
+          --channel ${{ inputs.channel }} --build ${{ inputs.build_number }}
+          --origin "${{ vars.DOWNLOADS_ORIGIN }}" > "${{ inputs.channel }}.json"
+      # The packages first: the manifest must never name a missing file.
+      - name: Upload
+        run: |
+          R2="--endpoint-url ${{ secrets.R2_ENDPOINT }} --only-show-errors"
+          B="s3://${{ vars.R2_BUCKET }}"
+          aws s3 cp dist "$B/${{ inputs.channel }}/${{ inputs.build_number }}/" --recursive $R2
+          aws s3 cp "${{ inputs.channel }}.json" "$B/" --content-type application/json --cache-control 'max-age=300' $R2
+          aws s3 cp packaging/linux/install.sh "$B/install.sh" --content-type text/x-shellscript --cache-control 'max-age=300' $R2

@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nexora/services/app_update_service.dart';
+import 'package:nexora/services/store_update_service.dart';
 import 'package:nexora/widgets/general/force_update_gate.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 

@@ -1,4 +1,5 @@
 import 'package:nexora/models/signatory_details_model.dart';
+import 'package:nexora/utils/json_read.dart';
 
 class VoucherModelBasic {
   final String uuid;
@@ -80,7 +81,7 @@ class VoucherEntriesResponse {
       currentPage: json['current_page'] ?? 0,
       next: json['next'],
       previous: json['previous'],
-      results: (json['results'] as List).map((e) => VoucherModelBasic.fromJson(e)).toList(growable: false),
+      results: jsonList(json['results']).map((e) => VoucherModelBasic.fromJson(e)).toList(growable: false),
     );
   }
 }
@@ -150,34 +151,34 @@ class VoucherDetailModel {
 
   factory VoucherDetailModel.fromJson(Map<String, dynamic> json) {
     return VoucherDetailModel(
-      uuid: json['id'],
-      companyUuid: json['company'],
+      uuid: jsonString(json['id']),
+      companyUuid: jsonString(json['company']),
       companyName: json['company_name'],
-      voucherTypeUuid: json['journal'],
-      voucherTypeCode: json['journal_code'],
-      voucherTypeName: json['journal_name'],
-      date: DateTime.parse(json['date']).toLocal(),
-      periodUuid: json['period'],
-      periodName: json['period_name'],
-      voucherNumber: json['doc_no'],
-      status: json['status'],
-      reference: json['reference'],
-      narration: json['narration'],
-      currencyId: json['currency'],
-      currencyCode: json['currency_code'],
+      voucherTypeUuid: jsonString(json['journal']),
+      voucherTypeCode: jsonString(json['journal_code']),
+      voucherTypeName: jsonString(json['journal_name']),
+      date: jsonDate(json['date']).toLocal(),
+      periodUuid: jsonString(json['period']),
+      periodName: jsonString(json['period_name']),
+      voucherNumber: jsonString(json['doc_no']),
+      status: jsonString(json['status']),
+      reference: jsonString(json['reference']),
+      narration: jsonString(json['narration']),
+      currencyId: jsonInt(json['currency']),
+      currencyCode: jsonString(json['currency_code']),
       externalModelContentType: json['external_model_content_type'],
       externalId: json['external_id'],
       externalObjectDisplay: json['external_object_display'],
       externalModelName: json['external_model_name'],
       reversalOf: json['reversal_of'],
-      coaEntityType: json['coa_entity_type'],
-      coaEntityId: json['coa_entity_id'],
-      coaEntityName: json['coa_entity_name'],
-      referenceId: json['reference_id'],
+      coaEntityType: jsonString(json['coa_entity_type']),
+      coaEntityId: jsonString(json['coa_entity_id']),
+      coaEntityName: jsonString(json['coa_entity_name']),
+      referenceId: jsonString(json['reference_id']),
       totalDebit: json['total_debit'] as double?,
       totalCredit: json['total_credit'] as double?,
-      lines: (json['lines'] as List).map((x) => VoucherLineModel.fromJson(x)).toList(),
-      signatoryDetails: (json['signatory_details'] as Map).map((key, value) {
+      lines: jsonList(json['lines']).map((x) => VoucherLineModel.fromJson(x)).toList(),
+      signatoryDetails: jsonMap(json['signatory_details']).map((key, value) {
         return MapEntry(
           int.parse(key),
           (value as List).map((x) {
@@ -248,16 +249,16 @@ class VoucherLineModel {
 
   factory VoucherLineModel.fromJson(Map<String, dynamic> json) {
     return VoucherLineModel(
-      uuid: json['id'],
-      lineNumber: json['line_no'],
-      accountNumber: json['account'],
-      accountCode: json['account_code'],
-      accountName: json['account_name'],
-      costCenter: json['cost_center'],
-      costCenterName: json['cost_center_name'],
+      uuid: jsonString(json['id']),
+      lineNumber: jsonInt(json['line_no']),
+      accountNumber: jsonInt(json['account']),
+      accountCode: jsonString(json['account_code']),
+      accountName: jsonString(json['account_name']),
+      costCenter: jsonString(json['cost_center']),
+      costCenterName: jsonString(json['cost_center_name']),
       description: json['description'],
-      debit: double.tryParse(json['debit']),
-      credit: double.tryParse(json['credit']),
+      debit: jsonDoubleOrNull(json['debit']),
+      credit: jsonDoubleOrNull(json['credit']),
     );
   }
 }
@@ -272,10 +273,10 @@ class VoucherHistoryByIdResponse {
   VoucherHistoryByIdResponse({required this.uuid, required this.companyUuid, required this.voucherName, required this.voucherNumber, required this.status});
 
   factory VoucherHistoryByIdResponse.fromJson(Map<String, dynamic> json) => VoucherHistoryByIdResponse(
-    uuid: json['journal_entry_id'],
-    companyUuid: json['company'],
-    voucherName: json['journal_name'],
-    voucherNumber: json['doc_no'],
-    status: json['status'],
+    uuid: jsonString(json['journal_entry_id']),
+    companyUuid: jsonString(json['company']),
+    voucherName: jsonString(json['journal_name']),
+    voucherNumber: jsonString(json['doc_no']),
+    status: jsonString(json['status']),
   );
 }

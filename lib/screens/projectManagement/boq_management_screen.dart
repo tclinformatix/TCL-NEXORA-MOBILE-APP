@@ -1266,7 +1266,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
                                 if (_detail!.projectWork!.expectedDeliveryDate != null) ...[
                                   TitleValueText(
                                     title: 'Delivery Date:',
-                                    value: DateFormat('dd MMM yy, hh:mm a').format(DateTime.parse(_detail!.projectWork!.expectedDeliveryDate!)),
+                                    value: _date(_detail!.projectWork!.expectedDeliveryDate!, 'dd MMM yy, hh:mm a'),
                                     style: Theme.of(context).textTheme.bodySmall,
                                   ),
                                 ],
@@ -1274,13 +1274,13 @@ class _BoqFormModalState extends State<BoqFormModal> {
 
                               TitleValueText(
                                 title: 'Created:',
-                                value: DateFormat('dd MMM yy, hh:mm a').format(DateTime.parse(_detail!.createdAt).toLocal()),
+                                value: _date(_detail!.createdAt, 'dd MMM yy, hh:mm a', local: true),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
 
                               TitleValueText(
                                 title: 'Updated:',
-                                value: DateFormat('dd MMM yy, hh:mm a').format(DateTime.parse(_detail!.updatedAt).toLocal()),
+                                value: _date(_detail!.updatedAt, 'dd MMM yy, hh:mm a', local: true),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ],
@@ -1372,4 +1372,11 @@ class _BoqFormModalState extends State<BoqFormModal> {
       ),
     );
   }
+}
+
+/// [raw] in [format], or [raw] itself when it is not a date.
+String _date(String raw, String format, {bool local = false}) {
+  final parsed = DateTime.tryParse(raw);
+  if (parsed == null) return raw.isEmpty ? '—' : raw;
+  return DateFormat(format).format(local ? parsed.toLocal() : parsed);
 }

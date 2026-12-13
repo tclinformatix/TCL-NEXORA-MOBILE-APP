@@ -112,7 +112,10 @@ void main() {
         find.text('Reason: The job is done', findRichText: true),
         findsNWidgets(2),
       );
-      expect(find.textContaining('Rahim Uddin', findRichText: true), findsNothing);
+      expect(
+        find.textContaining('Rahim Uddin', findRichText: true),
+        findsNothing,
+      );
       expect(
         api.callsTo(_myListEndpoint).single.query['company_id'],
         ownCompanyId,

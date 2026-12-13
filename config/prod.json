@@ -1,0 +1,8 @@
+{
+  "FLAVOR": "prod",
+  "HRM_API_ORIGIN": "https://hrm-api.tclinformatix.com",
+  "ERP_API_ORIGIN": "https://erp-api.tclinformatix.com",
+  "AI_API_ORIGIN": "https://ai-api.tclinformatix.com",
+  "DOWNLOADS_ORIGIN": "",
+  "UPDATE_CHANNEL": "stable"
+}

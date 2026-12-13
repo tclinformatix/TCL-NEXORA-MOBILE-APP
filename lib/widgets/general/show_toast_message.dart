@@ -26,7 +26,7 @@ enum ToastType {
 ///
 /// Uses [Fluttertoast.showToast] for Android and iOS.
 ///
-/// Uses [toastification.show] for Windows, MacOS, and Web.
+/// Uses [toastification.show] for Windows, MacOS, Linux and Web.
 ///
 /// Uses [debugPrint] for other platforms.
 class CustomToast {
@@ -80,7 +80,7 @@ class CustomToast {
         toastLength: Toast.LENGTH_LONG
       );
     }
-    else if(Platform.isWindows || Platform.isMacOS || kIsWeb) {
+    else if(Platform.isWindows || Platform.isMacOS || Platform.isLinux || kIsWeb) {
       toastification.show(
         style: ToastificationStyle.minimal,
         type: _getToastificationType(type),

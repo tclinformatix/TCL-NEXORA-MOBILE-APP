@@ -988,9 +988,9 @@ void main() {
       await tester.pump();
       expect(_shownId(tester), 'TANLOC000042');
 
-      await tester.enterText(_field('Separator'), '_');
+      await tester.enterText(_field('Separator'), '-');
       await tester.pump();
-      expect(_shownId(tester), 'TAN_LOC_000042');
+      expect(_shownId(tester), 'TAN-LOC-000042');
     });
 
     testWidgets('picking a format switches the prefixes to match it', (

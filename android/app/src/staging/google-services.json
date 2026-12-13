@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "405379387514",
+    "project_id": "hrm-notification-ce0b8",
+    "storage_bucket": "hrm-notification-ce0b8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:405379387514:android:0a4778c58b0ded5f142bc3",
+        "android_client_info": {
+          "package_name": "com.tclinformatix.nexora"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCicIfhSjJKDyXDYPPjpeFSN0PD4k2hFy8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:405379387514:android:af76d0019f0dc941142bc3",
+        "android_client_info": {
+          "package_name": "com.tclinformatix.nexora.staging"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCicIfhSjJKDyXDYPPjpeFSN0PD4k2hFy8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

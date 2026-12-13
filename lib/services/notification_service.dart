@@ -7,10 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:open_filex_plus/open_filex_plus.dart';
 
 import '../theme/app_theme.dart';
+import 'platform_capabilities.dart';
 import 'push/push_payload.dart';
 
 class NotificationService {
   final FlutterLocalNotificationsPlugin _plugin;
+  final Future<OpenResult> Function(String path, {String? type}) _open;
 
   static const MethodChannel _platformFilesChannel = MethodChannel('com.tclinformatix.nexora/files');
 
@@ -25,8 +27,11 @@ class NotificationService {
   /// Called when a notification the app showed for a push is tapped.
   Future<void> Function(PushPayload payload)? onPushTapped;
 
-  NotificationService({FlutterLocalNotificationsPlugin? plugin})
-      : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  NotificationService({
+    FlutterLocalNotificationsPlugin? plugin,
+    Future<OpenResult> Function(String path, {String? type})? openFile,
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
+       _open = openFile ?? ((path, {type}) => OpenFilex.open(path, type: type));
 
   Future<void> initialize() async {
     const androidSettings = AndroidInitializationSettings('@drawable/ic_stat_notification');
@@ -35,6 +40,15 @@ class NotificationService {
     const settings = InitializationSettings(
       android: androidSettings,
       iOS: iosSettings,
+      macOS: iosSettings,
+      linux: LinuxInitializationSettings(defaultActionName: 'Open'),
+      windows: WindowsInitializationSettings(
+        appName: 'Nexora',
+        appUserModelId: 'TCLInformatix.Nexora',
+        // Fixed for good: Windows finds the app by it when a notification is
+        // clicked.
+        guid: '6d1f0f0b-8f0a-4a55-9c39-1a7c1f6e2b94',
+      ),
     );
 
     await _plugin.initialize(
@@ -118,6 +132,7 @@ class NotificationService {
       notificationDetails: NotificationDetails(
         android: androidDetails,
         iOS: iosDetails,
+      macOS: iosDetails,
       ),
       payload: payload.encode(),
     );
@@ -171,6 +186,7 @@ class NotificationService {
     required int progress,
     required int maxProgress,
   }) async {
+    if (!PlatformCapabilities.current.progressNotifications) return;
     final androidDetails = AndroidNotificationDetails(
       'downloads',
       'Downloads',
@@ -193,6 +209,7 @@ class NotificationService {
     final details = NotificationDetails(
       android: androidDetails,
       iOS: iosDetails,
+      macOS: iosDetails,
     );
 
     await _plugin.show(id: id, title: title, body: '$progress%', notificationDetails: details);
@@ -202,6 +219,7 @@ class NotificationService {
     required int id,
     required String title,
   }) async {
+    if (!PlatformCapabilities.current.progressNotifications) return;
     const androidDetails = AndroidNotificationDetails(
       'downloads',
       'Downloads',
@@ -223,6 +241,7 @@ class NotificationService {
     const details = NotificationDetails(
       android: androidDetails,
       iOS: iosDetails,
+      macOS: iosDetails,
     );
 
     await _plugin.show(id: id, title: title, body: 'Downloading...', notificationDetails: details);
@@ -254,6 +273,7 @@ class NotificationService {
     const details = NotificationDetails(
       android: androidDetails,
       iOS: iosDetails,
+      macOS: iosDetails,
     );
 
     final payload = jsonEncode({
@@ -288,6 +308,7 @@ class NotificationService {
     const details = NotificationDetails(
       android: androidDetails,
       iOS: iosDetails,
+      macOS: iosDetails,
     );
 
     await _plugin.show(id: id, title: title, body: body, notificationDetails: details);
@@ -321,7 +342,7 @@ class NotificationService {
         throw Exception('Android open failed');
       }
 
-      final result = await OpenFilex.open(path, type: type);
+      final result = await _open(path, type: type);
       if (result.type != ResultType.done) {
         debugPrint('OpenFilex failed: ${result.type} ${result.message}');
 
@@ -343,6 +364,7 @@ class NotificationService {
         const details = NotificationDetails(
           android: androidDetails,
           iOS: iosDetails,
+      macOS: iosDetails,
         );
 
         final id = DateTime.now().millisecondsSinceEpoch.remainder(1 << 31);

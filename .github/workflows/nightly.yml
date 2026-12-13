@@ -1,0 +1,42 @@
+name: Staging checks
+
+# The app against the real staging backend, after each of its deploys and by
+# hand. promote.yml wants it to have passed in the last two days.
+on:
+  workflow_dispatch:
+  # The backends send this after a staging deploy.
+  repository_dispatch:
+    types: [staging-deployed]
+
+permissions:
+  contents: read
+
+env:
+  TZ: Asia/Dhaka
+
+jobs:
+  live-contract:
+    name: App against staging API (read-only)
+    # Skipped, not green, until staging exists: promote.yml reads this result.
+    if: vars.STAGING_READY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Set up once staging exists: repository secrets NEXORA_CONTRACT_USER and
+    # NEXORA_CONTRACT_PASSWORD, a seeded staging account.
+    env:
+      NEXORA_CONTRACT_USER: ${{ secrets.NEXORA_CONTRACT_USER }}
+      NEXORA_CONTRACT_PASSWORD: ${{ secrets.NEXORA_CONTRACT_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: sdk
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.sdk.outputs.version }}
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Live contract
+        run: |
+          [ -n "$NEXORA_CONTRACT_USER" ] || { echo "::error::NEXORA_CONTRACT_USER is not set"; exit 1; }
+          flutter test test/contract --tags live --dart-define-from-file=config/staging.json

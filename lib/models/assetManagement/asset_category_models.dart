@@ -1,4 +1,5 @@
 import '../utils_company_model.dart';
+import 'package:nexora/utils/json_read.dart';
 
 class AssetCategoryListItem {
   final sample = {
@@ -31,13 +32,13 @@ class AssetCategoryListItem {
 
   factory AssetCategoryListItem.fromJson(Map<String, dynamic> json) {
     return AssetCategoryListItem(
-      id: json['id'],
-      name: json['name'],
-      codePrefix: json['code_prefix'],
-      defaultIsDepreciable: json['default_is_depreciable'],
-      defaultDepreciationMethod: json['default_depreciation_method'],
-      subCategoryCount: json['sub_category_counts'],
-      assetCount: json['asset_count'],
+      id: jsonInt(json['id']),
+      name: jsonString(json['name']),
+      codePrefix: jsonString(json['code_prefix']),
+      defaultIsDepreciable: jsonBool(json['default_is_depreciable']),
+      defaultDepreciationMethod: jsonString(json['default_depreciation_method']),
+      subCategoryCount: jsonInt(json['sub_category_counts']),
+      assetCount: jsonInt(json['asset_count']),
     );
   }
 }
@@ -62,16 +63,16 @@ class AssetCategoryListFetchResponse {
   });
 
   factory AssetCategoryListFetchResponse.fromJson(Map<String, dynamic> json) {
-    final List<dynamic> resultsJson = json['results'];
+    final List<dynamic> resultsJson = jsonList(json['results']);
     final List<AssetCategoryListItem> results = resultsJson
         .map((json) => AssetCategoryListItem.fromJson(json))
         .toList(growable: false);
 
     return AssetCategoryListFetchResponse(
-      count: json['count'],
-      totalPages: json['total_pages'],
-      currentPage: json['current_page'],
-      pageSize: json['page_size'],
+      count: jsonInt(json['count']),
+      totalPages: jsonInt(json['total_pages']),
+      currentPage: jsonInt(json['current_page']),
+      pageSize: jsonIntOrNull(json['page_size']),
       next: json['next'],
       previous: json['previous'],
       results: results,
@@ -117,23 +118,23 @@ class AssetCategoryDetail {
         .toList(growable: false);
 
     return AssetCategoryDetail(
-      id: json['id'],
-      companyUuid: json['company'],
-      name: json['name'],
-      description: json['description'],
-      codePrefix: json['code_prefix'],
+      id: jsonIntOrNull(json['id']),
+      companyUuid: jsonString(json['company']),
+      name: jsonString(json['name']),
+      description: jsonString(json['description']),
+      codePrefix: jsonString(json['code_prefix']),
       categoryType: json['category_type'],
-      defaultIsDepreciable: json['default_is_depreciable'],
-      defaultDepreciationMethod: json['default_depreciation_method'],
+      defaultIsDepreciable: jsonBool(json['default_is_depreciable']),
+      defaultDepreciationMethod: jsonString(json['default_depreciation_method']),
       defaultUsefulLifeMonths: (json['default_useful_life_months'] is int)
           ? json['default_useful_life_months']
-          : int.tryParse(json['default_useful_life_months'].toString()),
+          : int.tryParse(jsonString(json['default_useful_life_months'])),
       defaultResidualPercent: (json['default_residual_percent'] is double)
           ? json['default_residual_percent']
-          : double.tryParse(json['default_residual_percent'].toString()),
+          : double.tryParse(jsonString(json['default_residual_percent'])),
       defaultDepreciationRate: (json['default_depreciation_rate'] is double)
           ? json['default_depreciation_rate']
-          : double.tryParse(json['default_depreciation_rate'].toString()),
+          : double.tryParse(jsonString(json['default_depreciation_rate'])),
       defaultConvention: json['default_convention'],
       assetFieldRequirements: assetFieldRequirements,
     );
@@ -176,11 +177,11 @@ class AssetCategoryFieldRequirement {
 
   factory AssetCategoryFieldRequirement.fromJson(Map<String, dynamic> json) {
     return AssetCategoryFieldRequirement(
-      id: json['id'],
-      categoryId: json['category'],
-      categoryName: json['category_name'],
-      fieldName: json['field_name'],
-      requirement: json['requirement'],
+      id: jsonInt(json['id']),
+      categoryId: jsonInt(json['category']),
+      categoryName: jsonString(json['category_name']),
+      fieldName: jsonString(json['field_name']),
+      requirement: jsonString(json['requirement']),
     );
   }
 
@@ -211,7 +212,7 @@ class AssetCategoryUtilsResponse {
   });
 
   factory AssetCategoryUtilsResponse.fromJson(Map<String, dynamic> json) {
-    final List<dynamic> companiesJson = json['companies'];
+    final List<dynamic> companiesJson = jsonList(json['companies']);
     final List<UtilsCompanyModel> companies = companiesJson
         .map((json) => UtilsCompanyModel.fromJson(json))
         .toList(growable: false);
@@ -253,21 +254,21 @@ class AssetCategoryHistoryByIdData {
 
   factory AssetCategoryHistoryByIdData.fromJson(Map<String, dynamic> json) {
     return AssetCategoryHistoryByIdData(
-      id: json['asset_category_id'],
-      name: json['asset_category_name'],
+      id: jsonInt(json['asset_category_id']),
+      name: jsonString(json['asset_category_name']),
       description: json['asset_category_description'],
-      codePrefix: json['asset_category_code_prefix'],
-      defaultIsDepreciable: json['asset_category_default_is_depreciable'],
+      codePrefix: jsonString(json['asset_category_code_prefix']),
+      defaultIsDepreciable: jsonBool(json['asset_category_default_is_depreciable']),
       defaultUsefulLifeMonths: (json['asset_category_default_useful_life_months'] is int)
           ? json['asset_category_default_useful_life_months']
-          : int.tryParse(json['asset_category_default_useful_life_months'].toString()),
+          : int.tryParse(jsonString(json['asset_category_default_useful_life_months'])),
       defaultResidualPercent: (json['asset_category_default_residual_percent'] is double)
           ? json['asset_category_default_residual_percent']
-          : double.tryParse(json['asset_category_default_residual_percent'].toString()),
-      depreciationMethod: json['asset_category_default_depreciation_method'],
+          : double.tryParse(jsonString(json['asset_category_default_residual_percent'])),
+      depreciationMethod: jsonString(json['asset_category_default_depreciation_method']),
       depreciationRate: (json['asset_category_default_depreciation_rate'] is double)
           ? json['asset_category_default_depreciation_rate']
-          : double.tryParse(json['asset_category_default_depreciation_rate'].toString()),
+          : double.tryParse(jsonString(json['asset_category_default_depreciation_rate'])),
       defaultConvention: json['asset_category_default_convention'],
     );
   }
@@ -290,11 +291,11 @@ class AssetCategoryFieldRequirementHistoryData {
 
   factory AssetCategoryFieldRequirementHistoryData.fromJson(Map<String, dynamic> json) {
     return AssetCategoryFieldRequirementHistoryData(
-      id: json['asset_field_requirement_id'],
-      category: json['category'],
+      id: jsonInt(json['asset_field_requirement_id']),
+      category: jsonString(json['category']),
       subCategory: json['sub_category'],
-      fieldName: json['field_name'],
-      requirementKey: json['requirement'],
+      fieldName: jsonString(json['field_name']),
+      requirementKey: jsonString(json['requirement']),
     );
   }
 }

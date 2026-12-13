@@ -16,6 +16,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
+import 'package:nexora/utils/error_message.dart';
 
 class AccountingVoucherTypeProvider extends SafeChangeNotifier {
   final AccountingVoucherRepository _repository;
@@ -252,7 +253,7 @@ class AccountingVoucherTypeProvider extends SafeChangeNotifier {
     } catch (e) {
       log(e.toString(), name: "AccountingVoucherTypeProvider.fetchUtils.Exception");
       _utilsStatus = DataUiStatus.error;
-      _utilsError = 'Network error. Please check your connection and try again.';
+      _utilsError = describeError(e);
       notifyListeners();
     }
   }
@@ -298,7 +299,7 @@ class AccountingVoucherTypeProvider extends SafeChangeNotifier {
     } catch (e) {
       log(e.toString(), name: "AccountingVoucherTypeProvider.fetchVoucherTypes.Exception");
       _voucherTypesStatus = DataUiStatus.error;
-      _voucherTypesError = 'Network error. Please check your connection and try again.';
+      _voucherTypesError = describeError(e);
     }
   }
 
@@ -323,7 +324,7 @@ class AccountingVoucherTypeProvider extends SafeChangeNotifier {
       notifyListeners();
     } catch (e) {
       log(e.toString(), name: "AccountingVoucherTypeProvider.createVoucherType.Exception");
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(describeError(e), type: ToastType.error);
       _voucherTypesStatus = DataUiStatus.loaded;
       notifyListeners();
     }
@@ -377,7 +378,7 @@ class AccountingVoucherTypeProvider extends SafeChangeNotifier {
       notifyListeners();
     } catch (e) {
       log(e.toString(), name: "AccountingVoucherTypeProvider.updateVoucherType.Exception");
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(describeError(e), type: ToastType.error);
       _voucherTypesStatus = DataUiStatus.loaded;
       notifyListeners();
     }
@@ -399,7 +400,7 @@ class AccountingVoucherTypeProvider extends SafeChangeNotifier {
       CustomToast.showToast(e.message ?? 'Failed to delete voucher type', type: ToastType.error);
     } catch (e) {
       log(e.toString(), name: "AccountingVoucherTypeProvider.deleteVoucherType.Exception");
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(describeError(e), type: ToastType.error);
     }
     finally {
       _voucherTypesStatus = DataUiStatus.loaded;
@@ -428,10 +429,10 @@ class AccountingVoucherTypeProvider extends SafeChangeNotifier {
       _voucherTypeHistoryByIdStatus = DataUiStatus.error;
       _voucherTypeHistoryByIdError = e.message ?? 'Failed to load history';
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       _voucherTypeHistoryById = null;
       _voucherTypeHistoryByIdStatus = DataUiStatus.error;
-      _voucherTypeHistoryByIdError = 'Network error. Please check your connection and try again.';
+      _voucherTypeHistoryByIdError = describeError(error);
       notifyListeners();
     }
   }

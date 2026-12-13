@@ -3,6 +3,7 @@ import '../boq/boq_items_models.dart';
 import '../boq/boq_management_and_items_models.dart';
 import '../project/project_models.dart';
 import 'budget_items_models.dart';
+import 'package:nexora/utils/json_read.dart';
 
 class BudgetHeaderUtilsResponse {
   final List<UtilsCompanyModel> companies;
@@ -56,7 +57,7 @@ class BudgetLineUtilsResponse {
   });
 
   factory BudgetLineUtilsResponse.fromJson(Map<String, dynamic> json) => BudgetLineUtilsResponse(
-    boqItemTypes: (json['boq_item_types'] as Map<String, dynamic>).entries.map((e) {
+    boqItemTypes: jsonMap(json['boq_item_types']).entries.map((e) {
       return BudgetLineUtilsItemType.fromJson(e);
     }).toList(growable: false),
     itemCategories: (json['item_category'] as List? ?? [])
@@ -221,7 +222,7 @@ class BudgetLineUtilsBoqHeaders {
   });
 
   factory BudgetLineUtilsBoqHeaders.fromJson(Map<String, dynamic> json) => BudgetLineUtilsBoqHeaders(
-    pk: json['boq_header_pk'],
+    pk: jsonIntOrNull(json['boq_header_pk']),
     code: json['boq_header_code'] ?? '',
     title: json['title'] ?? '',
   );
@@ -237,8 +238,8 @@ class BudgetLineUtilsLineItem {
   });
 
   factory BudgetLineUtilsLineItem.fromJson(Map<String, dynamic> json) => BudgetLineUtilsLineItem(
-    pk: json['boq_header_line_item_pk'],
-    code: json['boq_header_line_item_code'],
+    pk: jsonInt(json['boq_header_line_item_pk']),
+    code: jsonString(json['boq_header_line_item_code']),
   );
 }
 
@@ -267,7 +268,7 @@ class BudgetLineUtilsBudgetVersion {
   });
 
   factory BudgetLineUtilsBudgetVersion.fromJson(Map<String, dynamic> json) => BudgetLineUtilsBudgetVersion(
-    pk: json['boq_budget_version_pk'],
-    versionNo: json['version_no'],
+    pk: jsonInt(json['boq_budget_version_pk']),
+    versionNo: jsonInt(json['version_no']),
   );
 }

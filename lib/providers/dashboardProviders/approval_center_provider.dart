@@ -19,6 +19,12 @@ class ApprovalCenterProvider extends SafeChangeNotifier {
 
   static const int pageSize = 5;
 
+  /// The backends with an approval queue; the AI service has none.
+  static const List<BackendSource> _sources = [
+    BackendSource.hrm,
+    BackendSource.erp,
+  ];
+
   final Map<BackendSource, List<ApprovalGroup>> _groupsBySource = {};
   final Set<BackendSource> _pending = {};
   final Set<BackendSource> _failed = {};
@@ -75,10 +81,10 @@ class ApprovalCenterProvider extends SafeChangeNotifier {
   /// Reads both summaries, then the selected workflow's first page.
   Future<void> load() async {
     final serial = ++_summarySerial;
-    _pending.addAll(BackendSource.values);
+    _pending.addAll(_sources);
     _notify();
     await Future.wait([
-      for (final source in BackendSource.values) _loadSource(source, serial),
+      for (final source in _sources) _loadSource(source, serial),
     ]);
   }
 

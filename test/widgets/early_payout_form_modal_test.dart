@@ -151,7 +151,14 @@ void main() {
       expect(find.text('Edit Early Payout Request'), findsOneWidget);
       expect(find.text('Medical emergency'), findsOneWidget);
       expect(find.text('bring forward'), findsOneWidget);
-      expect(find.text('September 2026 • payout test'), findsOneWidget);
+      expect(
+        find.textContaining('Period: September 2026', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Run: payout test', findRichText: true),
+        findsOneWidget,
+      );
       // The run can't change, so there is nothing to pick.
       expect(find.text('Select Payroll Run'), findsNothing);
       expect(find.text('Save Changes'), findsOneWidget);

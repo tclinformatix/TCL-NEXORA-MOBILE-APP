@@ -30,9 +30,11 @@ import '../screens/dashboards/approval_reports_screen.dart';
 import '../screens/employees/employee_reports_screen.dart';
 import '../screens/employees/employee_working_location_transfer_management_screen.dart';
 import '../screens/employees/my_working_location_transfer_requests_screen.dart';
-import '../screens/employees/working_location_transfer_details_screen.dart'    show WorkingLocationTransferDetailsArgs;
+import '../screens/employees/working_location_transfer_details_screen.dart'
+    show WorkingLocationTransferDetailsArgs;
 import '../screens/loan/loan_calculator_screen.dart';
-import '../models/offboarding/termination_models.dart'    show TerminationDetailsArgs;
+import '../models/offboarding/termination_models.dart'
+    show TerminationDetailsArgs;
 import '../screens/offboarding/employee_resignation_management_screen.dart';
 import '../screens/offboarding/employee_termination_management_screen.dart';
 import '../screens/offboarding/my_resignation_requests_screen.dart';
@@ -44,6 +46,7 @@ import '../screens/payroll/bank_advice_screen.dart';
 import '../screens/payroll/pay_period_screen.dart';
 import '../screens/payroll/payroll_disbursement_screen.dart';
 import '../screens/payroll/payroll_group_screen.dart';
+import '../screens/payroll/payroll_records_screen.dart';
 import '../screens/payroll/payroll_reports_screen.dart';
 import '../screens/payroll/payroll_run_screen.dart';
 import '../screens/payroll/payroll_settings_screen.dart';
@@ -54,7 +57,8 @@ import '../screens/salaryAppraisal/auto_salary_appraisal_screen.dart';
 import '../screens/salaryAppraisal/hr_salary_appraisal_screen.dart';
 import '../screens/salaryAppraisal/my_salary_increments_screen.dart';
 import '../screens/salaryAppraisal/salary_increment_management_screen.dart';
-import '../screens/salaryAppraisal/utils/salary_increment_utils.dart'    show SalaryIncrementDetailsArgs;
+import '../screens/salaryAppraisal/utils/salary_increment_utils.dart'
+    show SalaryIncrementDetailsArgs;
 import '../screens/salaryAppraisal/salary_appraisal_settings_screen.dart';
 import '../screens/salary/salary_allowance_types_screen.dart';
 import '../screens/salary/salary_deduction_types_screen.dart';
@@ -74,6 +78,7 @@ import '../screens/salary/salary_grades_screen.dart';
 import '../screens/salary/salary_structures_screen.dart';
 import '../screens/loan/loan_management_screen.dart';
 import '../screens/loan/loan_types_screen.dart';
+import '../screens/loan/loan_repayments_screen.dart';
 import '../screens/loan/loan_reports_screen.dart';
 import '../screens/loan/my_loans_screen.dart';
 import '../screens/loan/utils/loan_utils.dart'
@@ -97,8 +102,10 @@ import '../screens/salaryAdvance/my_early_payouts_screen.dart';
 import '../screens/salaryAdvance/salary_advance_management.dart';
 import '../screens/salaryAdvance/salary_advance_settings_screen.dart';
 import '../screens/salaryAdvance/utils/early_payout_prefill.dart';
-import '../screens/salaryAdvance/utils/my_advance_widgets.dart'    show MyAdvanceDetailsArgs;
-import '../screens/salaryAdvance/utils/salary_advance_utils.dart'    show SalaryAdvanceDetailsArgs;
+import '../screens/salaryAdvance/utils/my_advance_widgets.dart'
+    show MyAdvanceDetailsArgs;
+import '../screens/salaryAdvance/utils/salary_advance_utils.dart'
+    show SalaryAdvanceDetailsArgs;
 import '../screens/leaveManagement/employee_leave_management_screen.dart';
 import '../screens/leaveManagement/leave_balance_screen.dart';
 import '../screens/leaveManagement/leave_reports_screen.dart';
@@ -486,7 +493,12 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
         'Payroll Disbursement',
         screen: (context) => const PayrollDisbursementScreen(),
       ),
-      FeatureSpec('payroll-record-management', 'Payroll Record Management'),
+      FeatureSpec(
+        'payroll-record-management',
+        'Payroll Record Management',
+        route: AppRoutes.payrollRecords,
+        screen: (context) => const PayrollRecordsScreen(),
+      ),
       FeatureSpec(
         'bank-advice',
         'Bank Advice',
@@ -634,7 +646,12 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
           web: ['loan-management', 'employee-loan-request'],
         ),
       ),
-      FeatureSpec('loan-repayments', 'Loan Repayments'),
+      FeatureSpec(
+        'loan-repayments',
+        'Loan Repayments',
+        route: AppRoutes.loanRepayments,
+        screen: (context) => const LoanRepaymentsScreen(),
+      ),
       FeatureSpec(
         'loan-types',
         'Loan Types',
@@ -1016,7 +1033,10 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
         'asset-maintenance-plan',
         'Asset Maintenance Plans',
         screen: (context) => const AssetMaintenancePlanScreen(),
-        record: RecordLink(AppRoutes.assetMaintenancePlanDetails, stringId: true),
+        record: RecordLink(
+          AppRoutes.assetMaintenancePlanDetails,
+          stringId: true,
+        ),
       ),
     ],
   ),

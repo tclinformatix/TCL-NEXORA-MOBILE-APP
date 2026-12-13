@@ -166,7 +166,10 @@ void main() {
       expect(find.text('Active'), findsOneWidget);
       expect(find.text('Idle'), findsOneWidget);
       expect(find.text('Vehicles · Trucks'), findsNWidgets(2));
-      expect(find.text('Cost: 2,500,000', findRichText: true), findsNWidgets(2));
+      expect(
+        find.text('Cost: 2,500,000', findRichText: true),
+        findsNWidgets(2),
+      );
       expect(
         find.text('Purchased: 15 Mar 2026', findRichText: true),
         findsNWidgets(2),

@@ -1,3 +1,5 @@
+import 'package:nexora/utils/json_read.dart';
+
 
 
 class CompanyDepartmentModel {
@@ -37,30 +39,30 @@ class CompanyDepartmentModel {
 
   factory CompanyDepartmentModel.fromJson(Map<String, dynamic> json) {
     return CompanyDepartmentModel(
-      id: (json['id'] is int) ? json['id'] as int : int.tryParse('${json['id']}') ?? 0,
+      id: (json['id'] is int) ? jsonInt(json['id']) : int.tryParse('${json['id']}') ?? 0,
       companyName: (json['company_name'] ?? "").toString().trim(),
       locationName: (json['location_name'] ?? "").toString().trim(),
       parentDepartmentName: json['parent_department_name']?.toString().trim(),
       departmentTypeNames: (json['department_type_names'] is List)
-          ? List<String>.from(json['department_type_names'].map((e) => e.toString().trim()))
+          ? List<String>.from(jsonList(json['department_type_names']).map((e) => e.toString().trim()))
           : null,
       name: (json['name'] ?? json['department_name'] ?? '').toString().trim(),
       description: (json['description'] ?? '').toString().trim(),
       departmentIdPrefix: (json['department_id_prefix'] ?? '').toString().trim(),
-      createdAt: DateTime.parse(json['created_at']).toLocal(),
-      updatedAt: DateTime.parse(json['updated_at']).toLocal(),
+      createdAt: jsonDate(json['created_at']).toLocal(),
+      updatedAt: jsonDate(json['updated_at']).toLocal(),
       departmentCode: (json['department_code'] ?? '').toString().trim(),
       companyId: json['company'] != null ? (json['company'] is int)
-          ? json['company'] as int
+          ? jsonInt(json['company'])
           : int.tryParse('${json['company']}') ?? 0 : 0,
       locationId: json['location'] != null ? (json['location'] is int)
-          ? json['location'] as int
+          ? jsonInt(json['location'])
           : int.tryParse('${json['company_location']}') ?? 0 : 0,
       parentDepartmentId: (json['parent_department'] is int)
-          ? json['parent_department'] as int
+          ? jsonInt(json['parent_department'])
           : int.tryParse('${json['parent_department']}'),
       departmentTypeIds: (json['department_types'] is List)
-          ? List<int>.from(json['department_types'].map((e) => e as int))
+          ? List<int>.from(jsonList(json['department_types']).map((e) => e as int))
           : null,
     );
   }

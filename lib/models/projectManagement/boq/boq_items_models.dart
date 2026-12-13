@@ -1,5 +1,6 @@
 import '../../utils_company_model.dart';
 import 'boq_utils_models.dart';
+import 'package:nexora/utils/json_read.dart';
 
 class BoqLineItemWorkBreakdown {
   final int pk;
@@ -63,9 +64,9 @@ class BoqLineItemListItem {
     code: json['code'] ?? '',
     description: json['description'] ?? '',
     unit: json['unit'] ?? '',
-    quantity: double.tryParse(json['quantity']),
-    rate: double.tryParse(json['rate']),
-    estimatedCost: double.tryParse(json['estimated_cost']),
+    quantity: jsonDoubleOrNull(json['quantity']),
+    rate: jsonDoubleOrNull(json['rate']),
+    estimatedCost: jsonDoubleOrNull(json['estimated_cost']),
     itemName: json['item_name']?.toString() ?? 'N/A',
     referenceToClientBoq: json['reference_to_client_BOQ']?.toString(),
     boqBudgetingHeaderPk: json['boq_budgeting_header_pk'],
@@ -117,14 +118,14 @@ class BoqLineItemDetail {
     projectCode: json['project_code'] ?? '',
     boqHeaderTitle: json['boq_header_title'] ?? '',
     boqHeaderVersion: (json['boq_header_version'] ?? '').toString(),
-    workBreakdown: BoqLineItemWorkBreakdown.fromJson(json['work_breakdown'] as Map<String, dynamic>),
+    workBreakdown: BoqLineItemWorkBreakdown.fromJson(jsonMap(json['work_breakdown'])),
     code: json['code'] ?? '',
     description: json['description']?.toString(),
     unit: json['unit'] ?? '',
-    quantity: double.tryParse(json['quantity']),
-    rate: double.tryParse(json['rate']),
-    estimatedCost: double.tryParse(json['estimated_cost']),
-    itemName: json['item_name'].toString(),
+    quantity: jsonDoubleOrNull(json['quantity']),
+    rate: jsonDoubleOrNull(json['rate']),
+    estimatedCost: jsonDoubleOrNull(json['estimated_cost']),
+    itemName: jsonString(json['item_name']),
     referenceToClientBoq: json['reference_to_client_BOQ']?.toString(),
     createdAt: json['created_at'] ?? '',
     updatedAt: json['updated_at'] ?? '',
@@ -194,7 +195,7 @@ class BoqLineItemBoqHeader {
   BoqLineItemBoqHeader({required this.pk, required this.title, required this.code});
 
   factory BoqLineItemBoqHeader.fromJson(Map<String, dynamic> json) => BoqLineItemBoqHeader(
-    pk: json['pk'],
+    pk: jsonInt(json['pk']),
     title: json['name'] ?? '',
     code: json['code'] ?? '',
   );

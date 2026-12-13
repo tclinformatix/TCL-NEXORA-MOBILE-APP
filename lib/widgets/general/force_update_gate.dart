@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../services/app_update_service.dart';
+import '../../services/store_update_service.dart';
 
 /// Keeps an outdated app from being used.
 ///

@@ -1,3 +1,5 @@
+import 'package:nexora/utils/json_read.dart';
+
 
 
 
@@ -93,14 +95,14 @@ class CompanyModel {
 
   factory CompanyModel.fromJson(Map<String, dynamic> json) {
     return CompanyModel(
-      id: (json['id'] is int) ? json['id'] as int : int.tryParse('${json['id']}') ?? 0,
+      id: (json['id'] is int) ? jsonInt(json['id']) : int.tryParse('${json['id']}') ?? 0,
       isSisterConcern: json['is_sister_concern'] ?? false,
       sisterCompanies: (json['sister_companies'] is List)
-          ? List<String>.from(json['sister_companies'].map((e) => e.toString().trim()))
+          ? List<String>.from(jsonList(json['sister_companies']).map((e) => e.toString().trim()))
           : <String>[],
       companyGroupName: (json['company_group_name'] ?? '').toString().trim(),
       industriesNames: (json['industries_names'] is List)
-          ? List<String>.from(json['industries_names'].map((e) => e.toString().trim()))
+          ? List<String>.from(jsonList(json['industries_names']).map((e) => e.toString().trim()))
           : <String>[],
       logoUrl: (json['logo_url'] ?? '').toString().trim(),
       bigLogoUrl: (json['big_logo_url'] ?? '').toString().trim(),
@@ -128,20 +130,20 @@ class CompanyModel {
       missionStatement: (json['mission_statement'] ?? '').toString().trim(),
       visionStatement: (json['vision_statement'] ?? '').toString().trim(),
       tagLine: (json['tag_line'] ?? '').toString().trim(),
-      foundedDate: json['founded_date'] == null ? null : DateTime.parse(json['founded_date']).toLocal(),
+      foundedDate: json['founded_date'] == null ? null : jsonDate(json['founded_date']).toLocal(),
       logo: (json['logo'] ?? '').toString().trim(),
       bigLogo: (json['big_logo'] ?? '').toString().trim(),
       smallLogo: (json['small_logo'] ?? '').toString().trim(),
       monochromeLogo: (json['monochrome_logo'] ?? '').toString().trim(),
       favicon: (json['favicon'] ?? '').toString().trim(),
       status: (json['status'] ?? '').toString().trim(),
-      createdAt: DateTime.parse(json['created_at']).toLocal(),
-      updatedAt: DateTime.parse(json['updated_at']).toLocal(),
+      createdAt: jsonDate(json['created_at']).toLocal(),
+      updatedAt: jsonDate(json['updated_at']).toLocal(),
       companyGroupId: json['company_group'] != null ? (json['company_group'] is int)
-          ? json['company_group'] as int
+          ? jsonInt(json['company_group'])
           : int.tryParse('${json['company_group']}') ?? 0 : 0,
       industriesIds: (json['industries'] is List)
-          ? List<int>.from(json['industries'].map((e) => e as int))
+          ? List<int>.from(jsonList(json['industries']).map((e) => e as int))
           : null,
     );
   }
