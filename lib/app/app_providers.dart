@@ -1,6 +1,7 @@
 import 'package:nexora/providers/accounting/accounting_voucher_details_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_management_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
+import 'package:nexora/providers/accounting/chart_of_accounts_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_category_details_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_category_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_subcategory_details_provider.dart';
@@ -192,6 +193,7 @@ import 'package:nexora/providers/projectManagementProviders/budget_items_provide
 import 'package:nexora/providers/projectManagementProviders/budget_management_provider.dart';
 import 'package:nexora/providers/signatory_details_provider.dart';
 import 'package:nexora/repositories/accountingRepositories/accounting_voucher_repository.dart';
+import 'package:nexora/repositories/accountingRepositories/chart_of_accounts_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_category_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_subcategory_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
@@ -432,6 +434,10 @@ List<SingleChildWidget> appProviders({
   Provider(
     create: (context) =>
         AccountingVoucherRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) =>
+        ChartOfAccountsRepository(apiService: context.read<ApiService>()),
   ),
   Provider(
     create: (context) => AttendanceRecordRepository(
@@ -1554,6 +1560,11 @@ List<SingleChildWidget> appProviders({
   ChangeNotifierProvider(
     create: (context) => AccountingVoucherTypeProvider(
       repository: context.read<AccountingVoucherRepository>(),
+    ),
+  ),
+  ChangeNotifierProvider(
+    create: (context) => ChartOfAccountsProvider(
+      repository: context.read<ChartOfAccountsRepository>(),
     ),
   ),
   ChangeNotifierProvider(

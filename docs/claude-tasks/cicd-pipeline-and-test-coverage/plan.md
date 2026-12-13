@@ -12,8 +12,10 @@
 - [x] Staging as its own user/Redis; `staging` branches in HRM, ERP, Frontend, AI
 - [x] ERP staging demo data for every module (assets: register only)
 - [ ] GitHub billing (user), then measure app CI minutes on PR #3
-- [ ] Staging server set-up (needs go-ahead) + test account
-- [ ] Contract tests against staging
+- [x] Staging server set-up (2026-12-09); test account: MTX1001 (seeded)
+- [x] Release 1.1.0 (1001) to Play internal via `production` branch (run 49094665589, 2026-12-13)
+- [ ] Contract tests against staging (needs NEXORA_CONTRACT_* secrets + STAGING_READY var)
+- [ ] Promote to production (needs repo admin to create `production` environment with reviewer; needs a green nightly)
 - [ ] Patrol iOS (Apple account)
 - [ ] Coverage to plan targets (total 90, screens 90)
-- [ ] Build chart-of-accounts page
+- [x] Build chart-of-accounts page (app, read-only lazy tree + search, 2026-12-13)

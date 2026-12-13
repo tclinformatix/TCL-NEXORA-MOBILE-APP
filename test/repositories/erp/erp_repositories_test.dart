@@ -4,7 +4,9 @@ import 'package:nexora/models/accounting/configuration/accounting_config_fxrate_
 import 'package:nexora/models/accounting/configuration/accounting_config_model.dart';
 import 'package:nexora/models/accounting/configuration/currency_model.dart';
 import 'package:nexora/repositories/accountingRepositories/accounting_voucher_repository.dart';
+import 'package:nexora/models/accounting/chart_of_accounts_models.dart';
 import 'package:nexora/repositories/accountingRepositories/acounting_configuration_repository.dart';
+import 'package:nexora/repositories/accountingRepositories/chart_of_accounts_repository.dart';
 import 'package:nexora/repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import 'package:nexora/repositories/projectManagementRepositories/budget_repository.dart';
 import 'package:nexora/repositories/projectManagementRepositories/project_types_and_works_repository.dart';
@@ -222,6 +224,82 @@ void main() {
     expect(
       ApiEndpoints.accountingJournalEntryLinesCreate,
       endsWith('/accounting/journal-entry/add-journal-line/'),
+    );
+  });
+
+  group('ChartOfAccountsRepository', () {
+    const node = {
+      'id': 'A1',
+      'code': '1000',
+      'name': 'Assets',
+      'account_type': 'ASSET',
+      'reference_id': '',
+      'has_children': true,
+    };
+    testRepository<ChartOfAccountsRepository>(
+      (api) => ChartOfAccountsRepository(apiService: api),
+      [
+        ApiCase(
+          'fetchCompanies',
+          (r) => r.fetchCompanies(),
+          method: 'GET',
+          path: ApiEndpoints.accountingAccountUtils,
+          backend: _erp,
+          ok: {
+            'companies': [
+              {'id': 'C1', 'company_name': 'TCL'},
+            ],
+          },
+          expect: (result) => expect((result as List).single.name, 'TCL'),
+        ),
+        ApiCase(
+          'fetchRoots',
+          (r) => r.fetchRoots(companyUuid: 'C1'),
+          method: 'GET',
+          path: ApiEndpoints.accountingAccountGetAccounts,
+          backend: _erp,
+          query: {'lazy': 'true', 'company_uuid': 'C1'},
+          ok: {
+            'mother_coa': [node],
+            'entity_coa': {
+              'R1': [
+                {...node, 'id': 'A9', 'reference_id': 'R1'},
+              ],
+            },
+          },
+          expect: (result) {
+            final roots = result as AccountTreeRoots;
+            expect(roots.motherCoa.single.hasChildren, isTrue);
+            expect(roots.entityCoa['R1']!.single.referenceId, 'R1');
+          },
+        ),
+        ApiCase(
+          'fetchChildren',
+          (r) => r.fetchChildren(companyUuid: 'C1', parentId: 'A1'),
+          method: 'GET',
+          path: ApiEndpoints.accountingAccountGetAccounts,
+          backend: _erp,
+          query: {'lazy': 'true', 'company_uuid': 'C1', 'parent_id': 'A1'},
+          ok: [
+            {...node, 'id': 'A2', 'parent': 'A1', 'has_children': false},
+          ],
+          expect: (result) =>
+              expect((result as List<AccountTreeNode>).single.parentId, 'A1'),
+        ),
+        ApiCase(
+          'searchAccounts',
+          (r) => r.searchAccounts(companyUuid: 'C1', query: 'cash'),
+          method: 'GET',
+          path: ApiEndpoints.accountingAccountSearchAccounts,
+          backend: _erp,
+          query: {'q': 'cash', 'company_uuid': 'C1'},
+          ok: [
+            {...node, 'is_match': true},
+          ],
+          expect: (result) =>
+              expect((result as List<AccountTreeNode>).single.isMatch, isTrue),
+        ),
+      ],
     );
   });
 
