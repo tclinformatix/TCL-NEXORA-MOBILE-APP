@@ -20,10 +20,11 @@ import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
 import 'sheet_export_format.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Daily Site Requisitions: the requisition lines on one day's sheet, with the
 /// day, project and header type they are filtered by.
-class DailySiteRequisitionProvider extends ChangeNotifier
+class DailySiteRequisitionProvider extends SafeChangeNotifier
     with SelectionModeMixin<String>
     implements NavigationRestorable {
   final RequisitionRepository repository;

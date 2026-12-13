@@ -13,6 +13,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The Attendance Pay Rules list: what a day of each attendance status is
 /// worth. Gated on the same `payroll-settings` feature as the settings page.
@@ -20,7 +21,7 @@ import '../permissions_provider.dart';
 /// The endpoint returns a company's whole rule set in one response (a narrower
 /// rule only reads correctly next to the one it overrides), so there is no
 /// pagination; search is still the server's.
-class AttendancePayRuleProvider extends ChangeNotifier {
+class AttendancePayRuleProvider extends SafeChangeNotifier {
   final AttendancePayRuleRepository _repository;
 
   AttendancePayRuleProvider({required AttendancePayRuleRepository repository})

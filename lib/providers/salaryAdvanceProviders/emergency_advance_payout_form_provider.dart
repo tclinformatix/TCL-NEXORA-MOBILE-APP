@@ -1,10 +1,10 @@
-import 'package:flutter/foundation.dart';
 
 import '../../models/salaryAdvance/emergency_advance_payout_models.dart';
 import '../../repositories/salaryAdvanceRepositories/emergency_advance_payout_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State behind the create and edit forms of Emergency Advance & Early Payouts,
 /// owned by the form sheet (so the sheet works wherever it is opened from, and a sheet is
@@ -22,7 +22,7 @@ import '../leaveManagementProviders/paged_option_list.dart';
 /// The edit sheet ([EmergencyAdvancePayoutFormProvider.edit]) starts at the end
 /// of the chain, on an existing record, and can only change the pay period. The
 /// server is asked about a period the record would move to, not about its own.
-class EmergencyAdvancePayoutFormProvider extends ChangeNotifier {
+class EmergencyAdvancePayoutFormProvider extends SafeChangeNotifier {
   final EmergencyAdvancePayoutRepository _repository;
 
   EmergencyAdvancePayoutFormProvider({

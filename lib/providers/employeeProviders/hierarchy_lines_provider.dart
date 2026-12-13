@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../models/employee/employee_common_models.dart';
@@ -12,6 +11,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import 'employee_provider_mixins.dart';
 import 'hierarchy_provider_mixins.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State of the Reporting Lines screen: the company's reporting lines as a
 /// paginated, searchable list narrowed by location → department, designation and
@@ -21,7 +21,7 @@ import 'hierarchy_provider_mixins.dart';
 /// The location, department, designation and employee lists all come from the
 /// one `utils/` call (it has no per-list flag), so a first load fills the four of
 /// them together and a search or "Load More" asks for the one list it needs.
-class HierarchyLinesProvider extends ChangeNotifier
+class HierarchyLinesProvider extends SafeChangeNotifier
     with
         EmployeePermissionsMixin,
         HierarchyPermissionsMixin,

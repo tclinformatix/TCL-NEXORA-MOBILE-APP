@@ -14,8 +14,9 @@ import 'package:provider/provider.dart';
 import '../../models/utils_company_model.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class AssetMaintenancePlanProvider extends ChangeNotifier {
+class AssetMaintenancePlanProvider extends SafeChangeNotifier {
   final AssetMaintenancePlanRepository _repository;
 
   AssetMaintenancePlanProvider({required AssetMaintenancePlanRepository repository})

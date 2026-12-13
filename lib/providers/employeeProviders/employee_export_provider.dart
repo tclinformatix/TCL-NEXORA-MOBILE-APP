@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_export_models.dart';
@@ -10,6 +9,7 @@ import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import 'employee_provider_mixins.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State of the Export Employee Report sheet: the report types and the custom
 /// report's column catalogue, the scope (locations, departments, statuses,
@@ -17,7 +17,7 @@ import 'employee_provider_mixins.dart';
 ///
 /// The scope lists are the company's paged, server-searched ones; an empty scope
 /// means "all", exactly as the backend reads it.
-class EmployeeExportProvider extends ChangeNotifier {
+class EmployeeExportProvider extends SafeChangeNotifier {
   final EmployeeRepository _repository;
   final int companyId;
 

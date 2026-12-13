@@ -17,6 +17,7 @@ import '../permissions_provider.dart';
 import '../salaryAdvanceProviders/salary_advance_details_provider.dart'
     show SalaryAdvanceVoidAttempt, SalaryAdvanceVoidStatus;
 import '../salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for one loan's details page. Separate from the list's
 /// `LoanManagementProvider` so opening a record never changes what the list is
@@ -28,7 +29,7 @@ import '../salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart';
 ///
 /// It is the Salary Advance details provider's twin, and shares its void-attempt
 /// types: one disbursement contract, one way of confirming a batch void.
-class LoanDetailsProvider extends ChangeNotifier
+class LoanDetailsProvider extends SafeChangeNotifier
     with SalaryAdvanceErpPickersMixin {
   final LoanManagementRepository _repository;
 

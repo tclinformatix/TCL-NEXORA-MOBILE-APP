@@ -13,6 +13,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Which tab of the list screen is showing, for the selected company.
 enum CompanyRelationshipViewMode {
@@ -29,7 +30,7 @@ enum CompanyRelationshipViewMode {
 /// filter, a validity filter, pagination, create and per-record history, plus
 /// the hierarchy view of the same company. Editing and deleting live on the
 /// details page ([CompanyRelationshipDetailsProvider]).
-class CompanyRelationshipProvider extends ChangeNotifier
+class CompanyRelationshipProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final CompanyRelationshipRepository _repository;
 

@@ -16,11 +16,12 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// A paginated requisition list with its filters. The Requisition List page
 /// uses it as is; [ApprovedRequisitionListProvider] narrows it to approved
 /// requisitions.
-class RequisitionListProvider extends ChangeNotifier
+class RequisitionListProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final RequisitionRepository repository;
 

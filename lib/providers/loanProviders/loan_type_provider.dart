@@ -14,12 +14,13 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Loan Types' list. Edit and delete live on the details page, so this only
 /// checks what the list itself offers: view, create and the two audit trails.
 /// The filters are the company, repayment type, limit type, interest method,
 /// whether several loans of the type are allowed, and whether it is active.
-class LoanTypeProvider extends ChangeNotifier implements NavigationRestorable {
+class LoanTypeProvider extends SafeChangeNotifier implements NavigationRestorable {
   final LoanTypeRepository _repository;
 
   LoanTypeProvider({required LoanTypeRepository repository})

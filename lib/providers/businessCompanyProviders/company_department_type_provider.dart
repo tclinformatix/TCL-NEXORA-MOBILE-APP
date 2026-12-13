@@ -13,11 +13,12 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The department type list: scoped to one company, with search, pagination and
 /// create / edit / delete / history on the list itself (the API has no details
 /// endpoint, so there is no details page).
-class CompanyDepartmentTypeProvider extends ChangeNotifier
+class CompanyDepartmentTypeProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final CompanyDepartmentTypeRepository _repository;
 

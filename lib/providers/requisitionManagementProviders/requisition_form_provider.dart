@@ -1,17 +1,17 @@
-import 'package:flutter/foundation.dart';
 
 import '../../models/requisitionManagement/requisition_utils_models.dart';
 import '../../repositories/requisitionManagementRepositories/requisition_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The pickers of the create / edit requisition form. Owned by the open sheet,
 /// so nothing of it outlives the form.
 ///
 /// Projects, people and "From Store" belong to the company; "To Store" and the
 /// cost center belong to the chosen project.
-class RequisitionFormProvider extends ChangeNotifier {
+class RequisitionFormProvider extends SafeChangeNotifier {
   final RequisitionRepository _repository;
 
   RequisitionFormProvider({

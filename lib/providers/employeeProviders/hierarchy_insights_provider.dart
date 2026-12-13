@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_hierarchy_models.dart';
@@ -9,6 +8,7 @@ import '../../utils/pagination_utils.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'employee_provider_mixins.dart';
 import 'hierarchy_provider_mixins.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State of the Analytics & Integrity screen: the company's headline reporting
 /// figures and the integrity check, each with its own status so one failing never
@@ -19,7 +19,7 @@ import 'hierarchy_provider_mixins.dart';
 /// all of them [pageSize] rows long, so paging one section asks again with every
 /// section's current page; a section other than the one being paged keeps what it
 /// shows because the page it asks for has not changed.
-class HierarchyInsightsProvider extends ChangeNotifier
+class HierarchyInsightsProvider extends SafeChangeNotifier
     with EmployeePermissionsMixin, HierarchyPermissionsMixin {
   final EmployeeHierarchyRepository repository;
 

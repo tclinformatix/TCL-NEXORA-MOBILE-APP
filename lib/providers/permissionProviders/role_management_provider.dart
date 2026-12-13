@@ -14,11 +14,12 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The role list: search, status and type filters, pagination, create, edit,
 /// delete, per-record history and picking roles for a bulk grant / revoke. What
 /// one role grants lives on its details page.
-class RoleManagementProvider extends ChangeNotifier
+class RoleManagementProvider extends SafeChangeNotifier
     with SelectionModeMixin<int>
     implements NavigationRestorable {
   final RoleManagementRepository _repository;

@@ -17,8 +17,9 @@ import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
 import 'salary_advance_erp_pickers_mixin.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class SalaryAdvanceManagementProvider extends ChangeNotifier
+class SalaryAdvanceManagementProvider extends SafeChangeNotifier
     with SelectionModeMixin<int>, SalaryAdvanceErpPickersMixin
     implements NavigationRestorable {
   final SalaryAdvanceManagementRepository _repository;

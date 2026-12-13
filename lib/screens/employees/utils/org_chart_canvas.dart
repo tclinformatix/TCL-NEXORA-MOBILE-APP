@@ -8,6 +8,7 @@ import '../../../models/employee/employee_hierarchy_models.dart';
 import '../../../theme/app_theme.dart';
 import 'employee_widgets.dart';
 import 'org_chart_layout.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The zoom of a chart's transform. The chart is scaled in x and y only, so
 /// `getMaxScaleOnAxis`, which also looks at z (always 1), would never read below 1.
@@ -17,7 +18,7 @@ double _scaleOf(Matrix4 matrix) => math.sqrt(
 
 /// Drives an [OrgChartView] from outside it: the buttons of the chart's own
 /// overlay and of the full-screen page zoom and fit through one of these.
-class OrgChartViewportController extends ChangeNotifier {
+class OrgChartViewportController extends SafeChangeNotifier {
   final TransformationController transformation = TransformationController();
 
   _OrgChartViewState? _view;

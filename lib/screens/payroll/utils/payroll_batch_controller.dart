@@ -5,6 +5,7 @@ import '../../../models/payroll/payroll_disbursement_settings_models.dart';
 import '../../salaryAdvance/utils/salary_advance_payment_section.dart';
 import 'payroll_cheque_leaves.dart';
 import 'payroll_disbursement_utils.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The steps of the pay form, in the order the decisions actually get made.
 enum PayrollBatchStep { employees, amounts, payment, exceptions, review }
@@ -93,7 +94,7 @@ typedef _BatchSnapshot = ({
 /// once the records are marked paid the only way back is a full reversal. The
 /// totals shown are computed from the same selection that is submitted, so what
 /// is confirmed is what happens.
-class PayrollBatchController extends ChangeNotifier {
+class PayrollBatchController extends SafeChangeNotifier {
   final int companyId;
 
   /// Everyone on the run (the form builds the batch from the whole run, not

@@ -13,6 +13,7 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'employee_provider_mixins.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Where one record of the employee stands: not asked for yet, being read, read,
 /// absent (an optional record nobody filed) or refused.
@@ -38,7 +39,7 @@ class EmployeeRecordState<T> {
 /// opened, as the web does), the status changes, the audit trail of a record,
 /// and the actions the page offers — emergency contacts, delete and the payroll
 /// statement.
-class EmployeeDetailsProvider extends ChangeNotifier
+class EmployeeDetailsProvider extends SafeChangeNotifier
     with EmployeePermissionsMixin, EmployeeHistoryMixin {
   final EmployeeDetailsRepository _repository;
 

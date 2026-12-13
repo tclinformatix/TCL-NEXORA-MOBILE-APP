@@ -18,6 +18,7 @@ import '../permissions_provider.dart';
 import '../salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart';
 import '../selection_mode_mixin.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State of the Loan Management list: permissions, the company-scoped filters,
 /// the paginated list, selection mode for bulk disburse, the create form's
@@ -27,7 +28,7 @@ import '../../routes/navigation_restorable.dart';
 /// are twins); what differs is that the loan list filters on a pay period
 /// server-side, that there is a loan-type filter and form field, and that
 /// anything APPROVED, DISBURSED or ACTIVE can still be paid out.
-class LoanManagementProvider extends ChangeNotifier
+class LoanManagementProvider extends SafeChangeNotifier
     with SelectionModeMixin<int>, SalaryAdvanceErpPickersMixin
     implements NavigationRestorable {
   final LoanManagementRepository _repository;

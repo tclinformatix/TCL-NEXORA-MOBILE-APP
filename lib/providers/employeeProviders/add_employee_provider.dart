@@ -12,6 +12,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import 'employee_provider_mixins.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// What a successful create leaves behind.
 class AddEmployeeResult {
@@ -37,7 +38,7 @@ class AddEmployeeResult {
 /// The employee id is generated, not typed: it follows the company's id settings
 /// from the appointment (or working) location and the department, and is asked
 /// for again whenever one of those changes.
-class AddEmployeeProvider extends ChangeNotifier with EmployeePermissionsMixin {
+class AddEmployeeProvider extends SafeChangeNotifier with EmployeePermissionsMixin {
   final EmployeeFormRepository _form;
   final EmployeeRepository _employees;
 

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Whether the app's text scales with the system's accessibility text
 /// size setting, or with a user-defined [ThemeProvider.fontScaleFactor].
@@ -13,7 +14,7 @@ const double kMaxFontScaleFactor = 2.0;
 ///
 /// The default theme is [ThemeMode.dark], and the default font size mode is
 /// [FontSizeMode.system].
-class ThemeProvider extends ChangeNotifier {
+class ThemeProvider extends SafeChangeNotifier {
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
   static const String _themeModeKey = "theme_mode";
   static const String _fontSizeModeKey = "font_size_mode";

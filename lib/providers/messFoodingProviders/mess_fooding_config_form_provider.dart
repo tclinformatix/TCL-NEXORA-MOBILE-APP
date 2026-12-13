@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/messFooding/mess_fooding_common_models.dart';
 import '../../models/utils_paginated_list_model.dart';
@@ -7,11 +6,12 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import 'mess_fooding_messages.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The location options of the config form: the company's locations, paged and
 /// server-searched. Owned by the form modal (created with it, disposed with
 /// it), so the form needs nothing registered app-wide.
-class MessFoodingConfigFormProvider extends ChangeNotifier {
+class MessFoodingConfigFormProvider extends SafeChangeNotifier {
   final MessFoodingConfigRepository _repository;
   final int companyId;
 

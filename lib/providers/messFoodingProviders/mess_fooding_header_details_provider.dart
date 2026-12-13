@@ -14,6 +14,7 @@ import '../../widgets/general/show_toast_message.dart';
 import 'mess_fooding_history_mixin.dart';
 import 'mess_fooding_messages.dart';
 import 'mess_fooding_permissions_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// One header's details page: the record, its summary figures and the workflow
 /// (edit, delete, submit, finalize, PDF). Separate from the list's provider, so
@@ -22,7 +23,7 @@ import 'mess_fooding_permissions_mixin.dart';
 /// The disbursements and collections have their own providers (one per tab);
 /// this one only reads whether the user may see them, and asks the collection
 /// list for the totals the summary shows.
-class MessFoodingHeaderDetailsProvider extends ChangeNotifier
+class MessFoodingHeaderDetailsProvider extends SafeChangeNotifier
     with MessFoodingPermissionsMixin, MessFoodingHistoryMixin {
   final MessFoodingHeaderRepository _repository;
   final MessFoodingCollectionRepository _collectionRepository;

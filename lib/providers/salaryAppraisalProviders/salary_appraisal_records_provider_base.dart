@@ -16,6 +16,7 @@ import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State shared by the two salary appraisal list screens (Employee Salary
 /// Appraisal Management and Automated Salary Appraisals): permissions, the
@@ -25,7 +26,7 @@ import '../../routes/navigation_restorable.dart';
 /// `company_id` is always sent, and the first company is selected on load. A
 /// subclass names the permission feature, the status filter's choices and adds
 /// what only its feature does (HR creates and exports).
-abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier
+abstract class SalaryAppraisalRecordsProviderBase extends SafeChangeNotifier
     implements NavigationRestorable {
   final SalaryAppraisalRecordRepositoryBase _repository;
   final String _permissionFeature;

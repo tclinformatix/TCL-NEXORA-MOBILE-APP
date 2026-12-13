@@ -15,8 +15,9 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../signatory_details_provider.dart' show SignatoryDecisions;
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class EmployeeLeaveManagementDetailsProvider extends ChangeNotifier {
+class EmployeeLeaveManagementDetailsProvider extends SafeChangeNotifier {
   final EmployeeLeaveManagementRepository _repository;
 
   EmployeeLeaveManagementDetailsProvider({

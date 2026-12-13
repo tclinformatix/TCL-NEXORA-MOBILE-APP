@@ -11,6 +11,7 @@ import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -97,7 +98,7 @@ class BankAdvicePermissions {
 /// Letters are *raised from a payroll run*, never here — the schedule has to
 /// come from what payroll calculated or the letter stops being evidence of it
 /// — so this lists, filters and opens.
-class BankAdviceProvider extends ChangeNotifier
+class BankAdviceProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final BankAdviceRepository _repository;
 

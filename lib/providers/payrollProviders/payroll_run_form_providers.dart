@@ -11,6 +11,7 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -23,7 +24,7 @@ const String _networkError =
 ///
 /// The eligible list (`verify/`) arrives whole and is searched locally; the
 /// excluded list (`verify/excluded/`) is paginated and searched server-side.
-class PayrollRunEmployeeSelection extends ChangeNotifier {
+class PayrollRunEmployeeSelection extends SafeChangeNotifier {
   final PayrollRunRepository _repository;
   final int companyId;
 
@@ -363,7 +364,7 @@ class PayrollRunEmployeeSelection extends ChangeNotifier {
 /// and pay periods (paged, server-searched, loaded in one utils call), the
 /// ones picked, and the employee selection that follows from them. Owned by
 /// the sheet that shows it — Create Run and Simulate each make their own.
-class PayrollRunScopeForm extends ChangeNotifier {
+class PayrollRunScopeForm extends SafeChangeNotifier {
   final PayrollRunRepository _repository;
   final int companyId;
   final PayrollRunEmployeeSelection selection;
@@ -574,7 +575,7 @@ class PayrollRunScopeForm extends ChangeNotifier {
 /// way Create Run does, run the real calculation (rolled back — no run and no
 /// record is created), optionally save the result under a name, and browse the
 /// saved ones. Owned by the sheet.
-class PayrollRunSimulationProvider extends ChangeNotifier {
+class PayrollRunSimulationProvider extends SafeChangeNotifier {
   final PayrollRunRepository _repository;
   final int companyId;
   final PayrollRunScopeForm form;

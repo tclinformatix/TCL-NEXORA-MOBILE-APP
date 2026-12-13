@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:developer';
 
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/user_model.dart';
 import '../../repositories/auth_repository.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_exception.dart';
 import '../../widgets/general/session_scope.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Enum for all the possible authentication states.
 enum AuthStatus { authenticated, unauthenticated, authenticating, initial }
@@ -15,7 +15,7 @@ enum AuthStatus { authenticated, unauthenticated, authenticating, initial }
 /// The authentication provider class.
 ///
 /// It is used to manage the authentication state of the user.
-class AuthProvider extends ChangeNotifier {
+class AuthProvider extends SafeChangeNotifier {
   final AuthRepository _authRepository;
   final ApiService _apiService;
   late final StreamSubscription<void> _forcedLogoutSub;

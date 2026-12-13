@@ -14,12 +14,13 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The Salary Structure details page's state: the structure itself, its
 /// components (allowance and deduction types) and the employees assigned to it.
 /// Separate from the list's so opening a record never disturbs what the list is
 /// filtered to.
-class SalaryStructureDetailsProvider extends ChangeNotifier
+class SalaryStructureDetailsProvider extends SafeChangeNotifier
     with SelectionModeMixin<String> {
   final SalaryStructureRepository _repository;
 

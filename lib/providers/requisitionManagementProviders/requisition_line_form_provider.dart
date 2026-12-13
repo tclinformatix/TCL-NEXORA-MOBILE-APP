@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 
 import '../../models/requisitionManagement/requisition_models.dart';
 import '../../models/requisitionManagement/requisition_utils_models.dart';
@@ -6,6 +5,7 @@ import '../../repositories/requisitionManagementRepositories/requisition_reposit
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The add / edit line item form. Owned by the open sheet.
 ///
@@ -13,7 +13,7 @@ import '../leaveManagementProviders/paged_option_list.dart';
 /// lists the items budgeted under that line with what is left of each budget.
 /// A general item is picked straight from the inventory, and its project work
 /// is only a tag.
-class RequisitionLineFormProvider extends ChangeNotifier {
+class RequisitionLineFormProvider extends SafeChangeNotifier {
   static const budgeted = 'BUDGETED_BOQ_ITEMS';
   static const general = 'GENERAL_ITEMS';
 

@@ -1,6 +1,5 @@
 import 'dart:developer';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/accounting/configuration/accounting_config_company_model.dart';
 import 'package:nexora/models/accounting/configuration/accounting_config_fxrate_model.dart';
 import 'package:nexora/models/accounting/configuration/accounting_config_history_models.dart';
@@ -13,8 +12,9 @@ import 'package:nexora/widgets/general/show_toast_message.dart';
 import '../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../models/audit_history_models.dart';
 import '../../utils/common_primitives.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class AccountingConfigurationProvider extends ChangeNotifier {
+class AccountingConfigurationProvider extends SafeChangeNotifier {
   final AcountingConfigurationRepository _repository;
 
   AccountingConfigurationProvider({required AcountingConfigurationRepository repository})

@@ -11,8 +11,9 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class MyRegularizationRequestDetailsProvider extends ChangeNotifier {
+class MyRegularizationRequestDetailsProvider extends SafeChangeNotifier {
   final MyRegularizationRequestRepository _repository;
 
   MyRegularizationRequestDetailsProvider({

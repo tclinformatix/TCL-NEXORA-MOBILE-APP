@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/salary/bonus_record_models.dart';
 import '../../models/utils_paginated_list_model.dart';
@@ -6,6 +5,7 @@ import '../../repositories/salaryRepositories/bonus_record_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The option lists and the amount preview of the bonus record form. Owned by
 /// the form modal (created with it, disposed with it) rather than registered
@@ -15,7 +15,7 @@ import '../leaveManagementProviders/paged_option_list.dart';
 /// The employee, bonus type and pay period lists are scoped to [companyId] and
 /// loaded in one utils call. When the employee is already known
 /// ([fixedEmployeeId], the edit form), the employee list is not loaded at all.
-class BonusRecordFormProvider extends ChangeNotifier {
+class BonusRecordFormProvider extends SafeChangeNotifier {
   final BonusRecordRepository _repository;
   final int companyId;
   final String? fixedEmployeeId;

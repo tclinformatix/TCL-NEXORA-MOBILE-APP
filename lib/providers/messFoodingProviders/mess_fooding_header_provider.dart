@@ -17,12 +17,13 @@ import 'mess_fooding_history_mixin.dart';
 import 'mess_fooding_messages.dart';
 import 'mess_fooding_permissions_mixin.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Mess Fooding Management's list: the headers (one per mess fooding and pay
 /// period) of a company, filtered by mess fooding, pay period and status, with
 /// create, the audit history and a multi-select for bulk submit / finalize. A
 /// header opens a details page.
-class MessFoodingHeaderProvider extends ChangeNotifier
+class MessFoodingHeaderProvider extends SafeChangeNotifier
     with
         MessFoodingPermissionsMixin,
         MessFoodingHistoryMixin,

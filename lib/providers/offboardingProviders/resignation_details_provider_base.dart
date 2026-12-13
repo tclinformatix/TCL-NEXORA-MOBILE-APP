@@ -8,6 +8,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'offboarding_messages.dart';
 import 'offboarding_permissions_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State shared by the two resignation details pages (My Resignation Requests and
 /// Employee Resignation Management): its own permission check, the record and the
@@ -17,7 +18,7 @@ import 'offboarding_permissions_mixin.dart';
 /// A subclass names the permission feature and may ask for extra permission
 /// actions (read them with [hasPermission]) and add actions of its own, run
 /// through [runMutation].
-abstract class ResignationDetailsProviderBase extends ChangeNotifier
+abstract class ResignationDetailsProviderBase extends SafeChangeNotifier
     with OffboardingPermissionsMixin {
   final ResignationRepositoryBase _repository;
   @override

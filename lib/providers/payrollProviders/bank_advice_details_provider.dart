@@ -6,6 +6,7 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'bank_advice_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -19,7 +20,7 @@ const String _networkError =
 /// letter whose amounts could be typed over would stop being evidence of what
 /// payroll calculated. To change who is on it, delete the draft and raise it
 /// again.
-class BankAdviceDetailsProvider extends ChangeNotifier {
+class BankAdviceDetailsProvider extends SafeChangeNotifier {
   final BankAdviceRepository _repository;
   final int adviceId;
 

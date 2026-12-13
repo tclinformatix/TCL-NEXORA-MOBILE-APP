@@ -17,6 +17,7 @@ import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for the Employee Salary Increment Management list screen: permissions,
 /// the Company / Employee / Status filters, the search, the paginated list, the
@@ -25,7 +26,7 @@ import '../../routes/navigation_restorable.dart';
 /// `company_id` is always sent, and the first company is selected on load.
 /// Update / submit / cancel belong to the details screen
 /// (`SalaryIncrementManagementDetailsProvider`).
-class SalaryIncrementManagementProvider extends ChangeNotifier
+class SalaryIncrementManagementProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final SalaryIncrementManagementRepository _repository;
 

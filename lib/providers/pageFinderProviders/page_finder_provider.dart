@@ -1,7 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:nexora/models/pageFinder/page_finder_models.dart';
 import 'package:nexora/routes/app_navigation.dart';
 import 'package:nexora/services/page_visit_store.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Remembers which pages the user opens, for the finder's Recent and
 /// Frequently used lists.
@@ -13,7 +13,7 @@ import 'package:nexora/services/page_visit_store.dart';
 /// account's pages are never offered to the next.
 ///
 /// Register it with `lazy: false` so it is listening from the start.
-class PageFinderProvider extends ChangeNotifier {
+class PageFinderProvider extends SafeChangeNotifier {
   PageFinderProvider({
     required PageVisitStore store,
     required String? Function() userId,

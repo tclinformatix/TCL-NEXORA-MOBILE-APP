@@ -7,10 +7,11 @@ import '../../services/download_manager.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Every requisition line that asked for one item in one project, with totals
 /// over the filtered set. Scoped to its screen.
-class RequisitionItemHistoryProvider extends ChangeNotifier {
+class RequisitionItemHistoryProvider extends SafeChangeNotifier {
   final RequisitionRepository repository;
   final DownloadManager _downloadManager;
   final String itemId;

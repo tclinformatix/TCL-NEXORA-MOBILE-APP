@@ -1,10 +1,10 @@
-import 'package:flutter/foundation.dart';
 
 import '../../models/payroll/payroll_cost_center_models.dart';
 import '../../models/payroll/payroll_run_models.dart';
 import '../../repositories/payrollRepositories/payroll_cost_center_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../widgets/general/show_toast_message.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -19,7 +19,7 @@ const String _networkError =
 ///
 /// Owned by the sheet. [extraEmployees] are a run's own unassigned employees
 /// (leavers included), which the company list of *active* employees misses.
-class PayrollCostCenterProvider extends ChangeNotifier {
+class PayrollCostCenterProvider extends SafeChangeNotifier {
   final PayrollCostCenterRepository _repository;
   final int companyId;
   final List<PayrollCoverageEmployee> extraEmployees;

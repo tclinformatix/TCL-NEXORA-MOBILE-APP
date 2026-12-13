@@ -13,13 +13,14 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The payroll group list: scoped to one company, with search, a status filter,
 /// pagination, and delete / history on the list itself. Create and edit are the
 /// form sheet's own ([PayrollGroupFormProvider]) because a refusal (an employee
 /// already in another group) has to stay next to the form that can answer it;
 /// this provider is told to reload when one saves.
-class PayrollGroupProvider extends ChangeNotifier
+class PayrollGroupProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final PayrollGroupRepository _repository;
 

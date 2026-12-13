@@ -1,7 +1,6 @@
 
 import 'dart:developer';
 
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/company_department_model.dart';
 import '../../models/company_location_model.dart';
@@ -10,8 +9,9 @@ import '../../models/designation_model.dart';
 import '../../repositories/businessCompanyRepositories/business_company_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class BusinessCompanyProvider extends ChangeNotifier {
+class BusinessCompanyProvider extends SafeChangeNotifier {
   final BusinessCompanyRepository _repository;
 
   DataUiStatus _status = DataUiStatus.initial;

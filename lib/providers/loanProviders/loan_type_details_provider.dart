@@ -12,10 +12,11 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The details page's state, separate from the list's so opening a record
 /// never disturbs what the list is filtered to.
-class LoanTypeDetailsProvider extends ChangeNotifier {
+class LoanTypeDetailsProvider extends SafeChangeNotifier {
   final LoanTypeRepository _repository;
 
   LoanTypeDetailsProvider({required LoanTypeRepository repository})

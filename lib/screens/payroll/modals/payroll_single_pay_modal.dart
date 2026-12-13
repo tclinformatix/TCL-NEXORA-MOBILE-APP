@@ -12,6 +12,7 @@ import '../utils/payroll_batch_controller.dart';
 import '../utils/payroll_disbursement_utils.dart';
 import '../utils/payroll_disbursement_widgets.dart';
 import 'payroll_disbursement_pay_steps.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The payment window for **one** salary and a fixed amount: when it is paid,
 /// how and from which account. Used where something other than the disbursement
@@ -50,7 +51,7 @@ class PayrollSinglePayModal extends StatefulWidget {
 }
 
 /// The account pickers of the sheet, through payroll's own ERP proxies.
-class _PayPickers extends ChangeNotifier with SalaryAdvanceErpPickersMixin {
+class _PayPickers extends SafeChangeNotifier with SalaryAdvanceErpPickersMixin {
   final PayrollDisbursementRepository repository;
 
   _PayPickers(this.repository);

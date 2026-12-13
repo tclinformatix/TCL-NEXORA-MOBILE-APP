@@ -6,6 +6,7 @@ import '../../models/utils_paginated_list_model.dart';
 import '../../repositories/assetManagementRepositories/asset_api_repository.dart';
 import '../../utils/api_endpoints.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// One dropdown over a utils list: searched and paged by the server.
 class AssetPicker<T extends AssetOption> {
@@ -96,7 +97,7 @@ AssetOption assetProjectOption(Map<String, dynamic> json) => AssetOption(
 );
 
 /// The dropdowns of one page's utils [endpoint], for one company.
-abstract class AssetOptionSource extends ChangeNotifier {
+abstract class AssetOptionSource extends SafeChangeNotifier {
   final AssetApiRepository repository;
   final String endpoint;
   String? companyId;

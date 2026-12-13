@@ -11,6 +11,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -22,7 +23,7 @@ const String _networkError =
 /// gated on `payroll-settings`, not on the advice feature: they are configured
 /// beside the payroll settings, and a feature no menu item declares is one
 /// nothing could ever grant.
-class BankAdviceTemplatesProvider extends ChangeNotifier {
+class BankAdviceTemplatesProvider extends SafeChangeNotifier {
   final BankAdviceRepository _repository;
 
   BankAdviceTemplatesProvider({required BankAdviceRepository repository})

@@ -8,6 +8,7 @@ import '../../../utils/common_primitives.dart';
 import '../../../widgets/filters/entity_filter_dropdown.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/show_toast_message.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 enum SalaryAdvancePaymentMethod { bank, cash, cheque }
 
@@ -39,7 +40,7 @@ String _formatDate(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
 /// owns one, builds its own request from [baseFields], and adds what is
 /// specific to it (the items and per-employee cheque payees for a batch; the
 /// amount and a payee name for a single payout).
-class SalaryAdvancePaymentController extends ChangeNotifier {
+class SalaryAdvancePaymentController extends SafeChangeNotifier {
   final referenceNoController = TextEditingController();
   final remarksController = TextEditingController();
   final disbursementDateController = TextEditingController();

@@ -3,13 +3,13 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/nexoraAi/nexora_ai_models.dart';
 import '../../repositories/nexoraAiRepositories/nexora_ai_repository.dart';
 import '../../repositories/nexoraAiRepositories/nexora_ai_stream.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// A jump the assistant asked for after creating something (`navigate`).
 typedef NexoraAiNavigation = ({String href, Duration delay});
@@ -34,7 +34,7 @@ String newNexoraAiIdempotencyKey([Random? random]) {
 /// opening it again resumes the same thread (and a reply still streaming keeps
 /// streaming). Sign-out rebuilds it, so each sign-in starts on a new chat, as
 /// the web does.
-class NexoraAiProvider extends ChangeNotifier {
+class NexoraAiProvider extends SafeChangeNotifier {
   final NexoraAiRepository _repository;
   final DateTime Function() _clock;
 

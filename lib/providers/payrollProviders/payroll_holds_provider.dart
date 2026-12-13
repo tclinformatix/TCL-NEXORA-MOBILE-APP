@@ -7,6 +7,7 @@ import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../selection_mode_mixin.dart';
 import 'payroll_paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Salary holds as a paginated, searchable list with a "release" selection
 /// mode: either one run's holds (the run page's On Hold tab) or a whole
@@ -15,7 +16,7 @@ import 'payroll_paged_list.dart';
 /// Not registered app-wide: the run page owns one for its tab and the register
 /// sheet creates one when it opens, so each starts clean and neither shows the
 /// other's page, filter or ticks.
-class PayrollHoldsProvider extends ChangeNotifier with SelectionModeMixin<int> {
+class PayrollHoldsProvider extends SafeChangeNotifier with SelectionModeMixin<int> {
   final PayrollDisbursementRepository _repository;
 
   /// Exactly one of these scopes the list.

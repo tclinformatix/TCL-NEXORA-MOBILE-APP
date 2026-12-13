@@ -12,11 +12,12 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// One company location's details page: record, update, delete and history.
 /// Separate from the list provider so opening a page never changes what the
 /// list is filtered to.
-class CompanyLocationDetailsProvider extends ChangeNotifier {
+class CompanyLocationDetailsProvider extends SafeChangeNotifier {
   final CompanyLocationRepository _repository;
   final GeoData _geo;
 

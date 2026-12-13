@@ -12,6 +12,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State shared by the two salary appraisal details pages (Employee Salary
 /// Appraisal Management and Automated Salary Appraisals): its own permission
@@ -20,7 +21,7 @@ import '../permissions_provider.dart';
 /// need (read them with [hasPermission]) and adds those changes.
 ///
 /// Every action is gated on its permission *and* the response's `can_*` flag.
-abstract class SalaryAppraisalDetailsProviderBase extends ChangeNotifier {
+abstract class SalaryAppraisalDetailsProviderBase extends SafeChangeNotifier {
   final SalaryAppraisalRecordRepositoryBase _repository;
   final String _permissionFeature;
   final List<String> _permissionActions;

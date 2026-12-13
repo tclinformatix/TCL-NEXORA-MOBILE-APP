@@ -15,8 +15,9 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class BoqManagementProvider extends ChangeNotifier {
+class BoqManagementProvider extends SafeChangeNotifier {
   final BoqManagementRepository _repository;
 
   BoqManagementProvider({required BoqManagementRepository repository})

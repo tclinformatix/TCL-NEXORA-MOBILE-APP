@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/salaryAdvance/my_advance_models.dart';
 import '../../models/salaryAdvance/salary_advance_details_models.dart';
@@ -8,6 +7,7 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'my_advance_actions_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for one of the employee's own advances. Scoped to its route (like the
 /// management details provider) so the page owns its state and a record opened
@@ -18,7 +18,7 @@ import 'my_advance_actions_mixin.dart';
 /// an employee can read their recovery schedule from — `employee-statistics`
 /// belongs to `salary-advance-management`, which they do not hold. A failure in
 /// one leaves the other usable.
-class MyAdvanceDetailsProvider extends ChangeNotifier
+class MyAdvanceDetailsProvider extends SafeChangeNotifier
     with MyAdvanceActionsMixin {
   final MyAdvanceRepository _repository;
 

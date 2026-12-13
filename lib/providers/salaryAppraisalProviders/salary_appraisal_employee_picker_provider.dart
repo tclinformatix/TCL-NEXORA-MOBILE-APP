@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/salary/bonus_record_models.dart' show BonusEmployeeOption;
 import '../../models/utils_paginated_list_model.dart';
@@ -6,6 +5,7 @@ import '../../repositories/salaryAppraisalRepositories/salary_appraisal_setting_
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -14,7 +14,7 @@ const String _networkError =
 /// the server. Owned by the sheet (created inside it), so the search and "Load
 /// More" state die with it. The create form can change company, which starts
 /// the list over; the "add exempt employees" sheet fixes it.
-class SalaryAppraisalEmployeePickerProvider extends ChangeNotifier {
+class SalaryAppraisalEmployeePickerProvider extends SafeChangeNotifier {
   final SalaryAppraisalSettingRepository _repository;
   int? _companyId;
 

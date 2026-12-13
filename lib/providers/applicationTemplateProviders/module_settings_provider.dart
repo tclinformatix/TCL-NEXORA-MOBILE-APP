@@ -10,6 +10,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -20,7 +21,7 @@ const String _networkError =
 ///
 /// Page-scoped — the screen creates one per visit, bound to its module — so
 /// the three settings screens share this class and nothing else.
-class ModuleSettingsProvider extends ChangeNotifier {
+class ModuleSettingsProvider extends SafeChangeNotifier {
   final ApplicationTemplateRepository _repository;
   final ApplicationTemplateModuleConfig module;
 

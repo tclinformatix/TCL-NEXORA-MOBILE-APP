@@ -15,8 +15,9 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class AccountingVoucherDetailsProvider extends ChangeNotifier {
+class AccountingVoucherDetailsProvider extends SafeChangeNotifier {
   final AccountingVoucherRepository _repository;
   final DownloadManager _downloadManager;
 

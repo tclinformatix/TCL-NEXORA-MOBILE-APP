@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../models/permissions/role_access_models.dart';
 import '../../utils/api_exception.dart';
 import '../../widgets/general/show_toast_message.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -13,7 +14,7 @@ const String _networkError =
 /// each change of mode or option re-runs a dry run, and the submit acts on the
 /// impact that came back. Created by its sheet and disposed with it.
 abstract class BulkAccessController<P extends BulkPreview>
-    extends ChangeNotifier {
+    extends SafeChangeNotifier {
   final Duration debounce;
 
   /// "role", "employee": what the toasts count.

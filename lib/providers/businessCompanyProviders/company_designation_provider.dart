@@ -15,6 +15,7 @@ import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import 'company_designation_options.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The company designation list: scoped to one company, with search, a
 /// department filter and management / executive filters, pagination, create
@@ -22,7 +23,7 @@ import '../../routes/navigation_restorable.dart';
 /// bulk upload (its permissions are here; the sheets are the shared
 /// employee-bulk ones) and per-record history. Editing and deleting live on the
 /// details page ([CompanyDesignationDetailsProvider]).
-class CompanyDesignationProvider extends ChangeNotifier
+class CompanyDesignationProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final CompanyDesignationRepository _repository;
 

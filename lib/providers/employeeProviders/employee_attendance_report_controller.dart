@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/attendance/attendance_records_models.dart';
 import '../../repositories/attendanceRepositories/attendance_record_repository.dart';
@@ -7,13 +6,14 @@ import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../attendanceProviders/employee_report_source.dart';
 import 'employee_provider_mixins.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The attendance reports of one employee, reached through the employee router
 /// (`/employee/employee/employee-daily-report/` and its siblings) and so
 /// guarded by the `employee` feature: the Employee Details page's source for
 /// the same report sheets Attendance Records shows. The company the reports are
 /// scoped on is the employee's own.
-class EmployeeAttendanceReportController extends ChangeNotifier
+class EmployeeAttendanceReportController extends SafeChangeNotifier
     implements EmployeeReportSource {
   final AttendanceRecordRepository _repository;
 

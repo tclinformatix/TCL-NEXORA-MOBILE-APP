@@ -11,12 +11,13 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// One company's ID settings page: record, update, delete, history, and the two
 /// housekeeping checks (validate the rules, sync the sequences). Separate from
 /// the list provider so opening a page never changes what the list is filtered
 /// to.
-class EmployeeIdSettingsDetailsProvider extends ChangeNotifier {
+class EmployeeIdSettingsDetailsProvider extends SafeChangeNotifier {
   final EmployeeIdSettingsRepository _repository;
 
   EmployeeIdSettingsDetailsProvider({

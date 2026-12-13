@@ -13,6 +13,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for the My Salary Increment Requests list screen: permissions, the
 /// Status filter, the employee's paginated list and request creation.
@@ -22,7 +23,7 @@ import '../../routes/navigation_restorable.dart';
 /// whose designations, structures, locations and departments belong to one.
 /// Update / submit / cancel belong to the details screen
 /// (`MySalaryIncrementDetailsProvider`).
-class MySalaryIncrementsProvider extends ChangeNotifier
+class MySalaryIncrementsProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final MySalaryIncrementRepository _repository;
 

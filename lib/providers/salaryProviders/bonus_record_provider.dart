@@ -18,6 +18,7 @@ import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The Bonus Records list screen's state.
 ///
@@ -27,7 +28,7 @@ import '../../routes/navigation_restorable.dart';
 /// selection set itself is [SelectionModeMixin]'s; this class decides which rows
 /// may be in it (the pending ones) and what happens to the selection when the
 /// page under it changes.
-class BonusRecordProvider extends ChangeNotifier
+class BonusRecordProvider extends SafeChangeNotifier
     with SelectionModeMixin<int>
     implements NavigationRestorable {
   final BonusRecordRepository _repository;

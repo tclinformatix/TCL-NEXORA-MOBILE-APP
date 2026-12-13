@@ -14,6 +14,7 @@ import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import 'emergency_advance_history_mixin.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for the Emergency Advance & Early Payouts list screen: permissions
 /// (`view` / `create` / `audit-view` / `audit-view-model`), the Company /
@@ -27,7 +28,7 @@ import '../../routes/navigation_restorable.dart';
 /// fetched together in one call. Creating a record is the create form's own
 /// provider ([EmergencyAdvancePayoutFormProvider]); this one only refreshes the
 /// list afterwards. Resolving a record happens on the details page.
-class EmergencyAdvancePayoutsProvider extends ChangeNotifier
+class EmergencyAdvancePayoutsProvider extends SafeChangeNotifier
     with EmergencyAdvanceHistoryMixin
     implements NavigationRestorable {
   final EmergencyAdvancePayoutRepository _repository;

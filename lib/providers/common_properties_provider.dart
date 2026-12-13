@@ -1,14 +1,14 @@
 import 'dart:developer';
 
-import 'package:flutter/foundation.dart';
 
 import '../models/common_properties_model.dart';
 import '../repositories/common_properties_repository.dart';
 import '../utils/api_exception.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 enum CommonPropertiesStatus { initial, loading, loaded, error }
 
-class CommonPropertiesProvider extends ChangeNotifier {
+class CommonPropertiesProvider extends SafeChangeNotifier {
   final CommonPropertiesRepository _repository;
 
   CommonPropertiesProvider({required CommonPropertiesRepository repository})
@@ -59,5 +59,4 @@ class CommonPropertiesProvider extends ChangeNotifier {
     _properties = null;
     _errorMessage = null;
     notifyListeners();
-  }
-}
+  }}

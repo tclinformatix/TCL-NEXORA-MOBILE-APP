@@ -10,10 +10,11 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The default permissions page: what the user may do there, who is covered and
 /// back-filling those who are not. The grid has its own provider.
-class DefaultPermissionsProvider extends ChangeNotifier {
+class DefaultPermissionsProvider extends SafeChangeNotifier {
   final DefaultPermissionRepository _repository;
 
   DefaultPermissionsProvider({required DefaultPermissionRepository repository})

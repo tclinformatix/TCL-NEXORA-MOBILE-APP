@@ -10,10 +10,11 @@ import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Who changed access recently, across the whole permission module: search,
 /// an action filter, a "changed by" filter and pagination.
-class RoleAccessLogProvider extends ChangeNotifier {
+class RoleAccessLogProvider extends SafeChangeNotifier {
   final RoleManagementRepository _repository;
 
   RoleAccessLogProvider({required RoleManagementRepository repository})

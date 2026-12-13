@@ -12,6 +12,7 @@ import '../salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart';
 import '../selection_mode_mixin.dart';
 import 'payroll_disbursement_provider.dart';
 import 'payroll_paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// One payroll run from the disburser's side: who is still owed, who has been
 /// paid, every payment made, the bank advices — and the writes that pay or
@@ -23,7 +24,7 @@ import 'payroll_paged_list.dart';
 /// server re-checks every one of them, so a salary paid or held since it was
 /// ticked is refused rather than paid twice. The run's On Hold tab is a
 /// separate [PayrollHoldsProvider] (the screen owns it).
-class PayrollDisbursementDetailsProvider extends ChangeNotifier
+class PayrollDisbursementDetailsProvider extends SafeChangeNotifier
     with SelectionModeMixin<String>, SalaryAdvanceErpPickersMixin {
   final PayrollDisbursementRepository _repository;
 

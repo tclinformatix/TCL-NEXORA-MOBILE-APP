@@ -14,8 +14,9 @@ import 'package:provider/provider.dart';
 import '../../models/utils_company_model.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class AssetFuelLogProvider extends ChangeNotifier {
+class AssetFuelLogProvider extends SafeChangeNotifier {
   final AssetFuelLogRepository _repository;
 
   AssetFuelLogProvider({required AssetFuelLogRepository repository})

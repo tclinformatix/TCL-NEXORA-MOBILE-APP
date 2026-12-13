@@ -14,8 +14,9 @@ import 'package:provider/provider.dart';
 import '../../models/utils_company_model.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class AssetMeterReadingProvider extends ChangeNotifier {
+class AssetMeterReadingProvider extends SafeChangeNotifier {
   final AssetMeterReadingRepository _repository;
 
   AssetMeterReadingProvider({required AssetMeterReadingRepository repository})

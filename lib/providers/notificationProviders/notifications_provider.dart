@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/notifications/notification_models.dart';
 import '../../repositories/notification_repository.dart';
 import '../../services/push/push_payload.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Which of the user's notifications a list shows.
 enum NotificationFilter { all, unread }
@@ -60,7 +60,7 @@ class NotificationFeed {
 /// system push ([pushes]) and the live socket ([live]). Either may be missing or
 /// late, so each is acted on, and the unread count is always settled by asking
 /// the server afterwards.
-class NotificationsProvider extends ChangeNotifier {
+class NotificationsProvider extends SafeChangeNotifier {
   final NotificationRepository _repository;
   StreamSubscription<PushPayload>? _pushSub;
   StreamSubscription<Map<String, dynamic>>? _liveSub;

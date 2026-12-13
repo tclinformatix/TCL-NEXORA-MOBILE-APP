@@ -18,10 +18,11 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import 'sheet_export_format.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Requisition Summarizer: one day's top sheet, the run that writes it and
 /// the figures behind it.
-class RequisitionSummarizerProvider extends ChangeNotifier
+class RequisitionSummarizerProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final RequisitionRepository repository;
   final DownloadManager _downloadManager;

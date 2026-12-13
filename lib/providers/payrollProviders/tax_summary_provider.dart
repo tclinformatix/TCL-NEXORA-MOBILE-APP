@@ -15,6 +15,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 final DateFormat _apiDate = DateFormat('yyyy-MM-dd');
 
@@ -22,7 +23,7 @@ final DateFormat _apiDate = DateFormat('yyyy-MM-dd');
 /// opened from a run, or from the fiscal-year filters — the summaries, the
 /// employees taxed and one employee's calculation. Read-only apart from the
 /// PDF / Excel exports.
-class TaxSummaryProvider extends ChangeNotifier {
+class TaxSummaryProvider extends SafeChangeNotifier {
   final TaxSummaryRepository _repository;
 
   TaxSummaryProvider({required TaxSummaryRepository repository})

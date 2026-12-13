@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// One independently fetched part of the workspace. It is its own notifier, so a
 /// section redraws when its own answer lands and not when its neighbour's does.
@@ -9,7 +10,7 @@ import '../../utils/common_primitives.dart';
 /// What is on screen stays on screen while it is read again: only a slice with
 /// nothing to show is [DataUiStatus.loading] or [DataUiStatus.error]. A failed
 /// refresh keeps the old [data] and sets [error].
-class WorkspaceSlice<T> extends ChangeNotifier {
+class WorkspaceSlice<T> extends SafeChangeNotifier {
   WorkspaceSlice({required this.failure});
 
   /// Said when the failure carries no message of its own.

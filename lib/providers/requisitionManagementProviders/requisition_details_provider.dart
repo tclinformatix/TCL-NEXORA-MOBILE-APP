@@ -14,6 +14,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// One of the lists that hang off a requisition, with its own load state so a
 /// failure there never blanks the page.
@@ -25,7 +26,7 @@ class RequisitionSection<T> {
 
 /// One requisition, its line items and the records raised against it. Scoped to
 /// the details route. The selection is the line items ticked for a bulk action.
-class RequisitionDetailsProvider extends ChangeNotifier
+class RequisitionDetailsProvider extends SafeChangeNotifier
     with SelectionModeMixin<String> {
   final RequisitionRepository repository;
   final DownloadManager _downloadManager;

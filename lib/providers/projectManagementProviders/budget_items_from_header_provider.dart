@@ -15,8 +15,9 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class BudgetItemsFromHeaderProvider extends ChangeNotifier {
+class BudgetItemsFromHeaderProvider extends SafeChangeNotifier {
   final BudgetRepository _repository;
 
   BudgetItemsFromHeaderProvider({required BudgetRepository repository}) : _repository = repository;

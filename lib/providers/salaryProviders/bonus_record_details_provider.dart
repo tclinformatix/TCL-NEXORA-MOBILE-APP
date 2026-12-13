@@ -12,6 +12,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The Bonus Record details page's state, separate from the list's so opening a
 /// record never disturbs what the list is filtered to or selected.
@@ -21,7 +22,7 @@ import '../permissions_provider.dart';
 /// its status and the caller's permission. The same goes for `can_edit` and
 /// `can_delete` (the status rule), which the page combines with the update /
 /// delete permissions checked here.
-class BonusRecordDetailsProvider extends ChangeNotifier {
+class BonusRecordDetailsProvider extends SafeChangeNotifier {
   final BonusRecordRepository _repository;
 
   BonusRecordDetailsProvider({required BonusRecordRepository repository})

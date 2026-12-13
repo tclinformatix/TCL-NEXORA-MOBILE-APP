@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 
 import '../../models/businessCompany/employee_id_settings_models.dart';
 import '../../models/utils_paginated_list_model.dart';
@@ -7,6 +6,7 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The tools that try one company's ID settings out: pick a location (and
 /// department), then preview or generate the next ID, or read how the existing
@@ -15,7 +15,7 @@ import '../leaveManagementProviders/paged_option_list.dart';
 /// Owned by the sheet or panel that shows the tools (created when it opens,
 /// disposed when it closes), so the same tools work from a list card and from
 /// the details page. Each host gets its own instance, hence its own pickers.
-class EmployeeIdToolsProvider extends ChangeNotifier {
+class EmployeeIdToolsProvider extends SafeChangeNotifier {
   final EmployeeIdSettingsRepository _repository;
 
   /// The settings the tools run against.

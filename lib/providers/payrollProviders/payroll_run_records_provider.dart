@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/payroll/payroll_disbursement_models.dart';
 import '../../models/payroll/payroll_run_records_models.dart';
@@ -8,6 +7,7 @@ import '../../repositories/payrollRepositories/payroll_run_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -16,7 +16,7 @@ String _messageOf(Object error, String fallback) =>
     error is ApiException ? (error.message ?? fallback) : _networkError;
 
 /// The run's Summary of Salary (read only).
-class PayrollRunSummaryProvider extends ChangeNotifier {
+class PayrollRunSummaryProvider extends SafeChangeNotifier {
   final PayrollRunRepository _repository;
   final int runId;
 
@@ -87,7 +87,7 @@ class PayrollSheetChange {
 /// deduction waterfall, net), so the sheet never shows a figure of its own
 /// making. Rows save one at a time: an edit made while its row is saving is
 /// sent right after, and a refused save puts the row back as it was.
-class PayrollRunSheetProvider extends ChangeNotifier {
+class PayrollRunSheetProvider extends SafeChangeNotifier {
   final PayrollRunRepository _repository;
   final int runId;
 

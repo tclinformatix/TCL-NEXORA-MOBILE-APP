@@ -1,17 +1,17 @@
-import 'package:flutter/foundation.dart';
 
 import '../../models/dashboards/approval_center_models.dart';
 import '../../repositories/dashboardRepositories/workspace_repository.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Everything waiting on the signed-in user, from both services, in one list of
 /// workflows and the queue of the selected one.
 ///
 /// The two summaries are read independently and merged here, so a slow or failed
 /// ERP costs its own rows and a warning, never HRM's.
-class ApprovalCenterProvider extends ChangeNotifier {
+class ApprovalCenterProvider extends SafeChangeNotifier {
   ApprovalCenterProvider({required WorkspaceRepository repository})
     : _repository = repository;
 

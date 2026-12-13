@@ -15,13 +15,14 @@ import '../../widgets/general/show_toast_message.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import 'employee_provider_mixins.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The Employee Salary Structures list screen's state.
 ///
 /// Edit and delete live on the details page; the list offers assign (create),
 /// the two audit trails and the filters: company → employee / salary structure
 /// (both scoped on the company) and the assignment's status.
-class EmployeeSalaryStructuresProvider extends ChangeNotifier
+class EmployeeSalaryStructuresProvider extends SafeChangeNotifier
     with
         EmployeePermissionsMixin,
         EmployeePaginationMixin,

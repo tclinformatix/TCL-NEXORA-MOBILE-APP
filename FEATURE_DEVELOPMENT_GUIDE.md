@@ -1398,8 +1398,13 @@ app starts at the splash on a new navigator.
   disk has to be cleared in `AuthRepository.signOut`, which also ends the login on the server (that is what stops
   pushes to the device) and `restart()` clears the notification tray.
 - **`AppRoutes.navigatorKey` is replaced** on restart: read it where you use it, don't keep it in a field.
-- A request still in flight at sign-out can finish after its provider is disposed; in debug builds that can log a
-  "used after being disposed" error. Its answer goes nowhere.
+- A request still in flight at sign-out can finish after its provider is disposed. **Every provider extends
+  `SafeChangeNotifier`** (`lib/providers/safe_change_notifier.dart`), never `ChangeNotifier`: it ignores
+  `notifyListeners()` once disposed, so that answer goes nowhere instead of throwing "used after being disposed"
+  (seen at launch after the app sat closed for days: the splash's common-properties fetch got a 401, the refresh
+  failed, the forced logout disposed the providers, then the fetch finished). `isDisposed` is there for code that
+  does more than notify after an `await`. `test/providers/safe_change_notifier_test.dart` fails if a class in `lib`
+  extends `ChangeNotifier` directly.
 
 Test: `test/widgets/session_scope_test.dart`.
 

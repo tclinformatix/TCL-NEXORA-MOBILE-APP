@@ -14,10 +14,11 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The company group list: search, pagination, create, delete and per-record
 /// history. Editing lives on the details page ([CompanyGroupDetailsProvider]).
-class CompanyGroupProvider extends ChangeNotifier
+class CompanyGroupProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final CompanyGroupRepository _repository;
   final GeoData _geo;

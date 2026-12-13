@@ -12,11 +12,12 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for a single My Leave Request's details page. Same shape as
 /// [EmployeeLeaveManagementDetailsProvider] minus audit history (the
 /// self-service endpoint set has none).
-class MyLeaveRequestDetailsProvider extends ChangeNotifier {
+class MyLeaveRequestDetailsProvider extends SafeChangeNotifier {
   final MyLeaveRequestRepository _repository;
 
   MyLeaveRequestDetailsProvider({required MyLeaveRequestRepository repository})

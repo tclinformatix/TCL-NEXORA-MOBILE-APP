@@ -13,8 +13,9 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class SalaryGradeProvider extends ChangeNotifier
+class SalaryGradeProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final SalaryGradeRepository _repository;
 

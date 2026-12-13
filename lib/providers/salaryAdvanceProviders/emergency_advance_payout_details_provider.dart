@@ -13,6 +13,7 @@ import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import 'emergency_advance_history_mixin.dart';
 import 'salary_advance_erp_pickers_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for one Emergency Advance / Early Payout's details page: its own
 /// permission checks, the record (with where it stands and its next step), the
@@ -30,7 +31,7 @@ import 'salary_advance_erp_pickers_mixin.dart';
 ///
 /// Each resolving step needs the `resolve` permission **and** the permission of
 /// the flow it runs; the page shows the step either way and says who can take it.
-class EmergencyAdvancePayoutDetailsProvider extends ChangeNotifier
+class EmergencyAdvancePayoutDetailsProvider extends SafeChangeNotifier
     with EmergencyAdvanceHistoryMixin, SalaryAdvanceErpPickersMixin {
   final EmergencyAdvancePayoutRepository _repository;
   final SalaryAdvanceManagementRepository _advanceRepository;

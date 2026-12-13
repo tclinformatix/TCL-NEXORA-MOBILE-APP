@@ -19,8 +19,9 @@ import '../../models/assetManagement/asset_models.dart';
 import '../../models/utils_company_model.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class AssetWorkLogProvider extends ChangeNotifier {
+class AssetWorkLogProvider extends SafeChangeNotifier {
   final AssetWorkLogRepository _repository;
   final AssetMeterReadingRepository _meterReadingRepository;
   final AssetFuelLogRepository _fuelLogRepository;

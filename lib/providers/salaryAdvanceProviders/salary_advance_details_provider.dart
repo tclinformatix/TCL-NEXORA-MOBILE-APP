@@ -14,6 +14,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import 'salary_advance_erp_pickers_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// How a void attempt ended. A batch-paid disbursement can't be voided on its
 /// own — the voucher comes off whole — so the first attempt may come back as
@@ -86,7 +87,7 @@ class SalaryAdvanceVoidAttempt {
 /// independent data slices that load together: the advance itself
 /// (`fetch-advance`), its recovery schedule + the employee's other advances
 /// (`employee-statistics`) and what has been paid out (`disbursements`).
-class SalaryAdvanceDetailsProvider extends ChangeNotifier
+class SalaryAdvanceDetailsProvider extends SafeChangeNotifier
     with SalaryAdvanceErpPickersMixin {
   final SalaryAdvanceManagementRepository _repository;
 

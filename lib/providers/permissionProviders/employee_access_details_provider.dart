@@ -11,11 +11,12 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// One person's access page: what the user may do there, who the person is,
 /// what they can do and why, and their change history. The editing tabs have
 /// their own providers. Created per route.
-class EmployeeAccessDetailsProvider extends ChangeNotifier {
+class EmployeeAccessDetailsProvider extends SafeChangeNotifier {
   final EmployeePermissionRepository _repository;
   final String userId;
 

@@ -1,10 +1,10 @@
-import 'package:flutter/foundation.dart';
 
 import '../../models/employee/employee_hierarchy_models.dart';
 import '../../repositories/dashboardRepositories/workspace_repository.dart';
 import '../../repositories/employeeRepositories/employee_hierarchy_repository.dart';
 import '../../services/api_service.dart';
 import '../employeeProviders/hierarchy_provider_mixins.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The org chart's repository, pointed at `me/org-graph/`: the caller's own
 /// reporting line, which needs no `employee-hierarchy` grant. The server forces
@@ -28,7 +28,7 @@ class _OwnLineRepository extends EmployeeHierarchyRepository {
 
 /// "My reporting line": the shared org chart state, around the signed-in
 /// employee.
-class WorkspaceOrgChartProvider extends ChangeNotifier
+class WorkspaceOrgChartProvider extends SafeChangeNotifier
     with HierarchyGraphMixin {
   WorkspaceOrgChartProvider({
     required ApiService apiService,

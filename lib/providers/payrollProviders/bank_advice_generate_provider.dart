@@ -1,9 +1,9 @@
-import 'package:flutter/foundation.dart';
 
 import '../../models/payroll/payroll_run_models.dart';
 import '../../repositories/payrollRepositories/bank_advice_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../widgets/general/show_toast_message.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -25,7 +25,7 @@ const String _networkError =
 /// somebody is owed ([amounts], `{employeeCode: '12500.00'}`); anyone not named
 /// is advised in full. [offerIssue] adds an "Issue now" switch so the letter can
 /// be paid against straight away.
-class BankAdviceGenerateProvider extends ChangeNotifier {
+class BankAdviceGenerateProvider extends SafeChangeNotifier {
   final BankAdviceRepository _repository;
   final int runId;
   final int? companyId;

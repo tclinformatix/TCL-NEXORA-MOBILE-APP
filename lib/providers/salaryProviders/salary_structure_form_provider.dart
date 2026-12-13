@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/salary/bonus_record_models.dart' show BonusEmployeeOption;
 import '../../models/salary/salary_structure_models.dart';
@@ -7,6 +6,7 @@ import '../../repositories/salaryRepositories/salary_structure_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -19,7 +19,7 @@ const String _networkError =
 /// The create form can change company, which starts the lists over; the edit
 /// form fixes the company and only needs the grades (components are managed on
 /// the details page's own tab).
-class SalaryStructureFormProvider extends ChangeNotifier {
+class SalaryStructureFormProvider extends SafeChangeNotifier {
   final SalaryStructureRepository _repository;
   final bool _withComponents;
   int? _companyId;
@@ -192,7 +192,7 @@ class SalaryStructureFormProvider extends ChangeNotifier {
 /// the search and "Load More" state dies with it.
 enum SalaryStructurePickerKind { allowances, deductions, employees }
 
-class SalaryStructurePickerProvider extends ChangeNotifier {
+class SalaryStructurePickerProvider extends SafeChangeNotifier {
   final SalaryStructureRepository _repository;
   final int companyId;
   final SalaryStructurePickerKind kind;

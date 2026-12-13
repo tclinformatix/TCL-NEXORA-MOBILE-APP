@@ -1,17 +1,17 @@
-import 'package:flutter/foundation.dart';
 
 import '../../models/leaveManagement/employee_leave_management_models.dart';
 import '../../models/utils_paginated_list_model.dart';
 import '../../repositories/leaveManagementRepositories/my_leave_request_repository.dart';
 import '../../utils/common_primitives.dart';
 import 'paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Option + preview state for `MyLeaveRequestFormModal`, kept apart from the
 /// list and details providers so the same modal works identically whether it
 /// is opened from the list screen (create) or the details screen (edit),
 /// without disturbing either one's state (same split as
 /// `SignatoryLayerFormProvider`).
-class MyLeaveRequestFormProvider extends ChangeNotifier {
+class MyLeaveRequestFormProvider extends SafeChangeNotifier {
   final MyLeaveRequestRepository _repository;
 
   MyLeaveRequestFormProvider({required MyLeaveRequestRepository repository})

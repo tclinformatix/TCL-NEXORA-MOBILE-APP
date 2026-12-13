@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/employee/employee_pay_item_models.dart';
 import '../../models/utils_paginated_list_model.dart';
@@ -7,6 +6,7 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import 'employee_provider_mixins.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The option lists of the assign forms (one record, and the bulk assign sheet):
 /// the company's employees and its types, both paged and server-searched,
@@ -16,7 +16,7 @@ import 'employee_provider_mixins.dart';
 ///
 /// The company is the one the list is open on; the web's forms show it read-only
 /// too, because a record belongs to the employee's company.
-class EmployeePayItemFormProvider extends ChangeNotifier {
+class EmployeePayItemFormProvider extends SafeChangeNotifier {
   final EmployeePayItemRepository _repository;
   final int companyId;
 

@@ -18,10 +18,11 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The employee access list. The directory arrives whole, so search, filters
 /// and pages are applied here.
-class EmployeePermissionsProvider extends ChangeNotifier
+class EmployeePermissionsProvider extends SafeChangeNotifier
     with SelectionModeMixin<String>
     implements NavigationRestorable {
   final EmployeePermissionRepository _repository;

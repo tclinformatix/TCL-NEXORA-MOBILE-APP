@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../repositories/employeeRepositories/employee_hierarchy_repository.dart';
 import 'hierarchy_provider_mixins.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The org chart of one employee: who manages them and who they manage. Owned by
 /// the widget that shows it (an employee's Reporting tab, the full-screen chart
@@ -10,7 +10,7 @@ import 'hierarchy_provider_mixins.dart';
 ///
 /// The company comes from the employee's own record, so the chart needs nothing
 /// from the Org Chart screen.
-class EmployeeReportingProvider extends ChangeNotifier
+class EmployeeReportingProvider extends SafeChangeNotifier
     with HierarchyGraphMixin {
   final EmployeeHierarchyRepository repository;
   final int companyId;

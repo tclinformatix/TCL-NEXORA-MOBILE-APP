@@ -13,6 +13,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The Company Salary Appraisal Setting details page's state: the setting and
 /// its exempted employees. Separate from the list's so opening a record never
@@ -23,7 +24,7 @@ import '../selection_mode_mixin.dart';
 /// setting: adding or removing rewrites it through the update route, so both
 /// need the `update` permission. Removing is a selection mode over that list;
 /// it is keyed by employee code.
-class SalaryAppraisalSettingDetailsProvider extends ChangeNotifier
+class SalaryAppraisalSettingDetailsProvider extends SafeChangeNotifier
     with SelectionModeMixin<String> {
   final SalaryAppraisalSettingRepository _repository;
 

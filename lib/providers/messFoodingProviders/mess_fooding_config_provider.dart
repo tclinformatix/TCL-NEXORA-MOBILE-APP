@@ -15,11 +15,12 @@ import 'mess_fooding_history_mixin.dart';
 import 'mess_fooding_messages.dart';
 import 'mess_fooding_permissions_mixin.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Mess Fooding Config: the company + location pairs a mess is set up for. A
 /// paginated list filtered by company (always one) and location, with create,
 /// delete and the audit history.
-class MessFoodingConfigProvider extends ChangeNotifier
+class MessFoodingConfigProvider extends SafeChangeNotifier
     with MessFoodingPermissionsMixin, MessFoodingHistoryMixin
     implements NavigationRestorable {
   final MessFoodingConfigRepository _repository;

@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/employee/working_location_transfer_models.dart';
 import '../../models/utils_paginated_list_model.dart';
@@ -7,6 +6,7 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import 'employee_provider_mixins.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The option lists of a transfer create or edit form, owned by the form so it
 /// works the same from a list and from a details page, for HR and for the
@@ -16,7 +16,7 @@ import 'employee_provider_mixins.dart';
 /// server-searched lists; the first page of each loads in [load]. The company is
 /// fixed for the life of the form (HR files under the company the list shows; an
 /// edit keeps the one the list passed in).
-class WorkingLocationTransferFormProvider extends ChangeNotifier {
+class WorkingLocationTransferFormProvider extends SafeChangeNotifier {
   final WorkingLocationTransferLocationSource _locationSource;
   final WorkingLocationTransferEmployeeSource? _employeeSource;
   final int? companyId;

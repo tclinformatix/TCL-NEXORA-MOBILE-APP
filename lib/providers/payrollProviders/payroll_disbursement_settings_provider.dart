@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/payroll/payroll_disbursement_settings_models.dart';
 import '../../models/salaryAdvance/salary_advance_management_models.dart';
@@ -6,13 +5,14 @@ import '../../repositories/payrollRepositories/payroll_disbursement_settings_rep
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The Disbursement Defaults form, opened from the Payroll Settings screen.
 ///
 /// Permissions are not checked here: the screen already holds them under the
 /// same `payroll-settings` feature and passes the two that matter
 /// (create / update) to the form.
-class PayrollDisbursementSettingsProvider extends ChangeNotifier {
+class PayrollDisbursementSettingsProvider extends SafeChangeNotifier {
   final PayrollDisbursementSettingsRepository _repository;
 
   PayrollDisbursementSettingsProvider({

@@ -13,12 +13,13 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The employee ID settings list: scoped to one company (a company has at most
 /// one record), with search, an ID format and a status filter, pagination,
 /// create and per-record history. Editing and deleting live on the details page
 /// ([EmployeeIdSettingsDetailsProvider]).
-class EmployeeIdSettingsProvider extends ChangeNotifier
+class EmployeeIdSettingsProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final EmployeeIdSettingsRepository _repository;
 

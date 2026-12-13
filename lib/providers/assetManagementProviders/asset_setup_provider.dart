@@ -10,6 +10,7 @@ import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 const _networkError =
     'Network error. Please check your connection and try again.';
@@ -20,7 +21,7 @@ String assetErrorText(Object error, String fallback) =>
 
 /// What every asset page shares: its permissions, and saving with a toast
 /// either way. Each is owned by its screen.
-abstract class AssetSetupProvider extends ChangeNotifier {
+abstract class AssetSetupProvider extends SafeChangeNotifier {
   final AssetApiRepository repository;
 
   AssetSetupProvider(this.repository);

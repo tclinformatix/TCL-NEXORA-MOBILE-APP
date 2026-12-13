@@ -11,8 +11,9 @@ import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class EmployeeRegularizationProvider extends ChangeNotifier
+class EmployeeRegularizationProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final EmployeeRegularizationRepository _repository;
 

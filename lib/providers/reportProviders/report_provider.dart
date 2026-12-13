@@ -14,8 +14,9 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class ReportProvider extends ChangeNotifier {
+class ReportProvider extends SafeChangeNotifier {
   final ReportCatalogueRepository _repository;
   final ReportCatalogueItem reportDefinition;
   final String permissionFeature;

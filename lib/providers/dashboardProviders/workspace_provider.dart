@@ -14,6 +14,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import 'workspace_slice.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The periods "My attendance" can be read over.
 enum WorkspaceRange {
@@ -58,7 +59,7 @@ enum WorkspaceRange {
 /// last there at once and refreshes underneath (`SessionScope` disposes it on
 /// sign-out). Each part is a [WorkspaceSlice] of its own; the provider itself
 /// only notifies for the permissions and the selections.
-class WorkspaceProvider extends ChangeNotifier {
+class WorkspaceProvider extends SafeChangeNotifier {
   WorkspaceProvider({
     required WorkspaceRepository repository,
     required MyLeaveRequestRepository leaveRepository,

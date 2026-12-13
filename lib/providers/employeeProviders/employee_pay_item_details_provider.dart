@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../models/employee/employee_common_models.dart';
@@ -10,12 +9,13 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'employee_provider_mixins.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The details page's state of Employee Benefits / Employee Deductions, separate
 /// from the list's so opening a record never disturbs what the list is filtered
 /// to. One class for both ([EmployeeBenefitDetailsProvider] /
 /// [EmployeeDeductionDetailsProvider] only name the feature and repository).
-class EmployeePayItemDetailsProvider extends ChangeNotifier
+class EmployeePayItemDetailsProvider extends SafeChangeNotifier
     with EmployeePermissionsMixin, EmployeeHistoryMixin {
   final EmployeePayItemRepository repository;
 

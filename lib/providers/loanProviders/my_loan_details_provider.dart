@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/loan/loan_details_models.dart';
 import '../../models/loan/my_loan_models.dart';
@@ -9,6 +8,7 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'my_loan_actions_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for one of the employee's own loans. Scoped to its route (like the
 /// management details provider) so the page owns its state and a record opened
@@ -19,7 +19,7 @@ import 'my_loan_actions_mixin.dart';
 /// read their repayment schedule from, since `employee-statistics` belongs to
 /// `loan-management`, which they do not hold — and the amortization table.
 /// A failure in one leaves the others usable.
-class MyLoanDetailsProvider extends ChangeNotifier with MyLoanActionsMixin {
+class MyLoanDetailsProvider extends SafeChangeNotifier with MyLoanActionsMixin {
   final MyLoanRepository _repository;
 
   MyLoanDetailsProvider({required MyLoanRepository repository})
