@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:material_ui/material_ui.dart';
@@ -108,28 +109,28 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
     if(provider.hasViewPermission) {
       if (tabIndex == null || tabIndex == 0) {
         if (uuid != null) {
-          provider.fetchConfig(primaryKey: uuid);
+          unawaited(provider.fetchConfig(primaryKey: uuid));
         }
       }
       if (tabIndex == 1) {
         if (uuid != null) {
-          provider.fetchCurrencies();
+          unawaited(provider.fetchCurrencies());
         }
       }
       if (tabIndex == 2) {
         if (uuid != null) {
-          provider.fetchCurrencies();
-          provider.fetchFxRates();
+          unawaited(provider.fetchCurrencies());
+          unawaited(provider.fetchFxRates());
         }
       }
       if (tabIndex == 3) {
         if (uuid != null) {
-          provider.fetchFiscalYears();
+          unawaited(provider.fetchFiscalYears());
         }
       }
       if (tabIndex == 4) {
         if (uuid != null) {
-          provider.fetchFiscalPeriods();
+          unawaited(provider.fetchFiscalPeriods());
         }
       }
     }

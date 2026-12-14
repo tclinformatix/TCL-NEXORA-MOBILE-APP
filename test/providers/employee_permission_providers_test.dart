@@ -50,12 +50,12 @@ void main() {
     });
 
     test('a row held through roles cannot be toggled', () {
-      final held = MatrixFeature(
+      final held = const MatrixFeature(
         name: 'x',
         label: 'X',
         module: 'x',
         moduleLabel: 'X',
-        cells: const {'view': cellInherited},
+        cells: {'view': cellInherited},
       );
       expect(PermissionDraft().canToggleRow(held), isFalse);
     });

@@ -198,7 +198,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             appBarBottomWidget: PreferredSize(
               preferredSize: Size.fromHeight(control + fontSizeRatio + extraHeight),
               child: Padding(
-                padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: SizedBox(
                   width: double.infinity,
                   child: CupertinoSlidingSegmentedControl<NotificationFilter>(

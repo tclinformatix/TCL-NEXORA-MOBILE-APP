@@ -208,7 +208,7 @@ class _FiscalYearState extends State<FiscalYear> {
                         },
                         icon: Badge(
                           isLabelVisible: const {'Active', 'Inactive', 'Closed'}.contains(_statusFilter),
-                          label: Text('1'),
+                          label: const Text('1'),
                           child: Icon(
                             _filterExpansibleController.isExpanded
                                 ? Icons.filter_alt_off_rounded

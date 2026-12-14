@@ -136,7 +136,7 @@ class _BonusRecordFormState extends State<_BonusRecordForm> {
       if (!mounted) return;
       await context.read<BonusRecordFormProvider>().load();
       // Editing: show how the record's own type works out for its employee.
-      if (mounted && _isEdit) _refreshPreview(autofill: false);
+      if (mounted && _isEdit) unawaited(_refreshPreview(autofill: false));
     });
   }
 

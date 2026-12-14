@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -58,7 +59,7 @@ class _CompanyHolidayDetailsScreenState
     if (result == null || !mounted) return;
     final success = await provider.updateHoliday(widget.holidayId, result);
     if (!mounted || !success) return;
-    context.read<CompanyHolidayProvider>().fetchHolidays(force: true);
+    unawaited(context.read<CompanyHolidayProvider>().fetchHolidays(force: true));
   }
 
   void _delete(CompanyHolidayDetailModel details) {

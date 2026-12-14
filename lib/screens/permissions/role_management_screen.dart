@@ -816,7 +816,7 @@ class RoleListCard extends StatelessWidget {
                           color: Colors.transparent,
                           shape: RoundedSuperellipseBorder(
                             borderRadius: BorderRadius.circular(16),
-                            side: BorderSide(color: Colors.teal, width: 0.7),
+                            side: const BorderSide(color: Colors.teal, width: 0.7),
                           ),
                           child: InkWell(
                             onTap: onMembers,

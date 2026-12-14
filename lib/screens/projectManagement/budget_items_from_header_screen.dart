@@ -88,7 +88,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
       provider.selectFilterVersion(provider.selectedBudgetHeader?.latestVersionPk);
       await provider.fetchItems();
       if (!mounted) return;
-      provider.fetchModalUtils();
+      unawaited(provider.fetchModalUtils());
     });
   }
 
@@ -111,7 +111,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
     if (!mounted) return;
     await provider.fetchItems();
     if (!mounted) return;
-    provider.fetchModalUtils();
+    unawaited(provider.fetchModalUtils());
   }
 
   void _onSearchChanged(String value) {

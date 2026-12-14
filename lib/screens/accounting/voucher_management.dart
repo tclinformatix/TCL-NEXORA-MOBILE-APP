@@ -1,3 +1,4 @@
+import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
@@ -559,7 +560,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
     if (date == null) return;
     if (!mounted) return;
     _filterDateFromController.text = DateFormat('dd-MM-yyyy').format(date);
-    context.read<AccountingVoucherManagementProvider>().selectFilterDateFrom(date);
+    unawaited(context.read<AccountingVoucherManagementProvider>().selectFilterDateFrom(date));
   }
 
   Future<void> _pickEndDate() async {
@@ -573,7 +574,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
     if (date == null) return;
     if (!mounted) return;
     _filterDateToController.text = DateFormat('dd-MM-yyyy').format(date);
-    context.read<AccountingVoucherManagementProvider>().selectFilterDateTo(date);
+    unawaited(context.read<AccountingVoucherManagementProvider>().selectFilterDateTo(date));
   }
 
   void _onSearch(String? value) {
@@ -936,7 +937,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
                       isReadOnly: true,
                       suffixIcon: const Icon(Icons.calendar_month_rounded, size: 20,),
                       onTap: () async {
-                        _pickStartDate();
+                        unawaited(_pickStartDate());
                       }
                     ),
 
@@ -956,7 +957,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
                       isReadOnly: true,
                       suffixIcon: const Icon(Icons.calendar_month_rounded, size: 20,),
                       onTap: () async {
-                        _pickEndDate();
+                        unawaited(_pickEndDate());
                       }
                     ),
 

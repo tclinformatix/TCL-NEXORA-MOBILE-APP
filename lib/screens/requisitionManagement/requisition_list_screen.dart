@@ -649,7 +649,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                                     _filterDateFromController.text = formatted;
                                   });
                                   if (context.mounted) {
-                                    provider.selectDateFrom(formatted);
+                                    unawaited(provider.selectDateFrom(formatted));
                                   }
                                 }
                               },
@@ -697,7 +697,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                                     _filterDateToController.text = formatted;
                                   });
                                   if (context.mounted) {
-                                    provider.selectDateTo(formatted);
+                                    unawaited(provider.selectDateTo(formatted));
                                   }
                                 }
                               },

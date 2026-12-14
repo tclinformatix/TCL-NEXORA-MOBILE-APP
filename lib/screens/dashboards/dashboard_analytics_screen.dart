@@ -173,7 +173,7 @@ class _DashboardAnalyticsScreenState extends State<DashboardAnalyticsScreen>
         DataUiStatus.loaded when ready => _buildWorkspace(workspace),
         DataUiStatus.loaded => CustomScrollView(
           slivers: [
-            CustomSliverAppBar(title: 'Employee Workspace'),
+            const CustomSliverAppBar(title: 'Employee Workspace'),
             SliverFillRemaining(
               hasScrollBody: false,
               child: Center(

@@ -1,22 +1,16 @@
 @Tags(['smoke'])
 library;
 
-import 'dart:convert';
-
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nexora/app/bootstrap.dart';
 import 'package:nexora/routes/app_routes.dart';
-import 'package:nexora/services/push/push_service.dart';
-import 'package:nexora/theme/theme_provider.dart';
-import 'package:nexora/utils/api_endpoints.dart';
 import 'package:toastification/toastification.dart';
 
-import '../helpers/app_harness.dart';
 import '../helpers/fake_server.dart';
+import '../helpers/form_factors.dart';
 import '../helpers/route_arguments.dart';
 import '../helpers/sample_backend.dart';
+import '../helpers/signed_in_app.dart';
 
 /// How the fake server answers data requests; permission checks are granted
 /// unless the mode says otherwise.
@@ -44,28 +38,8 @@ void main() {
     testWidgets('every page opens and closes when the server ${mode.name}', (
       tester,
     ) async {
-      // Signed in, as anyone reaching these pages is.
-      FlutterSecureStorage.setMockInitialValues({
-        'access_token': 'access',
-        'refresh_token': 'refresh',
-        'user_data': jsonEncode({
-          'id': 'u-1',
-          'employee_id': 'e-1',
-          'company_id': 1,
-          'username': 'rahim',
-          'email': 'rahim@example.com',
-          'is_staff': true,
-          'is_employee': true,
-          'is_active': true,
-          'is_verified': true,
-          'super_user': false,
-          'date_joined': '2024-01-01T00:00:00Z',
-          'last_login': '2026-12-01T00:00:00Z',
-        }),
-      });
-      tester.view.physicalSize = const Size(1170, 2532);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      signIn();
+      FormFactor.phone.apply(tester);
 
       final server = FakeServer()
         ..handle(
@@ -82,45 +56,9 @@ void main() {
           },
         );
       if (mode == _Server.answersWithSampleData) serveSampleData(server);
-      if (mode != _Server.deniesAccess) {
-        // Every action is allowed, so pages go on to load their data.
-        server
-          ..on('POST', ApiEndpoints.checkBulkPermissions, (r) {
-            final checks = ((r.body as Map)['checks'] as List).cast<Map>();
-            return FakeResponse(200, {
-              'results': [
-                for (final c in checks)
-                  {
-                    'feature': c['feature_name'],
-                    'action': c['action_name'],
-                    'has_permission': true,
-                  },
-              ],
-            });
-          })
-          ..on('POST', ApiEndpoints.checkSpecificPermission, (r) {
-            final body = r.body as Map;
-            return FakeResponse(200, {
-              'feature': body['feature_name'],
-              'action': body['action_name'],
-              'has_permission': true,
-            });
-          });
-      }
-      final notifications = QuietNotificationService();
-      await tester.pumpWidget(
-        buildApp(
-          themeProvider: ThemeProvider(),
-          notificationService: notifications,
-          pushService: PushService(
-            transport: OffPushTransport(),
-            notifications: notifications,
-          ),
-          dio: server.dio(),
-        ),
-      );
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pumpAndSettle();
+      // Every action is allowed, so pages go on to load their data.
+      if (mode != _Server.deniesAccess) grantEverything(server);
+      await pumpSignedInApp(tester, server);
 
       // The test font is far wider than the app's, so text that fits on a
       // phone overflows here; layout has its own screen tests. Any other error

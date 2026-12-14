@@ -98,7 +98,7 @@ class _AssetSubCategoryScreenState extends State<AssetSubCategoryScreen> {
       if (!mounted) return;
       final args = ModalRoute.of(context)?.settings.arguments;
       if (args is Map<String, dynamic> && args['categoryId'] != null) {
-        provider.selectCategory(args['categoryId']);
+        unawaited(provider.selectCategory(args['categoryId']));
       }
       else {
         if (provider.selectedCompanyId == null) return;

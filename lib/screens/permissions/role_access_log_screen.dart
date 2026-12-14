@@ -335,7 +335,7 @@ class AccessLogCard extends StatelessWidget {
           ? ListTile(title: title, subtitle: subtitle)
           : ExpansionTile(
               shape: const Border(),
-              tilePadding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              tilePadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               title: title,
               subtitle: subtitle,
               childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 10),

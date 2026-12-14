@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/providers/requisitionManagementProviders/requisition_details_provider.dart';
@@ -155,7 +156,7 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
         'Requisition updated successfully',
         type: ToastType.success,
       );
-      _refresh();
+      unawaited(_refresh());
     } else if (provider.actionStatus == DataUiStatus.error) {
       CustomToast.showToast(
         provider.actionError ?? 'Failed to update requisition',
@@ -185,7 +186,7 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
         initialItem: item,
       ),
     );
-    _refresh();
+    unawaited(_refresh());
   }
 
   Future<void> _deleteRequisition(

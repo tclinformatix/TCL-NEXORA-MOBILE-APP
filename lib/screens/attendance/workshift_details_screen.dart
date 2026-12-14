@@ -198,7 +198,7 @@ class _WorkshiftDetailsTabState extends State<_WorkshiftDetailsTab> {
     if (result == null || !context.mounted) return;
     final success = await provider.updateWorkshift(widget.workshiftId, result);
     if (!context.mounted || !success) return;
-    context.read<WorkshiftsProvider>().fetchWorkshifts();
+    unawaited(context.read<WorkshiftsProvider>().fetchWorkshifts());
   }
 
   void _confirmDelete(BuildContext context, WorkshiftDetailModel details) {

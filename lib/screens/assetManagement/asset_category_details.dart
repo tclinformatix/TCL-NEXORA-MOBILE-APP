@@ -49,9 +49,9 @@ class _AssetCategoryDetailsScreenState
       if (!mounted || !provider.hasViewPermission) return;
       await provider.fetchAssetCategoryDetails(id: widget.assetCategoryId);
       if (!mounted) return;
-      provider.fetchUtils();
-      provider.fetchAssetCategorySubCategories();
-      provider.fetchAssetCategoryAssets();
+      unawaited(provider.fetchUtils());
+      unawaited(provider.fetchAssetCategorySubCategories());
+      unawaited(provider.fetchAssetCategoryAssets());
     });
   }
 
@@ -364,7 +364,7 @@ class _CategoryDetails extends StatelessWidget {
                     );
 
                     if (payload != null) {
-                      provider.assetCategorySetFieldRequirement(categoryDetails.id.toString(), payload);
+                      unawaited(provider.assetCategorySetFieldRequirement(categoryDetails.id.toString(), payload));
                     }
                   }
                 ),
@@ -573,7 +573,7 @@ class _AssetFieldRequirementCard extends StatelessWidget {
                     };
 
                     log(payload.toString(), name: "RequirementLevel Dropdown payload");
-                    provider.assetCategoryUpdateFieldRequirement(categoryId, fieldRequirement.id.toString(), payload);
+                    unawaited(provider.assetCategoryUpdateFieldRequirement(categoryId, fieldRequirement.id.toString(), payload));
                   }
                 },
                 icon: const Icon(Icons.edit_note_rounded),

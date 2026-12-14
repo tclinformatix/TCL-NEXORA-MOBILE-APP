@@ -805,7 +805,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
                       _filterStartDateController.text = formatted;
                     });
                     if (!context.mounted) return;
-                    provider.selectStartDate(formatted);
+                    unawaited(provider.selectStartDate(formatted));
                     // Choosing dates drops the pay period they replace.
                     _filterPayPeriodSearchController.clear();
                   },
@@ -843,7 +843,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
                       _filterEndDateController.text = formatted;
                     });
                     if (!context.mounted) return;
-                    provider.selectEndDate(formatted);
+                    unawaited(provider.selectEndDate(formatted));
                     _filterPayPeriodSearchController.clear();
                   },
                 ),

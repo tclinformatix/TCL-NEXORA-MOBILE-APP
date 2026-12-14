@@ -1,3 +1,4 @@
+import 'dart:async';
 // The app's own providers and repositories, as main() wires them, talking to a
 // fake server: one with the sample backend's answers, or one that fails.
 import 'dart:convert';
@@ -34,7 +35,7 @@ class ProviderWorld {
     late R result;
     Object? error;
     StackTrace? stack;
-    action().then(
+    unawaited(action().then(
       (v) {
         result = v;
         done = true;
@@ -44,7 +45,7 @@ class ProviderWorld {
         stack = s;
         done = true;
       },
-    );
+    ));
     for (var i = 0; i < 400 && !done; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }

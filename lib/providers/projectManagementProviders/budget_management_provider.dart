@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -163,7 +164,7 @@ class BudgetManagementProvider extends ChangeNotifier {
   }
   clearFilters() async {
     await _clearFilters();
-    fetchBudgetHeaders();
+    unawaited(fetchBudgetHeaders());
   }
 
   String? _selectedProjectIdForModal;

@@ -534,7 +534,7 @@ class _AssetMeterReadingScreenState extends State<AssetMeterReadingScreen> {
                                 );
                                 if (picked != null && context.mounted) {
                                   _dateFromController.text = DateFormat('dd-MM-yyyy').format(picked);
-                                  provider.selectDateFrom(picked);
+                                  unawaited(provider.selectDateFrom(picked));
                                 }
                               },
                               maxLines: 1,
@@ -571,7 +571,7 @@ class _AssetMeterReadingScreenState extends State<AssetMeterReadingScreen> {
                                 );
                                 if (picked != null && context.mounted) {
                                   _dateToController.text = DateFormat('dd-MM-yyyy').format(picked);
-                                  provider.selectDateTo(picked);
+                                  unawaited(provider.selectDateTo(picked));
                                 }
                               },
                               maxLines: 1,

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -92,7 +93,7 @@ class _LoanDetailsViewState extends State<_LoanDetailsView> {
     await provider.checkPermissions(context: context, forceRefresh: true);
     if (!mounted || !provider.hasViewPermission) return;
     // Not awaited: the template list only decides whether a picker is shown.
-    provider.fetchApplicationTemplates(_id);
+    unawaited(provider.fetchApplicationTemplates(_id));
     await provider.loadAll(_id);
   }
 

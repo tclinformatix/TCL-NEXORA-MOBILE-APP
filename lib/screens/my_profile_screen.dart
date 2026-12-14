@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -46,7 +47,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
 
     if (success) {
       CustomToast.showToast('Profile picture updated', type: ToastType.success);
-      context.read<CommonPropertiesProvider>().fetch(force: true);
+      unawaited(context.read<CommonPropertiesProvider>().fetch(force: true));
       return;
     }
 

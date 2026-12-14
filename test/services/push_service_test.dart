@@ -17,6 +17,12 @@ class _FakeTransport implements PushTransport {
   final opened = StreamController<PushMessage>.broadcast();
   final registered = StreamController<String>.broadcast();
 
+  Future<void> close() async {
+    await foreground.close();
+    await opened.close();
+    await registered.close();
+  }
+
   @override
   Future<bool> start() async => configured;
 
@@ -106,6 +112,7 @@ void main() {
 
   tearDown(() async {
     await service.dispose();
+    await transport.close();
   });
 
   group('while the app is in front', () {

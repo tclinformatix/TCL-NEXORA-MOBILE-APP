@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart';
@@ -129,7 +130,7 @@ class _TemplateEditorViewState extends State<TemplateEditorView> {
     } else if (provider.nameError != null) {
       // The name lives on the Template tab; take the user to it.
       setState(() => _tool = EditorTool.template);
-      if (_extent.value < _defaultSize - 0.05) _animateSheetTo(_defaultSize);
+      if (_extent.value < _defaultSize - 0.05) unawaited(_animateSheetTo(_defaultSize));
     }
   }
 

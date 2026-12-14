@@ -16,22 +16,23 @@ import 'tax_management_fixtures.dart' show manualTaxJson, taxBracketJson;
 import 'working_location_transfer_fixtures.dart'
     show transferDetailJson, transferListJson;
 
+/// The fixture files' text by path, for a device, which has no copy of the
+/// test folder: set it before [sampleAnswers] is first read.
+Map<String, String>? fixtureTexts;
+
+String _fixture(String path) =>
+    fixtureTexts?[path] ?? File(path).readAsStringSync();
+
 /// The answers the repository tests read, by endpoint (ids as `{id}`), from
 /// test/fixtures/sample_backend.json (tool/build_sample_backend.dart).
 final Map<String, Object?> sampleAnswers = () {
   final recorded =
-      (jsonDecode(File('test/fixtures/sample_backend.json').readAsStringSync())
-              as Map)
+      (jsonDecode(_fixture('test/fixtures/sample_backend.json')) as Map)
           .cast<String, Object?>();
   // Where a test answered with next to nothing, an answer built from the model the
   // app reads it into (tool/synthesize_samples.py).
   final synthesized =
-      (jsonDecode(
-                File(
-                  'test/fixtures/synthesized_backend.json',
-                ).readAsStringSync(),
-              )
-              as Map)
+      (jsonDecode(_fixture('test/fixtures/synthesized_backend.json')) as Map)
           .cast<String, Object?>();
   return {...recorded, ...synthesized, ..._byHand};
 }();

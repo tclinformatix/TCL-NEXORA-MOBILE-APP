@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -68,7 +69,7 @@ class _OvertimeRecordDetailsScreenState
     if (result == null || !context.mounted) return;
     final success = await provider.updateRecord(widget.recordId, result);
     if (!context.mounted || !success) return;
-    context.read<OvertimeRecordProvider>().fetchRecords();
+    unawaited(context.read<OvertimeRecordProvider>().fetchRecords());
   }
 
   void _confirmDelete(BuildContext context, OvertimeRecordDetailModel details) {
@@ -157,7 +158,7 @@ class _OvertimeRecordDetailsScreenState
           if (!context.mounted) return;
           Navigator.pop(dialogContext);
           if (!success) return;
-          context.read<OvertimeRecordProvider>().fetchRecords();
+          unawaited(context.read<OvertimeRecordProvider>().fetchRecords());
         },
       ),
     );

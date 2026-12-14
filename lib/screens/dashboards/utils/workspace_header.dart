@@ -244,7 +244,7 @@ class WorkspaceHero extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         gradient: workspaceHeaderGradient(Theme.of(context).brightness),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(

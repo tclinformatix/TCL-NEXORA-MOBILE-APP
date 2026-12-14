@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../models/employee/employee_details_models.dart';
@@ -44,7 +45,7 @@ Future<void> showEmployeeChartFullScreen(
     companyId: companyId,
     employeeId: employeeId,
   );
-  provider.load();
+  unawaited(provider.load());
   await OrgChartFullScreenPage.open(
     context,
     chart: provider,

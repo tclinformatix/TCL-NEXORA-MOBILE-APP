@@ -130,7 +130,7 @@ class _PayPeriodScreenState extends State<PayPeriodScreen> {
     PayPeriodProvider provider,
     PayPeriodModel period,
   ) async {
-    provider.fetchDetail(period.id);
+    unawaited(provider.fetchDetail(period.id));
     await showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,

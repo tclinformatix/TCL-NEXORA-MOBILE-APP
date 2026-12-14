@@ -124,7 +124,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
       if (!mounted) return;
       final provider = context.read<BudgetManagementProvider>();
       if (provider.filterProjects == null || provider.filterProjects!.isEmpty) {
-        provider.fetchUtils();
+        unawaited(provider.fetchUtils());
       }
     });
   }

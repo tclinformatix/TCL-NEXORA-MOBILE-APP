@@ -224,7 +224,7 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
                         },
                         icon: Badge(
                           isLabelVisible: const {'Open', 'Closed', 'Locked'}.contains(_statusFilter),
-                          label: Text('1'),
+                          label: const Text('1'),
                           child: Icon(
                             _filterExpansibleController.isExpanded
                                 ? Icons.filter_alt_off_rounded

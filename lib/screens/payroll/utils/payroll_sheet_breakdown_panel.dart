@@ -264,7 +264,7 @@ class _Details extends StatelessWidget {
     ].join(', ');
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 8, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 12,

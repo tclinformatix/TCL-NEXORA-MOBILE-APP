@@ -793,7 +793,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                       _filterStartDate = picked;
                       _filterStartDateController.text = formatted;
                     });
-                    if (context.mounted) provider.selectStartDate(formatted);
+                    if (context.mounted) unawaited(provider.selectStartDate(formatted));
                   },
                 ),
 
@@ -828,7 +828,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                       _filterEndDate = picked;
                       _filterEndDateController.text = formatted;
                     });
-                    if (context.mounted) provider.selectEndDate(formatted);
+                    if (context.mounted) unawaited(provider.selectEndDate(formatted));
                   },
                 ),
               ],

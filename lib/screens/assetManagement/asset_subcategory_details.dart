@@ -49,8 +49,8 @@ class _AssetSubCategoryDetailsScreenState extends State<AssetSubCategoryDetailsS
       if (!mounted || !provider.hasViewPermission) return;
       await provider.fetchSubCategoryDetails(id: widget.subCategoryId);
       if (!mounted) return;
-      provider.fetchUtils();
-      provider.fetchSubCategoryAssets();
+      unawaited(provider.fetchUtils());
+      unawaited(provider.fetchSubCategoryAssets());
     });
   }
 
@@ -315,7 +315,7 @@ class _SubCategoryDetailsTab extends StatelessWidget {
                     );
 
                     if (payload != null) {
-                      provider.setFieldRequirement(details.id.toString(), payload);
+                      unawaited(provider.setFieldRequirement(details.id.toString(), payload));
                     }
                   },
                 ),
@@ -528,7 +528,7 @@ class _SubCategoryFieldRequirementCard extends StatelessWidget {
                       'requirement': fieldRequirementValue,
                     };
                     log(payload.toString(), name: 'SubCategory FieldRequirement update payload');
-                    provider.updateFieldRequirement(subCategoryId, fieldRequirement.id.toString(), payload);
+                    unawaited(provider.updateFieldRequirement(subCategoryId, fieldRequirement.id.toString(), payload));
                   }
                 },
                 icon: const Icon(Icons.edit_note_rounded),

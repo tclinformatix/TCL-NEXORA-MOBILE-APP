@@ -73,7 +73,7 @@ class _AssetDetailsScreenState extends State<AssetDetailsScreen> with TickerProv
       ]);
 
       if (!mounted) return;
-      provider.fetchUtils();
+      unawaited(provider.fetchUtils());
 
       final details = provider.assetDetails;
       if (details != null) {

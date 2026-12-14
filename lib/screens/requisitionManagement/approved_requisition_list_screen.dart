@@ -624,9 +624,9 @@ class _ApprovedRequisitionListScreenState
                                   _filterApprovalDateFromController.text =
                                       _displayFmt.format(picked);
                                 });
-                                provider.selectApprovalDateFrom(
+                                unawaited(provider.selectApprovalDateFrom(
                                   _isoFmt.format(picked),
-                                );
+                                ));
                               },
                             ),
 
@@ -651,9 +651,9 @@ class _ApprovedRequisitionListScreenState
                                   _filterApprovalDateToController.text =
                                       _displayFmt.format(picked);
                                 });
-                                provider.selectApprovalDateTo(
+                                unawaited(provider.selectApprovalDateTo(
                                   _isoFmt.format(picked),
-                                );
+                                ));
                               },
                             ),
 
