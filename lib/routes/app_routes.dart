@@ -640,7 +640,7 @@ class AppRoutes {
     }
     if (groupKey == 'employees') {
       return switch (featureName) {
-        'employee-list' => AppRoutes.employeesEmployeeList,
+        'employee' || 'employee-list' => AppRoutes.employeesEmployeeList,
         'add-employee' => AppRoutes.employeesAddEmployee,
         'employee-salary-structures' => AppRoutes.employeeSalaryStructures,
         // The backend's feature key is `employee-allowances`; the web's page

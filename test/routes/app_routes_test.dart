@@ -58,6 +58,10 @@ void main() {
         AppRoutes.employeeBenefits,
       );
       expect(
+        AppRoutes.resolveRoute('employees', 'employee'),
+        AppRoutes.employeesEmployeeList,
+      );
+      expect(
         AppRoutes.resolveRoute('permissions', 'role-permissions'),
         AppRoutes.roleManagement,
       );

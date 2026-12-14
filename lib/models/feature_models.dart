@@ -184,6 +184,14 @@ const Map<String, dynamic> featurePriorities = {
     'icon': Icons.groups_rounded,
     'label': 'Employees',
     'children': {
+      // The server's feature key is `employee` (the web menu's key), labelled
+      // "Employee"; the web shows it as "Employee List". `employee-list` is
+      // kept for older servers.
+      'employee': {
+        'priority': 1,
+        'label': 'Employee List',
+        'useLocalLabel': true,
+      },
       'employee-list': {
         'priority': 1,
         'label': 'Employee List',
