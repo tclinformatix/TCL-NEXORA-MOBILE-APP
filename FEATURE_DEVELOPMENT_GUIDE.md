@@ -3140,10 +3140,12 @@ and can be passed in.
 >   refusals: the sheet stays open and shows each row's outcome.
 > - **Disburse** — the records' advances through the existing `salary-advances/disburse-batch/`, in `SalaryAdvanceBulkDisburseModal` (now takes
 >   rows, pickers and `onSubmit`, so it no longer depends on the Salary Advance Management provider).
-> - **Not mirrored:** attaching a bank advice in the bulk pay window. The server pays the ticked requests whatever the form says, so the
+> - **Not mirrored (user's choice, 2026-12-14):** attaching a bank advice in the bulk pay window. The server pays the ticked requests whatever the form says, so the
 >   form's advice mode (which swaps the people and amounts for the letter's lines) would show a review the server ignores, and it refuses a
 >   payment where a ticked person is missing from the letter. The reference can still be typed (`bank_advice_ref`, narration only); an existing
->   advice is paid from the run's page, which resolves the requests too. An attach limited to letters listing every ticked person would work.
+>   advice is paid from the run's page. That resolves a request only once the salary is **fully** paid (a part-payment letter leaves it open),
+>   and it raises no advance for an amount confirmed above the balance. An attach limited to letters listing every ticked person, at the
+>   amounts their requests pay, would work.
 > - The bulk disbursement picks cheque pages like every other disburse sheet ([Cheque pages](#cheque-pages-loan-and-advance-disbursements)).
 > - Tests: `test/widgets/emergency_advance_bulk_resolve_test.dart`.
 
