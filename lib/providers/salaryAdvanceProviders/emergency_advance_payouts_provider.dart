@@ -12,12 +12,15 @@ import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
+import '../selection_mode_mixin.dart';
+import 'emergency_advance_bulk_resolve_mixin.dart';
 import 'emergency_advance_history_mixin.dart';
 import '../../routes/navigation_restorable.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for the Emergency Advance & Early Payouts list screen: permissions
-/// (`view` / `create` / `audit-view` / `audit-view-model`), the Company /
+/// (`view` / `create` / `audit-view` / `audit-view-model`, and those of the
+/// bulk steps — see [EmergencyAdvanceBulkResolveMixin]), the Company /
 /// Employee / Pay Period / Status / Next Step / Resolved Through filters,
 /// search, the paginated list, the KPI summary, and the per-record audit
 /// history.
@@ -27,9 +30,13 @@ import 'package:nexora/providers/safe_change_notifier.dart';
 /// company, then everything scoped to it. The Employee and Pay Period options are
 /// fetched together in one call. Creating a record is the create form's own
 /// provider ([EmergencyAdvancePayoutFormProvider]); this one only refreshes the
-/// list afterwards. Resolving a record happens on the details page.
+/// list afterwards. A single record is resolved on its details page; several on
+/// the same next step can be resolved from the list.
 class EmergencyAdvancePayoutsProvider extends SafeChangeNotifier
-    with EmergencyAdvanceHistoryMixin
+    with
+        EmergencyAdvanceHistoryMixin,
+        SelectionModeMixin<int>,
+        EmergencyAdvanceBulkResolveMixin
     implements NavigationRestorable {
   final EmergencyAdvancePayoutRepository _repository;
 
@@ -40,25 +47,66 @@ class EmergencyAdvancePayoutsProvider extends SafeChangeNotifier
   @override
   EmergencyAdvancePayoutRepository get historyRepository => _repository;
 
+  @override
+  EmergencyAdvancePayoutRepository get bulkRepository => _repository;
+
   // ── Permissions ───────────────────────────────────────────────────────────
 
-  static const _permissionActions = [
-    PermissionAction.view,
-    PermissionAction.create,
-    PermissionAction.auditView,
-    PermissionAction.auditViewModel,
+  static const _feature = PermissionFeature.emergencyAdvancePayout;
+  static const _advanceFeature = PermissionFeature.salaryAdvanceManagement;
+  static const _payrollFeatures = [
+    PermissionFeature.payrollDisbursement,
+    PermissionFeature.payrollRunManagement,
   ];
 
+  static final _permissionRequests = [
+    PermissionCheckRequest(_feature, PermissionAction.view),
+    PermissionCheckRequest(_feature, PermissionAction.create),
+    PermissionCheckRequest(_feature, PermissionAction.auditView),
+    PermissionCheckRequest(_feature, PermissionAction.auditViewModel),
+    PermissionCheckRequest(_feature, PermissionAction.resolve),
+    // Paying from payroll is payroll disbursement's own `mark-as-pay`; the
+    // server takes it from either feature.
+    for (final feature in _payrollFeatures)
+      PermissionCheckRequest(feature, PermissionAction.markAsPay),
+    PermissionCheckRequest(_advanceFeature, PermissionAction.create),
+    PermissionCheckRequest(_advanceFeature, PermissionAction.disburse),
+  ];
+
+  /// Keyed `feature:action`, since the actions repeat across features.
   final Map<String, bool> _permissions = {};
   DataUiStatus _permissionStatus = DataUiStatus.initial;
 
   DataUiStatus get permissionStatus => _permissionStatus;
-  bool hasPermission(String action) => _permissions[action] ?? false;
+  bool _can(String feature, String action) =>
+      _permissions['$feature:$action'] ?? false;
+
+  /// A permission of this feature.
+  bool hasPermission(String action) => _can(_feature, action);
   bool get hasViewPermission => hasPermission(PermissionAction.view);
   bool get hasCreatePermission => hasPermission(PermissionAction.create);
   bool get hasAuditViewPermission => hasPermission(PermissionAction.auditView);
   bool get hasAuditViewModelPermission =>
       hasPermission(PermissionAction.auditViewModel);
+
+  @override
+  bool canBulkResolve(String nextAction) {
+    if (!hasPermission(PermissionAction.resolve)) return false;
+    return switch (nextAction) {
+      EmergencyAdvanceNextAction.payFromPayroll => _payrollFeatures.any(
+        (feature) => _can(feature, PermissionAction.markAsPay),
+      ),
+      EmergencyAdvanceNextAction.startAdvance => _can(
+        _advanceFeature,
+        PermissionAction.create,
+      ),
+      EmergencyAdvanceNextAction.disburseAdvance => _can(
+        _advanceFeature,
+        PermissionAction.disburse,
+      ),
+      _ => false,
+    };
+  }
 
   Future<void> checkActionPermissions({
     required BuildContext context,
@@ -69,13 +117,7 @@ class EmergencyAdvancePayoutsProvider extends SafeChangeNotifier
 
     final permissionsProvider = context.read<PermissionsProvider>();
     final results = await permissionsProvider.bulkCheckPermissions(
-      requests: [
-        for (final action in _permissionActions)
-          PermissionCheckRequest(
-            PermissionFeature.emergencyAdvancePayout,
-            action,
-          ),
-      ],
+      requests: _permissionRequests,
       userId:
           permissionsProvider.loadedUserId ??
           context.read<AuthProvider>().currentUser!.username,
@@ -83,7 +125,7 @@ class EmergencyAdvancePayoutsProvider extends SafeChangeNotifier
     );
 
     for (final result in results) {
-      _permissions[result.action] = result.allowed;
+      _permissions['${result.feature}:${result.action}'] = result.allowed;
     }
     _permissionStatus = DataUiStatus.loaded;
     notifyListeners();
@@ -133,11 +175,13 @@ class EmergencyAdvancePayoutsProvider extends SafeChangeNotifier
       if (entry.key != EmergencyAdvanceNextAction.blocked)
         entry.key: entry.value,
   };
+  @override
   int? get selectedCompanyId => _selectedCompanyId;
   String? get selectedEmployeeId => _selectedEmployeeId;
   int? get selectedPayPeriodId => _selectedPayPeriodId;
   String? get selectedStatus => _selectedStatus;
   String? get selectedRoute => _selectedRoute;
+  @override
   String? get selectedNextAction => _selectedNextAction;
   String get searchQuery => _searchQuery;
 
@@ -183,6 +227,7 @@ class EmergencyAdvancePayoutsProvider extends SafeChangeNotifier
   int _pageSize = PaginationUtils.defaultPageSize;
   int _listSerial = 0;
 
+  @override
   List<EmergencyAdvancePayoutListItem> get items => _items;
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
@@ -259,6 +304,7 @@ class EmergencyAdvancePayoutsProvider extends SafeChangeNotifier
 
   Future<void> selectCompany(int? id) async {
     if (id == _selectedCompanyId) return;
+    resetSelectionMode();
     _selectedCompanyId = id;
     _selectedEmployeeId = null;
     _selectedPayPeriodId = null;
@@ -298,6 +344,7 @@ class EmergencyAdvancePayoutsProvider extends SafeChangeNotifier
 
   Future<void> selectNextAction(String? nextAction) async {
     if (nextAction == _selectedNextAction) return;
+    resetSelectionMode();
     _selectedNextAction = nextAction;
     notifyListeners();
     await fetchRecords(page: 1);
@@ -309,6 +356,7 @@ class EmergencyAdvancePayoutsProvider extends SafeChangeNotifier
   Future<void> applyKpiFilter({String? status, String? nextAction}) async {
     if (status == _selectedStatus && nextAction == _selectedNextAction) return;
     _selectedStatus = status;
+    if (nextAction != _selectedNextAction) resetSelectionMode();
     _selectedNextAction = nextAction;
     notifyListeners();
     await fetchRecords(page: 1);
@@ -327,6 +375,7 @@ class EmergencyAdvancePayoutsProvider extends SafeChangeNotifier
   /// Clears every filter and the search, and returns to the first company (as
   /// every company-scoped feature does).
   Future<void> resetFilters() async {
+    resetSelectionMode();
     _selectedEmployeeId = null;
     _selectedPayPeriodId = null;
     _selectedStatus = null;
@@ -507,6 +556,7 @@ class EmergencyAdvancePayoutsProvider extends SafeChangeNotifier
       _listStatus = result.results.isEmpty
           ? DataUiStatus.empty
           : DataUiStatus.loaded;
+      pruneSelection();
     } on ApiException catch (error) {
       if (serial != _listSerial) return;
       _listStatus = DataUiStatus.error;
@@ -519,8 +569,10 @@ class EmergencyAdvancePayoutsProvider extends SafeChangeNotifier
     notifyListeners();
   }
 
-  /// Re-syncs the current page after a record was created, or after the details
-  /// screen changed, resolved or deleted one (the two providers share no state).
+  /// Re-syncs the current page after a record was created or resolved here, or
+  /// after the details screen changed, resolved or deleted one (the two
+  /// providers share no state).
+  @override
   Future<void> refreshAfterChange() => fetchRecords(page: _currentPage);
 
   Future<void> goToFirstPage() async => fetchRecords(page: 1);
@@ -592,6 +644,7 @@ class EmergencyAdvancePayoutsProvider extends SafeChangeNotifier
 
   void resetDataAndState() {
     _restoredPage = null;
+    resetSelectionMode();
     _permissions.clear();
     _permissionStatus = DataUiStatus.initial;
 

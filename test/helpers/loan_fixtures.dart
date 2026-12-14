@@ -1,3 +1,5 @@
+import 'package:nexora/models/payroll/payroll_disbursement_models.dart'
+    show PayrollChequeLeaf;
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/loan/loan_details_models.dart';
 import 'package:nexora/models/loan/loan_management_models.dart';
@@ -528,6 +530,27 @@ class FakeLoanManagementRepository implements LoanManagementRepository {
   final List<int> submitCalls = [];
   final List<int> deleteCalls = [];
   final List<Map<String, dynamic>> disburseBatchCalls = [];
+
+  @override
+  Future<List<SalaryAdvanceErpChequeBookModel>> fetchErpChequeBooks({
+    required int companyId,
+    String? bankAccountId,
+  }) async => [
+    SalaryAdvanceErpChequeBookModel(
+      id: 'cb-1',
+      chequeBookNo: 'CB-0001',
+      availableLeaves: 20,
+    ),
+  ];
+
+  @override
+  Future<List<PayrollChequeLeaf>> fetchErpChequeLeaves({
+    required int companyId,
+    required String chequeBookId,
+  }) async => const [
+    PayrollChequeLeaf(id: 'leaf-1', label: '000101'),
+    PayrollChequeLeaf(id: 'leaf-2', label: '000102'),
+  ];
   final List<({int id, Map<String, dynamic> data})> disburseCalls = [];
   final List<({int id, String reason, bool voidSiblings})> voidCalls = [];
   final List<({int loanTypeId, String employeeId})> suggestionCalls = [];

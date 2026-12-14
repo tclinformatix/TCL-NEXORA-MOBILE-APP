@@ -1,6 +1,7 @@
 import 'package:nexora/models/salaryAdvance/emergency_advance_payout_models.dart';
 import 'package:nexora/models/salaryAdvance/my_early_payout_models.dart';
 import 'package:nexora/models/salaryAdvance/salary_advance_details_models.dart';
+import 'package:nexora/models/salaryAdvance/salary_advance_management_models.dart';
 import 'package:nexora/models/utils_paginated_list_model.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/emergency_advance_payout_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
@@ -467,6 +468,41 @@ Map<String, dynamic> emergencyListRowJson({
   };
 }
 
+/// One record of a `bulk-resolution/` answer.
+Map<String, dynamic> emergencyBulkRecordJson({
+  int id = 8,
+  EmergencyScenario scenario = EmergencyScenario.payable,
+  String amount = '20000.00',
+  String employeeId = 'TCL10126',
+  String name = 'Syed Saurav Anwar Niloy',
+  int runId = 312,
+  bool overCapAcknowledged = false,
+}) {
+  final resolution =
+      emergencyRecordJson(
+            id: id,
+            scenario: scenario,
+            amount: amount,
+          )['resolution']
+          as Map<String, dynamic>;
+  return {
+    'id': id,
+    'employee_id': employeeId,
+    'employee_name': name,
+    'pay_period_name': 'November 2026',
+    'location_name': 'Head Office',
+    'amount': amount,
+    'over_cap_acknowledged': overCapAcknowledged,
+    'resolution': {
+      ...resolution,
+      'payroll': {
+        ...resolution['payroll'] as Map<String, dynamic>,
+        'run': {'id': runId, 'run_name': 'HO November 2026'},
+      },
+    },
+  };
+}
+
 /// A `creation-state/` response.
 Map<String, dynamic> creationStateJson({
   String? route = 'PAYROLL',
@@ -849,6 +885,71 @@ class FakeEmergencyAdvanceRepository
         );
   }
 
+  /// The live records `bulk-resolution/` answers from; an id asked about that
+  /// is not among them comes back as missing.
+  List<Map<String, dynamic>> bulkRecords = [];
+  final List<List<int>> bulkResolutionCalls = [];
+  final List<({List<int> ids, Map<String, dynamic> payment})> bulkPayments = [];
+  ApiException? bulkPayError;
+  final List<({List<({int id, double amount})> items, String remarks})>
+  bulkRaises = [];
+
+  /// Records the bulk raise refuses, with why.
+  Map<int, String> bulkRaiseRefusals = {};
+  ApiException? bulkRaiseError;
+
+  @override
+  Future<EmergencyAdvanceBulkResolution> fetchBulkResolution({
+    required int companyId,
+    required List<int> ids,
+  }) async {
+    bulkResolutionCalls.add(ids);
+    return EmergencyAdvanceBulkResolution.fromJson({
+      'results': [
+        for (final record in bulkRecords)
+          if (ids.contains(record['id'])) record,
+      ],
+      'missing': [
+        for (final id in ids)
+          if (!bulkRecords.any((record) => record['id'] == id)) id,
+      ],
+    });
+  }
+
+  @override
+  Future<EmergencyAdvanceBulkPayment> bulkResolveViaPayroll({
+    required List<int> ids,
+    required Map<String, dynamic> payment,
+  }) async {
+    bulkPayments.add((ids: ids, payment: payment));
+    final error = bulkPayError;
+    if (error != null) throw error;
+    return EmergencyAdvanceBulkPayment.fromJson({
+      'count': ids.length,
+      'total': '40000.00',
+      'payroll_run': 'HO November 2026',
+    });
+  }
+
+  @override
+  Future<EmergencyAdvanceBulkRaiseResult> bulkStartAdvance({
+    required List<({int id, double amount})> items,
+    String remarks = '',
+  }) async {
+    bulkRaises.add((items: items, remarks: remarks));
+    final error = bulkRaiseError;
+    if (error != null) throw error;
+    return EmergencyAdvanceBulkRaiseResult.fromJson({
+      'results': [
+        for (final item in items)
+          if (bulkRaiseRefusals[item.id] case final why?)
+            {'id': item.id, 'ok': false, 'error': why}
+          else
+            {'id': item.id, 'ok': true, 'advance_id': 100 + item.id},
+      ],
+    });
+  }
+
   @override
   Future<EmergencyAdvancePayoutDetail> startAdvance(
     int id, {
@@ -942,6 +1043,23 @@ class FakeAdvanceActionsRepository
       'employee': 'TCL10126',
       'advance_amount': '20000.00',
       'status': 'PENDING',
+    });
+  }
+
+  /// The payload of each batch disbursement.
+  final List<Map<String, dynamic>> batches = [];
+
+  @override
+  Future<SalaryAdvanceDisburseBatchResult> disburseBatch(
+    Map<String, dynamic> data,
+  ) async {
+    batches.add(data);
+    final error = disburseError;
+    if (error != null) throw error;
+    onDisbursed?.call();
+    return SalaryAdvanceDisburseBatchResult.fromJson({
+      'message': 'Disbursed in one voucher',
+      'count': (data['items'] as List).length,
     });
   }
 

@@ -2085,7 +2085,7 @@ since bulk disburse + overview pushed this past three modals):
 | `salary_advance_details_screen.dart` | `SalaryAdvanceDetailsScreen` (route-scoped provider wrapper) + its view, the Details tab and the void / submit / delete dialogs |
 | `modals/salary_advance_form_modal.dart` | `SalaryAdvanceFormModal` (create **and** edit): employee → pay period → advance headroom card, HR's loan installment choices and the limit-aware amount field |
 | `utils/salary_advance_headroom_widgets.dart` | `SalaryAdvanceHeadroomPanel` (loading / error / the card; remembers whether the projected payslip is open across re-projections), `AdvanceAmountField` (slider + 25/50/75/Max picks; shared with the Emergency Advance forms via `label` / `capMessage`), `SalaryAdvanceLoanAdjustmentsEditor` + `LoanInstallmentChoice` / `loanAdjustmentsPayload` / `loanChoicesFromSaved` |
-| `modals/salary_advance_disburse_modal.dart` | `SalaryAdvanceBulkDisburseModal` (list) and `SalaryAdvanceDisburseModal` (details, one advance) — both thin shells over `SalaryAdvancePaymentSection` |
+| `modals/salary_advance_disburse_modal.dart` | `SalaryAdvanceBulkDisburseModal` (list, and Emergency Advances' bulk disburse) and `SalaryAdvanceDisburseModal` (details, one advance) — both thin shells over `SalaryAdvancePaymentSection`, taking `pickers` and `onSubmit` |
 | `modals/salary_advance_pay_period_modal.dart` | `SalaryAdvancePayPeriodModal` ("Pay Period Detail", `company-statistics`) |
 | `modals/salary_advance_overview_modal.dart` | `SalaryAdvanceOverviewModal` + its private KPI tile/section-card/list-row widgets |
 | `utils/salary_advance_utils.dart` | `formatDate`/`formatDateTime`/`formatAmount`/`salaryAdvanceStatusColor`/`salaryAdvanceStatusLabel`/`overviewVariantColor`/`employeeOptionDisplay`/`payPeriodOptionDisplay` + `SalaryAdvanceDetailsArgs` (route arguments) |
@@ -2128,6 +2128,18 @@ state shared by both disburse flows lives in `SalaryAdvanceErpPickersMixin`
 - Status colors (`salaryAdvanceStatusColor`) are a fresh judgment-call palette (no design reference
   given): DRAFT=blueGrey, PENDING=orange, APPROVED=teal, PARTIALLY_DISBURSED=orange (`salaryAdvanceStatusLabel`: "Partially Disbursed"), DISBURSED=blue, PAID=green,
   RECOVERED=`AppTheme.primaryColor`, REJECTED=`AppTheme.dangerColor`, CANCELLED=grey.
+
+#### Cheque pages (loan and advance disbursements)
+
+A cheque disbursement names the page(s) it is written on (2026-12-14; web `65965cec1`, API `ce0976d8`). It applies to every sheet built on
+`SalaryAdvancePaymentSection`: advance single and bulk, loan single and bulk, and Emergency Advances' disburse.
+
+- Once a book is chosen the section shows `PayrollChequeLeafPicker` (from `erp-cheque-leaves/?company_id=&cheque_book_id=` on the feature's own
+  base), multiple when a batch writes more than one cheque. It seeds the book's next free pages.
+- **One cheque per item, lowest page to the first item.** `SalaryAdvancePaymentController.chequePageFields(index)` gives each item's
+  `{cheque_number, cheque_leaf_id}`; the batch's own `cheque` object names the book only. `validate(cheques: n)` refuses fewer than `n` pages.
+- `SalaryAdvanceChequeRecipients` lists "name • page N" under the picker. Changing method, bank or book drops the picks.
+- **Loan disbursements open on Cash** (web `defaultMethod="CASH"`); advances still open on Bank.
 
 #### Selection mode + Bulk Disburse
 
@@ -2597,6 +2609,7 @@ for the next lending-shaped module rather than copying the 650-line modal.
 - **The list filters on a pay period server-side**, and the pay period *overrides* `start_date`/`end_date`. So
   (unlike advances, where the period fills the dates) a pay period and a date range are **alternatives**: picking
   one clears the other, in the provider, and the screen mirrors that into the drawer's date fields.
+- **Disbursing opens on Cash**, and a cheque names its pages — see [Cheque pages](#cheque-pages-loan-and-advance-disbursements).
 - **PATCH, not PUT**, for update. Update failures come back as 404 `{"error"}` (the message is shown, not "not found").
 - **Disbursable = APPROVED, DISBURSED or ACTIVE** (a part-paid loan is ACTIVE). Compared upper-cased: two serializers
   disagree on casing. The details page also needs `outstanding_to_disburse > 0`, and — like advances — shows Disburse
@@ -3104,6 +3117,36 @@ and can be passed in.
 >   `_periodDropdown` / `_periodStateSection` and `EmergencyAdvancePayoutFormProvider.edit`.
 > - Both sheets now refuse an amount below what a taken-over advance has already paid out (`adopt_advance.disbursed_amount`).
 
+> **2026-12-14 update (API `224de289`, web `2687ceb27`, both labelled "refact" but new behaviour) — several requests can be resolved from the
+> list.**
+> - **The Next Step filter is the action.** Bulk exists only while the filter is `PAY_FROM_PAYROLL`, `START_ADVANCE` or `DISBURSE_ADVANCE`
+>   *and* the user has `resolve` plus that flow's permission (`mark-as-pay` / `create` / `disburse`). Then the app bar shows **Select to Pay /
+>   Raise / Disburse** and a long press selects; only rows whose `next_action.key` equals the filter can be ticked.
+>   `EmergencyAdvanceBulkResolveMixin` (on the list provider, with `SelectionModeMixin<int>`) holds the rules and the three runs.
+> - **The selection is never stale or hidden.** Changing the step or company (or resetting the filters) ends selection mode, and every list fetch prunes ticks
+>   that are no longer on screen (`pruneSelection`), so a page or search change can't leave invisible rows to be paid.
+> - **Live state first.** The button calls `GET bulk-resolution/?company_id&ids=` (max 100) and drops records that moved on or are gone, with a
+>   toast naming them; with none left it just refetches.
+> - **Pay** — one payroll run per batch (one voucher): ticks spanning runs (`payroll.run_id`, now on the list item) disable the button with a
+>   warning. It opens `PayrollLockedBatchPayModal` (the run pay form without the Employees step) and posts `POST bulk-resolve/payroll/`
+>   `{ids, payment_date, amounts, disbursement}` — all or nothing; a refusal's `rows: [{id, error}]` are named in the toast and the window
+>   stays.
+> - **Send an amount for every employee.** The server pays anyone missing from `amounts` that record's `resolution.pay_amount`, not the balance
+>   owed. The run's pay form sends only part-payments; doing that here would pay less than the Review step shows after *Pay everyone in full*
+>   (the web has this bug). The window starts on `pay_amount` where it is below what is owed.
+> - For a record confirmed above the balance, paying the balance also raises an advance for the rest, as on a single payment.
+> - **Raise** — `EmergencyAdvanceBulkRaiseModal`, `POST bulk-resolve/advance/` `{items: [{id, amount}], remarks}`. Each opens on the smaller of
+>   requested and `headroom.max_requestable` (no limit when `over_cap_acknowledged`). **Each record stands alone**, so a 200 can hold
+>   refusals: the sheet stays open and shows each row's outcome.
+> - **Disburse** — the records' advances through the existing `salary-advances/disburse-batch/`, in `SalaryAdvanceBulkDisburseModal` (now takes
+>   rows, pickers and `onSubmit`, so it no longer depends on the Salary Advance Management provider).
+> - **Not mirrored:** attaching a bank advice in the bulk pay window. The server pays the ticked requests whatever the form says, so the
+>   form's advice mode (which swaps the people and amounts for the letter's lines) would show a review the server ignores, and it refuses a
+>   payment where a ticked person is missing from the letter. The reference can still be typed (`bank_advice_ref`, narration only); an existing
+>   advice is paid from the run's page, which resolves the requests too. An attach limited to letters listing every ticked person would work.
+> - The bulk disbursement picks cheque pages like every other disburse sheet ([Cheque pages](#cheque-pages-loan-and-advance-disbursements)).
+> - Tests: `test/widgets/emergency_advance_bulk_resolve_test.dart`.
+
 Requests for money an employee needs before payday (`emergency-advance-payouts/` endpoints, HRM backend, permission feature
 `emergency-advance-payout` = `PermissionFeature.emergencyAdvancePayout`, sidebar entry under `salary-advance`, priority 8). **Record first,
 resolve after.** Creating a request moves no money; it starts `UNRESOLVED`. It is resolved from its own page by one of the two real payment
@@ -3165,8 +3208,8 @@ KPI summary), `EmergencyAdvancePayoutDetailsProvider` (resolving steps), `Emerge
 - **Permissions per step** (checked together in one bulk call, keyed `feature:action` because the actions repeat across features): `resolve`
   **plus** the flow's own — payroll: `mark-as-pay` on `payroll-disbursement` *or* `payroll-run-management`; advance: `create` / `submit` /
   `disburse` on `salary-advance-management`. A user who can't take the step still sees it with a "someone with the resolve permission has to"
-  note. Page permissions: list — view, create, audit-view, audit-view-model; details — view, update, delete, resolve, audit-view
-  (model-wide history is list-only).
+  note. Page permissions: list — view, create, audit-view, audit-view-model, plus `resolve` and the three flows' own for the bulk steps (see
+  the 2026-12-14 update); details — view, update, delete, resolve, audit-view (model-wide history is list-only).
 - **Details layout**: Resolution card (vertical `EmergencyAdvanceStepper` from `resolution.steps`, then the next-step or resolved panel),
   Request, Payroll for the Period, Reason, Remarks, Activity (`EmergencyAdvanceTimeline` from `events`, newest first), Record. `InfoRow`
   places a `valueWidget` unwrapped — wrap long ones in `Flexible` or they overflow.
@@ -3824,6 +3867,10 @@ tab providers over `MessFoodingEntryProviderBase<T>`, three form-owned option pr
 - **The header list carries totals and per-row flags.** `mess-fooding-header/list/` returns `total_disbursed`, `total_collectable`,
   `total_collected`, `net_balance`, `can_submit` (DRAFT) and `can_finalize` (SUBMITTED); the card shows the figures and has no tap target of its own
   (the card menu / selection mode drive it).
+- **Pay period summary PDF** (2026-12-14; web `3c608a41f`, API `9c8bb855`): app-bar "More" → Export Summary PDF, offered once a pay period is
+  filtered and with `export` on `mess-fooding-management`. `MessFoodingSummaryExportModal` lists every header of the period (whatever the other
+  filters, up to 500) ticked; `GET mess-fooding-header/export-summary-pdf/?company_id=&pay_period_id=&mess_fooding_header_ids=` downloads it.
+  **With everything ticked no ids are sent**, so a header added since the list loaded is included.
 - **Multi-select and bulk submit / finalize** (`MessFoodingHeaderProvider` mixes in `SelectionModeMixin<int>`): app-bar "More" → Multi-Select,
   long press also starts it. As on the web it needs a **pay period filter** (else a toast asks for one) and works per page; only headers whose
   `can_submit` / `can_finalize` allows the action are selectable. `POST bulk-submit/` / `bulk-finalize/` (`{company_id, ids}`, max 500) is never
@@ -5143,6 +5190,13 @@ disbursement settings, with its own ERP pickers over **`PayrollDisbursementRepos
 through; a refusal keeps the sheet open. Not offered: attaching a bank advice (the run's pay form does that). A widget test of a page that
 opens it must provide a `FakePayrollDisbursementRepository`.
 
+**The locked batch** (`payroll_locked_batch_pay_modal.dart`, `PayrollLockedBatchPayModal`, 2026-12-14) is the same idea for **several** salaries
+of one run chosen elsewhere: `PayrollBatchController(lockSelection: true, initialSelection:, initialAmounts:)` drops the Employees step, leaving
+Amounts → Payment → Exceptions → Review. It shares `PayrollBatchStepRail` and `payrollAmountsSlivers` (`payroll_disbursement_amounts_step.dart`)
+with the run's pay window, the pickers (`PayrollPayPickers`) with the single one, and passes `PayrollPaymentStep(hideAdvice: true)` (no advice
+to attach, only the typed Bank Advice Reference). Its
+`onSubmit` payload has an amount for **every** employee, unlike `buildPayload()`; see the Emergency Advance 2026-12-14 update for why.
+
 ### Payroll Groups (`lib/screens/payroll/payroll_group_screen.dart`)
 
 Feature key `payroll-group` = `PermissionFeature.payrollGroup`, group `payroll` (sidebar priority 9, route `AppRoutes.payrollGroup`
@@ -5797,6 +5851,19 @@ ERP-API and TCL-AGENTIC-AI had nothing new.
 Heads after this sync: HRM-API `c3f75204`, HRM-SITE `f5c286bef`, ERP-API `554bc348`, TCL-AGENTIC-AI `274667c`. Not exercised against a live
 backend.
 
+### Web / backend sync of 2026-12-10 → 12-14
+
+Checked 2026-12-14 across `origin/production` of HRM-API, HRM-SITE and ERP-API (TCL-AGENTIC-AI was not checked). Most commits are CI/CD.
+
+| Change | In the app |
+|---|---|
+| Emergency requests resolved in bulk: pay from payroll, raise advances, disburse (API `224de289`, web `2687ceb27`) | [Emergency Advance & Early Payouts](#emergency-advance--early-payouts-libscreenssalaryadvanceemergency_advance_payouts_screendart-emergency_advance_payout_details_screendart) |
+| Mess fooding pay-period summary PDF, `mess-fooding-header/export-summary-pdf/` (API `9c8bb855`, web `3c608a41f`) | [Mess Fooding Config & Management](#mess-fooding-config--management-libscreensmessfooding) |
+| Cheque-page choice on loan and salary advance disbursement, and loans opening on Cash (API `ce0976d8`, web `65965cec1`, ERP `0e90bff8`) | [Cheque pages](#cheque-pages-loan-and-advance-disbursements) |
+| Company scoping / project visibility fixes (ERP `b3d0cbb8`, `9ac00acb`; web `a0abf0b81`) | Server and web routing; no app change made |
+
+Heads after this sync: HRM-API `bbb14a34`, HRM-SITE `745295934`, ERP-API `03eef56e`. Not exercised against a live backend.
+
 ### Nexora AI (`lib/screens/nexoraAi/`, built 2026-12-03)
 
 A chat with the assistant. The backend is its own microservice, **TCL-AGENTIC-AI** (Django + Celery, beside HRM and ERP). The
@@ -5944,4 +6011,5 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A list + details feature whose details page folds the web's above-the-tabs block into its Overview tab (FAB = edit / delete / history, everything else in the app bar), polls while the record is processing, and reuses one include / exclude employee scope for several forms | `PayrollRunScreen` + `PayrollRunDetailsScreen` + `payroll_run_overview_tab.dart` + `PayrollRunDetailsProvider` + `payroll_run_form_providers.dart` — see the [Payroll Run case study](#payroll-run-libscreenspayroll) |
 | A spreadsheet-style editor: a virtualized two-way grid inside a `NestedScrollView` (frozen first column by painting it at the scroll offset, pinch zoom from a raw `Listener`, inline cell editor that commits on blur), whole-row saves the server recalculates, undo / redo, and a draggable summary sheet | `payroll_sheet_grid.dart` + `PayrollRunSheetProvider` + `payroll_sheet_breakdown_panel.dart` — see [Payroll Run Records](#payroll-run-records) |
 | A multi-step form whose batch can be **swapped for another document's contents and put back exactly** (snapshot taken only on the way in, current step kept when a step drops out), and that can raise that document from the very selection it is building and attach it | `PayrollBatchController.attachAdvice` / `detachAdvice` + `PayrollPaymentStep._adviceSection` + `PayrollDisbursementPayModal._createAdvice` — see the [Payroll Disbursement case study](#payroll-disbursement-libscreenspayroll) |
+| Bulk actions where **the list's filter picks the action** (only rows on that step can be ticked, the live state is re-read before acting, ticks are pruned on every fetch) and a shared multi-step pay form is reused with the batch **locked** | `EmergencyAdvanceBulkResolveMixin` + `PayrollLockedBatchPayModal` (`PayrollBatchController.lockSelection`, `payrollAmountsSlivers`, `PayrollBatchStepRail`) — see [Emergency Advance & Early Payouts](#emergency-advance--early-payouts-libscreenssalaryadvanceemergency_advance_payouts_screendart-emergency_advance_payout_details_screendart) |
 | A picker whose options belong to a parent choice (a cheque book's free pages): loads on the parent, **seeds a default only when the parent / mode / count changes, never on the user's own edit**, ignores a stale answer, shows the server's refusal beside the field, one widget for one-or-many | `PayrollChequeLeafPicker` + the pure rules in `payroll_cheque_leaves.dart`, tested in `payroll_cheque_leaf_picker_test.dart` |

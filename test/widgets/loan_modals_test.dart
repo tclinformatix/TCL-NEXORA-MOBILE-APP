@@ -98,8 +98,8 @@ void main() {
         {'id': 41},
         {'id': 44},
       ]);
-      expect(call['payment_method'], 'BANK');
-      expect(call['erp_cash_account_id'], isNull);
+      expect(call['payment_method'], 'CASH');
+      expect(call['erp_bank_account_id'], isNull);
       expect(call.containsKey('cheque'), isFalse);
 
       await tester.pump(const Duration(seconds: 10));
@@ -115,12 +115,43 @@ void main() {
 
       await tester.tap(find.text('Cheque'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('One cheque per employee'), findsOneWidget);
+      expect(find.textContaining('One cheque per loan'), findsOneWidget);
 
       await tester.tap(find.text('Disburse Selected (1)'));
       await tester.pump();
 
       expect(opened.repo.disburseBatchCalls, isEmpty);
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pump(const Duration(seconds: 1));
+    });
+  });
+
+  group('LoanBulkDisburseModal cheque pages', () {
+    testWidgets('each loan is written on its own page', (tester) async {
+      final items = [
+        LoanListItemModel.fromJson(loanListItemJson(id: 41)),
+        LoanListItemModel.fromJson(loanListItemJson(id: 44)),
+      ];
+      final opened = await _open(
+        tester,
+        LoanBulkDisburseModal(companyId: 7, items: items),
+      );
+
+      await tester.tap(find.text('Cheque'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Select Cheque Book'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('CB-0001'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Disburse Selected (2)'));
+      await tester.pump();
+      await tester.pump();
+
+      final sent = opened.repo.disburseBatchCalls.single['items'] as List;
+      expect(
+        [for (final item in sent) item['cheque']['cheque_leaf_id']],
+        ['leaf-1', 'leaf-2'],
+      );
       await tester.pump(const Duration(seconds: 10));
       await tester.pump(const Duration(seconds: 1));
     });

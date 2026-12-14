@@ -114,6 +114,10 @@ class PayrollPaymentStep extends StatefulWidget {
   /// choice between one cheque and one each.
   final bool singlePayee;
 
+  /// Leave attaching a bank advice off a batch of several (a locked batch);
+  /// its reference can still be typed.
+  final bool hideAdvice;
+
   const PayrollPaymentStep({
     super.key,
     required this.controller,
@@ -125,6 +129,7 @@ class PayrollPaymentStep extends StatefulWidget {
     this.onDetachAdvice,
     this.onCreateAdvice,
     this.singlePayee = false,
+    this.hideAdvice = false,
   });
 
   @override
@@ -257,7 +262,10 @@ class _PayrollPaymentStepState extends State<PayrollPaymentStep> {
             ),
             const SizedBox(height: 16),
             if (!widget.singlePayee) ...[
-              ..._adviceSection(context),
+              if (widget.hideAdvice)
+                ..._adviceReferenceField(context)
+              else
+                ..._adviceSection(context),
               const SizedBox(height: 16),
             ],
             Text(
@@ -504,18 +512,20 @@ class _PayrollPaymentStepState extends State<PayrollPaymentStep> {
       ],
       if (attached == null) ...[
         const SizedBox(height: 16),
-        CustomTextFormField(
-          controller: c.adviceRefController,
-          label: 'Bank Advice Reference',
-          hint: 'Optional — appears on the voucher narration',
-        ),
-        _help(
-          context,
-          'Narration only — for a letter written outside the system.',
-        ),
+        ..._adviceReferenceField(context),
       ],
     ];
   }
+
+  /// The letter's reference typed by hand, for the voucher narration.
+  List<Widget> _adviceReferenceField(BuildContext context) => [
+    CustomTextFormField(
+      controller: c.adviceRefController,
+      label: 'Bank Advice Reference',
+      hint: 'Optional — appears on the voucher narration',
+    ),
+    _help(context, 'Narration only — for a letter written outside the system.'),
+  ];
 
   List<Widget> _chequeFields(BuildContext context) {
     final pickers = widget.pickers;

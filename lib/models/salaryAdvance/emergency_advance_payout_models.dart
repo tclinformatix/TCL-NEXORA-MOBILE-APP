@@ -1177,6 +1177,124 @@ abstract final class EmergencyAdvanceBulkRowError {
   }
 }
 
+// ── Bulk resolve (several requests from the list) ─────────────────────────────
+
+/// One record of `bulk-resolution/`: where it stands right now, which is what a
+/// bulk action works from rather than the list's row.
+class EmergencyAdvanceBulkRecord {
+  final int id;
+  final String employeeId;
+  final String employeeName;
+  final String payPeriodName;
+
+  /// Where the salary is paid; the pay window groups its review by it.
+  final String locationName;
+  final double amount;
+
+  /// The amount was confirmed above the predicted maximum.
+  final bool overCapAcknowledged;
+  final EmergencyAdvanceResolution resolution;
+
+  EmergencyAdvanceBulkRecord.fromJson(Map<String, dynamic> json)
+    : id = _asInt(json['id']),
+      employeeId = _asString(json['employee_id']),
+      employeeName = _asString(json['employee_name']),
+      payPeriodName = _asString(json['pay_period_name']),
+      locationName = _nullableString(json['location_name']) ?? 'Unassigned',
+      amount = _asDouble(json['amount']),
+      overCapAcknowledged = json['over_cap_acknowledged'] as bool? ?? false,
+      resolution = EmergencyAdvanceResolution.fromJson(
+        _asMap(json['resolution']),
+      );
+
+  /// The most the record's advance may be, or null for no limit: an amount
+  /// already confirmed above the limit is raised as recorded.
+  double? get maxAdvance =>
+      overCapAcknowledged ? null : resolution.headroom?.figures?.maxRequestable;
+}
+
+/// `bulk-resolution/`: the records asked about, and the ids that are gone.
+class EmergencyAdvanceBulkResolution {
+  final List<EmergencyAdvanceBulkRecord> results;
+  final List<int> missing;
+
+  const EmergencyAdvanceBulkResolution({
+    this.results = const [],
+    this.missing = const [],
+  });
+
+  factory EmergencyAdvanceBulkResolution.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvanceBulkResolution(
+      results: _parseList(json['results'], EmergencyAdvanceBulkRecord.fromJson),
+      missing: [
+        if (json['missing'] is List)
+          for (final id in json['missing'] as List)
+            if (_asNullableInt(id) != null) _asNullableInt(id)!,
+      ],
+    );
+  }
+}
+
+/// The answer to `bulk-resolve/payroll/`: everyone was paid, on one voucher.
+class EmergencyAdvanceBulkPayment {
+  final int count;
+  final double total;
+  final String payrollRun;
+
+  const EmergencyAdvanceBulkPayment({
+    required this.count,
+    required this.total,
+    required this.payrollRun,
+  });
+
+  factory EmergencyAdvanceBulkPayment.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvanceBulkPayment(
+      count: _asInt(json['count']),
+      total: _asDouble(json['total']),
+      payrollRun: _asString(json['payroll_run']),
+    );
+  }
+}
+
+/// How one record of `bulk-resolve/advance/` came out.
+class EmergencyAdvanceRaiseOutcome {
+  final int id;
+  final bool ok;
+  final int? advanceId;
+
+  /// Why it was refused; the record is left as it was.
+  final String? error;
+
+  const EmergencyAdvanceRaiseOutcome({
+    required this.id,
+    required this.ok,
+    this.advanceId,
+    this.error,
+  });
+
+  factory EmergencyAdvanceRaiseOutcome.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvanceRaiseOutcome(
+      id: _asInt(json['id']),
+      ok: json['ok'] == true,
+      advanceId: _asNullableInt(json['advance_id']),
+      error: _nullableString(json['error']),
+    );
+  }
+}
+
+/// The answer to `bulk-resolve/advance/`: each record stands alone.
+class EmergencyAdvanceBulkRaiseResult {
+  final List<EmergencyAdvanceRaiseOutcome> results;
+
+  const EmergencyAdvanceBulkRaiseResult(this.results);
+
+  factory EmergencyAdvanceBulkRaiseResult.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvanceBulkRaiseResult(
+      _parseList(json['results'], EmergencyAdvanceRaiseOutcome.fromJson),
+    );
+  }
+}
+
 // ── Summary (KPI tiles) ───────────────────────────────────────────────────────
 
 /// `summary/`: the KPI counts across the list's filters, ignoring the status
@@ -1293,6 +1411,9 @@ class EmergencyAdvancePayoutListItem {
   final String payrollStatus;
   final String? payrollRunName;
   final bool payrollIsPaid;
+
+  /// The run that salary is in; null when the employee has none for the period.
+  final int? payrollRunId;
   final EmergencyAdvanceNextActionInfo nextAction;
   final DateTime? resolvedAt;
 
@@ -1344,6 +1465,10 @@ class EmergencyAdvancePayoutListItem {
             _asMap(_asMap(json['payroll'])['run'])['run_name'],
       ),
       payrollIsPaid = _asMap(json['payroll'])['is_paid'] as bool? ?? false,
+      payrollRunId = _asNullableInt(
+        _asMap(json['payroll'])['run_id'] ??
+            _asMap(_asMap(json['payroll'])['run'])['id'],
+      ),
       nextAction = EmergencyAdvanceNextActionInfo.fromJson(
         _asMap(json['next_action']),
       ),

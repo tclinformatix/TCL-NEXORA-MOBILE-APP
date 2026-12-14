@@ -112,6 +112,10 @@ class PayrollBatchController extends SafeChangeNotifier {
   /// Offer the Amounts step; off pays everyone their whole balance.
   final bool allowPartial;
 
+  /// Who is paid was decided before the form opened (emergency requests ticked
+  /// on their list), so there is no Employees step.
+  final bool lockSelection;
+
   final PayrollDisbursementSettingsModel? settings;
 
   PayrollBatchController({
@@ -120,8 +124,10 @@ class PayrollBatchController extends SafeChangeNotifier {
     this.payableAdvices = const [],
     this.settings,
     this.allowPartial = true,
+    this.lockSelection = false,
     Set<String>? initialSelection,
     int? initialAdviceId,
+    Map<String, String>? initialAmounts,
   }) : allowOverride = settings?.allowMethodOverride ?? true {
     // PER_EMPLOYEE is a real setting meaning "no batch-wide method", but it is
     // not a method the picker can show, so the form opens on BANK and says so.
@@ -145,6 +151,7 @@ class PayrollBatchController extends SafeChangeNotifier {
           : initialSelection.contains(row.employeeId);
       if (row.isPayable && wanted) selectedIds.add(row.employeeId);
     }
+    amounts.addAll(initialAmounts ?? const {});
     if (initialAdviceId != null) {
       sourceMode = PayrollBatchSource.advice;
       adviceId = initialAdviceId;
@@ -164,7 +171,7 @@ class PayrollBatchController extends SafeChangeNotifier {
   /// overrides are off (a step that cannot do anything is worse than none), and
   /// a payment against an advice pays exactly what the letter says.
   List<PayrollBatchStep> get steps => [
-    PayrollBatchStep.employees,
+    if (!lockSelection) PayrollBatchStep.employees,
     if (allowPartial && sourceMode != PayrollBatchSource.advice)
       PayrollBatchStep.amounts,
     PayrollBatchStep.payment,

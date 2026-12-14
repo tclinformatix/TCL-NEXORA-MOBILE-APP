@@ -14,6 +14,7 @@ import 'package:nexora/repositories/messFoodingRepositories/mess_fooding_config_
 import 'package:nexora/repositories/messFoodingRepositories/mess_fooding_disbursement_repository.dart';
 import 'package:nexora/repositories/messFoodingRepositories/mess_fooding_header_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
+import 'package:nexora/screens/messFooding/modals/mess_fooding_summary_export_modal.dart';
 import 'package:nexora/screens/messFooding/mess_fooding_config_screen.dart';
 import 'package:nexora/screens/messFooding/modals/mess_fooding_bulk_action_modals.dart';
 import 'package:nexora/screens/messFooding/mess_fooding_management_details_screen.dart';
@@ -28,6 +29,7 @@ import 'package:nexora/widgets/general/selection_mode_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
+import 'package:nexora/utils/api_exception.dart';
 import '../helpers/mess_fooding_fixtures.dart';
 import '../helpers/my_advance_fixtures.dart'
     show FakeAuthProvider, FakePermissionsProvider;
@@ -805,6 +807,102 @@ void main() {
         expect(find.byType(MessFoodingHeaderFormModal), findsOneWidget);
         await _settleToasts(tester);
       });
+    });
+  });
+
+  group('pay period summary export', () {
+    Future<_Fakes> openExport(WidgetTester tester, {_Fakes? fakes}) async {
+      final opened = await _openManagement(tester, fakes: fakes);
+      await _filterByPayPeriod(tester);
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Export Summary PDF'));
+      await tester.pumpAndSettle();
+      return opened;
+    }
+
+    testWidgets('is offered only once a pay period is filtered', (
+      tester,
+    ) async {
+      await _openManagement(tester);
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Multi-Select'), findsOneWidget);
+      expect(find.text('Export Summary PDF'), findsNothing);
+    });
+
+    testWidgets('needs the export permission', (tester) async {
+      await _openManagement(tester, denied: const {'export'});
+      await _filterByPayPeriod(tester);
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Export Summary PDF'), findsNothing);
+    });
+
+    testWidgets('every location starts ticked and goes without ids', (
+      tester,
+    ) async {
+      final fakes = await openExport(tester);
+      expect(find.text('2 of 2 locations selected'), findsOneWidget);
+
+      await tester.tap(find.text('Export PDF'));
+      await _pumpToast(tester);
+
+      expect(fakes.header.summaryExports.single.payPeriodId, 9);
+      expect(fakes.header.summaryExports.single.headerIds, isNull);
+      expect(find.text('Downloaded: summary.pdf'), findsOneWidget);
+      expect(find.byType(MessFoodingSummaryExportModal), findsNothing);
+      await _settleToasts(tester);
+    });
+
+    testWidgets('a narrowed pick names its headers', (tester) async {
+      final fakes = await openExport(tester);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MessFoodingSummaryExportModal),
+          matching: find.text('Annex'),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('1 of 2 locations selected'), findsOneWidget);
+      await tester.tap(find.text('Export PDF'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+
+      expect(fakes.header.summaryExports.single.headerIds, [1]);
+      await _settleToasts(tester);
+    });
+
+    testWidgets('nothing ticked cannot be exported', (tester) async {
+      final fakes = await openExport(tester);
+
+      await tester.tap(find.text('Deselect All'));
+      await tester.pump();
+      await tester.tap(find.text('Export PDF'));
+      await tester.pump();
+
+      expect(fakes.header.summaryExports, isEmpty);
+    });
+
+    testWidgets('a refusal is shown and the sheet stays', (tester) async {
+      final fakes = _Fakes();
+      fakes.header.exportError = ApiException(
+        statusCode: 404,
+        message: 'No mess fooding records found for the given filters.',
+      );
+      await openExport(tester, fakes: fakes);
+
+      await tester.tap(find.text('Export PDF'));
+      await _pumpToast(tester);
+
+      expect(
+        find.text('No mess fooding records found for the given filters.'),
+        findsOneWidget,
+      );
+      expect(find.byType(MessFoodingSummaryExportModal), findsOneWidget);
+      await _settleToasts(tester);
     });
   });
 

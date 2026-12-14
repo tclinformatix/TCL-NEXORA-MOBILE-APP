@@ -50,32 +50,21 @@ class PayrollSinglePayModal extends StatefulWidget {
   State<PayrollSinglePayModal> createState() => _PayrollSinglePayModalState();
 }
 
-/// The account pickers of the sheet, through payroll's own ERP proxies.
-class _PayPickers extends SafeChangeNotifier with SalaryAdvanceErpPickersMixin {
+/// The account pickers of a pay sheet that stands on its own (this one and
+/// `PayrollLockedBatchPayModal`), through payroll's own ERP proxies.
+/// [SafeChangeNotifier] drops a list that answers after the sheet was closed.
+class PayrollPayPickers extends SafeChangeNotifier
+    with SalaryAdvanceErpPickersMixin {
   final PayrollDisbursementRepository repository;
 
-  _PayPickers(this.repository);
-
-  bool _disposed = false;
+  PayrollPayPickers(this.repository);
 
   @override
   ErpDisbursementLookups get erpRepository => repository;
-
-  @override
-  void notifyListeners() {
-    // A list can answer after the sheet was closed.
-    if (!_disposed) super.notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
-  }
 }
 
 class _PayrollSinglePayModalState extends State<PayrollSinglePayModal> {
-  late final _PayPickers _pickers = _PayPickers(
+  late final PayrollPayPickers _pickers = PayrollPayPickers(
     context.read<PayrollDisbursementRepository>(),
   );
   PayrollBatchController? _c;

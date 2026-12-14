@@ -358,7 +358,18 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
       requestFocus: false,
       builder: (context) => SalaryAdvanceBulkDisburseModal(
         companyId: companyId,
-        items: provider.selectedItems,
+        items: [
+          for (final item in provider.selectedItems)
+            (
+              id: item.id,
+              employeeName: item.employeeName,
+              employeeId: item.employeeId,
+              periodName: item.recoveryPeriodName,
+              outstanding: item.outstandingToDisburse,
+            ),
+        ],
+        pickers: provider,
+        onSubmit: provider.disburseSelected,
       ),
     );
   }

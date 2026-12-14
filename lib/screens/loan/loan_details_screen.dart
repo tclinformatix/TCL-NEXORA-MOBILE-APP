@@ -23,6 +23,7 @@ import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/sections/signatory_details_section.dart';
 import '../salaryAdvance/modals/salary_advance_disburse_modal.dart';
+import '../salaryAdvance/utils/salary_advance_payment_section.dart';
 import '../salaryAdvance/utils/disbursement_void_flow.dart';
 import '../salaryAdvance/utils/salary_advance_details_tabs.dart';
 import '../salaryAdvance/utils/salary_advance_utils.dart' show formatAmount;
@@ -207,6 +208,7 @@ class _LoanDetailsViewState extends State<_LoanDetailsView> {
       requestFocus: false,
       builder: (_) => SalaryAdvanceDisburseModal(
         title: 'Disburse Loan',
+        initialMethod: SalaryAdvancePaymentMethod.cash,
         companyId: companyId,
         employeeName: details.displayName,
         employeeId: details.employeeId,

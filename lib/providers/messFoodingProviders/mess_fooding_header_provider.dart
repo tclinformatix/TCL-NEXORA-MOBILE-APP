@@ -50,6 +50,9 @@ class MessFoodingHeaderProvider extends SafeChangeNotifier
   bool get hasFinalizePermission =>
       hasPermission(_feature, PermissionAction.finalize);
 
+  bool get hasExportPermission =>
+      hasPermission(_feature, PermissionAction.export);
+
   /// Either move opens the multi-select (each button then needs its own).
   bool get hasBulkActionPermission =>
       hasSubmitPermission || hasFinalizePermission;
@@ -64,6 +67,7 @@ class MessFoodingHeaderProvider extends SafeChangeNotifier
         ...messFoodingStandardRequests(_feature),
         PermissionCheckRequest(_feature, PermissionAction.submit),
         PermissionCheckRequest(_feature, PermissionAction.finalize),
+        PermissionCheckRequest(_feature, PermissionAction.export),
       ],
       forceRefresh: forceRefresh,
     );
@@ -582,6 +586,57 @@ class MessFoodingHeaderProvider extends SafeChangeNotifier
       notifyListeners();
     }
     return result;
+  }
+
+  // ── Pay period summary PDF ────────────────────────────────────────────────
+
+  /// As many headers as one export may name.
+  static const int _exportLimit = 500;
+
+  /// Offered once a pay period is filtered: the report is of one period.
+  bool get canExportSummary =>
+      hasExportPermission && _selectedPayPeriodId != null;
+
+  /// Every header of the filtered pay period, whatever the other filters.
+  Future<List<MessFoodingHeaderModel>> fetchPeriodHeaders(
+    int companyId,
+    int payPeriodId,
+  ) async {
+    final response = await _repository.fetchHeaders(
+      companyId: companyId,
+      payPeriodId: payPeriodId,
+      page: 1,
+      pageSize: _exportLimit,
+    );
+    return response.results;
+  }
+
+  /// Downloads the summary; toasts the outcome.
+  Future<bool> exportSummaryPdf({
+    required int companyId,
+    required int payPeriodId,
+    List<int>? headerIds,
+  }) async {
+    try {
+      final result = await _repository.exportSummaryPdf(
+        companyId: companyId,
+        payPeriodId: payPeriodId,
+        headerIds: headerIds,
+      );
+      CustomToast.showToast(
+        'Downloaded: ${result.fileName}',
+        type: ToastType.success,
+      );
+      return true;
+    } on ApiException catch (e) {
+      CustomToast.showToast(
+        e.message ?? 'Failed to export summary PDF.',
+        type: ToastType.error,
+      );
+    } catch (_) {
+      CustomToast.showToast(messFoodingNetworkError, type: ToastType.error);
+    }
+    return false;
   }
 
   // ── Create ────────────────────────────────────────────────────────────────

@@ -437,6 +437,7 @@ class PayrollDisbursementRepository implements ErpDisbursementLookups {
 
   /// The free pages of one cheque book, in page order — so the disburser can
   /// choose the page a cheque is written on instead of always the next one.
+  @override
   Future<List<PayrollChequeLeaf>> fetchErpChequeLeaves({
     required int companyId,
     required String chequeBookId,

@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -12,6 +11,7 @@ import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/chips.dart';
 import '../utils/payroll_batch_controller.dart';
 import '../utils/payroll_disbursement_utils.dart';
+import 'payroll_disbursement_amounts_step.dart';
 import 'payroll_disbursement_pay_steps.dart';
 import 'payroll_run_bank_advice_modal.dart';
 
@@ -197,7 +197,7 @@ class _PayrollDisbursementPayModalState
             return Column(
               children: [
                 _header(context),
-                _stepRail(context),
+                PayrollBatchStepRail(controller: _c),
                 Expanded(
                   child: CustomScrollView(
                     key: ValueKey(_c.step),
@@ -303,52 +303,6 @@ class _PayrollDisbursementPayModalState
     );
   }
 
-  Widget _stepRail(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              spacing: 8,
-              children: [
-                for (final (i, step) in _c.steps.indexed)
-                  ChoiceChip(
-                    avatar: Icon(step.icon, size: 16),
-                    label: Text(step.label),
-                    selected: i == _c.stepIndex,
-                    showCheckmark: false,
-                    // Backwards only; see PayrollBatchController.goBackTo.
-                    onSelected: i < _c.stepIndex ? (_) => _c.goBackTo(i) : null,
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: '${_c.selected.length}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const TextSpan(text: ' selected · '),
-                TextSpan(
-                  text: payrollMoney(_c.selectedTotal),
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
-            style: theme.textTheme.labelLarge,
-          ),
-        ],
-      ),
-    );
-  }
-
   List<Widget> _slivers(
     BuildContext context,
     PayrollDisbursementDetailsProvider provider,
@@ -357,7 +311,12 @@ class _PayrollDisbursementPayModalState
       case PayrollBatchStep.employees:
         return _employeesSlivers(context);
       case PayrollBatchStep.amounts:
-        return _amountsSlivers(context);
+        return payrollAmountsSlivers(
+          context,
+          controller: _c,
+          percent: _percent,
+          fixed: _fixed,
+        );
       case PayrollBatchStep.payment:
         return [
           SliverPadding(
@@ -635,137 +594,6 @@ class _PayrollDisbursementPayModalState
       ),
     );
   }
-
-  // ── Step 2: Amounts ───────────────────────────────────────────────────────
-
-  List<Widget> _amountsSlivers(BuildContext context) {
-    final theme = Theme.of(context);
-    final selected = _c.selected;
-    final errors = _c.amountErrors;
-    final partial = _c.partialRows;
-
-    return [
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.only(top: 8, bottom: 12),
-          child: Text(
-            'Everyone is paid what they are still owed unless you enter less. '
-            'A part-payment posts its own voucher now and leaves the rest owed '
-            'for a later batch; the salary only counts as paid once the last '
-            'part is.',
-            style: theme.textTheme.bodySmall,
-          ),
-        ),
-      ),
-      SliverToBoxAdapter(
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: ShapeDecoration(
-            color: theme.colorScheme.surfaceContainerHighest.withAlpha(120),
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
-            children: [
-              Row(
-                spacing: 8,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: CustomTextFormField(
-                      controller: _percent,
-                      label: '% of what is owed',
-                      hint: '50',
-                      isDense: true,
-                      textInputType: TextInputType.number,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                      ],
-                    ),
-                  ),
-                  FilledButton.tonal(
-                    onPressed: () =>
-                        _c.applyPercent(double.tryParse(_percent.text) ?? 0),
-                    child: const Text('Apply'),
-                  ),
-                ],
-              ),
-              Row(
-                spacing: 8,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: CustomTextFormField(
-                      controller: _fixed,
-                      label: 'Fixed amount each',
-                      hint: '10000',
-                      isDense: true,
-                      textInputType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                      ],
-                    ),
-                  ),
-                  FilledButton.tonal(
-                    onPressed: () =>
-                        _c.applyFixed(double.tryParse(_fixed.text) ?? 0),
-                    child: const Text('Apply'),
-                  ),
-                ],
-              ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: _c.amounts.isEmpty ? null : _c.payEveryoneInFull,
-                  icon: const Icon(Icons.restart_alt_rounded),
-                  label: const Text('Pay everyone in full'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      SliverList.builder(
-        itemCount: selected.length,
-        itemBuilder: (context, index) {
-          final row = selected[index];
-          return _AmountRow(
-            controller: _c,
-            row: row,
-            error: errors[row.employeeId],
-          );
-        },
-      ),
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  partial.isNotEmpty
-                      ? '${partial.length} of ${selected.length} paid in part'
-                      : 'Everyone paid in full',
-                  style: theme.textTheme.labelLarge,
-                ),
-              ),
-              Text(
-                'Paying ${payrollMoney(_c.selectedTotal)}',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ];
-  }
 }
 
 /// One person in the Employees list: tick box, who, where, what they are owed
@@ -848,141 +676,6 @@ class _EmployeeRow extends StatelessWidget {
               ],
             ),
             const SizedBox(width: 8),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// One selected person on the Amounts step: owed, a field for what to pay now,
-/// and what would be left after. Owns its text field, and follows the
-/// controller when a bulk action replaces every amount at once.
-class _AmountRow extends StatefulWidget {
-  final PayrollBatchController controller;
-  final PayrollDisbursementRecord row;
-  final String? error;
-
-  const _AmountRow({
-    required this.controller,
-    required this.row,
-    required this.error,
-  });
-
-  @override
-  State<_AmountRow> createState() => _AmountRowState();
-}
-
-class _AmountRowState extends State<_AmountRow> {
-  late final TextEditingController _text = TextEditingController(
-    text: widget.controller.amounts[widget.row.employeeId] ?? '',
-  );
-  int _revision = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _revision = widget.controller.amountsRevision;
-  }
-
-  @override
-  void didUpdateWidget(covariant _AmountRow oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final revision = widget.controller.amountsRevision;
-    if (revision != _revision) {
-      _revision = revision;
-      _text.text = widget.controller.amounts[widget.row.employeeId] ?? '';
-    }
-  }
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = widget.controller;
-    final row = widget.row;
-    final theme = Theme.of(context);
-    final owed = payrollOwed(row);
-    final payNow = c.payAmountOf(row);
-    final left = (owed - payNow).clamp(0, owed);
-
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 6,
-          children: [
-            Text(
-              '${row.employeeId}  ${row.employeeFullName}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            Wrap(
-              spacing: 20,
-              runSpacing: 2,
-              children: [
-                Text(
-                  'Net ${payrollMoney(row.netSalary)}',
-                  style: theme.textTheme.labelLarge,
-                ),
-                Text(
-                  'Paid ${payrollMoney(row.amountPaid)}',
-                  style: theme.textTheme.labelLarge,
-                ),
-                Text(
-                  'Owed ${payrollMoney(owed)}',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            Row(
-              spacing: 12,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: CustomTextFormField(
-                    controller: _text,
-                    label: 'Pay now',
-                    hint: payrollAmountText(owed),
-                    isDense: true,
-                    enabled: owed > 0,
-                    textInputType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                    ],
-                    onChanged: (v) => c.setAmount(row.employeeId, v ?? ''),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 24),
-                  child: Text(
-                    'Left ${payrollMoney(left)}',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: left > 0.001 ? Colors.orange : null,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (widget.error != null)
-              Text(
-                widget.error!,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: AppTheme.dangerColor,
-                ),
-              ),
           ],
         ),
       ),

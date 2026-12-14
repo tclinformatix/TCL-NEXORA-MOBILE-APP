@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import '../../models/audit_history_models.dart';
+import '../../models/payroll/payroll_disbursement_models.dart'
+    show PayrollChequeLeaf;
 import '../../models/salaryAdvance/emergency_advance_payout_models.dart';
 import '../../models/salaryAdvance/salary_advance_details_models.dart';
 import '../../models/salaryAdvance/salary_advance_management_models.dart';
@@ -281,6 +283,24 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }
+  }
+
+  @override
+  Future<List<PayrollChequeLeaf>> fetchErpChequeLeaves({
+    required int companyId,
+    required String chequeBookId,
+  }) async {
+    final json = await getJson(
+      ApiEndpoints.salaryAdvanceManagementErpChequeLeaves,
+      queryParams: {'company_id': companyId, 'cheque_book_id': chequeBookId},
+      failureMessage: 'Failed to load the cheque pages',
+    );
+    final leaves = json['leaves'];
+    if (leaves is! List) return const [];
+    return leaves
+        .whereType<Map<String, dynamic>>()
+        .map(PayrollChequeLeaf.fromJson)
+        .toList(growable: false);
   }
 
   @override

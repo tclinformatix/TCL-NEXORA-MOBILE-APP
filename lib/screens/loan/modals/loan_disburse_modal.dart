@@ -16,9 +16,8 @@ import '../../salaryAdvance/utils/salary_advance_utils.dart';
 /// The payment form itself (method, ERP accounts, cheque book) is
 /// [SalaryAdvancePaymentSection], shared with every other disbursement. As in
 /// the salary advance modal, the batch-wide values go in once and a CHEQUE
-/// batch's per-item payee is the employee's own name — `cheque_number` is left
-/// empty so the backend consumes the next free leaf — so there is nothing to
-/// edit per loan, just a read-only list of who is being paid.
+/// batch's per-item payee is the employee's own name, on a page of its own — so
+/// there is nothing to edit per loan, just a read-only list of who is paid.
 ///
 /// A single loan is paid out from its own details page, with
 /// `SalaryAdvanceDisburseModal` (same form, one amount).
@@ -37,7 +36,10 @@ class LoanBulkDisburseModal extends StatefulWidget {
 }
 
 class _LoanBulkDisburseModalState extends State<LoanBulkDisburseModal> {
-  final _payment = SalaryAdvancePaymentController();
+  // Loans, like advances, are usually handed over in cash.
+  final _payment = SalaryAdvancePaymentController(
+    initialMethod: SalaryAdvancePaymentMethod.cash,
+  );
   bool _submitting = false;
 
   @override
@@ -50,12 +52,12 @@ class _LoanBulkDisburseModalState extends State<LoanBulkDisburseModal> {
     final isCheque = _payment.isCheque;
     return {
       'items': [
-        for (final item in widget.items)
+        for (final (index, item) in widget.items.indexed)
           if (isCheque)
             {
               'id': item.id,
               'cheque': {
-                'cheque_number': '',
+                ..._payment.chequePageFields(index),
                 'cheque_date': _payment.chequeDateController.text.trim(),
                 'payee_name': item.employeeName,
               },
@@ -75,7 +77,7 @@ class _LoanBulkDisburseModalState extends State<LoanBulkDisburseModal> {
   Future<void> _submit() async {
     if (widget.items.isEmpty) return;
 
-    final problem = _payment.validate();
+    final problem = _payment.validate(cheques: widget.items.length);
     if (problem != null) {
       CustomToast.showToast(problem, type: ToastType.warning);
       return;
@@ -146,7 +148,11 @@ class _LoanBulkDisburseModalState extends State<LoanBulkDisburseModal> {
             controller: _payment,
             pickers: provider,
             companyId: widget.companyId,
-            chequeExtras: _ChequeRecipients(items: widget.items),
+            chequeCount: widget.items.length,
+            chequeExtras: SalaryAdvanceChequeRecipients(
+              controller: _payment,
+              names: [for (final item in widget.items) item.employeeName],
+            ),
           ),
           const SizedBox(height: 16),
 
@@ -155,7 +161,7 @@ class _LoanBulkDisburseModalState extends State<LoanBulkDisburseModal> {
             builder: (context, _) => _payment.isCheque
                 ? InfoCard(
                     info:
-                        "One cheque per employee, each on the next free leaf of the chosen book — ${widget.items.length} leaves in all. The payee is the employee's own name.",
+                        "One cheque per loan, each on its own page — ${widget.items.length} in all. The payee is the employee's own name.",
                     color: Colors.teal,
                     fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
                   )
@@ -180,52 +186,6 @@ class _LoanBulkDisburseModalState extends State<LoanBulkDisburseModal> {
                   )
                 : const Icon(Icons.payments_outlined),
             label: Text('Disburse Selected (${widget.items.length})'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A CHEQUE batch writes one cheque per employee, payee-named automatically —
-/// shown as a read-only chip list so there's nothing per-item to edit.
-class _ChequeRecipients extends StatelessWidget {
-  final List<LoanListItemModel> items;
-
-  const _ChequeRecipients({required this.items});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: ShapeDecoration(
-        color: Colors.blueGrey.withAlpha(30),
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 6,
-        children: [
-          Text(
-            'Each employee below will receive their own cheque (next available leaf), payee-named automatically:',
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final item in items)
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  backgroundColor: Colors.teal.withAlpha(80),
-                  shape: RoundedSuperellipseBorder(
-                    side: BorderSide.none,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  label: Text(item.employeeName),
-                ),
-            ],
           ),
         ],
       ),

@@ -1053,6 +1053,8 @@ class ApiEndpoints {
       '$messFoodingHeaderBaseUrl/bulk-finalize/';
   static const String messFoodingHeaderExportPdf =
       '$messFoodingHeaderBaseUrl/export-pdf/';
+  static const String messFoodingHeaderExportSummaryPdf =
+      '$messFoodingHeaderBaseUrl/export-summary-pdf/';
   static const String messFoodingHeaderModelHistory =
       '$messFoodingHeaderBaseUrl/model-history/';
   static String messFoodingHeaderHistoryById(String pk) =>
@@ -1435,6 +1437,8 @@ class ApiEndpoints {
       '$salaryAdvanceManagementBaseUrl/erp-cash-accounts/';
   static const String salaryAdvanceManagementErpChequeBooks =
       '$salaryAdvanceManagementBaseUrl/erp-cheque-books/';
+  static const String salaryAdvanceManagementErpChequeLeaves =
+      '$salaryAdvanceManagementBaseUrl/erp-cheque-leaves/';
   static const String salaryAdvanceManagementDisburseBatch =
       '$salaryAdvanceManagementBaseUrl/disburse-batch/';
   // The basic-salary / projected-net-pay caps for an employee against a pay
@@ -1578,6 +1582,14 @@ class ApiEndpoints {
       '$emergencyAdvancePayoutBaseUrl/$pk/resolve/payroll/';
   static String emergencyAdvancePayoutResolveAdvance(String pk) =>
       '$emergencyAdvancePayoutBaseUrl/$pk/resolve/advance/';
+  // Resolving several records from the list: their live state, then one of the
+  // two bulk steps (disbursing goes through the advances' own batch route).
+  static const String emergencyAdvancePayoutBulkResolution =
+      '$emergencyAdvancePayoutBaseUrl/bulk-resolution/';
+  static const String emergencyAdvancePayoutBulkResolvePayroll =
+      '$emergencyAdvancePayoutBaseUrl/bulk-resolve/payroll/';
+  static const String emergencyAdvancePayoutBulkResolveAdvance =
+      '$emergencyAdvancePayoutBaseUrl/bulk-resolve/advance/';
   // PATCH and PUT are routed to the same partial update.
   static String emergencyAdvancePayoutUpdate(String pk) =>
       '$emergencyAdvancePayoutBaseUrl/$pk/update/';
@@ -1650,6 +1662,8 @@ class ApiEndpoints {
       '$loanBaseUrl/erp-cash-accounts/';
   static const String loanManagementErpChequeBooks =
       '$loanBaseUrl/erp-cheque-books/';
+  static const String loanManagementErpChequeLeaves =
+      '$loanBaseUrl/erp-cheque-leaves/';
   static String loanManagementDetails(String pk) => '$loanBaseUrl/$pk/detail/';
   static String loanManagementInstallmentSchedule(String pk) =>
       '$loanBaseUrl/$pk/installment-schedule/';

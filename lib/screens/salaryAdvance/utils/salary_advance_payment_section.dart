@@ -8,6 +8,8 @@ import '../../../utils/common_primitives.dart';
 import '../../../widgets/filters/entity_filter_dropdown.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/show_toast_message.dart';
+import '../../payroll/utils/payroll_cheque_leaf_picker.dart';
+import '../../payroll/utils/payroll_cheque_leaves.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 enum SalaryAdvancePaymentMethod { bank, cash, cheque }
@@ -56,6 +58,10 @@ class SalaryAdvancePaymentController extends SafeChangeNotifier {
   String? _bankAccountId;
   String? _cashAccountId;
   String? _chequeBookId;
+  List<String> _chequeLeafIds = const [];
+
+  /// `{pageId: pageNumber}` of the whole book, in page order.
+  Map<String, String> _chequeLeafLabels = const {};
   bool _isPostDated = false;
 
   /// [initialMethod] is what the form opens on: advances are usually paid in
@@ -73,18 +79,21 @@ class SalaryAdvancePaymentController extends SafeChangeNotifier {
   String? get bankAccountId => _bankAccountId;
   String? get cashAccountId => _cashAccountId;
   String? get chequeBookId => _chequeBookId;
+  List<String> get chequeLeafIds => _chequeLeafIds;
   bool get isPostDated => _isPostDated;
   bool get isCheque => _method == SalaryAdvancePaymentMethod.cheque;
 
   void setMethod(SalaryAdvancePaymentMethod value) {
     _method = value;
     _chequeBookId = null;
+    _clearChequeLeaves();
     notifyListeners();
   }
 
   void setBankAccount(String? id) {
     _bankAccountId = id;
     _chequeBookId = null;
+    _clearChequeLeaves();
     notifyListeners();
   }
 
@@ -94,9 +103,45 @@ class SalaryAdvancePaymentController extends SafeChangeNotifier {
   }
 
   void setChequeBook(String? id) {
+    if (id == _chequeBookId) return;
     _chequeBookId = id;
+    _clearChequeLeaves();
     notifyListeners();
   }
+
+  void setChequeLeaves(List<String> ids, Map<String, String> labels) {
+    _chequeLeafIds = ids;
+    _chequeLeafLabels = labels;
+    notifyListeners();
+  }
+
+  void _clearChequeLeaves() {
+    _chequeLeafIds = const [];
+    _chequeLeafLabels = const {};
+  }
+
+  /// The number printed on the page the [index]th cheque of the payment is
+  /// written on, or null while no page is chosen for it. Pages are handed out
+  /// in the book's order, so the lowest goes to the first cheque.
+  String? chequePageNumber(int index) {
+    final id = _chequeLeafId(index);
+    return id == null ? null : _chequeLeafLabels[id];
+  }
+
+  String? _chequeLeafId(int index) {
+    final ordered = [
+      for (final id in _chequeLeafLabels.keys)
+        if (_chequeLeafIds.contains(id)) id,
+    ];
+    return index < ordered.length ? ordered[index] : null;
+  }
+
+  /// The page half of the [index]th cheque of the payment. It goes on that
+  /// cheque's own object: on the batch's it would put everyone on one page.
+  Map<String, dynamic> chequePageFields(int index) => {
+    'cheque_number': chequePageNumber(index) ?? '',
+    'cheque_leaf_id': ?_chequeLeafId(index),
+  };
 
   void setPostDated(bool value) {
     _isPostDated = value;
@@ -116,12 +161,17 @@ class SalaryAdvancePaymentController extends SafeChangeNotifier {
   }
 
   /// A message for the first thing missing, or null when the form is complete.
-  String? validate() {
+  /// [cheques] is how many this payment writes: each needs a page of its own.
+  String? validate({int cheques = 1}) {
     if (disbursementDateController.text.trim().isEmpty) {
       return 'Please select a disbursement date';
     }
     if (isCheque) {
       if (_chequeBookId == null) return 'Please select a cheque book';
+      final pages = cheques == 1
+          ? (_chequeLeafIds.length == 1 ? null : 'Please select a cheque page')
+          : payrollLeafSelectionError(_chequeLeafIds, cheques);
+      if (pages != null) return pages;
       if (chequeDateController.text.trim().isEmpty) {
         return 'Please select a cheque date';
       }
@@ -167,6 +217,9 @@ class SalaryAdvancePaymentSection extends StatelessWidget {
   final SalaryAdvanceErpPickersMixin pickers;
   final int companyId;
 
+  /// How many cheques the payment writes (one per person in a batch).
+  final int chequeCount;
+
   /// Shown at the end of the cheque fields (the payee, or the list of
   /// employees a batch will write cheques to).
   final Widget? chequeExtras;
@@ -176,6 +229,7 @@ class SalaryAdvancePaymentSection extends StatelessWidget {
     required this.controller,
     required this.pickers,
     required this.companyId,
+    this.chequeCount = 1,
     this.chequeExtras,
   });
 
@@ -399,9 +453,23 @@ class SalaryAdvancePaymentSection extends StatelessWidget {
             const SizedBox(height: 12),
             InfoCard(
               info:
-                  'Choose a cheque book. The cheque numbers come off its free leaves, so one has to be named before any cheque can be written.',
+                  'Choose a cheque book, then the page${chequeCount == 1 ? '' : 's'} to write on.',
               color: Colors.amber,
               fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+            ),
+          ] else ...[
+            const SizedBox(height: 16),
+            PayrollChequeLeafPicker(
+              chequeBookId: controller.chequeBookId,
+              multiple: chequeCount > 1,
+              count: chequeCount,
+              value: controller.chequeLeafIds,
+              onChanged: controller.setChequeLeaves,
+              loadLeaves: (chequeBookId) =>
+                  pickers.erpRepository.fetchErpChequeLeaves(
+                    companyId: companyId,
+                    chequeBookId: chequeBookId,
+                  ),
             ),
           ],
 
@@ -437,5 +505,65 @@ class SalaryAdvancePaymentSection extends StatelessWidget {
           ],
         ];
     }
+  }
+}
+
+/// Who a CHEQUE batch writes cheques to, each with the page chosen for them.
+/// The payee is the employee's own name, so there is nothing to edit per row.
+class SalaryAdvanceChequeRecipients extends StatelessWidget {
+  final SalaryAdvancePaymentController controller;
+  final List<String> names;
+
+  const SalaryAdvanceChequeRecipients({
+    super.key,
+    required this.controller,
+    required this.names,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: ShapeDecoration(
+        color: Colors.blueGrey.withAlpha(30),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+      // Its own listener: the section rebuilds around this very widget
+      // instance, which on its own would not rebuild it.
+      child: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: [
+            Text(
+              'Each employee below will receive their own cheque, payee-named automatically:',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final (i, name) in names.indexed)
+                  Chip(
+                    visualDensity: VisualDensity.compact,
+                    backgroundColor: Colors.teal.withAlpha(80),
+                    shape: RoundedSuperellipseBorder(
+                      side: BorderSide.none,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    label: Text(
+                      controller.chequePageNumber(i) == null
+                          ? name
+                          : '$name  •  page ${controller.chequePageNumber(i)}',
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

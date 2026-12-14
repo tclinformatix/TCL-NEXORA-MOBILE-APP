@@ -30,6 +30,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/mess_fooding_bulk_action_modals.dart';
 import 'modals/mess_fooding_header_modals.dart';
+import 'modals/mess_fooding_summary_export_modal.dart';
 import 'utils/mess_fooding_utils.dart';
 import 'utils/mess_fooding_widgets.dart';
 import '../../routes/app_navigation.dart';
@@ -243,6 +244,34 @@ class _MessFoodingManagementScreenState
     );
   }
 
+  // ── Pay period summary ────────────────────────────────────────────────────
+
+  Future<void> _openSummaryExport(MessFoodingHeaderProvider provider) async {
+    final companyId = provider.selectedCompanyId;
+    final payPeriodId = provider.selectedPayPeriodId;
+    if (companyId == null || payPeriodId == null) return;
+    final name = [
+      for (final period in provider.filterPayPeriods)
+        if (period.id == payPeriodId) period.periodName,
+      for (final header in provider.headers) header.payPeriodName,
+    ].firstOrNull;
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => MessFoodingSummaryExportModal(
+        payPeriodName: name ?? '—',
+        loadHeaders: () => provider.fetchPeriodHeaders(companyId, payPeriodId),
+        onExport: (headerIds) => provider.exportSummaryPdf(
+          companyId: companyId,
+          payPeriodId: payPeriodId,
+          headerIds: headerIds,
+        ),
+      ),
+    );
+  }
+
   // ── Bulk submit / finalize ────────────────────────────────────────────────
 
   /// Confirm, then report per header. The headers are captured when the sheet
@@ -416,20 +445,35 @@ class _MessFoodingManagementScreenState
                       ],
                     ),
                   ),
-                  actions: isSelecting || !provider.hasBulkActionPermission
+                  actions:
+                      isSelecting ||
+                          !(provider.hasBulkActionPermission ||
+                              provider.canExportSummary)
                       ? const []
                       : [
                           PopupMenuButton<void>(
                             tooltip: 'More',
                             itemBuilder: (context) => [
-                              PopupMenuItem(
-                                onTap: provider.startMultiSelect,
-                                child: const ListTile(
-                                  leading: Icon(Icons.checklist_rounded),
-                                  title: Text('Multi-Select'),
-                                  contentPadding: EdgeInsets.zero,
+                              if (provider.hasBulkActionPermission)
+                                PopupMenuItem(
+                                  onTap: provider.startMultiSelect,
+                                  child: const ListTile(
+                                    leading: Icon(Icons.checklist_rounded),
+                                    title: Text('Multi-Select'),
+                                    contentPadding: EdgeInsets.zero,
+                                  ),
                                 ),
-                              ),
+                              if (provider.canExportSummary)
+                                PopupMenuItem(
+                                  onTap: () => _openSummaryExport(provider),
+                                  child: const ListTile(
+                                    leading: Icon(
+                                      Icons.picture_as_pdf_outlined,
+                                    ),
+                                    title: Text('Export Summary PDF'),
+                                    contentPadding: EdgeInsets.zero,
+                                  ),
+                                ),
                             ],
                           ),
                         ],

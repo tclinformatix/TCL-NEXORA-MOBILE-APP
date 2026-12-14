@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/payroll/payroll_disbursement_models.dart'
+    show PayrollChequeLeaf;
 import '../../models/salaryAdvance/salary_advance_management_models.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
+import '../safe_change_notifier.dart';
 
 /// Where the pickers' lists come from. ERP owns the accounts and both modules
 /// proxy them from their own routes (`salary-advances/erp-bank-accounts/`,
@@ -20,6 +23,12 @@ abstract interface class ErpDisbursementLookups {
   Future<List<SalaryAdvanceErpChequeBookModel>> fetchErpChequeBooks({
     required int companyId,
     String? bankAccountId,
+  });
+
+  /// The free pages of one cheque book, in page order.
+  Future<List<PayrollChequeLeaf>> fetchErpChequeLeaves({
+    required int companyId,
+    required String chequeBookId,
   });
 }
 
@@ -161,4 +170,14 @@ mixin SalaryAdvanceErpPickersMixin on ChangeNotifier {
     _erpChequeBooksError = null;
     _erpChequeBooks = const [];
   }
+}
+
+/// The pickers on their own, for a disbursement sheet opened by a screen whose
+/// provider does not carry them (the emergency advances' bulk disburse).
+class SalaryAdvanceErpPickers extends SafeChangeNotifier
+    with SalaryAdvanceErpPickersMixin {
+  @override
+  final ErpDisbursementLookups erpRepository;
+
+  SalaryAdvanceErpPickers(this.erpRepository);
 }

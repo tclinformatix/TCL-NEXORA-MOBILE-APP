@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/models/payroll/payroll_disbursement_models.dart';
 import 'package:nexora/models/salaryAdvance/salary_advance_management_models.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/salary_advance_details_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
@@ -58,6 +59,19 @@ class _FakeRepository implements SalaryAdvanceManagementRepository {
     ),
   ];
 
+  /// The free pages of the one book.
+  List<PayrollChequeLeaf> leaves = const [
+    PayrollChequeLeaf(id: 'leaf-1', label: '000101'),
+    PayrollChequeLeaf(id: 'leaf-2', label: '000102'),
+    PayrollChequeLeaf(id: 'leaf-3', label: '000103'),
+  ];
+
+  @override
+  Future<List<PayrollChequeLeaf>> fetchErpChequeLeaves({
+    required int companyId,
+    required String chequeBookId,
+  }) async => leaves;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -107,7 +121,18 @@ void main() {
               home: Scaffold(
                 body: SalaryAdvanceBulkDisburseModal(
                   companyId: 1,
-                  items: items,
+                  items: [
+                    for (final item in items)
+                      (
+                        id: item.id,
+                        employeeName: item.employeeName,
+                        employeeId: item.employeeId,
+                        periodName: item.recoveryPeriodName,
+                        outstanding: item.outstandingToDisburse,
+                      ),
+                  ],
+                  pickers: provider,
+                  onSubmit: provider.disburseSelected,
                 ),
               ),
             ),
@@ -223,6 +248,93 @@ void main() {
     });
   });
 
+  group('cheque pages for a batch', () {
+    Future<_FakeRepository> openCheque(
+      WidgetTester tester, {
+      List<PayrollChequeLeaf>? leaves,
+    }) async {
+      _tallPhone(tester);
+      final repo = _FakeRepository();
+      if (leaves != null) repo.leaves = leaves;
+      final provider = SalaryAdvanceManagementProvider(repository: repo);
+      await tester.pumpWidget(
+        ToastificationWrapper(
+          child: MaterialApp(
+            navigatorKey: AppRoutes.navigatorKey,
+            home: Scaffold(
+              body: SalaryAdvanceBulkDisburseModal(
+                companyId: 1,
+                items: const [
+                  (
+                    id: 1,
+                    employeeName: 'Ahsanul Shanto',
+                    employeeId: 'TCL1',
+                    periodName: '',
+                    outstanding: '5000.00',
+                  ),
+                  (
+                    id: 2,
+                    employeeName: 'Syed Niloy',
+                    employeeId: 'TCL2',
+                    periodName: '',
+                    outstanding: '3000.00',
+                  ),
+                ],
+                pickers: provider,
+                onSubmit: provider.disburseSelected,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cheque'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Select Cheque Book'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('CB-0001'));
+      await tester.pumpAndSettle();
+      return repo;
+    }
+
+    testWidgets('each advance gets its own page, lowest first', (tester) async {
+      final repo = await openCheque(tester);
+
+      expect(find.text('Ahsanul Shanto  •  page 000101'), findsOneWidget);
+      expect(find.text('Syed Niloy  •  page 000102'), findsOneWidget);
+
+      await tester.tap(find.text('Disburse Selected (2)'));
+      await tester.pumpAndSettle();
+
+      final batch = repo.batches.single;
+      expect(
+        [
+          for (final item in batch['items'] as List)
+            (item['cheque']['cheque_leaf_id'], item['cheque']['cheque_number']),
+        ],
+        [('leaf-1', '000101'), ('leaf-2', '000102')],
+      );
+      // The batch's cheque object names the book only.
+      expect(batch['cheque'], isNot(contains('cheque_leaf_id')));
+      await _settleToasts(tester);
+    });
+
+    testWidgets('a book with too few free pages cannot be used', (
+      tester,
+    ) async {
+      final repo = await openCheque(
+        tester,
+        leaves: const [PayrollChequeLeaf(id: 'leaf-9', label: '000109')],
+      );
+
+      await tester.tap(find.text('Disburse Selected (2)'));
+      await tester.pump();
+
+      expect(repo.batches, isEmpty);
+      await _settleToasts(tester);
+    });
+  });
+
   group('single disburse', () {
     testWidgets('a cheque goes in a nested object, which is what the server '
         'reads', (tester) async {
@@ -278,7 +390,9 @@ void main() {
       final cheque = payload['cheque'] as Map<String, dynamic>;
       expect(cheque['cheque_book_id'], 'cb-1');
       expect(cheque['payee_name'], 'Ahsanul Shanto');
-      expect(cheque['cheque_number'], '');
+      // The book's next free page, unless another is picked.
+      expect(cheque['cheque_leaf_id'], 'leaf-1');
+      expect(cheque['cheque_number'], '000101');
       expect(cheque['is_post_dated'], isFalse);
       await _settleToasts(tester);
     });

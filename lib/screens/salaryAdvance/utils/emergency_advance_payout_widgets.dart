@@ -150,21 +150,20 @@ class EmergencyAdvanceNextActionChip extends StatelessWidget {
 /// period and payroll position, the amount, which flow resolves it (and the
 /// advance, once one is raised), and the reason.
 ///
-/// Tapping opens the details page, where it is resolved; [onViewHistory] adds a
+/// The list wraps it in a `SelectableListItem`, which owns the tap (opening the
+/// details page, or ticking the row) and the side margin; [onViewHistory] adds a
 /// "View History" popup menu. With [onNextStep], a next step that is one of
 /// [EmergencyAdvanceNextAction.shortcuts] becomes a tappable chip that hands
 /// its key back (to open the record with that step's sheet open).
 class EmergencyAdvancePayoutListCard extends StatelessWidget {
   final EmergencyAdvancePayoutListItem item;
   final Map<String, String>? statusLabels;
-  final VoidCallback onTap;
   final VoidCallback? onViewHistory;
   final ValueChanged<String>? onNextStep;
 
   const EmergencyAdvancePayoutListCard({
     super.key,
     required this.item,
-    required this.onTap,
     this.statusLabels,
     this.onViewHistory,
     this.onNextStep,
@@ -182,152 +181,145 @@ class EmergencyAdvancePayoutListCard extends StatelessWidget {
             EmergencyAdvanceNextAction.shortcuts.contains(nextKey)
         ? () => nextStep(nextKey)
         : null;
-    return InkWell(
-      onTap: onTap,
-      child: Card(
-        margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 0, 0, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        top: 10,
-                        right: hasActions ? 4 : 10,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 4,
-                        children: [
-                          SizedBox(
-                            width: double.infinity,
-                            child: Wrap(
-                              spacing: 12,
-                              runSpacing: 4,
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                SolidColorChip(
-                                  label: item.statusLabel(statusLabels),
-                                  color: emergencyAdvanceStatusColor(
-                                    item.status,
-                                  ),
-                                  fontSize: textTheme.labelLarge?.fontSize,
-                                ),
-                                if (!item.nextAction.isResolved)
-                                  EmergencyAdvanceNextActionChip(
-                                    action: item.nextAction,
-                                    onTap: shortcut,
-                                  ),
-                              ],
-                            ),
-                          ),
-                          if (item.employeeName.isNotEmpty)
-                            Text(
-                              item.employeeId.isEmpty
-                                  ? item.employeeName
-                                  : '${item.employeeName} (${item.employeeId})',
-                              style: textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.bold,
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 0, 0, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      top: 10,
+                      right: hasActions ? 4 : 10,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 4,
+                      children: [
+                        SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            spacing: 12,
+                            runSpacing: 4,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              SolidColorChip(
+                                label: item.statusLabel(statusLabels),
+                                color: emergencyAdvanceStatusColor(item.status),
+                                fontSize: textTheme.labelLarge?.fontSize,
                               ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
+                              if (!item.nextAction.isResolved)
+                                EmergencyAdvanceNextActionChip(
+                                  action: item.nextAction,
+                                  onTap: shortcut,
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (item.employeeName.isNotEmpty)
+                          Text(
+                            item.employeeId.isEmpty
+                                ? item.employeeName
+                                : '${item.employeeName} (${item.employeeId})',
+                            style: textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.bold,
                             ),
-                        ],
-                      ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                      ],
                     ),
                   ),
-                  if (hasActions)
-                    PopupMenuButton<void>(
-                      padding: EdgeInsets.zero,
-                      itemBuilder: (context) => [
-                        PopupMenuItem(
-                          onTap: onViewHistory,
-                          child: const Text('View History'),
-                        ),
-                      ],
+                ),
+                if (hasActions)
+                  PopupMenuButton<void>(
+                    padding: EdgeInsets.zero,
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        onTap: onViewHistory,
+                        child: const Text('View History'),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(right: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: ShapeDecoration(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                color: Colors.blueGrey.withAlpha(40),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Wrap(
+                    spacing: 24,
+                    runSpacing: 2,
+                    children: [
+                      TitleValueText(
+                        title: 'Period:',
+                        value: item.payPeriodName,
+                        style: textTheme.labelLarge,
+                      ),
+                      TitleValueText(
+                        title: 'Payroll:',
+                        value: item.payrollLabel,
+                        style: textTheme.labelLarge,
+                      ),
+                    ],
+                  ),
+                  TitleValueText(
+                    title: 'Amount:',
+                    value: formatPayrollAmount(item.amount),
+                    style: textTheme.labelLarge,
+                  ),
+                  if (route != null)
+                    TitleValueText(
+                      title: item.isResolved ? 'Resolved Through:' : 'Via:',
+                      value: item.salaryAdvanceId == null
+                          ? route
+                          : '$route (Advance #${item.salaryAdvanceId})',
+                      style: textTheme.labelLarge,
+                    ),
+                  // Blank until money has gone out, so left off until then.
+                  if (item.disbursementDate != null)
+                    TitleValueText(
+                      title: 'Disbursed:',
+                      value: formatEmergencyAdvanceDate(item.disbursementDate),
+                      style: textTheme.labelLarge,
+                    ),
+                  if (item.reason.isNotEmpty)
+                    TitleValueText(
+                      title: 'Reason:',
+                      value: item.reason,
+                      style: textTheme.labelLarge,
+                      maxLines: 2,
+                      textOverflow: TextOverflow.ellipsis,
                     ),
                 ],
               ),
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(right: 10),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: ShapeDecoration(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  color: Colors.blueGrey.withAlpha(40),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 2,
-                  children: [
-                    Wrap(
-                      spacing: 24,
-                      runSpacing: 2,
-                      children: [
-                        TitleValueText(
-                          title: 'Period:',
-                          value: item.payPeriodName,
-                          style: textTheme.labelLarge,
-                        ),
-                        TitleValueText(
-                          title: 'Payroll:',
-                          value: item.payrollLabel,
-                          style: textTheme.labelLarge,
-                        ),
-                      ],
-                    ),
-                    TitleValueText(
-                      title: 'Amount:',
-                      value: formatPayrollAmount(item.amount),
-                      style: textTheme.labelLarge,
-                    ),
-                    if (route != null)
-                      TitleValueText(
-                        title: item.isResolved ? 'Resolved Through:' : 'Via:',
-                        value: item.salaryAdvanceId == null
-                            ? route
-                            : '$route (Advance #${item.salaryAdvanceId})',
-                        style: textTheme.labelLarge,
-                      ),
-                    // Blank until money has gone out, so left off until then.
-                    if (item.disbursementDate != null)
-                      TitleValueText(
-                        title: 'Disbursed:',
-                        value: formatEmergencyAdvanceDate(
-                          item.disbursementDate,
-                        ),
-                        style: textTheme.labelLarge,
-                      ),
-                    if (item.reason.isNotEmpty)
-                      TitleValueText(
-                        title: 'Reason:',
-                        value: item.reason,
-                        style: textTheme.labelLarge,
-                        maxLines: 2,
-                        textOverflow: TextOverflow.ellipsis,
-                      ),
-                  ],
-                ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: Text(
+                'Created ${formatEarlyPayoutDateTime(item.createdAt)}',
+                style: textTheme.labelLarge,
               ),
-              Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: Text(
-                  'Created ${formatEarlyPayoutDateTime(item.createdAt)}',
-                  style: textTheme.labelLarge,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

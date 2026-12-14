@@ -5,10 +5,15 @@ import 'package:provider/provider.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
+import '../../models/payroll/payroll_disbursement_models.dart';
+import '../../models/payroll/payroll_disbursement_settings_models.dart';
 import '../../models/permission_models.dart';
 import '../../models/salaryAdvance/emergency_advance_payout_models.dart';
 import '../../models/salaryAdvance/my_early_payout_models.dart';
 import '../../providers/salaryAdvanceProviders/emergency_advance_payouts_provider.dart';
+import '../../providers/salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart';
+import '../../repositories/payrollRepositories/payroll_disbursement_repository.dart';
+import '../../repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
 import '../../routes/app_routes.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
@@ -18,19 +23,24 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/filters/company_filter_dropdown.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
+import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/selection_mode_widgets.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
+import '../payroll/modals/payroll_locked_batch_pay_modal.dart';
 import 'emergency_advance_payout_details_screen.dart'
     show EmergencyAdvancePayoutDetailsArgs;
 import 'modals/emergency_advance_bulk_modal.dart';
+import 'modals/emergency_advance_bulk_raise_modal.dart';
 import 'modals/emergency_advance_payout_form_modal.dart';
 import 'modals/emergency_advance_summary_modal.dart';
+import 'modals/salary_advance_disburse_modal.dart';
 import 'utils/emergency_advance_payout_widgets.dart';
 import 'utils/my_early_payout_widgets.dart' show EarlyPayoutMessageSliver;
 import '../../routes/app_navigation.dart';
@@ -55,6 +65,11 @@ class EmergencyAdvancePayoutsArgs {
 /// create goes straight there. Edit, delete and every resolving step live on the
 /// details page; a card's menu offers the record's audit history (`audit-view`)
 /// and the FAB the model-wide one (`audit-view-model`).
+///
+/// Filtered to a next step that can be taken for several records at once (pay
+/// from payroll, raise the advance, disburse it), the list also has a selection
+/// mode that takes it for the ticked rows — see
+/// `EmergencyAdvanceBulkResolveMixin`.
 class EmergencyAdvancePayoutsScreen extends StatefulWidget {
   /// Where a banner on another page sent the user: a company and a next step to
   /// start the list on. Null for a plain visit.
@@ -221,6 +236,92 @@ class _EmergencyAdvancePayoutsScreenState
     _provider.clearSearch();
   }
 
+  /// Takes the filtered step for the ticked requests, from their live state.
+  Future<void> _resolveSelected() async {
+    final provider = _provider;
+    final step = provider.bulkStep;
+    final companyId = provider.selectedCompanyId;
+    if (step == null || companyId == null) return;
+    final records = await provider.prepareBulk();
+    if (records == null || !mounted) return;
+    switch (step) {
+      case EmergencyAdvanceNextAction.payFromPayroll:
+        await _openBulkPay(companyId, records);
+      case EmergencyAdvanceNextAction.startAdvance:
+        await _openSheet(
+          EmergencyAdvanceBulkRaiseModal(
+            records: records,
+            onRaise: provider.bulkStartAdvance,
+          ),
+        );
+      case EmergencyAdvanceNextAction.disburseAdvance:
+        await _openSheet(
+          _BulkDisburseSheet(companyId: companyId, records: records),
+        );
+    }
+  }
+
+  Future<void> _openSheet(Widget sheet) => showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    requestFocus: false,
+    builder: (_) => sheet,
+  );
+
+  /// The payroll pay window with the ticked requests locked in: one voucher.
+  Future<void> _openBulkPay(
+    int companyId,
+    List<EmergencyAdvanceBulkRecord> records,
+  ) async {
+    final provider = _provider;
+    PayrollDisbursementSettingsModel? settings;
+    try {
+      settings = await context
+          .read<PayrollDisbursementRepository>()
+          .fetchSettings(companyId: companyId);
+    } catch (_) {
+      // The window opens on its own defaults; the server still refuses what
+      // cannot be paid.
+    }
+    if (!mounted) return;
+    await _openSheet(
+      PayrollLockedBatchPayModal(
+        title:
+            'Pay ${records.length} Request${records.length == 1 ? '' : 's'} '
+            'from Payroll',
+        companyId: companyId,
+        settings: settings,
+        records: [
+          for (final record in records)
+            PayrollDisbursementRecord(
+              id: record.id,
+              employeeId: record.employeeId,
+              employeeFullName: record.employeeName,
+              isPaid: record.resolution.payroll.isPaid,
+              onHold: record.resolution.payroll.onHold,
+              netSalary: record.resolution.payroll.netSalary ?? 0,
+              amountPaid: record.resolution.payroll.amountPaid ?? 0,
+              outstanding: record.resolution.payroll.outstanding ?? 0,
+              locationName: record.locationName,
+              preferredMethod: '',
+              lastPaymentMethod: '',
+            ),
+        ],
+        // A request for less than is owed starts on what it asked for.
+        initialAmounts: {
+          for (final record in records)
+            if ((record.resolution.payAmount ?? double.infinity) <
+                (record.resolution.payroll.outstanding ?? 0))
+              record.employeeId: record.resolution.payAmount!.toStringAsFixed(
+                2,
+              ),
+        },
+        onSubmit: (payment) => provider.bulkPayFromPayroll(records, payment),
+      ),
+    );
+  }
+
   void _openDetails(int id) {
     AppRoutes.navigatorKey.currentState?.pushNamed(
       AppRoutes.emergencyAdvancePayoutDetails,
@@ -321,6 +422,8 @@ class _EmergencyAdvancePayoutsScreenState
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<EmergencyAdvancePayoutsProvider>();
+    final isSelecting = provider.isSelectionMode;
+    final bulkStep = provider.bulkStep;
     return AppShell(
       currentRoute: AppRoutes.emergencyAdvancePayouts,
       endDrawer: _buildFilters(),
@@ -341,7 +444,30 @@ class _EmergencyAdvancePayoutsScreenState
               isLoading: provider.listStatus == DataUiStatus.loading,
               jumpController: _jumpController,
             ),
-      floatingActionButton: _buildFab(provider),
+      floatingActionButton: isSelecting
+          ? BulkActionBar(
+              actions: [
+                ElevatedButton.icon(
+                  onPressed:
+                      provider.hasSelection &&
+                          !provider.isPreparingBulk &&
+                          !provider.selectionSpansRuns
+                      ? _resolveSelected
+                      : null,
+                  icon: provider.isPreparingBulk
+                      ? const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(emergencyAdvanceNextActionIcon(bulkStep ?? '')),
+                  label: Text(
+                    '${_bulkVerb(bulkStep)} Selected '
+                    '(${provider.selectedCount})',
+                  ),
+                ),
+              ],
+            )
+          : _buildFab(provider),
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
@@ -352,59 +478,99 @@ class _EmergencyAdvancePayoutsScreenState
                 CustomSliverAppBar(
                   floating: true,
                   pinned: true,
-                  title: 'Emergency Advance & Early Payouts',
-                  subtitle: provider.selectedCompany?.name,
-                  actions: [
-                    if (provider.hasViewPermission &&
-                        provider.utilsStatus == DataUiStatus.loaded &&
-                        provider.selectedCompanyId != null)
-                      IconButton(
-                        tooltip: 'Summary',
-                        onPressed: _openSummary,
-                        icon: const Icon(Icons.insights_rounded),
-                      ),
-                    if (provider.hasViewPermission)
-                      IconButton(
-                        tooltip: 'Reports',
-                        onPressed: _openReports,
-                        icon: const Icon(Icons.assessment_outlined),
-                      ),
-                  ],
+                  title: isSelecting
+                      ? '${provider.selectedCount} Selected'
+                      : 'Emergency Advance & Early Payouts',
+                  subtitle: isSelecting ? null : provider.selectedCompany?.name,
+                  actions: isSelecting
+                      ? const []
+                      : [
+                          if (bulkStep != null &&
+                              provider.listStatus == DataUiStatus.loaded)
+                            IconButton(
+                              tooltip: 'Select to ${_bulkVerb(bulkStep)}',
+                              onPressed: provider.enterSelectionMode,
+                              icon: const Icon(Icons.checklist_rounded),
+                            ),
+                          if (provider.hasViewPermission &&
+                              provider.utilsStatus == DataUiStatus.loaded &&
+                              provider.selectedCompanyId != null)
+                            IconButton(
+                              tooltip: 'Summary',
+                              onPressed: _openSummary,
+                              icon: const Icon(Icons.insights_rounded),
+                            ),
+                          if (provider.hasViewPermission)
+                            IconButton(
+                              tooltip: 'Reports',
+                              onPressed: _openReports,
+                              icon: const Icon(Icons.assessment_outlined),
+                            ),
+                        ],
                   appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        bottom: 8,
-                        top: 6,
-                      ),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint:
-                            'Search by employee, pay period, reason, #record...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: 'Emergency Advance Filters',
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: Badge(
-                            isLabelVisible: provider.activeFilterCount > 0,
-                            label: Text('${provider.activeFilterCount}'),
-                            child: const Icon(Icons.filter_alt_rounded),
+                    preferredSize: Size.fromHeight(
+                      kToolbarHeight + 6 + (isSelecting ? 44 : 0),
+                    ),
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.only(
+                            left: 16,
+                            right: 16,
+                            bottom: isSelecting ? 4 : 8,
+                            top: 6,
+                          ),
+                          child: CustomTextFormField(
+                            controller: _searchController,
+                            hint:
+                                'Search by employee, pay period, reason, #record...',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            suffix: _searchController.text.isNotEmpty
+                                ? IconButton(
+                                    onPressed: _clearSearch,
+                                    icon: const Icon(Icons.close_rounded),
+                                  )
+                                : null,
+                            suffixIcon: IconButton(
+                              tooltip: 'Emergency Advance Filters',
+                              onPressed: () =>
+                                  Scaffold.of(context).openEndDrawer(),
+                              icon: Badge(
+                                isLabelVisible: provider.activeFilterCount > 0,
+                                label: Text('${provider.activeFilterCount}'),
+                                child: const Icon(Icons.filter_alt_rounded),
+                              ),
+                            ),
+                            onChanged: (value) => _onSearchChanged(value ?? ''),
+                            maxLines: 1,
                           ),
                         ),
-                        onChanged: (value) => _onSearchChanged(value ?? ''),
-                        maxLines: 1,
-                      ),
+                        if (isSelecting)
+                          SelectionModeBar(
+                            selectedCount: provider.selectedCount,
+                            selectableCount: provider.selectableIds.length,
+                            onToggleSelectAll: provider.toggleSelectAll,
+                            onCancel: provider.exitSelectionMode,
+                          ),
+                      ],
                     ),
                   ),
                 ),
+                if (isSelecting && provider.selectionSpansRuns)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                      child: OutlinedInfoCard(
+                        icon: Icons.warning_amber_rounded,
+                        color: Colors.orange,
+                        isExpanded: true,
+                        message:
+                            'These are in ${provider.selectedRunCount} payroll '
+                            'runs. Filter by one pay period to pay them '
+                            'together.',
+                      ),
+                    ),
+                  ),
                 ..._buildBody(provider),
               ],
             ),
@@ -413,6 +579,13 @@ class _EmergencyAdvancePayoutsScreenState
       ),
     );
   }
+
+  /// What the bulk step does to the ticked rows.
+  static String _bulkVerb(String? step) => switch (step) {
+    EmergencyAdvanceNextAction.startAdvance => 'Raise',
+    EmergencyAdvanceNextAction.disburseAdvance => 'Disburse',
+    _ => 'Pay',
+  };
 
   Widget? _buildFab(EmergencyAdvancePayoutsProvider provider) {
     if (provider.permissionStatus != DataUiStatus.loaded ||
@@ -540,14 +713,25 @@ class _EmergencyAdvancePayoutsScreenState
               itemCount: provider.items.length,
               itemBuilder: (context, index) {
                 final item = provider.items[index];
-                return EmergencyAdvancePayoutListCard(
-                  item: item,
-                  statusLabels: provider.statuses,
+                final selecting = provider.isSelectionMode;
+                return SelectableListItem(
+                  isSelectionMode: selecting,
+                  isSelected: provider.isSelected(item.id),
+                  isSelectable: provider.isBulkSelectable(item),
                   onTap: () => _openDetails(item.id),
-                  onNextStep: (step) => _openStep(item.id, step),
-                  onViewHistory: provider.hasAuditViewPermission
-                      ? () => _openHistoryById(item)
-                      : null,
+                  onLongPress: () => provider.startSelectionMode(item),
+                  onToggleSelected: () => provider.toggleItemSelection(item),
+                  child: EmergencyAdvancePayoutListCard(
+                    item: item,
+                    statusLabels: provider.statuses,
+                    // A tap ticks the row while selecting, chip included.
+                    onNextStep: selecting
+                        ? null
+                        : (step) => _openStep(item.id, step),
+                    onViewHistory: !selecting && provider.hasAuditViewPermission
+                        ? () => _openHistoryById(item)
+                        : null,
+                  ),
                 );
               },
             ),
@@ -673,6 +857,52 @@ class _EmergencyAdvancePayoutsScreenState
           },
         );
       },
+    );
+  }
+}
+
+/// The bulk disbursement of the records' advances, through the Salary Advance
+/// Management sheet. It owns the sheet's account pickers, so they live exactly
+/// as long as the sheet does (its closing animation included).
+class _BulkDisburseSheet extends StatefulWidget {
+  final int companyId;
+  final List<EmergencyAdvanceBulkRecord> records;
+
+  const _BulkDisburseSheet({required this.companyId, required this.records});
+
+  @override
+  State<_BulkDisburseSheet> createState() => _BulkDisburseSheetState();
+}
+
+class _BulkDisburseSheetState extends State<_BulkDisburseSheet> {
+  late final _repository = context.read<SalaryAdvanceManagementRepository>();
+  late final _pickers = SalaryAdvanceErpPickers(_repository);
+
+  @override
+  void dispose() {
+    _pickers.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.read<EmergencyAdvancePayoutsProvider>();
+    return SalaryAdvanceBulkDisburseModal(
+      title: 'Disburse Emergency Advances',
+      companyId: widget.companyId,
+      pickers: _pickers,
+      items: [
+        for (final record in widget.records)
+          if (record.resolution.advance case final advance?)
+            (
+              id: advance.id,
+              employeeName: record.employeeName,
+              employeeId: record.employeeId,
+              periodName: record.payPeriodName,
+              outstanding: advance.toDisburse.toStringAsFixed(2),
+            ),
+      ],
+      onSubmit: (payload) => provider.bulkDisburse(_repository, payload),
     );
   }
 }

@@ -270,6 +270,13 @@ void main() {
           query: {'company_id': '3', 'bank_account_id': 'B1'},
         ),
         ApiCase(
+          'fetchErpChequeLeaves',
+          (r) => r.fetchErpChequeLeaves(companyId: 3, chequeBookId: 'CB1'),
+          method: 'GET',
+          path: ApiEndpoints.loanManagementErpChequeLeaves,
+          query: {'company_id': '3', 'cheque_book_id': 'CB1'},
+        ),
+        ApiCase(
           'fetchOverview',
           (r) => r.fetchOverview(companyId: 3),
           method: 'GET',

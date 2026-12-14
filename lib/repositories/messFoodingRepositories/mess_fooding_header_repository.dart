@@ -194,6 +194,28 @@ class MessFoodingHeaderRepository extends MessFoodingDownloadingRepositoryBase {
     );
   }
 
+  /// `GET …/export-summary-pdf/` — a pay period's disbursement summary, then
+  /// each location's own report. [headerIds] picks the locations (at most 500);
+  /// null takes every header of the period the user can see.
+  Future<DownloadResult> exportSummaryPdf({
+    required int companyId,
+    required int payPeriodId,
+    List<int>? headerIds,
+  }) {
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    return download(
+      endpoint: ApiEndpoints.messFoodingHeaderExportSummaryPdf,
+      queryParams: {
+        'company_id': companyId.toString(),
+        'pay_period_id': payPeriodId.toString(),
+        if (headerIds != null) 'mess_fooding_header_ids': headerIds.join(','),
+      },
+      fileName: 'mess_fooding_summary_$timestamp.pdf',
+      mimeType: MimeType.pdf,
+      failureMessage: 'Failed to export summary PDF.',
+    );
+  }
+
   Future<AuditHistoryByIdResponse<MessFoodingHistoryByIdData>> fetchHistoryById(
     int pk,
   ) {

@@ -347,6 +347,69 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
     );
   }
 
+  /// `bulk-resolution/` — each record's live state, brought up to date: what a
+  /// bulk action on the list acts on, so it never works from a stale row.
+  Future<EmergencyAdvanceBulkResolution> fetchBulkResolution({
+    required int companyId,
+    required List<int> ids,
+  }) async {
+    return EmergencyAdvanceBulkResolution.fromJson(
+      await getJson(
+        ApiEndpoints.emergencyAdvancePayoutBulkResolution,
+        queryParams: {'company_id': companyId, 'ids': ids.join(',')},
+        failureMessage: 'Could not load the selected requests.',
+      ),
+    );
+  }
+
+  /// `bulk-resolve/payroll/` — pays several records of **one** payroll run on
+  /// one voucher. [payment] is the pay window's `{payment_date, amounts,
+  /// disbursement}`. All or nothing: a refusal pays nobody, and names the
+  /// records at fault in its `details['rows']` (`[{id, error}]`).
+  Future<EmergencyAdvanceBulkPayment> bulkResolveViaPayroll({
+    required List<int> ids,
+    required Map<String, dynamic> payment,
+  }) async {
+    final response = await apiService.post(
+      ApiEndpoints.emergencyAdvancePayoutBulkResolvePayroll,
+      data: {...payment, 'ids': ids},
+      requiresAuth: true,
+      backend: backend,
+    );
+    return EmergencyAdvanceBulkPayment.fromJson(
+      decodeOrThrow(
+        response,
+        'The payment did not go through. Nothing was paid.',
+      ),
+    );
+  }
+
+  /// `bulk-resolve/advance/` — raises (and approves) the advances of several
+  /// records. Each is raised or refused on its own.
+  Future<EmergencyAdvanceBulkRaiseResult> bulkStartAdvance({
+    required List<({int id, double amount})> items,
+    String remarks = '',
+  }) async {
+    final response = await apiService.post(
+      ApiEndpoints.emergencyAdvancePayoutBulkResolveAdvance,
+      data: {
+        'items': [
+          for (final item in items)
+            {'id': item.id, 'amount': _amountParam(item.amount)},
+        ],
+        'remarks': remarks,
+      },
+      requiresAuth: true,
+      backend: backend,
+    );
+    return EmergencyAdvanceBulkRaiseResult.fromJson(
+      decodeOrThrow(
+        response,
+        'Could not raise the advances. Nothing was raised.',
+      ),
+    );
+  }
+
   /// `{id}/update/` — only an unresolved record with no advance in progress can
   /// be edited. Fields left out are untouched, so send only what changed: a sent
   /// amount is re-checked against what the record's flow can pay today.

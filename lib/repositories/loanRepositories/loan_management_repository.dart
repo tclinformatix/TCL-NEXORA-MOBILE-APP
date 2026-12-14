@@ -1,6 +1,8 @@
 import '../../models/audit_history_models.dart';
 import '../../models/loan/loan_details_models.dart';
 import '../../models/loan/loan_management_models.dart';
+import '../../models/payroll/payroll_disbursement_models.dart'
+    show PayrollChequeLeaf;
 import '../../models/salaryAdvance/salary_advance_details_models.dart';
 import '../../models/salaryAdvance/salary_advance_management_models.dart';
 import '../../providers/salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart';
@@ -317,6 +319,24 @@ class LoanManagementRepository extends SalaryAdvanceRepositoryBase
       json['cheque_books'],
       SalaryAdvanceErpChequeBookModel.fromJson,
     );
+  }
+
+  @override
+  Future<List<PayrollChequeLeaf>> fetchErpChequeLeaves({
+    required int companyId,
+    required String chequeBookId,
+  }) async {
+    final json = await getJson(
+      ApiEndpoints.loanManagementErpChequeLeaves,
+      queryParams: {'company_id': companyId, 'cheque_book_id': chequeBookId},
+      failureMessage: 'Failed to load the cheque pages',
+    );
+    final leaves = json['leaves'];
+    if (leaves is! List) return const [];
+    return leaves
+        .whereType<Map<String, dynamic>>()
+        .map(PayrollChequeLeaf.fromJson)
+        .toList(growable: false);
   }
 
   static List<T> _list<T>(dynamic raw, T Function(Map<String, dynamic>) parse) {

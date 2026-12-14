@@ -616,6 +616,26 @@ class FakeMessFoodingHeaderRepository extends Fake
     return detail;
   }
 
+  /// Each summary export asked for.
+  final List<({int companyId, int payPeriodId, List<int>? headerIds})>
+  summaryExports = [];
+
+  @override
+  Future<DownloadResult> exportSummaryPdf({
+    required int companyId,
+    required int payPeriodId,
+    List<int>? headerIds,
+  }) async {
+    final error = exportError;
+    if (error != null) throw error;
+    summaryExports.add((
+      companyId: companyId,
+      payPeriodId: payPeriodId,
+      headerIds: headerIds,
+    ));
+    return const DownloadResult(fileName: 'summary.pdf', savedPath: null);
+  }
+
   @override
   Future<DownloadResult> exportPdf({
     required int payPeriodId,
