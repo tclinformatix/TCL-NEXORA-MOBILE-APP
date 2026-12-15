@@ -1,23 +1,15 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 
-import '../../models/messFooding/mess_fooding_common_models.dart';
 import '../../models/permission_models.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
+import '../common/paged_list.dart';
 import 'mess_fooding_history_mixin.dart';
 import 'mess_fooding_messages.dart';
 import 'mess_fooding_permissions_mixin.dart';
-
-/// One page of a header's entries, as the repository answered it.
-class MessFoodingEntryPage<T> {
-  final List<T> items;
-  final MessFoodingPageInfo page;
-
-  const MessFoodingEntryPage({required this.items, required this.page});
-}
 
 /// What a header's two entry lists have in common — the disbursements and the
 /// collections are the same shape of tab: a paginated list scoped to one header,
@@ -39,15 +31,20 @@ abstract class MessFoodingEntryProviderBase<T> extends ChangeNotifier
   String get entryName;
 
   @protected
-  Future<MessFoodingEntryPage<T>> requestPage({
+  Future<PageResult<T>> requestPage({
     required int companyId,
     required int headerId,
     String? startDate,
     String? endDate,
     String? search,
-    int? page,
+    required int page,
     required int pageSize,
+    required CancelToken cancelToken,
   });
+
+  /// The row's own id: the list uses it to drop a row that arrives twice.
+  @protected
+  int idOf(T item);
 
   @protected
   Future<void> requestCreate(Map<String, dynamic> data);
@@ -104,33 +101,21 @@ abstract class MessFoodingEntryProviderBase<T> extends ChangeNotifier
 
   // ── List state ────────────────────────────────────────────────────────────
 
-  DataUiStatus _listStatus = DataUiStatus.initial;
-  String? _listError;
-  List<T> _items = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
+  late final list = PagedList<T>(
+    fetch: _fetchPage,
+    idOf: idOf,
+    notify: notifyListeners,
+    failure: 'Failed to load the $entryName list',
+  );
   String? _searchQuery;
   String? _startDate;
   String? _endDate;
 
-  /// Bumped per list request (and on reset): only the latest one may land.
-  int _listToken = 0;
-
-  DataUiStatus get listStatus => _listStatus;
-  String? get listError => _listError;
-  List<T> get items => _items;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
+  DataUiStatus get listStatus => list.status;
+  String? get listError => list.error;
+  List<T> get items => list.items;
   String? get startDate => _startDate;
   String? get endDate => _endDate;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
 
   /// Whether the list is narrowed by a search or a date.
   bool get hasActiveFilters =>
@@ -147,7 +132,7 @@ abstract class MessFoodingEntryProviderBase<T> extends ChangeNotifier
     final next = query.isEmpty ? null : query;
     if (next == _searchQuery) return;
     _searchQuery = next;
-    await fetchItems(page: 1);
+    await fetchItems();
   }
 
   Future<void> clearSearch() => handleSearch('');
@@ -158,14 +143,14 @@ abstract class MessFoodingEntryProviderBase<T> extends ChangeNotifier
     if (value == _startDate) return;
     _startDate = value;
     notifyListeners();
-    await fetchItems(page: 1);
+    await fetchItems();
   }
 
   Future<void> selectEndDate(String? value) async {
     if (value == _endDate) return;
     _endDate = value;
     notifyListeners();
-    await fetchItems(page: 1);
+    await fetchItems();
   }
 
   Future<void> resetFilters() async {
@@ -173,84 +158,29 @@ abstract class MessFoodingEntryProviderBase<T> extends ChangeNotifier
     _startDate = null;
     _endDate = null;
     notifyListeners();
-    await fetchItems(page: 1);
-  }
-
-  // ── Pagination ────────────────────────────────────────────────────────────
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchItems(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchItems(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchItems(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchItems(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchItems(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchItems(page: 1);
+    await fetchItems();
   }
 
   // ── List ──────────────────────────────────────────────────────────────────
 
-  Future<void> fetchItems({int? page}) async {
-    final companyId = _companyId;
-    final headerId = _headerId;
-    if (companyId == null || headerId == null) return;
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchItems({bool silent = false}) async {
+    if (_companyId == null || _headerId == null) return;
+    await list.refresh(silent: silent);
+  }
 
-    final token = ++_listToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final response = await requestPage(
-        companyId: companyId,
-        headerId: headerId,
-        startDate: _startDate,
-        endDate: _endDate,
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (token != _listToken) return;
-      _items = response.items;
-      _currentPage = response.page.currentPage;
-      _totalPages = response.page.totalPages;
-      _listStatus = response.items.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load the $entryName list';
-      notifyListeners();
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = messFoodingNetworkError;
-      notifyListeners();
-    }
+  Future<PageResult<T>> _fetchPage(int page, int pageSize, CancelToken cancel) {
+    return requestPage(
+      companyId: _companyId!,
+      headerId: _headerId!,
+      startDate: _startDate,
+      endDate: _endDate,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
   }
 
   // ── Create / update / delete ──────────────────────────────────────────────
@@ -262,7 +192,7 @@ abstract class MessFoodingEntryProviderBase<T> extends ChangeNotifier
       failureMessage: 'Failed to create the $entryName',
     );
     // The newest entry sorts first.
-    if (success) await fetchItems(page: 1);
+    if (success) await fetchItems();
     return success;
   }
 
@@ -272,7 +202,7 @@ abstract class MessFoodingEntryProviderBase<T> extends ChangeNotifier
       successMessage: 'Mess fooding $entryName updated successfully',
       failureMessage: 'Failed to update the $entryName',
     );
-    if (success) await fetchItems(page: _currentPage);
+    if (success) await fetchItems(silent: true);
     return success;
   }
 
@@ -282,13 +212,7 @@ abstract class MessFoodingEntryProviderBase<T> extends ChangeNotifier
       successMessage: 'Mess fooding $entryName deleted successfully',
       failureMessage: 'Failed to delete the $entryName',
     );
-    if (success) {
-      // Deleting a page's only row would leave the current page past the end
-      // (the backend answers 404 for it): step back one page.
-      final page = _currentPage ?? 1;
-      final emptiesPage = _items.length == 1 && page > 1;
-      await fetchItems(page: emptiesPage ? page - 1 : page);
-    }
+    if (success) await fetchItems(silent: true);
     return success;
   }
 
@@ -313,17 +237,12 @@ abstract class MessFoodingEntryProviderBase<T> extends ChangeNotifier
 
   @mustCallSuper
   void resetState() {
-    _listToken++;
     resetPermissions();
     clearHistoryById();
 
     _companyId = null;
     _headerId = null;
-    _listStatus = DataUiStatus.initial;
-    _listError = null;
-    _items = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
     _searchQuery = null;
     _startDate = null;
     _endDate = null;

@@ -16,7 +16,7 @@ import '../../widgets/filters/feature_filter_bottom_sheet.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../leaveManagement/utils/leave_filter_date_field.dart';
 import 'utils/mess_fooding_utils.dart';
@@ -55,12 +55,12 @@ class MessFoodingTabAction {
 }
 
 /// A header's entry list as a tab of its details page — the shared shape of the
-/// Disbursements and Collections tabs: a search field with a filter button
-/// (a date range, in a bottom sheet), an optional summary above the list,
-/// pagination, and the floating actions to add an entry, open the model history
-/// and anything extra.
+/// Disbursements and Collections tabs: a search field with a filter button (a
+/// date range, in a bottom sheet), an optional summary above the list, more
+/// rows as it scrolls, and the floating actions to add an entry, open the model
+/// history and anything extra.
 ///
-/// It is its own nested `Scaffold` (per-tab FAB / pagination bar) and drives an
+/// It is its own nested `Scaffold` (per-tab FAB) and drives an
 /// app-wide [MessFoodingEntryProviderBase]: it resets it, tells it which header
 /// it shows, checks the permissions and loads. Whether the rows can be changed
 /// is [canEditHeader] — the header's own `can_edit`, since the list response's
@@ -146,7 +146,6 @@ class MessFoodingEntryTab<T, P extends MessFoodingEntryProviderBase<T>>
 class _MessFoodingEntryTabState<T, P extends MessFoodingEntryProviderBase<T>>
     extends State<MessFoodingEntryTab<T, P>> {
   final _searchController = TextEditingController();
-  final _jumpController = TextEditingController();
   final _startDateController = TextEditingController();
   final _endDateController = TextEditingController();
   Timer? _searchDebounce;
@@ -160,7 +159,6 @@ class _MessFoodingEntryTabState<T, P extends MessFoodingEntryProviderBase<T>>
   @override
   void dispose() {
     _searchController.dispose();
-    _jumpController.dispose();
     _startDateController.dispose();
     _endDateController.dispose();
     _searchDebounce?.cancel();
@@ -181,7 +179,7 @@ class _MessFoodingEntryTabState<T, P extends MessFoodingEntryProviderBase<T>>
     final provider = context.read<P>();
     await provider.checkActionPermissions(context: context, forceRefresh: true);
     if (!mounted || !provider.hasViewPermission) return;
-    await provider.fetchItems(page: provider.currentPage);
+    await provider.fetchItems();
   }
 
   void _onSearchChanged(String value) {
@@ -338,66 +336,46 @@ class _MessFoodingEntryTabState<T, P extends MessFoodingEntryProviderBase<T>>
     return Scaffold(
       resizeToAvoidBottomInset: false,
       floatingActionButton: _buildFab(context, provider),
-      bottomNavigationBar:
-          hasItems &&
-              provider.currentPage != null &&
-              provider.totalPages != null
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage!,
-              totalPages: provider.totalPages!,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: loading,
-              jumpController: _jumpController,
-            )
-          : null,
       body: RefreshIndicator(
         onRefresh: _refresh,
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(child: _searchField(context, provider)),
-            if (provider.permissionStatus == DataUiStatus.initial ||
-                provider.permissionStatus == DataUiStatus.loading)
-              const SliverFillRemaining(
-                child: GenericSkeletonLoader(itemCount: 6, itemHeight: 90),
-              )
-            else if (!provider.hasViewPermission)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: NoPermissionDialog(
-                  requiredPermission: PermissionCheckRequest(
-                    widget.permissionFeature,
-                    PermissionAction.view,
-                  ),
-                ),
-              )
-            else ...[
-              if (widget.summaryBuilder != null)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                    child: widget.summaryBuilder!(context, provider),
-                  ),
-                ),
-              if (loading && !hasItems)
+        child: InfiniteScroll(
+          list: provider.list,
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(child: _searchField(context, provider)),
+              if (provider.permissionStatus == DataUiStatus.initial ||
+                  provider.permissionStatus == DataUiStatus.loading)
                 const SliverFillRemaining(
                   child: GenericSkeletonLoader(itemCount: 6, itemHeight: 90),
                 )
-              else if (provider.listStatus == DataUiStatus.error)
-                _message(provider.listError ?? 'Failed to load the list')
-              else if (provider.listStatus == DataUiStatus.empty)
-                _emptyView(context, provider)
-              else if (hasItems)
-                SliverPadding(
-                  padding: const EdgeInsets.only(bottom: 96),
-                  sliver: SliverList.builder(
+              else if (!provider.hasViewPermission)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: NoPermissionDialog(
+                    requiredPermission: PermissionCheckRequest(
+                      widget.permissionFeature,
+                      PermissionAction.view,
+                    ),
+                  ),
+                )
+              else ...[
+                if (widget.summaryBuilder != null)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                      child: widget.summaryBuilder!(context, provider),
+                    ),
+                  ),
+                if (loading && !hasItems)
+                  const SliverFillRemaining(
+                    child: GenericSkeletonLoader(itemCount: 6, itemHeight: 90),
+                  )
+                else if (provider.listStatus == DataUiStatus.error)
+                  _message(provider.listError ?? 'Failed to load the list')
+                else if (provider.listStatus == DataUiStatus.empty)
+                  _emptyView(context, provider)
+                else if (hasItems) ...[
+                  SliverList.builder(
                     itemCount: provider.items.length,
                     itemBuilder: (context, index) {
                       final item = provider.items[index];
@@ -408,9 +386,11 @@ class _MessFoodingEntryTabState<T, P extends MessFoodingEntryProviderBase<T>>
                       );
                     },
                   ),
-                ),
+                  PagedListFooter(list: provider.list),
+                ],
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

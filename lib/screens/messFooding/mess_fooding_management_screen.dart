@@ -22,7 +22,7 @@ import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/selection_mode_widgets.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
@@ -51,7 +51,6 @@ class MessFoodingManagementScreen extends StatefulWidget {
 
 class _MessFoodingManagementScreenState
     extends State<MessFoodingManagementScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _filterCompanySearchController =
       TextEditingController();
@@ -107,7 +106,6 @@ class _MessFoodingManagementScreenState
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _filterCompanySearchController.dispose();
     _filterMessFoodingSearchController
@@ -333,23 +331,6 @@ class _MessFoodingManagementScreenState
     return AppShell(
       currentRoute: AppRoutes.messFoodingManagement,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.headers.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: isSelecting
           ? _buildBulkActionBar(provider)
           : _buildFab(context, provider),
@@ -357,123 +338,136 @@ class _MessFoodingManagementScreenState
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              // A header opens a page of its own; this keeps the list where it
-              // was when the user comes back.
-              key: const PageStorageKey('mess_fooding_management_list'),
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: isSelecting
-                      ? '${provider.selectedCount} Selected'
-                      : 'Mess Fooding Management',
-                  subtitle: isSelecting ? null : provider.selectedCompany?.name,
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: Size.fromHeight(
-                      kToolbarHeight + 6 + (isSelecting ? 28 : 0),
-                    ),
-                    child: Column(
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.only(
-                            left: 16,
-                            right: 16,
-                            bottom: isSelecting ? 4 : 8,
-                            top: 6,
-                          ),
-                          child: CustomTextFormField(
-                            controller: _searchController,
-                            hint: 'Search company, location or period...',
-                            prefixIcon: const Icon(Icons.search_rounded),
-                            suffix: _searchController.text.isNotEmpty
-                                ? IconButton(
-                                    onPressed: _clearSearch,
-                                    icon: const Icon(Icons.close_rounded),
-                                  )
-                                : null,
-                            suffixIcon: IconButton(
-                              tooltip: 'Mess Fooding Management Filters',
-                              onPressed: () =>
-                                  Scaffold.of(context).openEndDrawer(),
-                              icon: Badge(
-                                isLabelVisible: provider.activeFilterCount > 0,
-                                label: Text('${provider.activeFilterCount}'),
-                                child: const Icon(Icons.filter_alt_rounded),
-                              ),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                // A header opens a page of its own; this keeps the list where it
+                // was when the user comes back.
+                key: const PageStorageKey('mess_fooding_management_list'),
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: isSelecting
+                        ? '${provider.selectedCount} Selected'
+                        : 'Mess Fooding Management',
+                    subtitle: isSelecting
+                        ? null
+                        : provider.selectedCompany?.name,
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: Size.fromHeight(
+                        kToolbarHeight + 6 + (isSelecting ? 28 : 0),
+                      ),
+                      child: Column(
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.only(
+                              left: 16,
+                              right: 16,
+                              bottom: isSelecting ? 4 : 8,
+                              top: 6,
                             ),
-                            onChanged: (v) => _onSearchChanged(v ?? ''),
-                            maxLines: 1,
-                          ),
-                        ),
-                        if (isSelecting)
-                          SelectionModeBar(
-                            selectedCount: provider.selectedCount,
-                            selectableCount: provider.selectableIds.length,
-                            onToggleSelectAll: provider.toggleSelectAll,
-                            onCancel: provider.exitSelectionMode,
-                          ),
-                      ],
-                    ),
-                  ),
-                  actions: isSelecting || !provider.hasBulkActionPermission
-                      ? const []
-                      : [
-                          PopupMenuButton<void>(
-                            tooltip: 'More',
-                            itemBuilder: (context) => [
-                              PopupMenuItem(
-                                onTap: provider.startMultiSelect,
-                                child: const ListTile(
-                                  leading: Icon(Icons.checklist_rounded),
-                                  title: Text('Multi-Select'),
-                                  contentPadding: EdgeInsets.zero,
+                            child: CustomTextFormField(
+                              controller: _searchController,
+                              hint: 'Search company, location or period...',
+                              prefixIcon: const Icon(Icons.search_rounded),
+                              suffix: _searchController.text.isNotEmpty
+                                  ? IconButton(
+                                      onPressed: _clearSearch,
+                                      icon: const Icon(Icons.close_rounded),
+                                    )
+                                  : null,
+                              suffixIcon: IconButton(
+                                tooltip: 'Mess Fooding Management Filters',
+                                onPressed: () =>
+                                    Scaffold.of(context).openEndDrawer(),
+                                icon: Badge(
+                                  isLabelVisible:
+                                      provider.activeFilterCount > 0,
+                                  label: Text('${provider.activeFilterCount}'),
+                                  child: const Icon(Icons.filter_alt_rounded),
                                 ),
                               ),
-                            ],
+                              onChanged: (v) => _onSearchChanged(v ?? ''),
+                              maxLines: 1,
+                            ),
                           ),
+                          if (isSelecting)
+                            SelectionModeBar(
+                              selectedCount: provider.selectedCount,
+                              selectableCount: provider.selectableIds.length,
+                              onToggleSelectAll: provider.toggleSelectAll,
+                              onCancel: provider.exitSelectionMode,
+                            ),
                         ],
-                ),
-
-                if (provider.permissionStatus == DataUiStatus.initial ||
-                    provider.permissionStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
-                  ),
-                ] else if (!provider.hasViewPermission) ...[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: NoPermissionDialog(
-                      requiredPermission: PermissionCheckRequest(
-                        PermissionFeature.messFoodingManagement,
-                        PermissionAction.view,
                       ),
                     ),
+                    actions: isSelecting || !provider.hasBulkActionPermission
+                        ? const []
+                        : [
+                            PopupMenuButton<void>(
+                              tooltip: 'More',
+                              itemBuilder: (context) => [
+                                PopupMenuItem(
+                                  onTap: provider.startMultiSelect,
+                                  child: const ListTile(
+                                    leading: Icon(Icons.checklist_rounded),
+                                    title: Text('Multi-Select'),
+                                    contentPadding: EdgeInsets.zero,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                   ),
-                ] else if (provider.utilsStatus == DataUiStatus.loading ||
-                    provider.listStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.error) ...[
-                  _messageView(
-                    provider.utilsError ?? 'Failed to load filter data',
-                  ),
-                ] else if (provider.selectedCompany == null &&
-                    provider.utilsStatus == DataUiStatus.loaded) ...[
-                  _noCompanySelectedView(),
-                ] else if (provider.listStatus == DataUiStatus.error) ...[
-                  _messageView(
-                    provider.listError ?? 'Failed to load mess fooding headers',
-                  ),
-                ] else if (provider.listStatus == DataUiStatus.empty) ...[
-                  _noItemsView(provider),
-                ] else if (provider.listStatus == DataUiStatus.initial) ...[
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ] else ...[
-                  _buildListView(provider),
+
+                  if (provider.permissionStatus == DataUiStatus.initial ||
+                      provider.permissionStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 110,
+                      ),
+                    ),
+                  ] else if (!provider.hasViewPermission) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: NoPermissionDialog(
+                        requiredPermission: PermissionCheckRequest(
+                          PermissionFeature.messFoodingManagement,
+                          PermissionAction.view,
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.loading ||
+                      provider.listStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 110,
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.error) ...[
+                    _messageView(
+                      provider.utilsError ?? 'Failed to load filter data',
+                    ),
+                  ] else if (provider.selectedCompany == null &&
+                      provider.utilsStatus == DataUiStatus.loaded) ...[
+                    _noCompanySelectedView(),
+                  ] else if (provider.listStatus == DataUiStatus.error) ...[
+                    _messageView(
+                      provider.listError ??
+                          'Failed to load mess fooding headers',
+                    ),
+                  ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                    _noItemsView(provider),
+                  ] else if (provider.listStatus == DataUiStatus.initial) ...[
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ] else ...[
+                    _buildListView(provider),
+                  ],
                 ],
-              ],
+              ),
             ),
           );
         },
@@ -535,28 +529,31 @@ class _MessFoodingManagementScreenState
 
   Widget _buildListView(MessFoodingHeaderProvider provider) {
     final headers = provider.headers;
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: headers.length,
-        itemBuilder: (context, index) {
-          final header = headers[index];
-          return SelectableListItem(
-            isSelectionMode: provider.isSelectionMode,
-            isSelected: provider.isSelected(header.id),
-            isSelectable: provider.isItemSelectable(header),
-            onTap: () => _openDetails(header),
-            onLongPress: () => provider.startSelectionMode(header),
-            onToggleSelected: () => provider.toggleItemSelection(header),
-            child: MessFoodingHeaderListCard(
-              header: header,
-              hasAuditViewPermission:
-                  provider.hasAuditViewPermission && !provider.isSelectionMode,
-              onViewHistory: () => _openHistoryByIdModal(context, header),
-            ),
-          );
-        },
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: headers.length,
+          itemBuilder: (context, index) {
+            final header = headers[index];
+            return SelectableListItem(
+              isSelectionMode: provider.isSelectionMode,
+              isSelected: provider.isSelected(header.id),
+              isSelectable: provider.isItemSelectable(header),
+              onTap: () => _openDetails(header),
+              onLongPress: () => provider.startSelectionMode(header),
+              onToggleSelected: () => provider.toggleItemSelection(header),
+              child: MessFoodingHeaderListCard(
+                header: header,
+                hasAuditViewPermission:
+                    provider.hasAuditViewPermission &&
+                    !provider.isSelectionMode,
+                onViewHistory: () => _openHistoryByIdModal(context, header),
+              ),
+            );
+          },
+        ),
+        PagedListFooter(list: provider.list),
+      ],
     );
   }
 

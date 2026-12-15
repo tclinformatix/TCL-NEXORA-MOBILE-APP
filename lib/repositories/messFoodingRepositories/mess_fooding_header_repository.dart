@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:file_saver/file_saver.dart';
 
 import '../../models/audit_history_models.dart';
@@ -70,6 +71,7 @@ class MessFoodingHeaderRepository extends MessFoodingDownloadingRepositoryBase {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return MessFoodingHeaderListResponseModel.fromJson(
       await getJson(
@@ -84,6 +86,7 @@ class MessFoodingHeaderRepository extends MessFoodingDownloadingRepositoryBase {
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch mess fooding headers',
+        cancelToken: cancelToken,
       ),
     );
   }

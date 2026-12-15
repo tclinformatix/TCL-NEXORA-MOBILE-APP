@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/audit_history_models.dart';
@@ -7,7 +8,6 @@ import '../../models/utils_paginated_list_model.dart';
 import '../../repositories/messFoodingRepositories/mess_fooding_config_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
@@ -15,6 +15,7 @@ import 'mess_fooding_history_mixin.dart';
 import 'mess_fooding_messages.dart';
 import 'mess_fooding_permissions_mixin.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
 /// Mess Fooding Config: the company + location pairs a mess is set up for. A
 /// paginated list filtered by company (always one) and location, with create,
@@ -55,14 +56,12 @@ class MessFoodingConfigProvider extends ChangeNotifier
   // ── Statuses / errors ─────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   String? _utilsError;
-  String? _listError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
 
   // ── Filters ───────────────────────────────────────────────────────────────
 
@@ -100,25 +99,14 @@ class MessFoodingConfigProvider extends ChangeNotifier
 
   // ── List data ─────────────────────────────────────────────────────────────
 
-  List<MessFoodingConfigModel> _configs = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
+  late final list = PagedList<MessFoodingConfigModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load mess fooding configs',
+  );
 
-  /// Bumped per list request (and on reset): only the latest one may land, so
-  /// a slow answer to an earlier filter can never overwrite a newer one.
-  int _listToken = 0;
-
-  List<MessFoodingConfigModel> get configs => _configs;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  List<MessFoodingConfigModel> get configs => list.items;
 
   // ── Utils / company selection ─────────────────────────────────────────────
 
@@ -172,9 +160,7 @@ class MessFoodingConfigProvider extends ChangeNotifier
     if (id != null) {
       await Future.wait([_loadFilterLocations(), fetchConfigs()]);
     } else {
-      _listToken++;
-      _configs = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
     }
   }
@@ -247,83 +233,33 @@ class MessFoodingConfigProvider extends ChangeNotifier
 
   // ── Pagination ────────────────────────────────────────────────────────────
 
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchConfigs(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchConfigs(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchConfigs(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchConfigs(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchConfigs(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchConfigs(page: 1);
-  }
-
   // ── List ──────────────────────────────────────────────────────────────────
 
-  Future<void> fetchConfigs({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchConfigs(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchConfigs(page: 1);
-      return;
-    }
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchConfigs({bool silent = false}) async {
+    if (_selectedCompanyId == null) return;
+    await list.refresh(silent: silent);
+  }
 
-    final token = ++_listToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchConfigs(
-        companyId: companyId,
-        locationId: _selectedLocationId,
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (token != _listToken) return;
-      _configs = response.results;
-      _currentPage = response.page.currentPage;
-      _totalPages = response.page.totalPages;
-      _listStatus = response.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load mess fooding configs';
-      notifyListeners();
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = messFoodingNetworkError;
-      notifyListeners();
-    }
+  Future<PageResult<MessFoodingConfigModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchConfigs(
+      companyId: _selectedCompanyId!,
+      locationId: _selectedLocationId,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.page.count,
+      totalPages: response.page.totalPages,
+    );
   }
 
   // ── Create / delete ───────────────────────────────────────────────────────
@@ -346,7 +282,7 @@ class MessFoodingConfigProvider extends ChangeNotifier
       CustomToast.showToast(messFoodingNetworkError, type: ToastType.error);
     }
     // The newest config sorts first.
-    if (success) await fetchConfigs(page: 1);
+    if (success) await fetchConfigs();
     return success;
   }
 
@@ -368,11 +304,7 @@ class MessFoodingConfigProvider extends ChangeNotifier
       CustomToast.showToast(messFoodingNetworkError, type: ToastType.error);
     }
     if (success) {
-      // Deleting a page's only row would leave the current page past the end
-      // (the backend answers 404 for it): step back one page.
-      final page = _currentPage ?? 1;
-      final emptiesPage = _configs.length == 1 && page > 1;
-      await fetchConfigs(page: emptiesPage ? page - 1 : page);
+      await fetchConfigs(silent: true);
     }
     return success;
   }
@@ -385,20 +317,9 @@ class MessFoodingConfigProvider extends ChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'location': _selectedLocationId,
       'search': _searchQuery,
@@ -410,22 +331,17 @@ class MessFoodingConfigProvider extends ChangeNotifier
     _selectedCompanyId = state['company'] as int?;
     _selectedLocationId = state['location'] as int?;
     _searchQuery = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
-    _listToken++;
     resetPermissions();
     clearHistoryById();
 
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
 
     _companies = const [];
     _selectedCompanyId = null;
@@ -433,9 +349,7 @@ class MessFoodingConfigProvider extends ChangeNotifier
     _searchQuery = null;
     _filterLocations.reset();
 
-    _configs = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
 
     notifyListeners();
   }

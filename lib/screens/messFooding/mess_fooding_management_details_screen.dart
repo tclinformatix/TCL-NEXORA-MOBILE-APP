@@ -93,10 +93,8 @@ class _MessFoodingManagementDetailsScreenState
 
   /// The list provider doesn't share state with this one, so refresh it
   /// explicitly after a change or the list would be stale on going back.
-  Future<void> _refreshList({bool afterDelete = false}) {
-    return context.read<MessFoodingHeaderProvider>().refreshList(
-      afterDelete: afterDelete,
-    );
+  Future<void> _refreshList() {
+    return context.read<MessFoodingHeaderProvider>().refreshList();
   }
 
   /// A disbursement or collection changed: the summary figures are stale.
@@ -155,7 +153,7 @@ class _MessFoodingManagementDetailsScreenState
               .read<MessFoodingHeaderDetailsProvider>()
               .deleteHeader(_id);
           if (!mounted || !success) return;
-          await _refreshList(afterDelete: true);
+          await _refreshList();
           AppRoutes.navigatorKey.currentState?.pop();
         },
       ),

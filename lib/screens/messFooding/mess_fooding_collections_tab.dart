@@ -124,7 +124,7 @@ class MessFoodingCollectionsTab extends StatelessWidget {
     final repository = context.read<MessFoodingCollectionBulkRepository>();
     // An import changes the list and the header's totals behind the sheet.
     Future<void> refresh() async {
-      await provider.fetchItems(page: 1);
+      await provider.fetchItems();
       await onChanged();
     }
 

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/messFooding/mess_fooding_common_models.dart';
 import '../../models/messFooding/mess_fooding_entry_models.dart';
@@ -48,6 +49,7 @@ class MessFoodingCollectionRepository extends MessFoodingRepositoryBase {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return MessFoodingCollectionListResponseModel.fromJson(
       await getJson(
@@ -63,6 +65,7 @@ class MessFoodingCollectionRepository extends MessFoodingRepositoryBase {
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch collection records',
+        cancelToken: cancelToken,
       ),
     );
   }

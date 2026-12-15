@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/messFooding/mess_fooding_common_models.dart';
 import '../../models/messFooding/mess_fooding_config_models.dart';
@@ -51,6 +52,7 @@ class MessFoodingConfigRepository extends MessFoodingRepositoryBase {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return MessFoodingConfigListResponseModel.fromJson(
       await getJson(
@@ -63,6 +65,7 @@ class MessFoodingConfigRepository extends MessFoodingRepositoryBase {
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch mess fooding configs',
+        cancelToken: cancelToken,
       ),
     );
   }
