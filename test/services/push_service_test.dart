@@ -115,6 +115,31 @@ void main() {
     await transport.close();
   });
 
+  group('while it is still starting', () {
+    test('what a token refresh carries waits for it', () async {
+      final ready = Completer<void>();
+      final starting = service.initialize(after: ready.future);
+      var answered = false;
+      final payload = service.payload().whenComplete(() => answered = true);
+      await pumpEventQueue();
+      expect(answered, isFalse);
+
+      ready.complete();
+      await starting;
+      expect((await payload)['fid'], 'fid-1');
+    });
+
+    test('a start that hangs holds nobody up for long', () async {
+      service = build(fidTimeout: const Duration(milliseconds: 20));
+      unawaited(service.initialize(after: Completer<void>().future));
+      expect(await service.fid(), isNull);
+    });
+
+    test('without a start there is nothing to wait for', () async {
+      expect(await service.fid(), isNull);
+    });
+  });
+
   group('while the app is in front', () {
     test('a push is put in the tray and announced', () async {
       await service.initialize();

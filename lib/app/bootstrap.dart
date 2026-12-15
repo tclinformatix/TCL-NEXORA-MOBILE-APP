@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -15,11 +17,10 @@ import '../widgets/general/session_scope.dart';
 import 'app_providers.dart';
 import 'nexora_app.dart';
 
-/// Starts the app: the device-wide services first, then the widget tree.
+/// Starts the app. Only what the first page cannot do without is waited for;
+/// the notification services finish starting behind the splash.
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  await BackendConfig.initialize();
 
   // The bundled country / city data (ODbL) must show its credits and licence.
   registerGeoDataLicenses();
@@ -28,13 +29,6 @@ Future<void> bootstrap() async {
   useBundledFonts();
 
   final notificationService = NotificationService();
-  try {
-    await notificationService.initialize();
-  } catch (e) {
-    debugPrint('NotificationService failed to initialize: $e');
-  }
-  await notificationService.requestPermissions();
-
   // Push notifications belong to the device, so, like the theme, the service is
   // made here and outlives every session. With no Firebase project behind the
   // build it stays off and the rest of the app is unaffected.
@@ -42,11 +36,19 @@ Future<void> bootstrap() async {
     transport: FirebasePushTransport(),
     notifications: notificationService,
   );
-  try {
-    await pushService.initialize();
-  } catch (e) {
-    debugPrint('PushService failed to initialize: $e');
-  }
+  final notificationsReady = _start(
+    'NotificationService',
+    notificationService.initialize,
+  );
+  unawaited(
+    _start(
+      'PushService',
+      () => pushService.initialize(after: notificationsReady),
+    ),
+  );
+
+  // Which servers to talk to: the splash asks one of them who is signed in.
+  await _start('BackendConfig', BackendConfig.initialize);
 
   // A device preference, so it is made here, outside the session: signing out
   // must not reload it.
@@ -59,6 +61,15 @@ Future<void> bootstrap() async {
       pushService: pushService,
     ),
   );
+}
+
+/// Runs [start]; the app goes on without a service that cannot start.
+Future<void> _start(String name, Future<void> Function() start) async {
+  try {
+    await start();
+  } catch (e) {
+    debugPrint('$name failed to initialize: $e');
+  }
 }
 
 /// The whole app, with every provider of a session.

@@ -1,3 +1,4 @@
+import 'dart:async';
 
 import 'dart:ui';
 
@@ -22,6 +23,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/feature_models.dart';
 import '../providers/authProviders/auth_provider.dart';
 import '../routes/app_routes.dart';
+import '../services/notification_service.dart';
 import '../services/platform_capabilities.dart';
 import '../utils/common_primitives.dart';
 import '../widgets/loaders/image_spinner.dart';
@@ -122,6 +124,8 @@ class _AppShellState extends State<AppShell> {
       final isSuperUser = authProvider.currentUser?.isSuperUser ?? false;
       if (userId != null && userId.isNotEmpty) {
         Future.microtask(() => permissionsProvider.ensureLoaded(userId: userId, isSuperUser: isSuperUser, force: true));
+        // Null where a test shows a page on its own.
+        unawaited(context.read<NotificationService?>()?.requestPermissionsOnce());
       }
     });
     super.initState();

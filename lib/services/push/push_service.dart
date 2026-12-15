@@ -52,6 +52,10 @@ class PushService implements DeviceRegistration {
   final Set<String> _seen = {};
 
   bool _available = false;
+
+  /// Completes once it is known whether pushes work here; null until
+  /// [initialize] is called.
+  Completer<void>? _started;
   String? _confirmedFid;
 
   /// Whether this build can receive pushes at all.
@@ -63,10 +67,19 @@ class PushService implements DeviceRegistration {
   /// A new FID replaced the old one: the server has to hear of it.
   void Function()? onFidChanged;
 
-  Future<void> initialize() async {
+  /// Starts listening, once [after] (the notification service getting ready,
+  /// which shows what arrives) is done. The app does not wait for this: an
+  /// [fid] asked for meanwhile does.
+  Future<void> initialize({Future<void>? after}) async {
     current = this;
     _notifications.onPushTapped = (payload) async => _opened(payload);
-    _available = await _transport.start();
+    final started = _started = Completer<void>();
+    try {
+      await after;
+      _available = await _transport.start();
+    } finally {
+      started.complete();
+    }
     if (!_available) return;
 
     _subscriptions
@@ -129,12 +142,16 @@ class PushService implements DeviceRegistration {
   // ── Registration with the server ──────────────────────────────────────────
 
   Future<String?> fid() async {
-    if (!_available) return null;
     try {
-      return await _transport.fid().timeout(fidTimeout);
+      return await _fid().timeout(fidTimeout);
     } on Object {
       return null;
     }
+  }
+
+  Future<String?> _fid() async {
+    await _started?.future;
+    return _available ? _transport.fid() : null;
   }
 
   @override

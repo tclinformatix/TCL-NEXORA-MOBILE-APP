@@ -161,6 +161,21 @@ class NotificationService {
     }
   }
 
+  bool _permissionsAsked = false;
+
+  /// Asks to show notifications, the first time it is called while the app
+  /// runs: from the first page of a session, when the user knows what the app
+  /// is, never before signing in.
+  Future<void> requestPermissionsOnce() async {
+    if (_permissionsAsked) return;
+    _permissionsAsked = true;
+    try {
+      await requestPermissions();
+    } on Object catch (error) {
+      debugPrint('NotificationService.requestPermissions: $error');
+    }
+  }
+
   Future<void> requestPermissions() async {
     if (!kIsWeb && Platform.isIOS) {
       final iosPlugin = _plugin
