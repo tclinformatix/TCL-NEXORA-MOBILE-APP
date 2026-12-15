@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:nexora/models/attendance/workshifts_models.dart';
 
 import '../../models/audit_history_models.dart';
@@ -37,9 +38,11 @@ class WorkshiftsRepository {
       if (companyId != null) 'company_id': companyId,
       if (location) 'location': true,
       if (department) 'department': true,
-      if (locationSearch != null && locationSearch.isNotEmpty) 'location_search': locationSearch,
+      if (locationSearch != null && locationSearch.isNotEmpty)
+        'location_search': locationSearch,
       if (locationId != null) 'location_id': locationId,
-      if (departmentSearch != null && departmentSearch.isNotEmpty) 'department_search': departmentSearch,
+      if (departmentSearch != null && departmentSearch.isNotEmpty)
+        'department_search': departmentSearch,
       ...?pageParams,
     };
 
@@ -52,12 +55,18 @@ class WorkshiftsRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return WorkshiftsUtilsResponse.fromJson(decoded is Map<String, dynamic> ? decoded : {});
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
+      return WorkshiftsUtilsResponse.fromJson(
+        decoded is Map<String, dynamic> ? decoded : {},
+      );
     } else {
       throw ApiException(
         statusCode: response.statusCode,
-        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch workshifts utils',
+        message:
+            _apiService.extractMessage(decoded) ??
+            'Failed to fetch workshifts utils',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }
@@ -70,6 +79,7 @@ class WorkshiftsRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final params = <String, dynamic>{
       if (companyId != null) 'company_id': companyId,
@@ -85,16 +95,22 @@ class WorkshiftsRepository {
       queryParams: params.isEmpty ? null : params,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return WorkshiftsListResponseModel.fromJson(decoded is Map<String, dynamic> ? decoded : {});
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
+      return WorkshiftsListResponseModel.fromJson(
+        decoded is Map<String, dynamic> ? decoded : {},
+      );
     } else {
       throw ApiException(
         statusCode: response.statusCode,
-        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch workshifts',
+        message:
+            _apiService.extractMessage(decoded) ?? 'Failed to fetch workshifts',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }
@@ -109,12 +125,18 @@ class WorkshiftsRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return WorkshiftDetailModel.fromJson(decoded is Map<String, dynamic> ? decoded : {});
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
+      return WorkshiftDetailModel.fromJson(
+        decoded is Map<String, dynamic> ? decoded : {},
+      );
     } else {
       throw ApiException(
         statusCode: response.statusCode,
-        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch workshift details',
+        message:
+            _apiService.extractMessage(decoded) ??
+            'Failed to fetch workshift details',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }
@@ -125,6 +147,7 @@ class WorkshiftsRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final params = <String, dynamic>{
       if (search != null && search.isNotEmpty) 'search': search,
@@ -137,22 +160,31 @@ class WorkshiftsRepository {
       queryParams: params.isEmpty ? null : params,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return WorkshiftEmployeesResponseModel.fromJson(decoded is Map<String, dynamic> ? decoded : {});
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
+      return WorkshiftEmployeesResponseModel.fromJson(
+        decoded is Map<String, dynamic> ? decoded : {},
+      );
     } else {
       throw ApiException(
         statusCode: response.statusCode,
-        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch workshift employees',
+        message:
+            _apiService.extractMessage(decoded) ??
+            'Failed to fetch workshift employees',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }
   }
 
-  Future<WorkshiftDetailModel> createWorkshift(Map<String, dynamic> data) async {
+  Future<WorkshiftDetailModel> createWorkshift(
+    Map<String, dynamic> data,
+  ) async {
     final response = await _apiService.post(
       ApiEndpoints.attendanceWorkshiftsCreate,
       data: data,
@@ -162,18 +194,26 @@ class WorkshiftsRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return WorkshiftDetailModel.fromJson(decoded is Map<String, dynamic> ? decoded : {});
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
+      return WorkshiftDetailModel.fromJson(
+        decoded is Map<String, dynamic> ? decoded : {},
+      );
     } else {
       throw ApiException(
         statusCode: response.statusCode,
-        message: _apiService.extractMessage(decoded) ?? 'Failed to create workshift',
+        message:
+            _apiService.extractMessage(decoded) ?? 'Failed to create workshift',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }
   }
 
-  Future<WorkshiftDetailModel> updateWorkshift(int pk, Map<String, dynamic> data) async {
+  Future<WorkshiftDetailModel> updateWorkshift(
+    int pk,
+    Map<String, dynamic> data,
+  ) async {
     final response = await _apiService.patch(
       ApiEndpoints.attendanceWorkshiftsUpdate(pk.toString()),
       data: data,
@@ -183,12 +223,17 @@ class WorkshiftsRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return WorkshiftDetailModel.fromJson(decoded is Map<String, dynamic> ? decoded : {});
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
+      return WorkshiftDetailModel.fromJson(
+        decoded is Map<String, dynamic> ? decoded : {},
+      );
     } else {
       throw ApiException(
         statusCode: response.statusCode,
-        message: _apiService.extractMessage(decoded) ?? 'Failed to update workshift',
+        message:
+            _apiService.extractMessage(decoded) ?? 'Failed to update workshift',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }
@@ -203,7 +248,9 @@ class WorkshiftsRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       if (decoded is Map<String, dynamic>) {
         final success = decoded['success'];
         if (success is String && success.isNotEmpty) return success;
@@ -212,13 +259,16 @@ class WorkshiftsRepository {
     } else {
       throw ApiException(
         statusCode: response.statusCode,
-        message: _apiService.extractMessage(decoded) ?? 'Failed to delete workshift',
+        message:
+            _apiService.extractMessage(decoded) ?? 'Failed to delete workshift',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }
   }
 
-  Future<AuditHistoryByIdResponse<WorkshiftsHistoryByIdData>> fetchHistoryById(int pk) async {
+  Future<AuditHistoryByIdResponse<WorkshiftsHistoryByIdData>> fetchHistoryById(
+    int pk,
+  ) async {
     final response = await _apiService.get(
       ApiEndpoints.attendanceWorkshiftsHistoryById(pk.toString()),
       requiresAuth: true,
@@ -227,9 +277,14 @@ class WorkshiftsRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       if (decoded is! Map<String, dynamic>) {
-        throw ApiException(statusCode: response.statusCode, message: 'Invalid workshift history response');
+        throw ApiException(
+          statusCode: response.statusCode,
+          message: 'Invalid workshift history response',
+        );
       }
       return AuditHistoryByIdResponse.fromJson(
         json: decoded,
@@ -238,7 +293,9 @@ class WorkshiftsRepository {
     } else {
       throw ApiException(
         statusCode: response.statusCode,
-        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch workshift history',
+        message:
+            _apiService.extractMessage(decoded) ??
+            'Failed to fetch workshift history',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }

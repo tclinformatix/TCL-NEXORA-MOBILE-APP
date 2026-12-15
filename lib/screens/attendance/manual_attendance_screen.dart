@@ -22,7 +22,7 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import '../../modals/audit_history_modal.dart';
@@ -41,7 +41,6 @@ class ManualAttendanceScreen extends StatefulWidget {
 }
 
 class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
 
   final TextEditingController _filterCompanySearchController =
@@ -106,7 +105,6 @@ class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _filterCompanySearchController.dispose();
     _filterLocationSearchController.dispose();
@@ -333,124 +331,114 @@ class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
     return AppShell(
       currentRoute: AppRoutes.attendanceManualAttendance,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.items.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: _buildFab(context, provider),
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: 'Manual Attendance',
-                  subtitle: provider.selectedCompany?.name,
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        bottom: 8,
-                        top: 6,
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: 'Manual Attendance',
+                    subtitle: provider.selectedCompany?.name,
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          bottom: 8,
+                          top: 6,
+                        ),
+                        child: CustomTextFormField(
+                          controller: _searchController,
+                          hint: 'Search by employee name or ID...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffix: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.close_rounded),
+                                )
+                              : null,
+                          suffixIcon: IconButton(
+                            tooltip: 'Manual Attendance Filters',
+                            onPressed: () =>
+                                Scaffold.of(context).openEndDrawer(),
+                            icon: Badge(
+                              isLabelVisible: provider.activeFilterCount > 0,
+                              label: Text('${provider.activeFilterCount}'),
+                              child: const Icon(Icons.filter_alt_rounded),
+                            ),
+                          ),
+                          onChanged: (v) => _onSearchChanged(v ?? ''),
+                          maxLines: 1,
+                        ),
                       ),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: 'Search by employee name or ID...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: 'Manual Attendance Filters',
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: Badge(
-                            isLabelVisible: provider.activeFilterCount > 0,
-                            label: Text('${provider.activeFilterCount}'),
-                            child: const Icon(Icons.filter_alt_rounded),
+                    ),
+                  ),
+
+                  if (provider.permissionStatus == DataUiStatus.initial ||
+                      provider.permissionStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  ] else if (!provider.hasViewPermission) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: NoPermissionDialog(
+                        requiredPermission: PermissionCheckRequest(
+                          PermissionFeature.manualAttendance,
+                          PermissionAction.view,
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.loading ||
+                      provider.listStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 6,
+                        itemHeight: 140,
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.error) ...[
+                    SliverFillRemaining(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            provider.utilsError ?? 'Failed to load filter data',
                           ),
                         ),
-                        onChanged: (v) => _onSearchChanged(v ?? ''),
-                        maxLines: 1,
                       ),
                     ),
-                  ),
-                ),
-
-                if (provider.permissionStatus == DataUiStatus.initial ||
-                    provider.permissionStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                ] else if (!provider.hasViewPermission) ...[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: NoPermissionDialog(
-                      requiredPermission: PermissionCheckRequest(
-                        PermissionFeature.manualAttendance,
-                        PermissionAction.view,
-                      ),
-                    ),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.loading ||
-                    provider.listStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 6, itemHeight: 140),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.error) ...[
-                  SliverFillRemaining(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          provider.utilsError ?? 'Failed to load filter data',
+                  ] else if (provider.selectedCompany == null) ...[
+                    _noCompanySelectedView(),
+                  ] else if (provider.listStatus == DataUiStatus.error) ...[
+                    SliverFillRemaining(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            provider.listError ??
+                                'Failed to load manual attendance',
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ] else if (provider.selectedCompany == null) ...[
-                  _noCompanySelectedView(),
-                ] else if (provider.listStatus == DataUiStatus.error) ...[
-                  SliverFillRemaining(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          provider.listError ??
-                              'Failed to load manual attendance',
-                        ),
-                      ),
-                    ),
-                  ),
-                ] else if (provider.listStatus == DataUiStatus.empty) ...[
-                  _noItemsView(provider),
-                ] else if (provider.listStatus == DataUiStatus.initial) ...[
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ] else ...[
-                  _buildListView(context, provider),
+                  ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                    _noItemsView(provider),
+                  ] else if (provider.listStatus == DataUiStatus.initial) ...[
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ] else ...[
+                    _buildListView(context, provider),
+                  ],
                 ],
-              ],
+              ),
             ),
           );
         },
@@ -521,21 +509,27 @@ class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
     BuildContext context,
     ManualAttendanceProvider provider,
   ) {
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64, top: 8),
-      sliver: SliverList.builder(
-        itemCount: provider.items.length,
-        itemBuilder: (context, index) {
-          final item = provider.items[index];
-          return ManualAttendanceCard(
-            item: item,
-            statusChoices: provider.statusChoices,
-            canEdit:
-                provider.hasUpdatePermission || provider.hasCreatePermission,
-            onEdit: () => _openFormModal(context, item: item),
-          );
-        },
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.only(top: 8),
+          sliver: SliverList.builder(
+            itemCount: provider.items.length,
+            itemBuilder: (context, index) {
+              final item = provider.items[index];
+              return ManualAttendanceCard(
+                item: item,
+                statusChoices: provider.statusChoices,
+                canEdit:
+                    provider.hasUpdatePermission ||
+                    provider.hasCreatePermission,
+                onEdit: () => _openFormModal(context, item: item),
+              );
+            },
+          ),
+        ),
+        PagedListFooter(list: context.read<ManualAttendanceProvider>().list),
+      ],
     );
   }
 

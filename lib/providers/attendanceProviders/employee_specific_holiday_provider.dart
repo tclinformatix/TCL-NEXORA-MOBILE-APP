@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -13,6 +14,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
 enum HolidayFormEntity { location, department, designation, employee }
 
@@ -87,17 +89,15 @@ class EmployeeSpecificHolidayProvider extends ChangeNotifier
   }
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _historyStatus = DataUiStatus.initial;
   String? _utilsError;
-  String? _listError;
   String? _historyError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get historyStatus => _historyStatus;
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get historyError => _historyError;
 
   List<HolidayCompanyModel> _companies = const [];
@@ -145,20 +145,14 @@ class EmployeeSpecificHolidayProvider extends ChangeNotifier
   bool filterIsLoadingMore(HolidayFormEntity entity) =>
       _filterLoadingMore[entity] ?? false;
 
-  List<EmployeeSpecificHolidayModel> _holidays = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = 20;
+  late final list = PagedList<EmployeeSpecificHolidayModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load employee holidays',
+  );
   String? _search;
-  List<EmployeeSpecificHolidayModel> get holidays => _holidays;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-  bool get canGoPrevious => (_currentPage ?? 1) > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  List<EmployeeSpecificHolidayModel> get holidays => list.items;
 
   AuditHistoryByIdResponse<EmployeeHolidayHistoryData>? _history;
   AuditHistoryByIdResponse<EmployeeHolidayHistoryData>? get history => _history;
@@ -250,7 +244,7 @@ class EmployeeSpecificHolidayProvider extends ChangeNotifier
     } finally {
       notifyListeners();
     }
-    await fetchHolidays(force: true);
+    await fetchHolidays();
   }
 
   void _applyFilterResult(EmployeeHolidayUtilsResponse result) {
@@ -266,8 +260,7 @@ class EmployeeSpecificHolidayProvider extends ChangeNotifier
     notifyListeners();
     if (id == null) {
       _clearFilterPages();
-      _holidays = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
       return;
     }
@@ -286,7 +279,7 @@ class EmployeeSpecificHolidayProvider extends ChangeNotifier
       designation: true,
       employee: true,
     );
-    await fetchHolidays(force: true);
+    await fetchHolidays();
   }
 
   Future<void> selectDepartment(int? id) async {
@@ -296,19 +289,19 @@ class EmployeeSpecificHolidayProvider extends ChangeNotifier
     _selectedEmployeeId = null;
     notifyListeners();
     await _reloadDependentFilterOptions(designation: true, employee: true);
-    await fetchHolidays(force: true);
+    await fetchHolidays();
   }
 
   Future<void> selectDesignation(int? id) async {
     _selectedDesignationId = id;
     notifyListeners();
-    await fetchHolidays(force: true);
+    await fetchHolidays();
   }
 
   Future<void> selectEmployee(String? id) async {
     _selectedEmployeeId = id;
     notifyListeners();
-    await fetchHolidays(force: true);
+    await fetchHolidays();
   }
 
   Future<void> _reloadDependentFilterOptions({
@@ -392,68 +385,43 @@ class EmployeeSpecificHolidayProvider extends ChangeNotifier
 
   Future<void> handleSearch(String query) async {
     _search = query.trim().isEmpty ? null : query.trim();
-    await fetchHolidays(force: true);
+    await fetchHolidays();
   }
 
-  Future<void> fetchHolidays({int? page, bool force = false}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchHolidays(force: force, page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error)
-        await fetchHolidays(force: force, page: 1);
-      return;
-    }
-    if (!force && _listStatus == DataUiStatus.loading) return;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-    try {
-      final response = await _repository.fetchEmployeeHolidays(
-        companyId: _selectedCompanyId,
-        locationId: _selectedLocationId,
-        departmentId: _selectedDepartmentId,
-        designationId: _selectedDesignationId,
-        employeeId: _selectedEmployeeId,
-        page: page,
-        search: _search,
-        pageSize: _pageSize,
-      );
-      _holidays = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _listStatus = _holidays.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (error) {
-      _listStatus = DataUiStatus.error;
-      _listError = error.message ?? 'Failed to load employee holidays';
-    } catch (_) {
-      _listStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-    }
-    notifyListeners();
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchHolidays({bool silent = false}) async {
+    await list.refresh(silent: silent);
   }
 
-  Future<void> goToFirstPage() => fetchHolidays(page: 1, force: true);
-  Future<void> goToPreviousPage() =>
-      fetchHolidays(page: (_currentPage ?? 2) - 1, force: true);
-  Future<void> goToNextPage() =>
-      fetchHolidays(page: (_currentPage ?? 0) + 1, force: true);
-  Future<void> goToLastPage() => fetchHolidays(page: _totalPages, force: true);
-  Future<void> jumpToPage(int page) => fetchHolidays(page: page, force: true);
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchHolidays(page: 1, force: true);
+  Future<PageResult<EmployeeSpecificHolidayModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchEmployeeHolidays(
+      companyId: _selectedCompanyId,
+      locationId: _selectedLocationId,
+      departmentId: _selectedDepartmentId,
+      designationId: _selectedDesignationId,
+      employeeId: _selectedEmployeeId,
+      page: page,
+      search: _search,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   Future<bool> createHoliday(Map<String, dynamic> data) async => _mutate(
     () => _repository.createEmployeeHoliday(data),
     success: 'Employee holiday created successfully',
     failure: 'Failed to create employee holiday',
+    keepPlace: false,
   );
 
   Future<bool> updateHoliday(int id, Map<String, dynamic> data) async =>
@@ -473,11 +441,12 @@ class EmployeeSpecificHolidayProvider extends ChangeNotifier
     Future<Object?> Function() operation, {
     required String success,
     required String failure,
+    bool keepPlace = true,
   }) async {
     try {
       await operation();
       CustomToast.showToast(success, type: ToastType.success);
-      await fetchHolidays(force: true);
+      await fetchHolidays(silent: keepPlace);
       return true;
     } on ApiException catch (error) {
       CustomToast.showToast(error.message ?? failure, type: ToastType.error);
@@ -838,7 +807,7 @@ class EmployeeSpecificHolidayProvider extends ChangeNotifier
             : '${result.successful} succeeded, ${result.failed} failed',
         type: result.failed == 0 ? ToastType.success : ToastType.warning,
       );
-      await fetchHolidays(force: true);
+      await fetchHolidays(silent: true);
       return result;
     } on ApiException catch (error) {
       CustomToast.showToast(
@@ -858,20 +827,9 @@ class EmployeeSpecificHolidayProvider extends ChangeNotifier
   }
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'location': _selectedLocationId,
       'department': _selectedDepartmentId,
@@ -889,17 +847,13 @@ class EmployeeSpecificHolidayProvider extends ChangeNotifier
     _selectedDesignationId = state['designation'] as int?;
     _selectedEmployeeId = state['employee'] as String?;
     _search = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   void resetDataAndState() {
-    _restoredPage = null;
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _historyStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
     _historyError = null;
     _companies = const [];
     _dayChoices = const {};
@@ -911,9 +865,7 @@ class EmployeeSpecificHolidayProvider extends ChangeNotifier
     _clearFilterPages();
     _filterLoadingMore.clear();
     _filterSearch.clear();
-    _holidays = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
     _search = null;
     _history = null;
     _formLocations = UtilsPaginatedList.initial();

@@ -21,12 +21,7 @@ void main() {
     await w.attempt(() => p.selectStartDate(DateTime(2026, 12, 1)));
     await w.attempt(() => p.selectEndDate(DateTime(2026, 12, 1)));
     await w.attempt(() => p.resetFilters());
-    await w.attempt(() => p.goToFirstPage());
-    await w.attempt(() => p.goToPreviousPage());
-    await w.attempt(() => p.goToNextPage());
-    await w.attempt(() => p.goToLastPage());
-    await w.attempt(() => p.jumpToPage(1));
-    await w.attempt(() => p.changePageSize(1));
+    await w.attempt(() => p.list.loadMore());
     await w.attempt(() => p.fetchHistoryById(id: 1, force: true));
     await w.attempt(
       () => p.fetchCreateAttendance(companyId: 1, date: DateTime(2026, 12, 1)),

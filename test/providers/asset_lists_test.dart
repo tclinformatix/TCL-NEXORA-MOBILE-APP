@@ -177,7 +177,9 @@ void main() {
       ]);
     });
 
-    testWidgets('a save keeps the loaded rows on screen throughout', (tester) async {
+    testWidgets('a save keeps the loaded rows on screen throughout', (
+      tester,
+    ) async {
       await tester.pumpWidget(_toasts);
       await provider.fetchFuelLogs();
       await provider.fuelList.loadMore();
@@ -215,19 +217,22 @@ void main() {
     });
   });
 
-  test('searching the assets of a category leaves its sub-categories', () async {
-    final repository = _Categories();
-    final provider = AssetCategoryDetailsProvider(repository: repository);
-    await provider.fetchAssetCategoryDetails(id: '1');
-    await provider.fetchAssetCategorySubCategories();
-    await provider.handleAssetCategoryAssetsSearch('x');
-    await provider.assetList.loadMore();
-    expect(repository.calls, [
-      (list: 'sub', page: 1, pageSize: 30, search: null),
-      (list: 'asset', page: 1, pageSize: 30, search: 'x'),
-      (list: 'asset', page: 2, pageSize: 30, search: 'x'),
-    ]);
-    expect(provider.assetCategorySubCategories, hasLength(30));
-    expect(provider.assetCategoryAssets, hasLength(60));
-  });
+  test(
+    'searching the assets of a category leaves its sub-categories',
+    () async {
+      final repository = _Categories();
+      final provider = AssetCategoryDetailsProvider(repository: repository);
+      await provider.fetchAssetCategoryDetails(id: '1');
+      await provider.fetchAssetCategorySubCategories();
+      await provider.handleAssetCategoryAssetsSearch('x');
+      await provider.assetList.loadMore();
+      expect(repository.calls, [
+        (list: 'sub', page: 1, pageSize: 30, search: null),
+        (list: 'asset', page: 1, pageSize: 30, search: 'x'),
+        (list: 'asset', page: 2, pageSize: 30, search: 'x'),
+      ]);
+      expect(provider.assetCategorySubCategories, hasLength(30));
+      expect(provider.assetCategoryAssets, hasLength(60));
+    },
+  );
 }

@@ -19,7 +19,7 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'workshifts_screen.dart' show WorkshiftFormModal;
@@ -198,7 +198,7 @@ class _WorkshiftDetailsTabState extends State<_WorkshiftDetailsTab> {
     if (result == null || !context.mounted) return;
     final success = await provider.updateWorkshift(widget.workshiftId, result);
     if (!context.mounted || !success) return;
-    unawaited(context.read<WorkshiftsProvider>().fetchWorkshifts());
+    unawaited(context.read<WorkshiftsProvider>().fetchWorkshifts(silent: true));
   }
 
   void _confirmDelete(BuildContext context, WorkshiftDetailModel details) {
@@ -219,7 +219,9 @@ class _WorkshiftDetailsTabState extends State<_WorkshiftDetailsTab> {
           final provider = context.read<WorkshiftDetailsProvider>();
           final success = await provider.deleteWorkshift(widget.workshiftId);
           if (!context.mounted || !success) return;
-          await context.read<WorkshiftsProvider>().fetchWorkshifts();
+          await context.read<WorkshiftsProvider>().fetchWorkshifts(
+            silent: true,
+          );
           if (!context.mounted) return;
           AppRoutes.navigatorKey.currentState?.pop();
         },
@@ -304,9 +306,7 @@ class _WorkshiftDetailsTabState extends State<_WorkshiftDetailsTab> {
       );
     }
 
-    return ExpandableFab(
-      children: actions,
-    );
+    return ExpandableFab(children: actions);
   }
 
   @override
@@ -515,13 +515,11 @@ class _AssignedEmployeesTab extends StatefulWidget {
 
 class _AssignedEmployeesTabState extends State<_AssignedEmployeesTab> {
   final _searchController = TextEditingController();
-  final _jumpController = TextEditingController();
   Timer? _debounce;
 
   @override
   void dispose() {
     _searchController.dispose();
-    _jumpController.dispose();
     _debounce?.cancel();
     super.dispose();
   }
@@ -553,122 +551,105 @@ class _AssignedEmployeesTabState extends State<_AssignedEmployeesTab> {
     final provider = context.watch<WorkshiftDetailsProvider>();
     final isLoading = provider.employeesStatus == DataUiStatus.loading;
     final hasItems = provider.employees.isNotEmpty;
-    final hasPagination =
-        hasItems &&
-        provider.employeesCurrentPage != null &&
-        provider.employeesTotalPages != null;
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      bottomNavigationBar: hasPagination
-          ? PaginationNavigationWidget(
-              currentPage: provider.employeesCurrentPage!,
-              totalPages: provider.employeesTotalPages!,
-              pageSize: provider.employeesPageSize,
-              onPageSizeChanged: (pageSize) => provider
-                  .changeEmployeesPageSize(widget.workshiftId, pageSize),
-              canGoPrevious: provider.employeesCanGoPrevious,
-              canGoNext: provider.employeesCanGoNext,
-              onPrevious: () =>
-                  provider.goToPreviousEmployeesPage(widget.workshiftId),
-              onNext: () => provider.goToNextEmployeesPage(widget.workshiftId),
-              onFirst: () =>
-                  provider.goToFirstEmployeesPage(widget.workshiftId),
-              onLast: () => provider.goToLastEmployeesPage(widget.workshiftId),
-              jumpToPage: (page) =>
-                  provider.jumpToEmployeesPage(widget.workshiftId, page),
-              isLoading: isLoading,
-              jumpController: _jumpController,
-            )
-          : null,
       body: RefreshIndicator(
         onRefresh: () => provider.fetchEmployees(widget.workshiftId),
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: CustomTextFormField(
-                  controller: _searchController,
-                  hint: 'Search assigned employees...',
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  suffix: _searchController.text.isNotEmpty
-                      ? IconButton(
-                          onPressed: _clearSearch,
-                          icon: const Icon(Icons.close_rounded),
-                        )
-                      : null,
-                  onChanged: (v) => _onSearchChanged(v ?? ''),
-                  maxLines: 1,
+        child: InfiniteScroll(
+          list: provider.employeesList,
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: CustomTextFormField(
+                    controller: _searchController,
+                    hint: 'Search assigned employees...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffix: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            onPressed: _clearSearch,
+                            icon: const Icon(Icons.close_rounded),
+                          )
+                        : null,
+                    onChanged: (v) => _onSearchChanged(v ?? ''),
+                    maxLines: 1,
+                  ),
                 ),
               ),
-            ),
 
-            if (isLoading && !hasItems) ...[
-              const SliverFillRemaining(
-                child: GenericSkeletonLoader(itemCount: 6, itemHeight: 80),
-              ),
-            ] else if (provider.employeesStatus == DataUiStatus.error) ...[
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      provider.employeesError ??
-                          'Failed to load assigned employees',
-                      textAlign: TextAlign.center,
+              if (isLoading && !hasItems) ...[
+                const SliverFillRemaining(
+                  child: GenericSkeletonLoader(itemCount: 6, itemHeight: 80),
+                ),
+              ] else if (provider.employeesStatus == DataUiStatus.error) ...[
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        provider.employeesError ??
+                            'Failed to load assigned employees',
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ] else if (provider.employeesStatus == DataUiStatus.empty) ...[
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          _searchController.text.isNotEmpty
-                              ? Icons.search_off_rounded
-                              : Icons.people_outline_rounded,
-                          size: 60,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          _searchController.text.isNotEmpty
-                              ? 'No Results Found'
-                              : 'No Assigned Employees',
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          _searchController.text.isNotEmpty
-                              ? 'Try adjusting your search.'
-                              : 'No employees are currently assigned to this workshift.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+              ] else if (provider.employeesStatus == DataUiStatus.empty) ...[
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            _searchController.text.isNotEmpty
+                                ? Icons.search_off_rounded
+                                : Icons.people_outline_rounded,
+                            size: 60,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            _searchController.text.isNotEmpty
+                                ? 'No Results Found'
+                                : 'No Assigned Employees',
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _searchController.text.isNotEmpty
+                                ? 'Try adjusting your search.'
+                                : 'No employees are currently assigned to this workshift.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ] else if (hasItems) ...[
-              SliverPadding(
-                padding: const EdgeInsets.only(bottom: 16),
-                sliver: SliverList.builder(
-                  itemCount: provider.employees.length,
-                  itemBuilder: (context, index) =>
-                      _EmployeeCard(item: provider.employees[index]),
+              ] else if (hasItems) ...[
+                SliverMainAxisGroup(
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      sliver: SliverList.builder(
+                        itemCount: provider.employees.length,
+                        itemBuilder: (context, index) =>
+                            _EmployeeCard(item: provider.employees[index]),
+                      ),
+                    ),
+                    PagedListFooter(list: provider.employeesList),
+                  ],
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

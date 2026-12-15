@@ -28,7 +28,7 @@ import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'employee_regularization_screen.dart' show EmployeeRegularizationCard;
@@ -72,7 +72,6 @@ class MyRegularizationRequestScreen extends StatefulWidget {
 
 class _MyRegularizationRequestScreenState
     extends State<MyRegularizationRequestScreen> {
-  final _jumpController = TextEditingController();
   final _companySearchController = TextEditingController();
   final _startDateController = TextEditingController();
   final _endDateController = TextEditingController();
@@ -102,7 +101,6 @@ class _MyRegularizationRequestScreenState
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _companySearchController.dispose();
     _startDateController.dispose();
     _endDateController.dispose();
@@ -206,48 +204,34 @@ class _MyRegularizationRequestScreenState
     return AppShell(
       currentRoute: AppRoutes.attendanceMyRegularizationRequest,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.items.isEmpty
-          ? null
-          : PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            ),
       floatingActionButton: _buildFab(context, provider),
       child: Builder(
         builder: (context) => RefreshIndicator(
           onRefresh: _refresh,
-          child: CustomScrollView(
-            slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                title: 'My Regularization Request',
-                subtitle: provider.selectedCompany?.name,
-                actions: [
-                  IconButton(
-                    tooltip: 'Filters',
-                    onPressed: () => Scaffold.of(context).openEndDrawer(),
-                    icon: Badge(
-                      isLabelVisible: provider.activeFilterCount > 0,
-                      label: Text('${provider.activeFilterCount}'),
-                      child: const Icon(Icons.filter_alt_rounded),
+          child: InfiniteScroll(
+            list: provider.list,
+            child: CustomScrollView(
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: 'My Regularization Request',
+                  subtitle: provider.selectedCompany?.name,
+                  actions: [
+                    IconButton(
+                      tooltip: 'Filters',
+                      onPressed: () => Scaffold.of(context).openEndDrawer(),
+                      icon: Badge(
+                        isLabelVisible: provider.activeFilterCount > 0,
+                        label: Text('${provider.activeFilterCount}'),
+                        child: const Icon(Icons.filter_alt_rounded),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              ..._buildBody(provider),
-            ],
+                  ],
+                ),
+                ..._buildBody(provider),
+              ],
+            ),
           ),
         ),
       ),
@@ -394,26 +378,31 @@ class _MyRegularizationRequestScreenState
       return const [SliverToBoxAdapter(child: SizedBox.shrink())];
     }
     return [
-      SliverPadding(
-        padding: const EdgeInsets.only(top: 6, bottom: 72),
-        sliver: SliverList.builder(
-          itemCount: provider.items.length,
-          itemBuilder: (context, index) {
-            final item = provider.items[index];
-            return EmployeeRegularizationCard(
-              item: item,
-              attendanceChoices: provider.attendanceChoices,
-              requestStatusChoices: provider.statusChoices,
-              onTap: () => AppRoutes.navigatorKey.currentState?.pushNamed(
-                AppRoutes.attendanceMyRegularizationRequestDetails,
-                arguments: item.id,
-              ),
-              onViewHistory: provider.hasAuditViewPermission
-                  ? () => _openHistory(context, item)
-                  : null,
-            );
-          },
-        ),
+      SliverMainAxisGroup(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.only(top: 6),
+            sliver: SliverList.builder(
+              itemCount: provider.items.length,
+              itemBuilder: (context, index) {
+                final item = provider.items[index];
+                return EmployeeRegularizationCard(
+                  item: item,
+                  attendanceChoices: provider.attendanceChoices,
+                  requestStatusChoices: provider.statusChoices,
+                  onTap: () => AppRoutes.navigatorKey.currentState?.pushNamed(
+                    AppRoutes.attendanceMyRegularizationRequestDetails,
+                    arguments: item.id,
+                  ),
+                  onViewHistory: provider.hasAuditViewPermission
+                      ? () => _openHistory(context, item)
+                      : null,
+                );
+              },
+            ),
+          ),
+          PagedListFooter(list: provider.list),
+        ],
       ),
     ];
   }

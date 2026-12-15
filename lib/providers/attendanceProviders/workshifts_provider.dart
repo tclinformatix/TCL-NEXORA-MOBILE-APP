@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -13,6 +14,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
 class WorkshiftsProvider extends ChangeNotifier
     implements NavigationRestorable {
@@ -104,19 +106,17 @@ class WorkshiftsProvider extends ChangeNotifier
   // ── Statuses / errors ─────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
   String? _historyByIdError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get historyByIdError => _historyByIdError;
 
   // ── Company (filter) ──────────────────────────────────────────────────────
@@ -199,22 +199,15 @@ class WorkshiftsProvider extends ChangeNotifier
 
   // ── List data ─────────────────────────────────────────────────────────────
 
-  List<WorkshiftListItemModel> _workshifts = const [];
-  List<WorkshiftListItemModel> get workshifts => _workshifts;
+  late final list = PagedList<WorkshiftListItemModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load workshifts',
+  );
+  List<WorkshiftListItemModel> get workshifts => list.items;
 
   String? _searchQuery;
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = 20;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
 
   // ── History ───────────────────────────────────────────────────────────────
 
@@ -286,8 +279,7 @@ class WorkshiftsProvider extends ChangeNotifier
     if (id != null) {
       await _loadCompanyScopedData();
     } else {
-      _workshifts = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
     }
   }
@@ -617,78 +609,33 @@ class WorkshiftsProvider extends ChangeNotifier
 
   // ── Pagination ────────────────────────────────────────────────────────────
 
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchWorkshifts(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchWorkshifts(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchWorkshifts(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchWorkshifts(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchWorkshifts(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchWorkshifts(page: 1);
-  }
-
   // ── List CRUD ─────────────────────────────────────────────────────────────
 
-  Future<void> fetchWorkshifts({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchWorkshifts(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchWorkshifts(page: 1);
-      return;
-    }
-    if (_listStatus == DataUiStatus.loading) return;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchWorkshifts({bool silent = false}) async {
+    await list.refresh(silent: silent);
+  }
 
-    try {
-      final response = await _repository.fetchWorkshifts(
-        companyId: _selectedCompanyId,
-        locationId: _selectedLocationId,
-        departmentId: _selectedDepartmentId,
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      _workshifts = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _listStatus = response.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load workshifts';
-      notifyListeners();
-    } catch (_) {
-      _listStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
+  Future<PageResult<WorkshiftListItemModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchWorkshifts(
+      companyId: _selectedCompanyId,
+      locationId: _selectedLocationId,
+      departmentId: _selectedDepartmentId,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   Future<bool> createWorkshift(Map<String, dynamic> data) async {
@@ -735,7 +682,7 @@ class WorkshiftsProvider extends ChangeNotifier
         type: ToastType.error,
       );
     }
-    if (success) await fetchWorkshifts();
+    if (success) await fetchWorkshifts(silent: true);
     return success;
   }
 
@@ -759,7 +706,7 @@ class WorkshiftsProvider extends ChangeNotifier
         type: ToastType.error,
       );
     }
-    if (success) await fetchWorkshifts();
+    if (success) await fetchWorkshifts(silent: true);
     return success;
   }
 
@@ -811,20 +758,9 @@ class WorkshiftsProvider extends ChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'location': _selectedLocationId,
       'department': _selectedDepartmentId,
@@ -838,19 +774,15 @@ class WorkshiftsProvider extends ChangeNotifier
     _selectedLocationId = state['location'] as int?;
     _selectedDepartmentId = state['department'] as int?;
     _searchQuery = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _historyByIdStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
     _historyByIdError = null;
 
     _companies = const [];
@@ -876,10 +808,8 @@ class WorkshiftsProvider extends ChangeNotifier
     _formDepartmentsLoadingMore = false;
     _formDepartmentSearch = '';
 
-    _workshifts = const [];
+    list.reset();
     _searchQuery = null;
-    _currentPage = null;
-    _totalPages = null;
 
     _historyById = null;
     _lastHistoryByIdId = null;

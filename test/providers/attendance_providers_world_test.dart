@@ -31,13 +31,8 @@ void main() {
     await w.run(() => p.selectDate(DateTime(2026, 12, 1)));
     await w.run(() => p.handleSearch('Rahim'));
     await w.run(p.clearSearch);
-    await w.run(() => p.fetchList(page: 1));
-    await w.run(p.goToNextPage);
-    await w.run(p.goToLastPage);
-    await w.run(p.goToPreviousPage);
-    await w.run(p.goToFirstPage);
-    await w.run(() => p.jumpToPage(2));
-    await w.run(() => p.changePageSize(50));
+    await w.run(() => p.fetchList());
+    await w.run(p.list.loadMore);
 
     final data = {
       'employee_id': 'TCL-0001',
@@ -138,12 +133,8 @@ void main() {
       );
     }
     await w.run(() => p.handleSearch('Eid'));
-    await w.run(() => p.fetchHolidays(page: 1, force: true));
-    await w.run(p.goToNextPage);
-    await w.run(p.goToPreviousPage);
-    await w.run(p.goToFirstPage);
-    await w.run(() => p.jumpToPage(2));
-    await w.run(() => p.changePageSize(50));
+    await w.run(() => p.fetchHolidays());
+    await w.run(p.list.loadMore);
 
     final updated = await w.run(
       () => p.updateHoliday(1, {

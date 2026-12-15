@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -17,6 +18,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
 class ManualAttendanceProvider extends ChangeNotifier
     implements NavigationRestorable {
@@ -106,16 +108,14 @@ class ManualAttendanceProvider extends ChangeNotifier
   // ── Statuses / errors ─────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
 
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
 
   // ── Company (filter) ──────────────────────────────────────────────────────
 
@@ -200,24 +200,16 @@ class ManualAttendanceProvider extends ChangeNotifier
 
   // ── List data ────────────────────────────────────────────────────────────
 
-  List<ManualAttendanceListItemModel> _items = const [];
-  List<ManualAttendanceListItemModel> get items => _items;
+  late final list = PagedList<ManualAttendanceListItemModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.employeeId,
+    notify: notifyListeners,
+    failure: 'Failed to load manual attendance',
+  );
+  List<ManualAttendanceListItemModel> get items => list.items;
 
   int _totalEmployees = 0;
   int get totalEmployees => _totalEmployees;
-
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = 20;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
 
   // ── Form (create/update) entities ────────────────────────────────────────
   //
@@ -462,7 +454,7 @@ class ManualAttendanceProvider extends ChangeNotifier
         );
       }
 
-      await fetchList(page: _currentPage);
+      await fetchList(silent: true);
       return result;
     } on ApiException catch (e) {
       _bulkUpdateStatus = DataUiStatus.error;
@@ -625,8 +617,7 @@ class ManualAttendanceProvider extends ChangeNotifier
     if (id != null) {
       await _loadCompanyScopedData();
     } else {
-      _items = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
     }
   }
@@ -867,80 +858,39 @@ class ManualAttendanceProvider extends ChangeNotifier
 
   // ── Pagination ───────────────────────────────────────────────────────────
 
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchList(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchList(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchList(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchList(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchList(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchList(page: 1);
-  }
-
   // ── List fetch ───────────────────────────────────────────────────────────
 
-  Future<void> fetchList({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchList(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchList(page: 1);
-      return;
-    }
-    if (_listStatus == DataUiStatus.loading) return;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchList({bool silent = false}) async {
+    await list.refresh(silent: silent);
+  }
 
-    try {
-      final response = await _repository.fetchList(
-        companyId: _selectedCompanyId,
-        locationId: _selectedLocationId,
-        departmentId: _selectedDepartmentId,
-        employeeId: _selectedEmployeeId,
-        status: _selectedStatus,
-        date: DateFormat('yyyy-MM-dd').format(_selectedDate),
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      _items = response.paginatedData.results;
+  Future<PageResult<ManualAttendanceListItemModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchList(
+      companyId: _selectedCompanyId,
+      locationId: _selectedLocationId,
+      departmentId: _selectedDepartmentId,
+      employeeId: _selectedEmployeeId,
+      status: _selectedStatus,
+      date: DateFormat('yyyy-MM-dd').format(_selectedDate),
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    if (!cancel.isCancelled) {
       _totalEmployees = response.totalEmployees;
-      _currentPage = response.paginatedData.currentPage;
-      _totalPages = response.paginatedData.totalPages;
-      _listStatus = _items.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load manual attendance';
-      notifyListeners();
-    } catch (_) {
-      _listStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
     }
+    return (
+      items: response.paginatedData.results,
+      count: response.paginatedData.count,
+      totalPages: response.paginatedData.totalPages,
+    );
   }
 
   // ── Create / Update ──────────────────────────────────────────────────────
@@ -965,7 +915,7 @@ class ManualAttendanceProvider extends ChangeNotifier
         type: ToastType.error,
       );
     }
-    if (success) await fetchList(page: _currentPage);
+    if (success) await fetchList(silent: true);
     return success;
   }
 
@@ -989,7 +939,7 @@ class ManualAttendanceProvider extends ChangeNotifier
         type: ToastType.error,
       );
     }
-    if (success) await fetchList(page: _currentPage);
+    if (success) await fetchList(silent: true);
     return success;
   }
 
@@ -1202,7 +1152,7 @@ class ManualAttendanceProvider extends ChangeNotifier
       _lastBulkUploadResult = result;
       _bulkUploadStatus = DataUiStatus.loaded;
       notifyListeners();
-      if (!result.hasError) await fetchList(page: _currentPage);
+      if (!result.hasError) await fetchList(silent: true);
       return result;
     } on ApiException catch (e) {
       _bulkUploadStatus = DataUiStatus.error;
@@ -1240,20 +1190,9 @@ class ManualAttendanceProvider extends ChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'location': _selectedLocationId,
       'department': _selectedDepartmentId,
@@ -1273,19 +1212,15 @@ class ManualAttendanceProvider extends ChangeNotifier
     _selectedStatus = state['status'] as String?;
     _selectedDate = (state['date'] as DateTime?) ?? DateTime.now();
     _searchQuery = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
     _permissionStatus = DataUiStatus.initial;
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
 
     _companies = const [];
     _selectedCompanyId = null;
@@ -1310,10 +1245,8 @@ class ManualAttendanceProvider extends ChangeNotifier
     _selectedDate = DateTime.now();
     _searchQuery = null;
 
-    _items = const [];
+    list.reset();
     _totalEmployees = 0;
-    _currentPage = null;
-    _totalPages = null;
 
     _formEmployeesPage = UtilsPaginatedList.initial();
     _formEmployeesLoading = false;

@@ -119,7 +119,9 @@ class _EmployeeRegularizationDetailsScreenState
       payload,
     );
     if (!context.mounted || !success) return;
-    await context.read<EmployeeRegularizationProvider>().fetchRegularizations();
+    await context.read<EmployeeRegularizationProvider>().fetchRegularizations(
+      silent: true,
+    );
   }
 
   void _openHistory(BuildContext context) {

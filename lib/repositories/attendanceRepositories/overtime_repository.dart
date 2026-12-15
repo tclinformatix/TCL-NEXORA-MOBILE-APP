@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/attendance/overtime_models.dart';
 import '../../models/audit_history_models.dart';
 import '../../services/api_service.dart';
@@ -56,6 +57,7 @@ class OvertimeRepository {
     int? page,
     String? search,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final params = <String, dynamic>{
       'company_id': companyId,
@@ -69,6 +71,7 @@ class OvertimeRepository {
       queryParams: params,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
 
     final decoded = _apiService.safeDecode(response.data);
@@ -277,6 +280,7 @@ class OvertimeRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final params = <String, dynamic>{
       if (companyId != null) 'company_id': companyId,
@@ -294,6 +298,7 @@ class OvertimeRepository {
       queryParams: params.isEmpty ? null : params,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
 
     final decoded = _apiService.safeDecode(response.data);

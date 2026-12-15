@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:developer';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
@@ -21,6 +22,7 @@ import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import 'employee_report_source.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
 class AttendanceRecordProvider extends ChangeNotifier
     implements
@@ -268,7 +270,7 @@ class AttendanceRecordProvider extends ChangeNotifier
       rows: rows,
     );
     // The day list behind the report shows the recalculated hours and statuses.
-    unawaited(fetchRecords(page: _currentPage));
+    unawaited(fetchRecords(silent: true));
     return result;
   }
 
@@ -426,22 +428,20 @@ class AttendanceRecordProvider extends ChangeNotifier
   // ── Statuses / errors ─────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _analyticsStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
   String? _analyticsError;
   String? _historyByIdError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get analyticsStatus => _analyticsStatus;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get analyticsError => _analyticsError;
   String? get historyByIdError => _historyByIdError;
 
@@ -536,21 +536,13 @@ class AttendanceRecordProvider extends ChangeNotifier
 
   // ── List data ─────────────────────────────────────────────────────────────
 
-  List<AttendanceRecordListItemModel> _records = const [];
-  List<AttendanceRecordListItemModel> get records => _records;
-
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = 20;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  late final list = PagedList<AttendanceRecordListItemModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load attendance records',
+  );
+  List<AttendanceRecordListItemModel> get records => list.items;
 
   bool _isDateLocked = false;
   String? _weekday;
@@ -721,8 +713,7 @@ class AttendanceRecordProvider extends ChangeNotifier
     if (id != null) {
       await _loadCompanyScopedData();
     } else {
-      _records = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
     }
   }
@@ -906,83 +897,42 @@ class AttendanceRecordProvider extends ChangeNotifier
 
   // ── Pagination ────────────────────────────────────────────────────────────
 
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchRecords(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchRecords(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchRecords(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchRecords(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchRecords(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchRecords(page: 1);
-  }
-
   // ── List fetch ────────────────────────────────────────────────────────────
 
-  Future<void> fetchRecords({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchRecords(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchRecords(page: 1);
-      return;
-    }
-    if (_listStatus == DataUiStatus.loading) return;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchRecords({bool silent = false}) async {
+    await list.refresh(silent: silent);
+  }
 
-    try {
-      final response = await _attendanceRecordRepository.fetchAttendanceRecords(
-        companyId: _selectedCompanyId,
-        locationId: _selectedLocationId,
-        departmentId: _selectedDepartmentId,
-        status: _selectedStatus,
-        date: DateFormat('yyyy-MM-dd').format(_selectedDate),
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      _records = response.paginatedData.results;
-      _currentPage = response.paginatedData.currentPage;
-      _totalPages = response.paginatedData.totalPages;
+  Future<PageResult<AttendanceRecordListItemModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _attendanceRecordRepository.fetchAttendanceRecords(
+      companyId: _selectedCompanyId,
+      locationId: _selectedLocationId,
+      departmentId: _selectedDepartmentId,
+      status: _selectedStatus,
+      date: DateFormat('yyyy-MM-dd').format(_selectedDate),
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    if (!cancel.isCancelled) {
       _isDateLocked = response.isLocked;
       _weekday = response.weekday;
       _isHoliday = response.isHoliday;
       _holidayName = response.holidayName;
       _summary = response.summary;
-      _listStatus = _records.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load attendance records';
-      notifyListeners();
-    } catch (_) {
-      _listStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
     }
+    return (
+      items: response.paginatedData.results,
+      count: response.paginatedData.count,
+      totalPages: response.paginatedData.totalPages,
+    );
   }
 
   // ── Analytics fetch ───────────────────────────────────────────────────────
@@ -1090,7 +1040,7 @@ class AttendanceRecordProvider extends ChangeNotifier
 
     _lockUnlockLoading = false;
     notifyListeners();
-    if (success) await fetchRecords();
+    if (success) await fetchRecords(silent: true);
     return success;
   }
 
@@ -1132,7 +1082,7 @@ class AttendanceRecordProvider extends ChangeNotifier
 
     _lockUnlockLoading = false;
     notifyListeners();
-    if (success) await fetchRecords();
+    if (success) await fetchRecords(silent: true);
     return success;
   }
 
@@ -1174,7 +1124,7 @@ class AttendanceRecordProvider extends ChangeNotifier
 
     _syncLoading = false;
     notifyListeners();
-    if (success) await fetchRecords();
+    if (success) await fetchRecords(silent: true);
     return success;
   }
 
@@ -1239,20 +1189,9 @@ class AttendanceRecordProvider extends ChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'location': _selectedLocationId,
       'department': _selectedDepartmentId,
@@ -1270,21 +1209,17 @@ class AttendanceRecordProvider extends ChangeNotifier
     _selectedStatus = state['status'] as String?;
     _selectedDate = (state['date'] as DateTime?) ?? DateTime.now();
     _searchQuery = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
     _permissionStatus = DataUiStatus.initial;
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _analyticsStatus = DataUiStatus.initial;
     _historyByIdStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
     _analyticsError = null;
     _historyByIdError = null;
 
@@ -1308,9 +1243,7 @@ class AttendanceRecordProvider extends ChangeNotifier
     _selectedDate = DateTime.now();
     _searchQuery = null;
 
-    _records = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
     _isDateLocked = false;
     _weekday = null;
     _isHoliday = false;

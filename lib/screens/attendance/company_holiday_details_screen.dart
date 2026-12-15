@@ -59,7 +59,9 @@ class _CompanyHolidayDetailsScreenState
     if (result == null || !mounted) return;
     final success = await provider.updateHoliday(widget.holidayId, result);
     if (!mounted || !success) return;
-    unawaited(context.read<CompanyHolidayProvider>().fetchHolidays(force: true));
+    unawaited(
+      context.read<CompanyHolidayProvider>().fetchHolidays(silent: true),
+    );
   }
 
   void _delete(CompanyHolidayDetailModel details) {
@@ -81,7 +83,7 @@ class _CompanyHolidayDetailsScreenState
           final listProvider = context.read<CompanyHolidayProvider>();
           final success = await detailsProvider.deleteHoliday(widget.holidayId);
           if (!mounted || !success) return;
-          await listProvider.fetchHolidays(force: true);
+          await listProvider.fetchHolidays(silent: true);
           if (!mounted) return;
           AppRoutes.navigatorKey.currentState?.pop();
         },
@@ -168,7 +170,8 @@ class _CompanyHolidayDetailsScreenState
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Text(
-                        provider.detailsError ?? 'Failed to load holiday details',
+                        provider.detailsError ??
+                            'Failed to load holiday details',
                       ),
                     ),
                   ),
