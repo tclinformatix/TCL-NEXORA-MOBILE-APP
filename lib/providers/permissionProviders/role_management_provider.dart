@@ -127,7 +127,6 @@ class RoleManagementProvider extends ChangeNotifier
     failure: 'Failed to load roles',
   );
   RoleSummary? _summary;
-  int? _currentPage;
   String? _searchQuery;
   String? _statusFilter;
   String? _typeFilter;
@@ -138,15 +137,12 @@ class RoleManagementProvider extends ChangeNotifier
 
   /// Describes every role, whatever the filter. Null before the first answer.
   RoleSummary? get summary => _summary;
-  int? get currentPage => _currentPage;
   String? get statusFilter => _statusFilter;
   String? get typeFilter => _typeFilter;
 
   int get activeFilterCount =>
       (_statusFilter != null ? 1 : 0) + (_typeFilter != null ? 1 : 0);
   bool get hasActiveFilters => activeFilterCount > 0 || _searchQuery != null;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
 
   Future<void> handleSearch(String query) async {
     final next = query.trim().isEmpty ? null : query.trim();
@@ -358,7 +354,6 @@ class RoleManagementProvider extends ChangeNotifier
     _granted.clear();
     list.reset();
     _summary = null;
-    _currentPage = null;
     _searchQuery = null;
     _statusFilter = null;
     _typeFilter = null;
