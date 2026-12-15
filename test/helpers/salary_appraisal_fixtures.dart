@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/salary/bonus_record_models.dart'
@@ -145,6 +146,7 @@ class FakeSalaryAppraisalSettingRepository extends Fake
     required int companyId,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     listCompanyQueries.add(companyId);
     final error = listError;

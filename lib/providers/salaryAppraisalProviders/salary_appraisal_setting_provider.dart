@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -8,12 +9,12 @@ import '../../models/salary/salary_type_common_models.dart';
 import '../../repositories/salaryAppraisalRepositories/salary_appraisal_setting_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
 /// The Company Salary Appraisal Settings list screen's state.
 ///
@@ -98,19 +99,17 @@ class SalaryAppraisalSettingProvider extends ChangeNotifier
   // ── Statuses / errors ─────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
   String? _historyByIdError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get historyByIdError => _historyByIdError;
 
   // ── Filter ────────────────────────────────────────────────────────────────
@@ -132,24 +131,14 @@ class SalaryAppraisalSettingProvider extends ChangeNotifier
 
   // ── List data ─────────────────────────────────────────────────────────────
 
-  List<SalaryAppraisalSettingModel> _settings = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
+  late final list = PagedList<SalaryAppraisalSettingModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load salary appraisal settings',
+  );
 
-  /// Bumped per list request (and on reset): only the latest one may land.
-  int _listToken = 0;
-
-  List<SalaryAppraisalSettingModel> get settings => _settings;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  List<SalaryAppraisalSettingModel> get settings => list.items;
 
   // ── History ───────────────────────────────────────────────────────────────
 
@@ -203,9 +192,7 @@ class SalaryAppraisalSettingProvider extends ChangeNotifier
     if (id != null) {
       await fetchSettings();
     } else {
-      _listToken++;
-      _settings = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
     }
   }
@@ -219,89 +206,38 @@ class SalaryAppraisalSettingProvider extends ChangeNotifier
 
   // ── Pagination ────────────────────────────────────────────────────────────
 
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchSettings(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchSettings(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchSettings(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchSettings(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchSettings(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchSettings(page: 1);
-  }
-
   // ── List ──────────────────────────────────────────────────────────────────
 
-  Future<void> fetchSettings({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchSettings(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchSettings(page: 1);
-      return;
-    }
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
-
-    final token = ++_listToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchSettings(
-        companyId: companyId,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (token != _listToken) return;
-      _settings = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _listStatus = response.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load salary appraisal settings';
-      notifyListeners();
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = _networkError;
-      notifyListeners();
-    }
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchSettings({bool silent = false}) async {
+    if (_selectedCompanyId == null) return;
+    await list.refresh(silent: silent);
   }
 
-  /// Reloads the page the list is on after the details page changed a record.
-  /// After a delete, a page that held only that row steps back one page.
-  Future<void> refreshList({bool afterDelete = false}) {
-    final page = _currentPage ?? 1;
-    final emptiesPage = afterDelete && _settings.length == 1 && page > 1;
-    return fetchSettings(page: emptiesPage ? page - 1 : page);
+  Future<PageResult<SalaryAppraisalSettingModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchSettings(
+      companyId: _selectedCompanyId!,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
+  }
+
+  /// Reads the loaded rows again and keeps the place on screen. The details
+  /// provider shares no state with this one, so its screen calls this after a
+  /// change there.
+  Future<void> refreshList() {
+    return fetchSettings(silent: true);
   }
 
   // ── Create ────────────────────────────────────────────────────────────────
@@ -331,7 +267,7 @@ class SalaryAppraisalSettingProvider extends ChangeNotifier
       if (companyId is int && companyId != _selectedCompanyId) {
         _selectedCompanyId = companyId;
       }
-      await fetchSettings(page: 1);
+      await fetchSettings();
     }
     return createdId;
   }
@@ -380,51 +316,30 @@ class SalaryAppraisalSettingProvider extends ChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
-    return {
-      'page': _currentPage ?? _restoredPage,
-      'company': _selectedCompanyId,
-    };
+    return {'company': _selectedCompanyId};
   }
 
   @override
   void restoreNavigationState(Map<String, Object?> state) {
     _selectedCompanyId = state['company'] as int?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
-    _listToken++;
-
     _permissionStatus = DataUiStatus.initial;
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _historyByIdStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
     _historyByIdError = null;
 
     _companies = const [];
     _selectedCompanyId = null;
 
-    _settings = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
 
     _historyById = null;
     _lastHistoryByIdId = null;

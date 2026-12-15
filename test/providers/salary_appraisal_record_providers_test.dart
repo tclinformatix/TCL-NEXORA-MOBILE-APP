@@ -281,23 +281,11 @@ void main() {
         expect(provider.listStatus, DataUiStatus.empty);
 
         repo.listError = apiError('Company Id is required');
-        await provider.fetchRecords(page: 1);
+        await provider.fetchRecords();
         expect(provider.listStatus, DataUiStatus.error);
         expect(provider.listError, 'Company Id is required');
       },
     );
-
-    test('the page size is kept when paging', () async {
-      final repo = FakeHrSalaryAppraisalRepository();
-      final provider = HrSalaryAppraisalProvider(repository: repo);
-      await provider.fetchUtils();
-
-      await provider.changePageSize(50);
-      await provider.goToFirstPage();
-
-      expect(provider.pageSize, 50);
-      expect(repo.listQueries.last['page'], 1);
-    });
 
     testWidgets('creating returns the new id and reloads page one', (
       tester,

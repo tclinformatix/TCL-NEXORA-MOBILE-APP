@@ -19,7 +19,7 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
@@ -43,7 +43,6 @@ class SalaryAppraisalSettingsScreen extends StatefulWidget {
 
 class _SalaryAppraisalSettingsScreenState
     extends State<SalaryAppraisalSettingsScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _filterCompanySearchController =
       TextEditingController();
 
@@ -72,7 +71,6 @@ class _SalaryAppraisalSettingsScreenState
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _filterCompanySearchController.dispose();
     super.dispose();
   }
@@ -166,85 +164,79 @@ class _SalaryAppraisalSettingsScreenState
     return AppShell(
       currentRoute: AppRoutes.salaryAppraisalSettings,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.settings.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: _buildFab(context, provider),
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              key: const PageStorageKey('salary_appraisal_settings'),
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: 'Salary Appraisal Settings',
-                  subtitle: provider.selectedCompany?.name,
-                  // No search field, so the filter has nowhere else to sit.
-                  actions: [
-                    if (provider.hasViewPermission)
-                      IconButton(
-                        tooltip: 'Salary Appraisal Setting Filters',
-                        onPressed: () => Scaffold.of(context).openEndDrawer(),
-                        icon: const Icon(Icons.filter_alt_rounded),
-                      ),
-                  ],
-                ),
-
-                if (provider.permissionStatus == DataUiStatus.initial ||
-                    provider.permissionStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 5, itemHeight: 110),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                key: const PageStorageKey('salary_appraisal_settings'),
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: 'Salary Appraisal Settings',
+                    subtitle: provider.selectedCompany?.name,
+                    // No search field, so the filter has nowhere else to sit.
+                    actions: [
+                      if (provider.hasViewPermission)
+                        IconButton(
+                          tooltip: 'Salary Appraisal Setting Filters',
+                          onPressed: () => Scaffold.of(context).openEndDrawer(),
+                          icon: const Icon(Icons.filter_alt_rounded),
+                        ),
+                    ],
                   ),
-                ] else if (!provider.hasViewPermission) ...[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: NoPermissionDialog(
-                      requiredPermission: PermissionCheckRequest(
-                        PermissionFeature.companySalaryAppraisalSettings,
-                        PermissionAction.view,
+
+                  if (provider.permissionStatus == DataUiStatus.initial ||
+                      provider.permissionStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 5,
+                        itemHeight: 110,
                       ),
                     ),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.loading ||
-                    provider.listStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 5, itemHeight: 110),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.error) ...[
-                  _messageView(provider.utilsError ?? 'Failed to load filters'),
-                ] else if (provider.selectedCompany == null &&
-                    provider.utilsStatus == DataUiStatus.loaded) ...[
-                  _noCompanySelectedView(),
-                ] else if (provider.listStatus == DataUiStatus.error) ...[
-                  _messageView(
-                    provider.listError ??
-                        'Failed to load salary appraisal settings',
-                  ),
-                ] else if (provider.listStatus == DataUiStatus.empty) ...[
-                  _noItemsView(provider),
-                ] else if (provider.listStatus == DataUiStatus.initial) ...[
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ] else ...[
-                  _buildListView(provider),
+                  ] else if (!provider.hasViewPermission) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: NoPermissionDialog(
+                        requiredPermission: PermissionCheckRequest(
+                          PermissionFeature.companySalaryAppraisalSettings,
+                          PermissionAction.view,
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.loading ||
+                      provider.listStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 5,
+                        itemHeight: 110,
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.error) ...[
+                    _messageView(
+                      provider.utilsError ?? 'Failed to load filters',
+                    ),
+                  ] else if (provider.selectedCompany == null &&
+                      provider.utilsStatus == DataUiStatus.loaded) ...[
+                    _noCompanySelectedView(),
+                  ] else if (provider.listStatus == DataUiStatus.error) ...[
+                    _messageView(
+                      provider.listError ??
+                          'Failed to load salary appraisal settings',
+                    ),
+                  ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                    _noItemsView(provider),
+                  ] else if (provider.listStatus == DataUiStatus.initial) ...[
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ] else ...[
+                    _buildListView(provider),
+                  ],
                 ],
-              ],
+              ),
             ),
           );
         },
@@ -309,20 +301,22 @@ class _SalaryAppraisalSettingsScreenState
 
   Widget _buildListView(SalaryAppraisalSettingProvider provider) {
     final items = provider.settings;
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: items.length,
-        itemBuilder: (context, index) {
-          final item = items[index];
-          return SalaryAppraisalSettingCard(
-            setting: item,
-            hasAuditViewPermission: provider.hasAuditViewPermission,
-            onTap: () => _openDetails(item.id),
-            onViewHistory: () => _openHistoryByIdModal(context, item),
-          );
-        },
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            final item = items[index];
+            return SalaryAppraisalSettingCard(
+              setting: item,
+              hasAuditViewPermission: provider.hasAuditViewPermission,
+              onTap: () => _openDetails(item.id),
+              onViewHistory: () => _openHistoryByIdModal(context, item),
+            );
+          },
+        ),
+        PagedListFooter(list: provider.list),
+      ],
     );
   }
 

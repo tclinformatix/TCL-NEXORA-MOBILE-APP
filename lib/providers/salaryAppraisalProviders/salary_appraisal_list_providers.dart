@@ -57,7 +57,7 @@ class HrSalaryAppraisalProvider extends SalaryAppraisalRecordsProviderBase {
         type: ToastType.success,
       );
       notifyListeners();
-      await fetchRecords(page: 1);
+      await fetchRecords();
       return created.id;
     } on ApiException catch (e) {
       _createStatus = DataUiStatus.error;

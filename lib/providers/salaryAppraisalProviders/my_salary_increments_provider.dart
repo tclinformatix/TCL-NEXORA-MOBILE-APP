@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -7,12 +8,12 @@ import '../../models/salary/salary_type_common_models.dart';
 import '../../repositories/salaryAppraisalRepositories/salary_increment_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
 /// State for the My Salary Increment Requests list screen: permissions, the
 /// Status filter, the employee's paginated list and request creation.
@@ -83,17 +84,15 @@ class MySalaryIncrementsProvider extends ChangeNotifier
   // ── Statuses / errors ─────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _createStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get createStatus => _createStatus;
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
 
   // ── Filter / companies ────────────────────────────────────────────────────
 
@@ -114,23 +113,14 @@ class MySalaryIncrementsProvider extends ChangeNotifier
 
   // ── List ──────────────────────────────────────────────────────────────────
 
-  List<SalaryIncrementListItem> _items = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
+  late final list = PagedList<SalaryIncrementListItem>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load your salary increment requests',
+  );
 
-  /// Bumped per list request (and on reset): only the latest one may land.
-  int _listToken = 0;
-
-  List<SalaryIncrementListItem> get items => _items;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  List<SalaryIncrementListItem> get items => list.items;
 
   // ── Utils ─────────────────────────────────────────────────────────────────
 
@@ -151,7 +141,7 @@ class MySalaryIncrementsProvider extends ChangeNotifier
       if (utils.statuses.isNotEmpty) _statuses = utils.statuses;
       _utilsStatus = DataUiStatus.loaded;
       notifyListeners();
-      await fetchRequests(page: 1);
+      await fetchRequests();
     } on ApiException catch (e) {
       _utilsStatus = DataUiStatus.error;
       _utilsError = e.message ?? 'Failed to load salary increment filters';
@@ -167,79 +157,40 @@ class MySalaryIncrementsProvider extends ChangeNotifier
     if (status == _selectedStatus) return;
     _selectedStatus = status;
     notifyListeners();
-    await fetchRequests(page: 1);
+    await fetchRequests();
   }
 
   Future<void> resetFilters() => selectStatus(null);
 
   // ── List fetch + pagination ───────────────────────────────────────────────
 
-  Future<void> fetchRequests({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchRequests(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchRequests(page: 1);
-      return;
-    }
-    final token = ++_listToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-    try {
-      final result = await _repository.fetchRequests(
-        status: _selectedStatus,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (token != _listToken) return;
-      _items = result.results;
-      _currentPage = result.currentPage;
-      _totalPages = result.totalPages;
-      _listStatus = result.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load your salary increment requests';
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = _networkError;
-    }
-    notifyListeners();
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchRequests({bool silent = false}) async {
+    await list.refresh(silent: silent);
   }
 
-  /// Re-syncs the current list page after the details screen changed a request
+  Future<PageResult<SalaryIncrementListItem>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final result = await _repository.fetchRequests(
+      status: _selectedStatus,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: result.results,
+      count: result.count,
+      totalPages: result.totalPages,
+    );
+  }
+
+  /// Reads the loaded rows again after the details screen changed a request
   /// (the two providers share no state).
-  Future<void> refreshAfterChange() => fetchRequests(page: _currentPage);
-
-  Future<void> goToFirstPage() async => fetchRequests(page: 1);
-
-  Future<void> goToPreviousPage() async {
-    if (canGoPrevious) await fetchRequests(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (canGoNext) await fetchRequests(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_totalPages != null) await fetchRequests(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchRequests(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchRequests(page: 1);
-  }
+  Future<void> refreshAfterChange() => fetchRequests(silent: true);
 
   // ── Create ────────────────────────────────────────────────────────────────
 
@@ -256,7 +207,7 @@ class MySalaryIncrementsProvider extends ChangeNotifier
         type: ToastType.success,
       );
       notifyListeners();
-      await fetchRequests(page: 1);
+      await fetchRequests();
       return created.id;
     } on ApiException catch (e) {
       _createStatus = DataUiStatus.error;
@@ -274,51 +225,33 @@ class MySalaryIncrementsProvider extends ChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
-    return {'page': _currentPage ?? _restoredPage, 'status': _selectedStatus};
+    return {'status': _selectedStatus};
   }
 
   @override
   void restoreNavigationState(Map<String, Object?> state) {
     _selectedStatus = state['status'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
-    _listToken++;
-
     _permissionStatus = DataUiStatus.initial;
     _hasViewPermission = false;
     _hasCreatePermission = false;
 
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _createStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
 
     _companies = const [];
     _statuses = defaultSalaryIncrementStatuses;
     _selectedStatus = null;
 
-    _items = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
 
     notifyListeners();
   }

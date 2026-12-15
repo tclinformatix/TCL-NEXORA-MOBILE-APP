@@ -22,7 +22,7 @@ import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'utils/salary_appraisal_record_utils.dart';
@@ -104,7 +104,6 @@ class _SalaryAppraisalRecordsScreenState<
   P extends SalaryAppraisalRecordsProviderBase
 >
     extends State<SalaryAppraisalRecordsScreen<P>> {
-  final _jumpController = TextEditingController();
   final _searchController = TextEditingController();
   final _companySearchController = TextEditingController();
   final _employeeSearchController = TextEditingController();
@@ -151,7 +150,6 @@ class _SalaryAppraisalRecordsScreenState<
   void dispose() {
     _searchDebounce?.cancel();
     _employeeSearchDebounce?.cancel();
-    _jumpController.dispose();
     _searchController.dispose();
     _companySearchController.dispose();
     _employeeSearchController.dispose();
@@ -245,77 +243,63 @@ class _SalaryAppraisalRecordsScreenState<
     return AppShell(
       currentRoute: _config.route,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.items.isEmpty
-          ? null
-          : PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            ),
       floatingActionButton: _buildFab(provider),
       child: Builder(
         builder: (context) => RefreshIndicator(
           onRefresh: _refresh,
-          child: CustomScrollView(
-            key: PageStorageKey('salary_appraisal_${_config.route}'),
-            slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                title: _config.title,
-                subtitle: provider.selectedCompany?.name,
-                actions:
-                    provider.permissionStatus == DataUiStatus.loaded &&
-                        provider.hasViewPermission
-                    ? widget.appBarActions?.call(context, provider)
-                    : null,
-                appBarBottomWidget: PreferredSize(
-                  preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      left: 16,
-                      right: 16,
-                      top: 6,
-                      bottom: 8,
-                    ),
-                    child: CustomTextFormField(
-                      controller: _searchController,
-                      hint: 'Search by name or employee ID...',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffix: _searchController.text.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Clear search',
-                              onPressed: _clearSearch,
-                              icon: const Icon(Icons.close_rounded),
-                            ),
-                      suffixIcon: IconButton(
-                        tooltip: 'Salary Appraisal Filters',
-                        onPressed: () => Scaffold.of(context).openEndDrawer(),
-                        icon: Badge(
-                          isLabelVisible: provider.activeFilterCount > 0,
-                          label: Text('${provider.activeFilterCount}'),
-                          child: const Icon(Icons.filter_alt_rounded),
-                        ),
+          child: InfiniteScroll(
+            list: provider.list,
+            child: CustomScrollView(
+              key: PageStorageKey('salary_appraisal_${_config.route}'),
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: _config.title,
+                  subtitle: provider.selectedCompany?.name,
+                  actions:
+                      provider.permissionStatus == DataUiStatus.loaded &&
+                          provider.hasViewPermission
+                      ? widget.appBarActions?.call(context, provider)
+                      : null,
+                  appBarBottomWidget: PreferredSize(
+                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                    child: Padding(
+                      padding: const EdgeInsets.only(
+                        left: 16,
+                        right: 16,
+                        top: 6,
+                        bottom: 8,
                       ),
-                      onChanged: (value) => _onSearchChanged(value ?? ''),
-                      maxLines: 1,
+                      child: CustomTextFormField(
+                        controller: _searchController,
+                        hint: 'Search by name or employee ID...',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffix: _searchController.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Clear search',
+                                onPressed: _clearSearch,
+                                icon: const Icon(Icons.close_rounded),
+                              ),
+                        suffixIcon: IconButton(
+                          tooltip: 'Salary Appraisal Filters',
+                          onPressed: () => Scaffold.of(context).openEndDrawer(),
+                          icon: Badge(
+                            isLabelVisible: provider.activeFilterCount > 0,
+                            label: Text('${provider.activeFilterCount}'),
+                            child: const Icon(Icons.filter_alt_rounded),
+                          ),
+                        ),
+                        onChanged: (value) => _onSearchChanged(value ?? ''),
+                        maxLines: 1,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              ..._buildBody(provider),
-            ],
+                ..._buildBody(provider),
+              ],
+            ),
           ),
         ),
       ),
@@ -428,25 +412,30 @@ class _SalaryAppraisalRecordsScreenState<
         ];
       case DataUiStatus.loaded:
         return [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(0, 4, 0, 88),
-            sliver: SliverList.builder(
-              itemCount: provider.items.length,
-              itemBuilder: (context, index) {
-                final record = provider.items[index];
-                return SalaryAppraisalListCard(
-                  record: record,
-                  automated: _config.automated,
-                  approvalStatuses: _config.automated
-                      ? provider.statuses
-                      : defaultSalaryAppraisalApprovalStatuses,
-                  onTap: () => _openDetails(record.id),
-                  onViewHistory: provider.hasAuditViewPermission
-                      ? () => _openHistoryById(record)
-                      : null,
-                );
-              },
-            ),
+          SliverMainAxisGroup(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(0, 4, 0, 0),
+                sliver: SliverList.builder(
+                  itemCount: provider.items.length,
+                  itemBuilder: (context, index) {
+                    final record = provider.items[index];
+                    return SalaryAppraisalListCard(
+                      record: record,
+                      automated: _config.automated,
+                      approvalStatuses: _config.automated
+                          ? provider.statuses
+                          : defaultSalaryAppraisalApprovalStatuses,
+                      onTap: () => _openDetails(record.id),
+                      onViewHistory: provider.hasAuditViewPermission
+                          ? () => _openHistoryById(record)
+                          : null,
+                    );
+                  },
+                ),
+              ),
+              PagedListFooter(list: provider.list),
+            ],
           ),
         ];
     }
