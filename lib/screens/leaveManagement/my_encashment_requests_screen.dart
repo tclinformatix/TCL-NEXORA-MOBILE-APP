@@ -231,7 +231,7 @@ class _MyEncashmentRequestsScreenState
         builder: (dialogContext, provider, _) => Dialog(
           elevation: 0,
           constraints: BoxConstraints(
-            maxWidth: (MediaQuery.of(context).size.width * 0.9).clamp(300, 640),
+            maxWidth: (MediaQuery.sizeOf(context).width * 0.9).clamp(300, 640),
           ),
           insetPadding: const EdgeInsets.all(16),
           child: SingleChildScrollView(

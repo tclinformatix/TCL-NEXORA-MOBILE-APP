@@ -67,7 +67,7 @@ class _EmployeePayrollExportModalState
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
         ),
         child: CustomScrollView(
           shrinkWrap: true,

@@ -649,7 +649,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
 
           Builder(
             builder: (context) {
-              final currentScale = MediaQuery.of(context).textScaler.scale(1.0);
+              final currentScale = MediaQuery.textScalerOf(context).scale(1.0);
               final count = currentScale > 1.4 ? 2 : 3;
               final double aspectRatio = currentScale > 1.4 ? 2 : 1.2;
               return GridView.count(

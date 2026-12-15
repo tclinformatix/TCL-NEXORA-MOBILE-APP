@@ -11,8 +11,8 @@ class BulletList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final displaySizeRatio = 2.875 / MediaQuery.of(context).devicePixelRatio;
-    final fontSizeRatio = 16 / MediaQuery.of(context).textScaler.scale(
+    final displaySizeRatio = 2.875 / MediaQuery.devicePixelRatioOf(context);
+    final fontSizeRatio = 16 / MediaQuery.textScalerOf(context).scale(
       Theme.of(context).textTheme.bodyMedium!.fontSize!,
     );
     final resolvedTextStyle = (textStyle ?? Theme.of(context).textTheme.labelLarge)?.copyWith(

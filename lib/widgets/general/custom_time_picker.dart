@@ -138,7 +138,7 @@ class _CustomTimePickerDialogState extends State<CustomTimePickerDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
+    final isLandscape = MediaQuery.orientationOf(context) == Orientation.landscape;
 
     final labelStyle = theme.textTheme.labelLarge?.copyWith(
       color: colorScheme.primary,

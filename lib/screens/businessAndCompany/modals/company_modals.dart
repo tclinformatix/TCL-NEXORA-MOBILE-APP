@@ -436,7 +436,7 @@ class _CompanyFormViewState extends State<_CompanyFormView>
         // tabs slide.
         padding: EdgeInsets.only(
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
         ),
         child: Column(
           children: [

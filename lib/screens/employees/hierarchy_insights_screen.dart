@@ -131,8 +131,8 @@ class _HierarchyInsightsScreenState extends State<HierarchyInsightsScreen>
   Widget build(BuildContext context) {
     final provider = context.watch<HierarchyInsightsProvider>();
     final integrity = _mode == _Mode.integrity;
-    final displaySizeRatio = 2.875 / MediaQuery.of(context).devicePixelRatio;
-    final fontSizeRatio = 16 / MediaQuery.of(context).textScaler.scale(
+    final displaySizeRatio = 2.875 / MediaQuery.devicePixelRatioOf(context);
+    final fontSizeRatio = 16 / MediaQuery.textScalerOf(context).scale(
       Theme.of(context).textTheme.bodyMedium!.fontSize!,
     );
     final spacingMultiplier = 1 / (displaySizeRatio * fontSizeRatio);

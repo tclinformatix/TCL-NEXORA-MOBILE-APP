@@ -888,7 +888,7 @@ class _EmployeeReportSheet extends StatelessWidget {
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom,
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: CustomScrollView(
           physics: const NeverScrollableScrollPhysics(),

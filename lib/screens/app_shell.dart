@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_app_minimizer_plus/flutter_app_minimizer_plus.dart';
@@ -93,13 +94,34 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
+/// The frosted look behind a drawer.
+///
+/// The blur is drawn again on every frame the drawer moves. Linux and Windows
+/// often draw without a graphics card, so they get a nearly solid fill.
+class _DrawerBackdrop extends StatelessWidget {
+  final Widget child;
+
+  const _DrawerBackdrop({required this.child});
+
+  @override
+  Widget build(BuildContext context) => switch (defaultTargetPlatform) {
+    TargetPlatform.linux || TargetPlatform.windows => ColoredBox(
+      color: Theme.of(context).colorScheme.surface.withAlpha(235),
+      child: child,
+    ),
+    _ => BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+      child: child,
+    ),
+  };
+}
+
 class _AppShellState extends State<AppShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   Widget? _buildEndDrawer(BuildContext context) {
     return widget.endDrawer != null ? Drawer(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+      child: _DrawerBackdrop(
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -341,7 +363,7 @@ class _AppShellState extends State<AppShell> {
               ),
               bottomNavigationBar: widget.bottomNavBar != null ? Padding(
                 padding: EdgeInsets.only(
-                  bottom: MediaQuery.of(context).viewInsets.bottom
+                  bottom: MediaQuery.viewInsetsOf(context).bottom
                 ),
                 child: widget.bottomNavBar,
               ) : null,
@@ -1215,8 +1237,7 @@ class _AppDrawerState extends State<AppDrawer> {
       width: (MediaQuery.sizeOf(context).width * 0.75)
           .clamp(250.0, 380.0)
           .toDouble(),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+      child: _DrawerBackdrop(
         // The drawer lies over whatever the screen did to the status bar.
         child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: AppTheme.statusBarStyle(Theme.of(context).brightness),

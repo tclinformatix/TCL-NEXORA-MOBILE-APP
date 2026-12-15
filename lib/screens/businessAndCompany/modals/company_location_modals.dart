@@ -290,7 +290,7 @@ class _CompanyLocationFormModalState extends State<CompanyLocationFormModal>
         // tab page clipped flush against its neighbour while the tabs slide.
         padding: EdgeInsets.only(
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
         ),
         child: Column(
           children: [
