@@ -37,6 +37,7 @@ class _RecordingApi extends Fake implements ApiService {
     Map<String, dynamic>? queryParams,
     bool requiresAuth = true,
     BackendSource? backend,
+    CancelToken? cancelToken,
   }) async {
     queries.add(queryParams ?? const {});
     return Response<dynamic>(

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/models/permission_models.dart';
 import 'package:nexora/models/user_model.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
@@ -9,6 +10,7 @@ import 'package:nexora/routes/navigation_history.dart';
 import 'package:nexora/services/live_socket.dart';
 import 'package:nexora/widgets/general/permission_reload.dart';
 import 'package:nexora/widgets/general/live_sync.dart';
+import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:provider/provider.dart';
 
 import '../helpers/permission_sync_fixtures.dart';
@@ -117,6 +119,15 @@ class _ScreenState extends State<_Screen> {
           ),
           child: const Text('open'),
         ),
+        if (_canCreate == false)
+          Expanded(
+            child: NoPermissionDialog(
+              requiredPermission: PermissionCheckRequest(
+                'payroll-run',
+                'create',
+              ),
+            ),
+          ),
       ],
     ),
   );
@@ -265,6 +276,24 @@ void main() {
       await change(tester, 2);
 
       expect(_Screen.opened, 1);
+    });
+
+    testWidgets('Refresh Permissions asks again', (tester) async {
+      await pump(tester);
+      repo.denied.add('payroll-run:create');
+      await change(tester, 2);
+      _Screen.filter = 'November';
+      // Refused while the server was away, say; no version is pushed for that.
+      repo.denied.clear();
+      permissions.endLiveSync();
+
+      await tester.ensureVisible(find.text('Refresh Permissions'));
+      await tester.tap(find.text('Refresh Permissions'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('can create: true'), findsOneWidget);
+      expect(find.text('Refresh Permissions'), findsNothing);
+      expect(_Screen.restored, {'filter': 'November'});
     });
 
     testWidgets('waits for an open dialog to close', (tester) async {

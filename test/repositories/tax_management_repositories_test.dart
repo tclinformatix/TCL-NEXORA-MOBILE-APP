@@ -40,6 +40,7 @@ class _RecordingApi extends Fake implements ApiService {
     Map<String, dynamic>? queryParams,
     bool requiresAuth = true,
     BackendSource? backend,
+    CancelToken? cancelToken,
   }) async {
     calls.add(_Call('GET', endpoint, null, queryParams));
     return _response(endpoint);
@@ -52,6 +53,7 @@ class _RecordingApi extends Fake implements ApiService {
     Map<String, dynamic>? queryParams,
     bool requiresAuth = false,
     BackendSource? backend,
+    CancelToken? cancelToken,
   }) async {
     calls.add(_Call('POST', endpoint, data, queryParams));
     return _response(endpoint);
@@ -64,6 +66,7 @@ class _RecordingApi extends Fake implements ApiService {
     Map<String, dynamic>? queryParams,
     bool requiresAuth = false,
     BackendSource? backend,
+    CancelToken? cancelToken,
   }) async {
     calls.add(_Call('PATCH', endpoint, data, queryParams));
     return _response(endpoint);
@@ -75,6 +78,7 @@ class _RecordingApi extends Fake implements ApiService {
     Map<String, dynamic>? queryParams,
     bool requiresAuth = true,
     BackendSource? backend,
+    CancelToken? cancelToken,
   }) async {
     calls.add(_Call('DELETE', endpoint, null, queryParams));
     return _response(endpoint);

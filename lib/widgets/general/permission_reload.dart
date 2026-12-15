@@ -17,6 +17,11 @@ class PermissionReload extends StatefulWidget {
 
   const PermissionReload({super.key, required this.builder});
 
+  /// Opens the screen around [context] afresh, to ask again for what it was
+  /// refused or could not find out. Null where no such screen is.
+  static VoidCallback? reloaderOf(BuildContext context) =>
+      context.findAncestorStateOfType<_PermissionReloadState>()?._reload;
+
   @override
   State<PermissionReload> createState() => _PermissionReloadState();
 }
@@ -46,6 +51,10 @@ class _PermissionReloadState extends State<PermissionReload> {
     setState(() => _due = true);
   }
 
+  void _reload() {
+    if (mounted) setState(() => _due = true);
+  }
+
   @override
   void dispose() {
     _permissions?.removeListener(_onPermissions);
@@ -59,7 +68,7 @@ class _PermissionReloadState extends State<PermissionReload> {
     if (_due && (route?.isCurrent ?? true)) {
       _due = false;
       _generation++;
-      _mark = _permissions!.queryMark;
+      _mark = _permissions?.queryMark ?? 0;
       final name = route?.settings.name;
       if (name != null) AppNavigation.keepStateForReload(name);
     }
