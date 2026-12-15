@@ -11,6 +11,7 @@ import '../../../utils/name_utils.dart';
 import '../../../widgets/general/chips.dart';
 import 'workspace_format.dart';
 import 'workspace_widgets.dart';
+import '../../../utils/decode_size.dart';
 
 const Color _headerEnd = Color(0xFF8B5CF6);
 
@@ -86,6 +87,7 @@ class WorkspaceAvatar extends StatelessWidget {
               ? initials()
               : CachedNetworkImage(
                   imageUrl: url,
+                  memCacheWidth: DecodeSize.coverWidth(context, radius * 2),
                   fit: BoxFit.cover,
                   placeholder: (_, _) => initials(),
                   errorWidget: (_, _, _) => initials(),

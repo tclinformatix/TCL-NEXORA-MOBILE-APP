@@ -23,6 +23,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'modals/company_modals.dart';
 import 'utils/company_group_utils.dart';
 import 'utils/company_utils.dart';
+import '../../utils/decode_size.dart';
 
 /// One company, from `{pk}/details/`: overview, contact and location,
 /// profile, the five brand images, its sister companies and the audit
@@ -781,6 +782,7 @@ class _AssetPreviewTile extends StatelessWidget {
                   )
                 : CachedNetworkImage(
                     imageUrl: address,
+                    memCacheHeight: DecodeSize.of(context, 80),
                     fit: BoxFit.contain,
                     placeholder: (_, _) => const SizedBox.shrink(),
                     errorWidget: (_, _, _) =>

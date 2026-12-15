@@ -70,21 +70,21 @@ flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
   remove_alpha_ios: true
-  image_path: "assets/logos/nexora_logo_no_text.png"
+  image_path: "assets_src/logos/nexora_logo_no_text.png"
   adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/logos/nexora_logo_no_text.png"
+  adaptive_icon_foreground: "assets_src/logos/nexora_logo_no_text.png"
   adaptive_icon_foreground_inset: 26
   min_sdk_android: 21 # android min sdk min:16, default 21
   web:
     generate: true
-    image_path: "assets/logos/nexora_logo_no_text.png"
+    image_path: "assets_src/logos/nexora_logo_no_text.png"
   windows:
     generate: true
-    image_path: "assets/logos/nexora_logo_no_text.png"
+    image_path: "assets_src/logos/nexora_logo_no_text.png"
     icon_size: 48 # min:48, max:256, default: 48
   macos:
     generate: true
-    image_path: "assets/logos/nexora_logo_no_text.png"
+    image_path: "assets_src/logos/nexora_logo_no_text.png"
 
 flutter:
   # Builds without --flavor are production ones, as before flavors existed.
@@ -94,6 +94,7 @@ flutter:
     - assets/geo/
     - assets/geo/regions/
     - assets/geo/licenses/
+    # Small copies (about 4x the size shown) of the originals in assets_src/.
     - assets/logos/
     # The two Google Fonts the app uses, so text never waits on (or fails
     # without) the network. See lib/theme/bundled_fonts.dart.

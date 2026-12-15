@@ -18,6 +18,7 @@ import '../widgets/cards/info_card.dart';
 import '../widgets/general/custom_sliver_app_bar.dart';
 import '../widgets/general/show_toast_message.dart';
 import '../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import '../utils/decode_size.dart';
 import 'app_shell.dart';
 import 'profile_picture_preview_screen.dart';
 
@@ -69,6 +70,8 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     );
   }
 
+  static const _imageRadius = 60.0;
+
   /// The picture inside the avatar's circle; tapping it opens the preview.
   Widget _viewablePicture(BuildContext context, UserProfileModel profile) {
     final url = profile.picture!;
@@ -84,6 +87,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
           child: ClipOval(
             child: CachedNetworkImage(
               imageUrl: url,
+              memCacheWidth: DecodeSize.coverWidth(context, _imageRadius * 2),
               fit: BoxFit.cover,
               placeholder: (_, _) =>
                   _initialsAvatar(context, profile.fullName),
@@ -157,8 +161,6 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       profile.department?.name,
     ].where((s) => s != null && s.isNotEmpty).join(' • ');
 
-    const imageRadius = 60.0;
-
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -167,10 +169,10 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
             clipBehavior: Clip.none,
             children: [
               CircleAvatar(
-                radius: imageRadius,
+                radius: _imageRadius,
                 backgroundColor: AppTheme.primaryColor.withAlpha(30),
                 child: SizedBox.square(
-                  dimension: imageRadius * 2,
+                  dimension: _imageRadius * 2,
                   child: profile.picture == null
                       ? _initialsAvatar(context, profile.fullName)
                       : _viewablePicture(context, profile),

@@ -7,6 +7,7 @@ import '../../../theme/app_theme.dart';
 import '../../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/text_item_display_widgets.dart';
+import '../../../utils/decode_size.dart';
 
 // Building blocks of Employee List and the sheets it opens: the status colours,
 // the avatar, the list card, the empty / message slivers and the delete
@@ -84,6 +85,7 @@ class EmployeeAvatar extends StatelessWidget {
             ? fallback
             : CachedNetworkImage(
                 imageUrl: url,
+                memCacheWidth: DecodeSize.coverWidth(context, size),
                 width: size,
                 height: size,
                 fit: BoxFit.cover,

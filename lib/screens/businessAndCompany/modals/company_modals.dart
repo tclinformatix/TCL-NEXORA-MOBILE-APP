@@ -20,6 +20,7 @@ import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/general/show_toast_message.dart';
 import '../../../widgets/general/text_item_display_widgets.dart';
 import '../utils/company_group_utils.dart';
+import '../../../utils/decode_size.dart';
 
 /// Create and edit form for a company. It validates locally and pops a
 /// [CompanyFormData]; the caller sends it (`createCompany` / `updateCompany`).
@@ -978,13 +979,18 @@ class _AssetTile extends StatelessWidget {
 
     final Widget preview;
     if (pickedBytes != null) {
-      preview = Image.memory(pickedBytes!, fit: BoxFit.contain);
+      preview = Image.memory(
+        pickedBytes!,
+        cacheHeight: DecodeSize.of(context, 80),
+        fit: BoxFit.contain,
+      );
     } else if (_hasPicked) {
       // Picked, but the bytes could not be read for a preview.
       preview = const Icon(Icons.image_rounded, size: 32);
     } else if (stored != null) {
       preview = CachedNetworkImage(
         imageUrl: stored,
+        memCacheHeight: DecodeSize.of(context, 80),
         fit: BoxFit.contain,
         placeholder: (_, _) => const SizedBox.shrink(),
         errorWidget: (_, _, _) => const Icon(Icons.broken_image_outlined),

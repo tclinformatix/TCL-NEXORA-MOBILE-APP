@@ -21,6 +21,7 @@ import '../../widgets/general/no_permission.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'modals/company_group_modals.dart';
 import 'utils/company_group_utils.dart';
+import '../../utils/decode_size.dart';
 
 /// One company group, from `{pk}/detail/`: overview, description, the four
 /// brand images, the companies in the group, and edit / delete / audit history
@@ -586,6 +587,7 @@ class _AssetPreviewTile extends StatelessWidget {
                   )
                 : CachedNetworkImage(
                     imageUrl: address,
+                    memCacheHeight: DecodeSize.of(context, 80),
                     fit: BoxFit.contain,
                     placeholder: (_, _) => const SizedBox.shrink(),
                     errorWidget: (_, _, _) =>

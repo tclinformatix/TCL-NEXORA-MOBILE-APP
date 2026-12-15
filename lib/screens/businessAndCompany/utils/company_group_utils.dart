@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/app_theme.dart';
+import '../../../utils/decode_size.dart';
 
 /// "Dhaka, Bangladesh" from the stored city and the country's display name;
 /// either part may be missing, and `null` when both are.
@@ -88,6 +89,7 @@ class CompanyGroupLogo extends StatelessWidget {
           ? fallback
           : CachedNetworkImage(
               imageUrl: address,
+              memCacheWidth: DecodeSize.of(context, size),
               width: size,
               height: size,
               fit: BoxFit.contain,

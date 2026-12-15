@@ -27,6 +27,7 @@ import '../services/notification_service.dart';
 import '../services/platform_capabilities.dart';
 import '../utils/common_primitives.dart';
 import '../widgets/loaders/image_spinner.dart';
+import '../utils/decode_size.dart';
 
 const _hrmSectionKeys = {
   'dashboards',
@@ -860,11 +861,13 @@ class _AppDrawerState extends State<AppDrawer> {
     Widget networkLogo(String imageUrl, {String? fallbackUrl}) {
       return CachedNetworkImage(
         imageUrl: imageUrl,
+        memCacheWidth: DecodeSize.of(context, 40),
         fit: BoxFit.contain,
         placeholder: (_, _) => fallback(),
         errorWidget: (_, _, _) => fallbackUrl != null
             ? CachedNetworkImage(
                 imageUrl: fallbackUrl,
+                memCacheWidth: DecodeSize.of(context, 40),
                 fit: BoxFit.contain,
                 errorWidget: (_, _, _) => fallback(),
               )
@@ -1006,6 +1009,7 @@ class _AppDrawerState extends State<AppDrawer> {
               ? initialsAvatar()
               : CachedNetworkImage(
                   imageUrl: photoUrl,
+                  memCacheWidth: DecodeSize.coverWidth(context, 46),
                   fit: BoxFit.cover,
                   placeholder: (_, _) => initialsAvatar(),
                   errorWidget: (_, _, _) => initialsAvatar(),
