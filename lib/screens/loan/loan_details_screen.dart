@@ -100,8 +100,7 @@ class _LoanDetailsViewState extends State<_LoanDetailsView> {
   /// A change here can alter what the list shows (status, amount, a deletion),
   /// and the two providers share no state — so say so explicitly.
   Future<void> _refreshList() async {
-    final list = context.read<LoanManagementProvider>();
-    await list.fetchLoans(page: list.currentPage);
+    await context.read<LoanManagementProvider>().fetchLoans(silent: true);
   }
 
   void _goBack() => AppRoutes.navigatorKey.currentState?.pop();
@@ -188,7 +187,7 @@ class _LoanDetailsViewState extends State<_LoanDetailsView> {
     final list = context.read<LoanManagementProvider>();
     if (!await provider.deleteLoan(_id) || !mounted) return;
     _goBack();
-    await list.fetchLoans(page: list.currentPage);
+    await list.fetchLoans(silent: true);
   }
 
   Future<void> _openDisburseModal(LoanDetailModel details) async {

@@ -63,6 +63,7 @@ class LoanTypeRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       ApiEndpoints.loanTypeFetch,
@@ -82,6 +83,7 @@ class LoanTypeRepository {
       },
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     return LoanTypesListResponseModel.fromJson(
       _decode(response, 'Failed to fetch loan types'),
