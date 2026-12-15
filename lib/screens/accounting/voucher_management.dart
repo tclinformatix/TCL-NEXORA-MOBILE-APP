@@ -8,7 +8,7 @@ import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/chips.dart';
-import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
+import 'package:nexora/widgets/general/infinite_scroll.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import '../../modals/audit_history_by_id_modal.dart';
@@ -503,8 +503,6 @@ class _VoucherManagementState extends State<VoucherManagement> {
   final TextEditingController _filterDateFromController = TextEditingController();
   final TextEditingController _filterDateToController = TextEditingController();
 
-  final TextEditingController _jumpController = TextEditingController();
-
   Future<void> _openCreateModal(BuildContext context) async {
     final provider = context.read<AccountingVoucherManagementProvider>();
     if (provider.utilsStatus != DataUiStatus.loaded) {
@@ -545,9 +543,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
     await provider.fetchUtils(force: true);
     if (!mounted) return;
     if (provider.selectedCompanyUuid == null) return;
-    await context.read<AccountingVoucherManagementProvider>().fetchVouchers(
-
-    );
+    await context.read<AccountingVoucherManagementProvider>().fetchVouchers();
   }
 
   Future<void> _pickStartDate() async {
@@ -579,11 +575,13 @@ class _VoucherManagementState extends State<VoucherManagement> {
   }
 
   void _onSearch(String? value) {
-    context.read<AccountingVoucherManagementProvider>().fetchVouchers(searchText: value);
+    context.read<AccountingVoucherManagementProvider>().handleSearch(value);
   }
 
   @override
   void initState() {
+    _searchController.text =
+        context.read<AccountingVoucherManagementProvider>().searchQuery ?? '';
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       _refresh();
     });
@@ -595,7 +593,6 @@ class _VoucherManagementState extends State<VoucherManagement> {
     _searchController.dispose();
     _filterDateFromController.dispose();
     _filterDateToController.dispose();
-    _jumpController.dispose();
     super.dispose();
   }
 
@@ -605,22 +602,6 @@ class _VoucherManagementState extends State<VoucherManagement> {
     return AppShell(
       currentRoute: AppRoutes.accountingVoucherManagement,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.vouchers.isNotEmpty
-      ? PaginationNavigationWidget(
-        currentPage: provider.currentPage ?? 1,
-        totalPages: provider.totalPages ?? 1,
-        pageSize: provider.pageSize,
-        onPageSizeChanged: provider.changePageSize,
-        canGoPrevious: provider.canGoPrevious,
-        canGoNext: provider.canGoNext,
-        onPrevious: provider.goToPreviousPage,
-        onNext: provider.goToNextPage,
-        onFirst: provider.goToFirstPage,
-        onLast: provider.goToLastPage,
-        jumpToPage: provider.jumpToPage,
-        isLoading: provider.vouchersStatus == DataUiStatus.loading,
-        jumpController: _jumpController
-      ) : null,
       floatingActionButton: provider.vouchersStatus == DataUiStatus.loaded
       ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
       ? ExpandableFab(
@@ -672,68 +653,71 @@ class _VoucherManagementState extends State<VoucherManagement> {
             onRefresh: () {
               return _refresh();
             },
-            child: CustomScrollView(slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                title: 'Voucher Management',
-                appBarBottomWidget: PreferredSize(
-                  preferredSize: const Size.fromHeight(kToolbarHeight),
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
-                    child: CustomTextFormField(
-                      controller: _searchController,
-                      hint: "Search Voucher No, Voucher type...",
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffix: _searchController.text.isNotEmpty ? IconButton(
-                        onPressed: () {
-                          _searchController.clear();
-                          _onSearch(null);
-                        },
-                        icon: const Icon(Icons.close_rounded),
-                      ) : null,
-                      suffixIcon: IconButton(
-                        tooltip: 'Voucher Filters',
-                        onPressed: () {
-                          Scaffold.of(context).openEndDrawer();
-                        },
-                        icon: Badge(
-                          isLabelVisible: provider.activeFilterCount > 0,
-                          label: Text('${provider.activeFilterCount}'),
-                          child: const Icon(Icons.filter_alt_rounded),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: 'Voucher Management',
+                  appBarBottomWidget: PreferredSize(
+                    preferredSize: const Size.fromHeight(kToolbarHeight),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
+                      child: CustomTextFormField(
+                        controller: _searchController,
+                        hint: "Search Voucher No, Voucher type...",
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffix: _searchController.text.isNotEmpty ? IconButton(
+                          onPressed: () {
+                            _searchController.clear();
+                            _onSearch(null);
+                          },
+                          icon: const Icon(Icons.close_rounded),
+                        ) : null,
+                        suffixIcon: IconButton(
+                          tooltip: 'Voucher Filters',
+                          onPressed: () {
+                            Scaffold.of(context).openEndDrawer();
+                          },
+                          icon: Badge(
+                            isLabelVisible: provider.activeFilterCount > 0,
+                            label: Text('${provider.activeFilterCount}'),
+                            child: const Icon(Icons.filter_alt_rounded),
+                          ),
                         ),
+                        onFieldSubmitted: _onSearch,
+                        maxLines: 1
                       ),
-                      onFieldSubmitted: _onSearch,
-                      maxLines: 1
                     ),
                   ),
                 ),
-              ),
 
-              !provider.hasViewPermission ?
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: NoPermissionDialog(
-                  requiredPermission: PermissionCheckRequest(
-                    PermissionFeature.voucherManagement,
-                    PermissionAction.view
-                  )
-                ),
-              ) :
-              provider.vouchersStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading
-              ? const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 80))
-              : provider.vouchersStatus == DataUiStatus.error
-              ? SliverFillRemaining(child: Center(child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(provider.vouchersError ?? 'Failed to load currencies'),
-              )))
-              : provider.selectedCompanyUuid == null
-              ? _noCompanySelectedView()
-              : provider.vouchersStatus == DataUiStatus.empty || provider.vouchers.isEmpty
-              ? _noVouchersView()
-              : provider.vouchersStatus == DataUiStatus.initial ? const SizedBox.shrink()
-              : _buildVouchersView(provider.vouchers),
-            ]),
+                !provider.hasViewPermission ?
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: NoPermissionDialog(
+                    requiredPermission: PermissionCheckRequest(
+                      PermissionFeature.voucherManagement,
+                      PermissionAction.view
+                    )
+                  ),
+                ) :
+                provider.vouchersStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading
+                ? const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 80))
+                : provider.vouchersStatus == DataUiStatus.error
+                ? SliverFillRemaining(child: Center(child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(provider.vouchersError ?? 'Failed to load currencies'),
+                )))
+                : provider.selectedCompanyUuid == null
+                ? _noCompanySelectedView()
+                : provider.vouchersStatus == DataUiStatus.empty || provider.vouchers.isEmpty
+                ? _noVouchersView()
+                : provider.vouchersStatus == DataUiStatus.initial ? const SizedBox.shrink()
+                : _buildVouchersView(provider.vouchers),
+              ]),
+            ),
           );
         },
       ),
@@ -788,15 +772,17 @@ class _VoucherManagementState extends State<VoucherManagement> {
   }
 
   Widget _buildVouchersView(List<VoucherModelBasic> vouchers) {
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemBuilder: (context, index) {
-          final voucher = vouchers[index];
-          return VoucherCard(voucher: voucher);
-        },
-        itemCount: vouchers.length,
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemBuilder: (context, index) {
+            final voucher = vouchers[index];
+            return VoucherCard(voucher: voucher);
+          },
+          itemCount: vouchers.length,
+        ),
+        PagedListFooter(list: context.read<AccountingVoucherManagementProvider>().list),
+      ],
     );
   }
 

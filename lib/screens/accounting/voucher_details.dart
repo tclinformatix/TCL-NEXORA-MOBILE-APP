@@ -639,34 +639,36 @@ class _VoucherDetailsState extends State<VoucherDetails> {
           ],
         )
             :
-        ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            CustomTextFormField(
-              controller: _linesSearchController,
-              hint: 'Account, cost centre, description',
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffix: _linesSearchController.text.isNotEmpty
-                  ? IconButton(
-                onPressed: () {
-                  _linesSearchController.clear();
-                  provider.setVoucherLinesSearchText('');
+        ListView.builder(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 64),
+          itemCount: lines.length + 1,
+          itemBuilder: (context, index) {
+            if (index > 0) {
+              return _buildLineCard(line: lines[index - 1], provider: provider);
+            }
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: CustomTextFormField(
+                controller: _linesSearchController,
+                hint: 'Account, cost centre, description',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffix: _linesSearchController.text.isNotEmpty
+                    ? IconButton(
+                  onPressed: () {
+                    _linesSearchController.clear();
+                    provider.setVoucherLinesSearchText('');
+                    setState(() {});
+                  },
+                  icon: const Icon(Icons.close_rounded),
+                )
+                    : null,
+                onChanged: (value) {
+                  provider.setVoucherLinesSearchText(value!);
                   setState(() {});
                 },
-                icon: const Icon(Icons.close_rounded),
-              )
-                  : null,
-              onChanged: (value) {
-                provider.setVoucherLinesSearchText(value!);
-                setState(() {});
-              },
-            ),
-            const SizedBox(height: 16),
-            if (lines.isNotEmpty)...lines.map((l) => _buildLineCard(line: l, provider: provider)),
-
-            const SizedBox(height: 48),
-
-          ],
+              ),
+            );
+          },
         ),
       ),
 
