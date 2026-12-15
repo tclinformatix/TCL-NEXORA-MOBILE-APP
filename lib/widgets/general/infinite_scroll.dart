@@ -84,10 +84,14 @@ class PagedListFooter extends StatelessWidget {
   /// Room below, to clear a floating action button.
   final double bottomPadding;
 
+  /// How many rows to say were loaded, when not every item is one.
+  final int? loadedCount;
+
   const PagedListFooter({
     super.key,
     required this.list,
     this.bottomPadding = 88,
+    this.loadedCount,
   });
 
   @override
@@ -112,11 +116,18 @@ class PagedListFooter extends StatelessWidget {
                   ],
                 )
               : list.hasMore
-              ? const SizedBox.square(
+              ? SizedBox.square(
                   dimension: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                  // Only while reading: this is laid out off screen too, where
+                  // a spinner would keep the app drawing frames for nothing.
+                  child: list.isLoadingMore
+                      ? const CircularProgressIndicator(strokeWidth: 2.5)
+                      : null,
                 )
-              : Text('All ${list.items.length} loaded', style: style),
+              : Text(
+                  'All ${loadedCount ?? list.items.length} loaded',
+                  style: style,
+                ),
         ),
       ),
     );

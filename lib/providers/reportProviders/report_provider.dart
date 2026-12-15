@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -8,10 +9,10 @@ import '../../repositories/reportRepositories/report_catalogue_repository.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
+import '../common/paged_list.dart';
 import '../permissions_provider.dart';
 
 class ReportProvider extends ChangeNotifier {
@@ -22,6 +23,7 @@ class ReportProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    rows.reset();
     super.dispose();
   }
 
@@ -69,19 +71,32 @@ class ReportProvider extends ChangeNotifier {
   List<ReportFilterOption> optionsFor(String? source) =>
       source == null ? const [] : _utils?.optionsBySource[source] ?? const [];
 
-  DataUiStatus _previewStatus = DataUiStatus.initial;
-  String? _previewError;
+  /// The rows of the report's detail table, read as the user scrolls. The
+  /// server builds the whole report for every page it sends, so the pages are
+  /// large.
+  late final rows = PagedList<Map<String, dynamic>>(
+    fetch: _fetchPage,
+    idOf: (row) => row, // report rows have no id
+    notify: notifyListeners,
+    failure: 'Failed to load the report preview',
+    pageSize: 100,
+  );
+
   ReportPreviewResponse? _preview;
 
-  DataUiStatus get previewStatus => _previewStatus;
-  String? get previewError => _previewError;
+  /// A report without rows still has its cards and notes to show.
+  DataUiStatus get previewStatus =>
+      rows.status == DataUiStatus.empty && _preview?.sections.isNotEmpty == true
+      ? DataUiStatus.loaded
+      : rows.status;
+  String? get previewError => rows.error;
+
+  /// The report as it came with its first page; the table's rows are in [rows].
   ReportPreviewResponse? get preview => _preview;
 
   int? _companyId;
   String? _search;
   final Map<String, dynamic> _selectedFilters = {};
-  int _page = 1;
-  int _pageSize = PaginationUtils.defaultPageSize;
 
   int? get companyId => _companyId;
   String? get search => _search;
@@ -98,8 +113,9 @@ class ReportProvider extends ChangeNotifier {
   /// handles itself, nor booleans, which always have a value) that have no
   /// selection yet. While any exist the report can't run — the API would
   /// reject the request — so the preview and exports are not called.
-  List<ReportFilterDefinition> get missingRequiredFilters =>
-      reportDefinition.filters.where((filter) {
+  List<ReportFilterDefinition> get missingRequiredFilters => reportDefinition
+      .filters
+      .where((filter) {
         final key = filter.key.toLowerCase();
         if (!filter.isRequired ||
             filter.type == 'boolean' ||
@@ -111,12 +127,8 @@ class ReportProvider extends ChangeNotifier {
         }
         return _selectedFilters[filter.key]?.toString().trim().isNotEmpty !=
             true;
-      }).toList(growable: false);
-  int get currentPage => _preview?.page ?? _page;
-  int get totalPages => _preview?.totalPages ?? 1;
-  int get pageSize => _pageSize;
-  bool get canGoPrevious => currentPage > 1;
-  bool get canGoNext => currentPage < totalPages;
+      })
+      .toList(growable: false);
 
   bool _viewingPdf = false;
   bool _downloadingExcel = false;
@@ -208,64 +220,45 @@ class ReportProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> fetchPreview({int? page, bool force = false}) async {
-    final companyId = _companyId;
-    if (companyId == null ||
-        (!force && _previewStatus == DataUiStatus.loading)) {
+  Future<void> fetchPreview({bool force = false}) async {
+    if (_companyId == null || (!force && rows.status == DataUiStatus.loading)) {
       return;
     }
-    _page = page ?? _page;
     if (missingRequiredFilters.isNotEmpty) {
-      _showAwaitingRequiredFilters();
+      _preview = null;
+      rows.reset();
+      notifyListeners();
       return;
     }
-    _previewStatus = DataUiStatus.loading;
-    _previewError = null;
-    notifyListeners();
-    try {
-      _preview = await _repository.fetchPreview(
-        endpoint: previewEndpoint,
-        backend: backend,
-        companyId: companyId,
-        page: _page,
-        pageSize: _pageSize,
-        search: _search,
-        filters: _selectedFilters,
-      );
-      // A required filter was cleared while this request was in flight.
-      if (missingRequiredFilters.isNotEmpty) {
-        _showAwaitingRequiredFilters();
-        return;
-      }
-      _page = _preview!.page;
-      if (PaginationUtils.pageSizeOptions.contains(_preview!.pageSize)) {
-        _pageSize = _preview!.pageSize;
-      }
-      _previewStatus = _preview!.sections.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (error) {
-      _previewStatus = DataUiStatus.error;
-      _previewError = error.message ?? 'Failed to load the report preview';
-    } catch (_) {
-      _previewStatus = DataUiStatus.error;
-      _previewError =
-          'Network error. Please check your connection and try again.';
-    } finally {
-      notifyListeners();
-    }
+    await rows.refresh();
   }
 
-  void _showAwaitingRequiredFilters() {
-    _preview = null;
-    _previewError = null;
-    _previewStatus = DataUiStatus.initial;
-    notifyListeners();
+  Future<PageResult<Map<String, dynamic>>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final result = await _repository.fetchPreview(
+      endpoint: previewEndpoint,
+      backend: backend,
+      companyId: _companyId!,
+      page: page,
+      pageSize: pageSize,
+      search: _search,
+      filters: _selectedFilters,
+      cancelToken: cancel,
+    );
+    if (page == 1 && !cancel.isCancelled) _preview = result;
+    return (
+      items: result.detail?.rows ?? const <Map<String, dynamic>>[],
+      count: result.totalCount,
+      totalPages: result.totalPages,
+    );
   }
 
   Future<void> setSearch(String value) async {
     _search = value.trim().isEmpty ? null : value.trim();
-    await fetchPreview(page: 1, force: true);
+    await fetchPreview(force: true);
   }
 
   Future<void> selectCompany(Object? value) async {
@@ -277,14 +270,10 @@ class ReportProvider extends ChangeNotifier {
     _companyId = companyId;
     _search = null;
     _selectedFilters.clear();
-    _page = 1;
     _preview = null;
     notifyListeners();
 
-    await Future.wait([
-      fetchUtils(force: true),
-      fetchPreview(page: 1, force: true),
-    ]);
+    await Future.wait([fetchUtils(force: true), fetchPreview(force: true)]);
   }
 
   Future<void> setFilter(String key, dynamic value) async {
@@ -294,7 +283,7 @@ class ReportProvider extends ChangeNotifier {
       _selectedFilters[key] = value;
     }
     notifyListeners();
-    await fetchPreview(page: 1, force: true);
+    await fetchPreview(force: true);
   }
 
   /// Current state of a `boolean` filter: the user's choice, else its default.
@@ -314,21 +303,7 @@ class ReportProvider extends ChangeNotifier {
     _selectedFilters.clear();
     _search = null;
     notifyListeners();
-    await fetchPreview(page: 1, force: true);
-  }
-
-  Future<void> goToFirstPage() => fetchPreview(page: 1, force: true);
-  Future<void> goToPreviousPage() =>
-      fetchPreview(page: currentPage - 1, force: true);
-  Future<void> goToNextPage() =>
-      fetchPreview(page: currentPage + 1, force: true);
-  Future<void> goToLastPage() => fetchPreview(page: totalPages, force: true);
-  Future<void> jumpToPage(int page) => fetchPreview(page: page, force: true);
-
-  Future<void> changePageSize(int value) async {
-    if (_pageSize == value) return;
-    _pageSize = value;
-    await fetchPreview(page: 1, force: true);
+    await fetchPreview(force: true);
   }
 
   Future<void> viewPdf() async {
@@ -349,11 +324,10 @@ class ReportProvider extends ChangeNotifier {
       );
     } on ApiException catch (error) {
       CustomToast.showToast(
-        error.message ?? (
-            error.statusCode == 404
-            ? 'Requested Document not found in server'
-            : 'Failed to open the report PDF'
-        ),
+        error.message ??
+            (error.statusCode == 404
+                ? 'Requested Document not found in server'
+                : 'Failed to open the report PDF'),
         type: ToastType.error,
       );
     } catch (_) {
@@ -410,14 +384,11 @@ class ReportProvider extends ChangeNotifier {
     _utilsStatus = DataUiStatus.initial;
     _utilsError = null;
     _utils = null;
-    _previewStatus = DataUiStatus.initial;
-    _previewError = null;
+    rows.reset();
     _preview = null;
     _companyId = null;
     _search = null;
     _selectedFilters.clear();
-    _page = 1;
-    _pageSize = PaginationUtils.defaultPageSize;
     _viewingPdf = false;
     _downloadingExcel = false;
   }

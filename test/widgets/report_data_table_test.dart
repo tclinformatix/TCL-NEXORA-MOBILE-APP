@@ -12,7 +12,6 @@ void main() {
         home: Scaffold(
           body: ReportDataTable(
             serial: true,
-            grouped: true,
             shareColumn: 'days',
             totals: {'days': 'sum'},
             columns: [
@@ -53,5 +52,39 @@ void main() {
     expect(find.text('50.0%'), findsNWidgets(2));
     expect(find.text('Total'), findsOneWidget);
     expect(find.text('4'), findsWidgets);
+  });
+
+  testWidgets('a total the server worked out itself is shown as it is', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: ReportDataTable(
+            totals: {'rate': 91.5},
+            columns: [
+              ReportColumn(
+                key: 'name',
+                label: 'Employee',
+                format: 'text',
+                align: 'left',
+              ),
+              ReportColumn(
+                key: 'rate',
+                label: 'Rate',
+                format: 'percent',
+                align: 'right',
+              ),
+            ],
+            rows: [
+              {'name': 'A', 'rate': 83},
+              {'name': 'B', 'rate': 100},
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('91.5%'), findsOneWidget);
   });
 }

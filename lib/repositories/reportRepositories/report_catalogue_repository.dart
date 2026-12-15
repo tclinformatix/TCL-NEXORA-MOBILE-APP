@@ -69,6 +69,7 @@ class ReportCatalogueRepository {
     required int pageSize,
     String? search,
     Map<String, dynamic> filters = const {},
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       endpoint,
@@ -83,6 +84,7 @@ class ReportCatalogueRepository {
       },
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (_isSuccess(response.statusCode) && decoded is Map) {

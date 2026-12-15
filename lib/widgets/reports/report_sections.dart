@@ -10,7 +10,10 @@ import '../cards/sections.dart';
 import '../charts/app_charts.dart';
 import '../general/text_item_display_widgets.dart';
 import 'report_data_table.dart';
+import 'report_sliver_table.dart';
 
+/// Every section but the detail table, which [ReportSliverTable] shows below them:
+/// it can be thousands of rows long, and a note after it would never be read.
 class ReportSections extends StatelessWidget {
   final ReportPreviewResponse preview;
 
@@ -18,16 +21,14 @@ class ReportSections extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final detail = preview.detail;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
       children: [
-        for (var index = 0; index < preview.sections.length; index++) ...[
-          _ReportSectionWidget(
-            section: preview.sections[index],
-            preview: preview,
-          ),
-          if (index < preview.sections.length - 1) const SizedBox(height: 12),
-        ],
+        for (final section in preview.sections)
+          if (!identical(section, detail))
+            _ReportSectionWidget(section: section),
       ],
     );
   }
@@ -35,9 +36,8 @@ class ReportSections extends StatelessWidget {
 
 class _ReportSectionWidget extends StatelessWidget {
   final ReportSection section;
-  final ReportPreviewResponse preview;
 
-  const _ReportSectionWidget({required this.section, required this.preview});
+  const _ReportSectionWidget({required this.section});
 
   @override
   Widget build(BuildContext context) {
@@ -75,13 +75,10 @@ class _ReportSectionWidget extends StatelessWidget {
           tiles: [
             for (final item in section.items)
               AnalyticsKpiTile(
-                  icon: _metricIcon(item.label),
-                  label: item.label,
-                  value: ReportValueFormatter.format(
-                    item.value,
-                    item.format,
-                  ),
-                  color: _metricColor(item.color)
+                icon: _metricIcon(item.label),
+                label: item.label,
+                value: ReportValueFormatter.format(item.value, item.format),
+                color: _metricColor(item.color),
               ),
           ],
         ),
@@ -98,6 +95,7 @@ class _ReportSectionWidget extends StatelessWidget {
           .replaceAll('_', ' ')
           .capitalizeEach();
     }
+
     return SectionCard(
       elevation: 12,
       title: section.header.isEmpty ? 'Information' : section.header,
@@ -152,8 +150,6 @@ class _ReportSectionWidget extends StatelessWidget {
             rows: section.rows,
             shareColumn: section.shareColumn,
             totals: section.totals,
-            page: preview.page,
-            pageSize: preview.pageSize,
           ),
         ],
       ),
@@ -170,10 +166,7 @@ class _ReportSectionWidget extends StatelessWidget {
         columns: section.columns,
         rows: section.rows,
         serial: section.serial,
-        grouped: section.grouped,
         totals: section.totals,
-        page: preview.page,
-        pageSize: preview.pageSize,
       ),
     );
   }

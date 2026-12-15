@@ -81,6 +81,13 @@ void main() {
     expect(numbers.list.items.length, before);
   });
 
+  testWidgets('nothing is drawn while more pages wait below', (tester) async {
+    final numbers = await show(tester, total: 1000);
+    await tester.pumpAndSettle();
+    expect(numbers.list.hasMore, isTrue);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
   testWidgets('scrolling brings the rest, then says so', (tester) async {
     final numbers = await show(tester, total: 45);
     final before = numbers.pages.length;
