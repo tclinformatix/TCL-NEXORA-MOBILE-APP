@@ -11,7 +11,7 @@ import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
-import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
+import 'package:nexora/widgets/general/infinite_scroll.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
@@ -44,7 +44,6 @@ class AssetMaintenancePlanScreen extends StatefulWidget {
 
 class _AssetMaintenancePlanScreenState
     extends State<AssetMaintenancePlanScreen> {
-  final _jumpController = TextEditingController();
   final _searchController = TextEditingController();
   final _filterAssetSearchController = TextEditingController();
   Timer? _searchDebounce;
@@ -204,7 +203,6 @@ class _AssetMaintenancePlanScreenState
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _filterAssetSearchController.dispose();
     _searchDebounce?.cancel();
@@ -218,23 +216,6 @@ class _AssetMaintenancePlanScreenState
     return AppShell(
       currentRoute: AppRoutes.assetMaintenancePlan,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.items.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: provider.listStatus == DataUiStatus.loading
           ? null
           : provider.items.isNotEmpty && provider.listStatus == DataUiStatus.loaded
@@ -273,103 +254,108 @@ class _AssetMaintenancePlanScreenState
       child: Builder(
         builder: (context) => RefreshIndicator(
           onRefresh: _refresh,
-          child: CustomScrollView(
-            slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                title: 'Asset Maintenance Plans',
-                subtitle: provider.selectedCompany?.companyName,
-                appBarBottomWidget: PreferredSize(
-                  preferredSize:
-                      const Size.fromHeight(kToolbarHeight + 6),
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                        left: 16, right: 16, bottom: 8, top: 6),
-                    child: CustomTextFormField(
-                      controller: _searchController,
-                      hint: 'Search plan name, asset code...',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffix: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              onPressed: _clearSearch,
-                              icon: const Icon(Icons.close_rounded),
-                            )
-                          : null,
-                      suffixIcon: IconButton(
-                        tooltip: 'Filters',
-                        onPressed: () => Scaffold.of(context).openEndDrawer(),
-                        icon: Badge(
-                          isLabelVisible: provider.activeFilterCount > 0,
-                          label: Text('${provider.activeFilterCount}'),
-                          child: const Icon(Icons.filter_alt_rounded),
-                        ),
-                      ),
-                      onChanged: (v) => _onSearchChanged(v ?? ''),
-                      maxLines: 1,
-                    ),
-                  ),
-                ),
-              ),
-
-              if (!provider.hasViewPermission) ...[
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: NoPermissionDialog(
-                    requiredPermission: PermissionCheckRequest(
-                      PermissionFeature.assetMaintenancePlan,
-                      PermissionAction.view,
-                    ),
-                  ),
-                ),
-              ] else if (provider.listStatus == DataUiStatus.loading ||
-                  provider.utilsStatus == DataUiStatus.loading) ...[
-                const SliverFillRemaining(
-                    child: GenericSkeletonLoader(
-                        itemCount: 7, itemHeight: 110)),
-              ] else if (provider.listStatus == DataUiStatus.error) ...[
-                SliverFillRemaining(
-                  child: Center(
+          child: InfiniteScroll(
+            list: provider.list,
+            child: CustomScrollView(
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: 'Asset Maintenance Plans',
+                  subtitle: provider.selectedCompany?.companyName,
+                  appBarBottomWidget: PreferredSize(
+                    preferredSize:
+                        const Size.fromHeight(kToolbarHeight + 6),
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(provider.listError ??
-                          'Failed to load maintenance plans'),
+                      padding: const EdgeInsets.only(
+                          left: 16, right: 16, bottom: 8, top: 6),
+                      child: CustomTextFormField(
+                        controller: _searchController,
+                        hint: 'Search plan name, asset code...',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffix: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                onPressed: _clearSearch,
+                                icon: const Icon(Icons.close_rounded),
+                              )
+                            : null,
+                        suffixIcon: IconButton(
+                          tooltip: 'Filters',
+                          onPressed: () => Scaffold.of(context).openEndDrawer(),
+                          icon: Badge(
+                            isLabelVisible: provider.activeFilterCount > 0,
+                            label: Text('${provider.activeFilterCount}'),
+                            child: const Icon(Icons.filter_alt_rounded),
+                          ),
+                        ),
+                        onChanged: (v) => _onSearchChanged(v ?? ''),
+                        maxLines: 1,
+                      ),
                     ),
                   ),
                 ),
-              ] else if (provider.selectedCompanyId == null) ...[
-                _noCompanyView(),
-              ] else if (provider.listStatus == DataUiStatus.empty) ...[
-                _emptyView(provider),
-              ] else if (provider.listStatus ==
-                  DataUiStatus.initial) ...[
-                const SliverToBoxAdapter(child: SizedBox.shrink()),
-              ] else ...[
-                SliverPadding(
-                  padding: const EdgeInsets.only(bottom: 64),
-                  sliver: SliverList.builder(
-                    itemCount: provider.items.length,
-                    itemBuilder: (context, index) {
-                      final item = provider.items[index];
-                      return AssetMaintenancePlanListCard(
-                        item: item,
-                        statusLabels: provider.statuses,
-                        hasDeletePermission: provider.hasDeletePermission,
-                        hasAuditViewPermission:
-                            provider.hasAuditViewPermission,
-                        onTap: () => _openViewModal(context, item.id),
-                        onDelete: provider.hasDeletePermission
-                            ? () => _confirmDelete(context, item, provider)
-                            : null,
-                        onViewHistory: provider.hasAuditViewPermission
-                            ? () => _openHistoryModal(context, item.id)
-                            : null,
-                      );
-                    },
+
+                if (!provider.hasViewPermission) ...[
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: NoPermissionDialog(
+                      requiredPermission: PermissionCheckRequest(
+                        PermissionFeature.assetMaintenancePlan,
+                        PermissionAction.view,
+                      ),
+                    ),
                   ),
-                ),
+                ] else if (provider.listStatus == DataUiStatus.loading ||
+                    provider.utilsStatus == DataUiStatus.loading) ...[
+                  const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                          itemCount: 7, itemHeight: 110)),
+                ] else if (provider.listStatus == DataUiStatus.error) ...[
+                  SliverFillRemaining(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(provider.listError ??
+                            'Failed to load maintenance plans'),
+                      ),
+                    ),
+                  ),
+                ] else if (provider.selectedCompanyId == null) ...[
+                  _noCompanyView(),
+                ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                  _emptyView(provider),
+                ] else if (provider.listStatus ==
+                    DataUiStatus.initial) ...[
+                  const SliverToBoxAdapter(child: SizedBox.shrink()),
+                ] else ...[
+                  SliverMainAxisGroup(
+                    slivers: [
+                      SliverList.builder(
+                        itemCount: provider.items.length,
+                        itemBuilder: (context, index) {
+                          final item = provider.items[index];
+                          return AssetMaintenancePlanListCard(
+                            item: item,
+                            statusLabels: provider.statuses,
+                            hasDeletePermission: provider.hasDeletePermission,
+                            hasAuditViewPermission:
+                                provider.hasAuditViewPermission,
+                            onTap: () => _openViewModal(context, item.id),
+                            onDelete: provider.hasDeletePermission
+                                ? () => _confirmDelete(context, item, provider)
+                                : null,
+                            onViewHistory: provider.hasAuditViewPermission
+                                ? () => _openHistoryModal(context, item.id)
+                                : null,
+                          );
+                        },
+                      ),
+                      PagedListFooter(list: provider.list),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

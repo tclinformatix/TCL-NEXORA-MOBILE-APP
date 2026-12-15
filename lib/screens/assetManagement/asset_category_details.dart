@@ -21,7 +21,7 @@ import '../../utils/color_utils.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import 'asset_category_screen.dart';
 import 'asset_details_screen.dart';
@@ -703,7 +703,6 @@ class _SubCategoriesList extends StatefulWidget {
 
 class _SubCategoriesListState extends State<_SubCategoriesList> {
   final _searchController = TextEditingController();
-  final _jumpController = TextEditingController();
   Timer? _searchDebounce;
 
   void _onSearchChanged(String value) {
@@ -725,7 +724,6 @@ class _SubCategoriesListState extends State<_SubCategoriesList> {
   @override
   void dispose() {
     _searchController.dispose();
-    _jumpController.dispose();
     _searchDebounce?.cancel();
     super.dispose();
   }
@@ -739,47 +737,34 @@ class _SubCategoriesListState extends State<_SubCategoriesList> {
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: () => provider.fetchAssetCategorySubCategories(),
-        child: CustomScrollView(
-          slivers: [
-            SliverFloatingHeader(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: CustomTextFormField(
-                  controller: _searchController,
-                  hint: 'Name, Code...',
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  suffix: _searchController.text.isNotEmpty
-                      ? IconButton(
-                    onPressed: _clearSearch,
-                    icon: const Icon(Icons.close_rounded),
-                  )
-                      : null,
-                  onChanged: (v) => _onSearchChanged(v ?? ''),
-                  maxLines: 1,
+        child: InfiniteScroll(
+          list: provider.subCategoryList,
+          child: CustomScrollView(
+            slivers: [
+              SliverFloatingHeader(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: CustomTextFormField(
+                    controller: _searchController,
+                    hint: 'Name, Code...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffix: _searchController.text.isNotEmpty
+                        ? IconButton(
+                      onPressed: _clearSearch,
+                      icon: const Icon(Icons.close_rounded),
+                    )
+                        : null,
+                    onChanged: (v) => _onSearchChanged(v ?? ''),
+                    maxLines: 1,
+                  ),
                 ),
               ),
-            ),
 
-            _buildContent(context, provider, status, items),
-          ],
+              _buildContent(context, provider, status, items),
+            ],
+          ),
         ),
       ),
-      bottomNavigationBar: items.isNotEmpty && (status == DataUiStatus.loaded || status == DataUiStatus.loading) ?
-      PaginationNavigationWidget(
-        currentPage: provider.currentPageSubCat ?? 1,
-        totalPages: provider.totalPagesSubCat ?? 1,
-        pageSize: provider.pageSizeSubCat,
-        onPageSizeChanged: provider.changePageSizeSubCat,
-        canGoPrevious: provider.canGoPreviousSubCat,
-        canGoNext: provider.canGoNextSubCat,
-        onPrevious: provider.goToPreviousPageSubCat,
-        onNext: provider.goToNextPageSubCat,
-        onFirst: provider.goToFirstPageSubCat,
-        onLast: provider.goToLastPageSubCat,
-        jumpToPage: provider.jumpToPageSubCat,
-        isLoading: status == DataUiStatus.loading,
-        jumpController: _jumpController,
-      ) : null,
     );
   }
 
@@ -804,12 +789,17 @@ class _SubCategoriesListState extends State<_SubCategoriesList> {
     if (status == DataUiStatus.empty || items.isEmpty) {
       return SliverFillRemaining(child: _emptyView(context));
     }
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 16),
-      sliver: SliverList.builder(
-        itemCount: items.length,
-        itemBuilder: (context, index) => _SubCategoryCard(subCategory: items[index], companyId: provider.getCompanyId.toString()),
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.only(bottom: 16),
+          sliver: SliverList.builder(
+            itemCount: items.length,
+            itemBuilder: (context, index) => _SubCategoryCard(subCategory: items[index], companyId: provider.getCompanyId.toString()),
+          ),
+        ),
+        PagedListFooter(list: provider.subCategoryList),
+      ],
     );
   }
 
@@ -931,7 +921,6 @@ class _AssetsList extends StatefulWidget {
 
 class _AssetsListState extends State<_AssetsList> {
   final _searchController = TextEditingController();
-  final _jumpController = TextEditingController();
   Timer? _searchDebounce;
 
   void _onSearchChanged(String value) {
@@ -953,7 +942,6 @@ class _AssetsListState extends State<_AssetsList> {
   @override
   void dispose() {
     _searchController.dispose();
-    _jumpController.dispose();
     _searchDebounce?.cancel();
     super.dispose();
   }
@@ -967,48 +955,35 @@ class _AssetsListState extends State<_AssetsList> {
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: () => provider.fetchAssetCategoryAssets(),
-        child: CustomScrollView(
-          slivers: [
-            SliverFloatingHeader(
-              snapMode: FloatingHeaderSnapMode.scroll,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: CustomTextFormField(
-                  controller: _searchController,
-                  hint: 'Name, Code...',
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  suffix: _searchController.text.isNotEmpty
-                      ? IconButton(
-                    onPressed: _clearSearch,
-                    icon: const Icon(Icons.close_rounded),
-                  )
-                      : null,
-                  onChanged: (v) => _onSearchChanged(v ?? ''),
-                  maxLines: 1,
+        child: InfiniteScroll(
+          list: provider.assetList,
+          child: CustomScrollView(
+            slivers: [
+              SliverFloatingHeader(
+                snapMode: FloatingHeaderSnapMode.scroll,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: CustomTextFormField(
+                    controller: _searchController,
+                    hint: 'Name, Code...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffix: _searchController.text.isNotEmpty
+                        ? IconButton(
+                      onPressed: _clearSearch,
+                      icon: const Icon(Icons.close_rounded),
+                    )
+                        : null,
+                    onChanged: (v) => _onSearchChanged(v ?? ''),
+                    maxLines: 1,
+                  ),
                 ),
               ),
-            ),
 
-            _buildContent(context, provider, status, items),
-          ],
+              _buildContent(context, provider, status, items),
+            ],
+          ),
         ),
       ),
-      bottomNavigationBar: items.isNotEmpty && (status == DataUiStatus.loaded || status == DataUiStatus.loading) ?
-      PaginationNavigationWidget(
-        currentPage: provider.currentPageAssets ?? 1,
-        totalPages: provider.totalPagesAssets ?? 1,
-        pageSize: provider.pageSizeAssets,
-        onPageSizeChanged: provider.changePageSizeAssets,
-        canGoPrevious: provider.canGoPreviousAssets,
-        canGoNext: provider.canGoNextAssets,
-        onPrevious: provider.goToPreviousPageAssets,
-        onNext: provider.goToNextPageAssets,
-        onFirst: provider.goToFirstPageAssets,
-        onLast: provider.goToLastPageAssets,
-        jumpToPage: provider.jumpToPageAssets,
-        isLoading: status == DataUiStatus.loading,
-        jumpController: _jumpController,
-      ) : null,
     );
   }
 
@@ -1033,15 +1008,20 @@ class _AssetsListState extends State<_AssetsList> {
     if (status == DataUiStatus.empty || items.isEmpty) {
       return SliverFillRemaining(child: _emptyView(context));
     }
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 16),
-      sliver: SliverList.builder(
-        itemCount: items.length,
-        itemBuilder: (context, index) => AssetListCard(
-          asset: items[index],
-          companyId: provider.getCompanyId,
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.only(bottom: 16),
+          sliver: SliverList.builder(
+            itemCount: items.length,
+            itemBuilder: (context, index) => AssetListCard(
+              asset: items[index],
+              companyId: provider.getCompanyId,
+            ),
+          ),
         ),
-      ),
+        PagedListFooter(list: provider.assetList),
+      ],
     );
   }
 

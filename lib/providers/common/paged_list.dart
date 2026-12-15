@@ -66,6 +66,7 @@ class PagedList<T> {
   bool _isLoadingMore = false;
   String? _moreError;
   CancelToken? _cancel;
+  bool _isSaving = false;
 
   /// The status of the first page. Reading further pages leaves it at `loaded`.
   DataUiStatus get status => _status;
@@ -80,6 +81,14 @@ class PagedList<T> {
 
   /// Why the last [loadMore] failed. It is not tried again until [retryMore].
   String? get moreError => _moreError;
+
+  /// True while the provider adds, changes or deletes a row. The list stays on
+  /// screen meanwhile, under the thin progress line of `InfiniteScroll`.
+  bool get isSaving => _isSaving;
+  set isSaving(bool value) {
+    _isSaving = value;
+    _notify();
+  }
 
   /// Reads the list from the start. [silent] reads again every row already
   /// loaded and swaps them in when they arrive, so the place on screen is kept.
@@ -157,6 +166,7 @@ class PagedList<T> {
   void reset() {
     _restart();
     _cancel = null;
+    _isSaving = false;
     _status = DataUiStatus.initial;
     _error = null;
     _items = const [];

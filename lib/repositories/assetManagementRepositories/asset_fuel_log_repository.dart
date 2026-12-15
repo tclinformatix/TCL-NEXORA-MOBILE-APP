@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:nexora/models/assetManagement/asset_fuel_log_models.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/services/api_service.dart';
@@ -41,6 +42,7 @@ class AssetFuelLogRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final params = <String, dynamic>{
       'page_size': pageSize,
@@ -58,6 +60,7 @@ class AssetFuelLogRepository {
       queryParams: params.isEmpty ? null : params,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {

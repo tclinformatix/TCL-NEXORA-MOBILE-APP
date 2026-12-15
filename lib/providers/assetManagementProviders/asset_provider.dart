@@ -1,5 +1,6 @@
 import 'dart:developer';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:nexora/models/assetManagement/asset_category_models.dart';
 import 'package:nexora/models/assetManagement/asset_models.dart';
@@ -17,6 +18,7 @@ import 'package:provider/provider.dart';
 import '../../models/utils_company_model.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../common/paged_list.dart';
 
 class AssetProvider extends ChangeNotifier {
   final AssetRepository _repository;
@@ -81,19 +83,17 @@ class AssetProvider extends ChangeNotifier {
 
   // Statuses
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _assetListStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get assetListStatus => _assetListStatus;
+  DataUiStatus get assetListStatus => list.status;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   // Errors
   String? _utilsError;
-  String? _assetListError;
   String? _historyByIdError;
 
   String? get utilsError => _utilsError;
-  String? get assetListError => _assetListError;
+  String? get assetListError => list.error;
   String? get historyByIdError => _historyByIdError;
 
   // Utils data
@@ -164,55 +164,15 @@ class AssetProvider extends ChangeNotifier {
     }
   }
 
-  // Asset list
-  List<AssetListItem> _assets = const [];
-  List<AssetListItem>? _localSearchResults;
+  late final list = PagedList<AssetListItem>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load assets',
+  );
+  String? _searchQuery;
 
-  List<AssetListItem> get assets => _localSearchResults ?? _assets;
-
-  // Pagination
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = 20;
-
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext => _currentPage != null && _totalPages != null && _currentPage! < _totalPages!;
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchAssets(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchAssets(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchAssets(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchAssets(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchAssets(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchAssets(page: 1);
-  }
+  List<AssetListItem> get assets => list.items;
 
   // History
   AuditHistoryByIdResponse<AssetHistoryByIdData>? _historyById;
@@ -290,8 +250,7 @@ class AssetProvider extends ChangeNotifier {
     notifyListeners();
 
     if (id == null) {
-      _assets = const [];
-      _assetListStatus = DataUiStatus.empty;
+      list.reset();
       notifyListeners();
       return;
     }
@@ -381,128 +340,81 @@ class AssetProvider extends ChangeNotifier {
     await fetchAssets();
   }
 
-  // Search
-  void _clearSearch() {
-    _localSearchResults = null;
-  }
-
   Future<void> handleSearch(String query) async {
     if (_selectedCompanyId == null) return;
-
-    if (query.isEmpty) {
-      _clearSearch();
-      notifyListeners();
-      await fetchAssets();
-      return;
-    }
-
-    final lower = query.toLowerCase();
-    final local = _assets.where((a) {
-      return a.name.toLowerCase().contains(lower) ||
-          a.assetCode.toLowerCase().contains(lower) ||
-          a.categoryName.toLowerCase().contains(lower) ||
-          a.subCategoryName.toLowerCase().contains(lower) ||
-          (a.custodian?.toLowerCase().contains(lower) ?? false) ||
-          (a.currentLocation?.toLowerCase().contains(lower) ?? false);
-    }).toList();
-
-    if (local.isNotEmpty) {
-      _localSearchResults = local;
-      notifyListeners();
-      return;
-    }
-
-    _localSearchResults = null;
-    notifyListeners();
-    await fetchAssets(searchQuery: query);
+    _searchQuery = query.trim().isEmpty ? null : query.trim();
+    await fetchAssets();
   }
 
-  void clearSearch() {
-    _clearSearch();
-    notifyListeners();
+  void clearSearch() => handleSearch('');
+
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchAssets({bool silent = false}) async {
     if (_selectedCompanyId == null) return;
-    fetchAssets();
+    await list.refresh(silent: silent);
   }
 
-  // CRUD
-  Future<void> fetchAssets({String? searchQuery, int? page}) async {
-    if (_selectedCompanyId == null) return;
-    if (_assetListStatus == DataUiStatus.loading) return;
-    _assetListStatus = DataUiStatus.loading;
-    _assetListError = null;
-
-    try {
-      final response = await _repository.fetchAssetList(
-        companyId: _selectedCompanyId!,
-        categoryId: _selectedCategoryId,
-        subCategoryId: _selectedSubCategoryId,
-        status: _selectedStatus,
-        locationId: _selectedLocationId,
-        projectCode: _selectedProjectCode,
-        custodianId: _selectedCustodianId,
-        search: searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      _assets = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _assetListStatus = response.results.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load assets', name: 'AssetProvider.fetchAssets.ApiException');
-      _assetListStatus = DataUiStatus.error;
-      _assetListError = e.message ?? 'Failed to load assets';
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'AssetProvider.fetchAssets.Exception');
-      _assetListStatus = DataUiStatus.error;
-      _assetListError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
+  Future<PageResult<AssetListItem>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchAssetList(
+      companyId: _selectedCompanyId!,
+      categoryId: _selectedCategoryId,
+      subCategoryId: _selectedSubCategoryId,
+      status: _selectedStatus,
+      locationId: _selectedLocationId,
+      projectCode: _selectedProjectCode,
+      custodianId: _selectedCustodianId,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   Future<void> createAsset(Map<String, dynamic> data) async {
-    _assetListStatus = DataUiStatus.loading;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
       await _repository.createAsset(data);
       CustomToast.showToast('Asset created successfully', type: ToastType.success);
-      _assetListStatus = DataUiStatus.loaded;
-      await fetchAssets();
+      list.isSaving = false;
+      await fetchAssets(silent: true);
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to create asset', name: 'AssetProvider.createAsset.ApiException');
-      _assetListStatus = DataUiStatus.loaded;
+      list.isSaving = false;
       CustomToast.showToast(e.message ?? 'Failed to create asset', type: ToastType.error);
-      notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'AssetProvider.createAsset.Exception');
-      _assetListStatus = DataUiStatus.loaded;
+      list.isSaving = false;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      notifyListeners();
     }
   }
 
   Future<void> deleteAsset(String id) async {
-    _assetListStatus = DataUiStatus.loading;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
       final message = await _repository.deleteAsset(id);
       CustomToast.showToast(message, type: ToastType.success);
-      _assetListStatus = DataUiStatus.loaded;
-      await fetchAssets();
+      list.isSaving = false;
+      await fetchAssets(silent: true);
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to delete asset', name: 'AssetProvider.deleteAsset.ApiException');
-      _assetListStatus = DataUiStatus.loaded;
+      list.isSaving = false;
       CustomToast.showToast(e.message ?? 'Failed to delete asset', type: ToastType.error);
-      notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'AssetProvider.deleteAsset.Exception');
-      _assetListStatus = DataUiStatus.loaded;
+      list.isSaving = false;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      notifyListeners();
     }
   }
 
@@ -539,12 +451,8 @@ class AssetProvider extends ChangeNotifier {
   }
 
   void resetDataAndState() {
-    _assets = const [];
-    _assetListStatus = DataUiStatus.initial;
-    _assetListError = null;
-    _localSearchResults = null;
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
+    _searchQuery = null;
     _selectedCompanyId = null;
     _selectedCategoryId = null;
     _selectedSubCategoryId = null;

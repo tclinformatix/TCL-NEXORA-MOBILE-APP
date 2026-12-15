@@ -29,7 +29,7 @@ import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'asset_subcategory_details.dart';
@@ -42,7 +42,6 @@ class AssetSubCategoryScreen extends StatefulWidget {
 }
 
 class _AssetSubCategoryScreenState extends State<AssetSubCategoryScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
 
@@ -109,7 +108,6 @@ class _AssetSubCategoryScreenState extends State<AssetSubCategoryScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _searchDebounce?.cancel();
     super.dispose();
@@ -142,23 +140,6 @@ class _AssetSubCategoryScreenState extends State<AssetSubCategoryScreen> {
     return AppShell(
       currentRoute: AppRoutes.assetSubCategory,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.subCategories.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.subCategoryListStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: provider.subCategoryListStatus == DataUiStatus.loading
           ? null
           : provider.subCategories.isNotEmpty && provider.subCategoryListStatus == DataUiStatus.loaded
@@ -194,74 +175,77 @@ class _AssetSubCategoryScreenState extends State<AssetSubCategoryScreen> {
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: 'Asset Sub-Categories',
-                  subtitle: provider.selectedCompany?.companyName,
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: 'Name, Code, Category...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: 'Sub-Category Filters',
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: Badge(
-                            isLabelVisible: provider.activeFilterCount > 0,
-                            label: Text('${provider.activeFilterCount}'),
-                            child: const Icon(Icons.filter_alt_rounded),
-                          ),
-                        ),
-                        onChanged: (v) => _onSearchChanged(v ?? ''),
-                        maxLines: 1,
-                      ),
-                    ),
-                  ),
-                ),
-
-                if (!provider.hasViewPermission) ...[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: NoPermissionDialog(
-                      requiredPermission: PermissionCheckRequest(
-                        PermissionFeature.assetSubCategory,
-                        PermissionAction.view,
-                      ),
-                    ),
-                  ),
-                ] else if (provider.subCategoryListStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 90)),
-                ] else if (provider.subCategoryListStatus == DataUiStatus.error) ...[
-                  SliverFillRemaining(
-                    child: Center(
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: 'Asset Sub-Categories',
+                    subtitle: provider.selectedCompany?.companyName,
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: const Size.fromHeight(kToolbarHeight + 6),
                       child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(provider.subCategoryListError ?? 'Failed to load sub-categories'),
+                        padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
+                        child: CustomTextFormField(
+                          controller: _searchController,
+                          hint: 'Name, Code, Category...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffix: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.close_rounded),
+                                )
+                              : null,
+                          suffixIcon: IconButton(
+                            tooltip: 'Sub-Category Filters',
+                            onPressed: () => Scaffold.of(context).openEndDrawer(),
+                            icon: Badge(
+                              isLabelVisible: provider.activeFilterCount > 0,
+                              label: Text('${provider.activeFilterCount}'),
+                              child: const Icon(Icons.filter_alt_rounded),
+                            ),
+                          ),
+                          onChanged: (v) => _onSearchChanged(v ?? ''),
+                          maxLines: 1,
+                        ),
                       ),
                     ),
                   ),
-                ] else if (provider.selectedCompanyId == null) ...[
-                  _noCompanySelectedView(),
-                ] else if (provider.subCategoryListStatus == DataUiStatus.empty) ...[
-                  _noItemsView(),
-                ] else if (provider.subCategoryListStatus == DataUiStatus.initial) ...[
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ] else ...[
-                  _buildListView(provider.subCategories),
+
+                  if (!provider.hasViewPermission) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: NoPermissionDialog(
+                        requiredPermission: PermissionCheckRequest(
+                          PermissionFeature.assetSubCategory,
+                          PermissionAction.view,
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.subCategoryListStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 90)),
+                  ] else if (provider.subCategoryListStatus == DataUiStatus.error) ...[
+                    SliverFillRemaining(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(provider.subCategoryListError ?? 'Failed to load sub-categories'),
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.selectedCompanyId == null) ...[
+                    _noCompanySelectedView(),
+                  ] else if (provider.subCategoryListStatus == DataUiStatus.empty) ...[
+                    _noItemsView(),
+                  ] else if (provider.subCategoryListStatus == DataUiStatus.initial) ...[
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ] else ...[
+                    _buildListView(provider.subCategories),
+                  ],
                 ],
-              ],
+              ),
             ),
           );
         },
@@ -270,12 +254,14 @@ class _AssetSubCategoryScreenState extends State<AssetSubCategoryScreen> {
   }
 
   Widget _buildListView(List<AssetSubCategoryListItem> items) {
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: items.length,
-        itemBuilder: (context, index) => _AssetSubCategoryCard(subCategory: items[index]),
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: items.length,
+          itemBuilder: (context, index) => _AssetSubCategoryCard(subCategory: items[index]),
+        ),
+        PagedListFooter(list: context.read<AssetSubCategoryProvider>().list),
+      ],
     );
   }
 

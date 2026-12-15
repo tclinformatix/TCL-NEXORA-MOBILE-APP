@@ -21,12 +21,7 @@ void main() {
     await w.attempt(() => p.selectOperator('1'));
     await w.attempt(() => p.selectDateFrom(DateTime(2026, 12, 1)));
     await w.attempt(() => p.selectDateTo(DateTime(2026, 12, 1)));
-    await w.attempt(() => p.goToFirstPage());
-    await w.attempt(() => p.goToPreviousPage());
-    await w.attempt(() => p.goToNextPage());
-    await w.attempt(() => p.goToLastPage());
-    await w.attempt(() => p.jumpToPage(1));
-    await w.attempt(() => p.changePageSize(1));
+    await w.attempt(() => p.list.loadMore());
     await w.attempt(() => p.handleSearch('a'));
     await w.attempt(() async => p.clearSearch());
     await w.attempt(() => p.fetchList());

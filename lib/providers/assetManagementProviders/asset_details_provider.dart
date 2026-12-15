@@ -1,6 +1,7 @@
 import 'dart:developer';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:nexora/models/assetManagement/asset_fuel_log_models.dart';
 import 'package:nexora/models/assetManagement/asset_maintenance_plan_models.dart';
 import 'package:nexora/models/assetManagement/asset_meter_reading_models.dart';
@@ -21,6 +22,7 @@ import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:provider/provider.dart';
 
 import '../authProviders/auth_provider.dart';
+import '../common/paged_list.dart';
 import '../permissions_provider.dart';
 
 class AssetDetailsProvider extends ChangeNotifier {
@@ -405,12 +407,13 @@ class AssetDetailsProvider extends ChangeNotifier {
 
   // ── Meter readings ────────────────────────────────────────────────────────
 
-  DataUiStatus _meterListStatus = DataUiStatus.initial;
-  String? _meterListError;
-  List<AssetMeterReadingListItem> _meterItems = const [];
-  int? _meterCurrentPage;
-  int? _meterTotalPages;
-  int _meterPageSize = 20;
+  late final meterList = PagedList<AssetMeterReadingListItem>(
+    fetch: _fetchMeterPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load meter readings',
+  );
+  String? _meterSearch;
   Map<String, String> _meterTypes = const {};
 
   DataUiStatus _meterHistoryByIdStatus = DataUiStatus.initial;
@@ -418,77 +421,63 @@ class AssetDetailsProvider extends ChangeNotifier {
   AuditHistoryByIdResponse<AssetMeterReadingHistoryData>? _meterHistoryById;
   String? _lastMeterHistoryByIdId;
 
-  DataUiStatus get meterListStatus => _meterListStatus;
-  String? get meterListError => _meterListError;
-  List<AssetMeterReadingListItem> get meterItems => _meterItems;
-  int? get meterCurrentPage => _meterCurrentPage;
-  int? get meterTotalPages => _meterTotalPages;
-  int get meterPageSize => _meterPageSize;
   Map<String, String> get meterTypes => _meterTypes;
-  bool get meterCanGoPrevious => (_meterCurrentPage ?? 0) > 1;
-  bool get meterCanGoNext => _meterCurrentPage != null && _meterTotalPages != null && _meterCurrentPage! < _meterTotalPages!;
 
   DataUiStatus get meterHistoryByIdStatus => _meterHistoryByIdStatus;
   String? get meterHistoryByIdError => _meterHistoryByIdError;
   AuditHistoryByIdResponse<AssetMeterReadingHistoryData>? get meterHistoryById => _meterHistoryById;
 
-  Future<void> fetchMeterReadings({int? page, String? search}) async {
-    final assetId = int.tryParse(_assetId ?? '');
-    if (assetId == null) return;
-    if (_meterListStatus == DataUiStatus.loading) return;
+  /// Reads the list from the start, with the search in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchMeterReadings({bool silent = false}) async {
+    if (int.tryParse(_assetId ?? '') == null) return;
+    await meterList.refresh(silent: silent);
+  }
 
-    _meterListStatus = DataUiStatus.loading;
-    _meterListError = null;
-    notifyListeners();
+  Future<void> searchMeterReadings(String query) async {
+    _meterSearch = query.trim().isEmpty ? null : query.trim();
+    await fetchMeterReadings();
+  }
 
-    try {
-      if (_meterTypes.isEmpty) {
-        try {
-          final u = await _meterRepo.fetchUtils(companyId: _companyId);
-          _meterTypes = u.meterTypes;
-        } catch (_) {}
-      }
-      final response = await _meterRepo.fetchList(
-        companyId: _companyId,
-        assetId: assetId,
-        search: search,
-        page: page,
-        pageSize: _meterPageSize,
-      );
-      _meterItems = response.results;
-      _meterCurrentPage = response.currentPage;
-      _meterTotalPages = response.totalPages;
-      _meterListStatus = response.results.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load meter readings', name: 'AssetDetailsProvider.fetchMeterReadings');
-      _meterListStatus = DataUiStatus.error;
-      _meterListError = e.message ?? 'Failed to load meter readings';
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'AssetDetailsProvider.fetchMeterReadings');
-      _meterListStatus = DataUiStatus.error;
-      _meterListError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
+  Future<PageResult<AssetMeterReadingListItem>> _fetchMeterPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    if (_meterTypes.isEmpty) {
+      try {
+        final u = await _meterRepo.fetchUtils(companyId: _companyId);
+        _meterTypes = u.meterTypes;
+      } catch (_) {}
     }
+    final response = await _meterRepo.fetchList(
+      companyId: _companyId,
+      assetId: int.parse(_assetId!),
+      search: _meterSearch,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   Future<void> createMeterReading(Map<String, dynamic> data) async {
-    _meterListStatus = DataUiStatus.loading;
-    notifyListeners();
+    meterList.isSaving = true;
     try {
       await _meterRepo.create(data);
       CustomToast.showToast('Meter reading created successfully', type: ToastType.success);
-      _meterListStatus = DataUiStatus.loaded;
-      await fetchMeterReadings();
+      meterList.isSaving = false;
+      await fetchMeterReadings(silent: true);
     } on ApiException catch (e) {
-      _meterListStatus = _meterItems.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      meterList.isSaving = false;
       CustomToast.showToast(e.message ?? 'Failed to create meter reading', type: ToastType.error);
-      notifyListeners();
     } catch (e) {
-      _meterListStatus = _meterItems.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      meterList.isSaving = false;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      notifyListeners();
     }
   }
 
@@ -496,7 +485,7 @@ class AssetDetailsProvider extends ChangeNotifier {
     try {
       await _meterRepo.update(pk.toString(), data);
       CustomToast.showToast('Meter reading updated successfully', type: ToastType.success);
-      await fetchMeterReadings();
+      await fetchMeterReadings(silent: true);
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to update meter reading', type: ToastType.error);
     } catch (e) {
@@ -505,21 +494,18 @@ class AssetDetailsProvider extends ChangeNotifier {
   }
 
   Future<void> deleteMeterReading(String pk) async {
-    _meterListStatus = DataUiStatus.loading;
-    notifyListeners();
+    meterList.isSaving = true;
     try {
       final message = await _meterRepo.delete(pk);
       CustomToast.showToast(message, type: ToastType.success);
-      _meterListStatus = DataUiStatus.loaded;
-      await fetchMeterReadings();
+      meterList.isSaving = false;
+      await fetchMeterReadings(silent: true);
     } on ApiException catch (e) {
-      _meterListStatus = _meterItems.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      meterList.isSaving = false;
       CustomToast.showToast(e.message ?? 'Failed to delete meter reading', type: ToastType.error);
-      notifyListeners();
     } catch (e) {
-      _meterListStatus = _meterItems.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      meterList.isSaving = false;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      notifyListeners();
     }
   }
 
@@ -556,27 +542,15 @@ class AssetDetailsProvider extends ChangeNotifier {
   Future<AssetMeterReadingDetail> fetchMeterDetailById(String pk) =>
       _meterRepo.fetchById(pk);
 
-  Future<void> goMeterFirst() => fetchMeterReadings(page: 1);
-  Future<void> goMeterPrevious() async { if (meterCanGoPrevious) await fetchMeterReadings(page: _meterCurrentPage! - 1); }
-  Future<void> goMeterNext() async { if (meterCanGoNext) await fetchMeterReadings(page: _meterCurrentPage! + 1); }
-  Future<void> goMeterLast() async { if (_meterTotalPages != null) await fetchMeterReadings(page: _meterTotalPages); }
-  Future<void> goMeterToPage(int page) async { if (_meterTotalPages != null && page >= 1 && page <= _meterTotalPages!) await fetchMeterReadings(page: page); }
-
-  Future<void> changeMeterPageSize(int pageSize) async {
-    if (_meterPageSize == pageSize) return;
-    _meterPageSize = pageSize;
-    notifyListeners();
-    await fetchMeterReadings(page: 1);
-  }
-
   // ── Fuel logs ─────────────────────────────────────────────────────────────
 
-  DataUiStatus _fuelListStatus = DataUiStatus.initial;
-  String? _fuelListError;
-  List<AssetFuelLogListItem> _fuelItems = const [];
-  int? _fuelCurrentPage;
-  int? _fuelTotalPages;
-  int _fuelPageSize = 20;
+  late final fuelList = PagedList<AssetFuelLogListItem>(
+    fetch: _fetchFuelPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load fuel logs',
+  );
+  String? _fuelSearch;
   Map<String, String> _fuelTypes = const {};
   Map<String, String> _fuelUnits = const {};
 
@@ -585,79 +559,65 @@ class AssetDetailsProvider extends ChangeNotifier {
   AuditHistoryByIdResponse<AssetFuelLogHistoryData>? _fuelHistoryById;
   String? _lastFuelHistoryByIdId;
 
-  DataUiStatus get fuelListStatus => _fuelListStatus;
-  String? get fuelListError => _fuelListError;
-  List<AssetFuelLogListItem> get fuelItems => _fuelItems;
-  int? get fuelCurrentPage => _fuelCurrentPage;
-  int? get fuelTotalPages => _fuelTotalPages;
-  int get fuelPageSize => _fuelPageSize;
   Map<String, String> get fuelTypes => _fuelTypes;
   Map<String, String> get fuelUnits => _fuelUnits;
-  bool get fuelCanGoPrevious => (_fuelCurrentPage ?? 0) > 1;
-  bool get fuelCanGoNext => _fuelCurrentPage != null && _fuelTotalPages != null && _fuelCurrentPage! < _fuelTotalPages!;
 
   DataUiStatus get fuelHistoryByIdStatus => _fuelHistoryByIdStatus;
   String? get fuelHistoryByIdError => _fuelHistoryByIdError;
   AuditHistoryByIdResponse<AssetFuelLogHistoryData>? get fuelHistoryById => _fuelHistoryById;
 
-  Future<void> fetchFuelLogs({int? page, String? search}) async {
-    final assetId = int.tryParse(_assetId ?? '');
-    if (assetId == null) return;
-    if (_fuelListStatus == DataUiStatus.loading) return;
+  /// Reads the list from the start, with the search in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchFuelLogs({bool silent = false}) async {
+    if (int.tryParse(_assetId ?? '') == null) return;
+    await fuelList.refresh(silent: silent);
+  }
 
-    _fuelListStatus = DataUiStatus.loading;
-    _fuelListError = null;
-    notifyListeners();
+  Future<void> searchFuelLogs(String query) async {
+    _fuelSearch = query.trim().isEmpty ? null : query.trim();
+    await fetchFuelLogs();
+  }
 
-    try {
-      if (_fuelTypes.isEmpty) {
-        try {
-          final u = await _fuelRepo.fetchUtils(companyId: _companyId);
-          _fuelTypes = u.fuelTypes;
-          _fuelUnits = u.fuelUnits;
-        } catch (_) {}
-      }
-      final response = await _fuelRepo.fetchList(
-        companyId: _companyId,
-        assetId: assetId,
-        search: search,
-        page: page,
-        pageSize: _fuelPageSize,
-      );
-      _fuelItems = response.results;
-      _fuelCurrentPage = response.currentPage;
-      _fuelTotalPages = response.totalPages;
-      _fuelListStatus = response.results.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load fuel logs', name: 'AssetDetailsProvider.fetchFuelLogs');
-      _fuelListStatus = DataUiStatus.error;
-      _fuelListError = e.message ?? 'Failed to load fuel logs';
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'AssetDetailsProvider.fetchFuelLogs');
-      _fuelListStatus = DataUiStatus.error;
-      _fuelListError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
+  Future<PageResult<AssetFuelLogListItem>> _fetchFuelPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    if (_fuelTypes.isEmpty) {
+      try {
+        final u = await _fuelRepo.fetchUtils(companyId: _companyId);
+        _fuelTypes = u.fuelTypes;
+        _fuelUnits = u.fuelUnits;
+      } catch (_) {}
     }
+    final response = await _fuelRepo.fetchList(
+      companyId: _companyId,
+      assetId: int.parse(_assetId!),
+      search: _fuelSearch,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   Future<void> createFuelLog(Map<String, dynamic> data) async {
-    _fuelListStatus = DataUiStatus.loading;
-    notifyListeners();
+    fuelList.isSaving = true;
     try {
       await _fuelRepo.create(data);
       CustomToast.showToast('Fuel log created successfully', type: ToastType.success);
-      _fuelListStatus = DataUiStatus.loaded;
-      await fetchFuelLogs();
+      fuelList.isSaving = false;
+      await fetchFuelLogs(silent: true);
     } on ApiException catch (e) {
-      _fuelListStatus = _fuelItems.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      fuelList.isSaving = false;
       CustomToast.showToast(e.message ?? 'Failed to create fuel log', type: ToastType.error);
-      notifyListeners();
     } catch (e) {
-      _fuelListStatus = _fuelItems.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      fuelList.isSaving = false;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      notifyListeners();
     }
   }
 
@@ -665,7 +625,7 @@ class AssetDetailsProvider extends ChangeNotifier {
     try {
       await _fuelRepo.update(pk.toString(), data);
       CustomToast.showToast('Fuel log updated successfully', type: ToastType.success);
-      await fetchFuelLogs();
+      await fetchFuelLogs(silent: true);
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to update fuel log', type: ToastType.error);
     } catch (e) {
@@ -674,21 +634,18 @@ class AssetDetailsProvider extends ChangeNotifier {
   }
 
   Future<void> deleteFuelLog(String pk) async {
-    _fuelListStatus = DataUiStatus.loading;
-    notifyListeners();
+    fuelList.isSaving = true;
     try {
       final message = await _fuelRepo.delete(pk);
       CustomToast.showToast(message, type: ToastType.success);
-      _fuelListStatus = DataUiStatus.loaded;
-      await fetchFuelLogs();
+      fuelList.isSaving = false;
+      await fetchFuelLogs(silent: true);
     } on ApiException catch (e) {
-      _fuelListStatus = _fuelItems.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      fuelList.isSaving = false;
       CustomToast.showToast(e.message ?? 'Failed to delete fuel log', type: ToastType.error);
-      notifyListeners();
     } catch (e) {
-      _fuelListStatus = _fuelItems.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      fuelList.isSaving = false;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      notifyListeners();
     }
   }
 
@@ -725,97 +682,71 @@ class AssetDetailsProvider extends ChangeNotifier {
   Future<AssetFuelLogDetail> fetchFuelDetailById(String pk) =>
       _fuelRepo.fetchById(pk);
 
-  Future<void> goFuelFirst() => fetchFuelLogs(page: 1);
-  Future<void> goFuelPrevious() async { if (fuelCanGoPrevious) await fetchFuelLogs(page: _fuelCurrentPage! - 1); }
-  Future<void> goFuelNext() async { if (fuelCanGoNext) await fetchFuelLogs(page: _fuelCurrentPage! + 1); }
-  Future<void> goFuelLast() async { if (_fuelTotalPages != null) await fetchFuelLogs(page: _fuelTotalPages); }
-  Future<void> goFuelToPage(int page) async { if (_fuelTotalPages != null && page >= 1 && page <= _fuelTotalPages!) await fetchFuelLogs(page: page); }
-
-  Future<void> changeFuelPageSize(int pageSize) async {
-    if (_fuelPageSize == pageSize) return;
-    _fuelPageSize = pageSize;
-    notifyListeners();
-    await fetchFuelLogs(page: 1);
-  }
-
   // ── Work logs ─────────────────────────────────────────────────────────────
 
-  DataUiStatus _workListStatus = DataUiStatus.initial;
-  String? _workListError;
-  List<AssetWorkLogListItem> _workItems = const [];
-  int? _workCurrentPage;
-  int? _workTotalPages;
-  int _workPageSize = 20;
+  late final workList = PagedList<AssetWorkLogListItem>(
+    fetch: _fetchWorkPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load work logs',
+  );
+  String? _workSearch;
 
   DataUiStatus _workHistoryByIdStatus = DataUiStatus.initial;
   String? _workHistoryByIdError;
   AuditHistoryByIdResponse<AssetWorkLogHistoryData>? _workHistoryById;
   String? _lastWorkHistoryByIdId;
 
-  DataUiStatus get workListStatus => _workListStatus;
-  String? get workListError => _workListError;
-  List<AssetWorkLogListItem> get workItems => _workItems;
-  int? get workCurrentPage => _workCurrentPage;
-  int? get workTotalPages => _workTotalPages;
-  int get workPageSize => _workPageSize;
-  bool get workCanGoPrevious => (_workCurrentPage ?? 0) > 1;
-  bool get workCanGoNext => _workCurrentPage != null && _workTotalPages != null && _workCurrentPage! < _workTotalPages!;
 
   DataUiStatus get workHistoryByIdStatus => _workHistoryByIdStatus;
   String? get workHistoryByIdError => _workHistoryByIdError;
   AuditHistoryByIdResponse<AssetWorkLogHistoryData>? get workHistoryById => _workHistoryById;
 
-  Future<void> fetchWorkLogs({int? page, String? search}) async {
-    final assetId = int.tryParse(_assetId ?? '');
-    if (assetId == null) return;
-    if (_workListStatus == DataUiStatus.loading) return;
+  /// Reads the list from the start, with the search in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchWorkLogs({bool silent = false}) async {
+    if (int.tryParse(_assetId ?? '') == null) return;
+    await workList.refresh(silent: silent);
+  }
 
-    _workListStatus = DataUiStatus.loading;
-    _workListError = null;
-    notifyListeners();
+  Future<void> searchWorkLogs(String query) async {
+    _workSearch = query.trim().isEmpty ? null : query.trim();
+    await fetchWorkLogs();
+  }
 
-    try {
-      final response = await _workRepo.fetchList(
-        companyId: _companyId,
-        assetId: assetId,
-        search: search,
-        page: page,
-        pageSize: _workPageSize,
-      );
-      _workItems = response.results;
-      _workCurrentPage = response.currentPage;
-      _workTotalPages = response.totalPages;
-      _workListStatus = response.results.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load work logs', name: 'AssetDetailsProvider.fetchWorkLogs');
-      _workListStatus = DataUiStatus.error;
-      _workListError = e.message ?? 'Failed to load work logs';
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'AssetDetailsProvider.fetchWorkLogs');
-      _workListStatus = DataUiStatus.error;
-      _workListError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
+  Future<PageResult<AssetWorkLogListItem>> _fetchWorkPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _workRepo.fetchList(
+      companyId: _companyId,
+      assetId: int.parse(_assetId!),
+      search: _workSearch,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   Future<void> createWorkLog(Map<String, dynamic> data) async {
-    _workListStatus = DataUiStatus.loading;
-    notifyListeners();
+    workList.isSaving = true;
     try {
       await _workRepo.create(data);
       CustomToast.showToast('Work log created successfully', type: ToastType.success);
-      _workListStatus = DataUiStatus.loaded;
-      await fetchWorkLogs();
+      workList.isSaving = false;
+      await fetchWorkLogs(silent: true);
     } on ApiException catch (e) {
-      _workListStatus = _workItems.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      workList.isSaving = false;
       CustomToast.showToast(e.message ?? 'Failed to create work log', type: ToastType.error);
-      notifyListeners();
     } catch (e) {
-      _workListStatus = _workItems.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      workList.isSaving = false;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      notifyListeners();
     }
   }
 
@@ -823,7 +754,7 @@ class AssetDetailsProvider extends ChangeNotifier {
     try {
       await _workRepo.update(pk.toString(), data);
       CustomToast.showToast('Work log updated successfully', type: ToastType.success);
-      await fetchWorkLogs();
+      await fetchWorkLogs(silent: true);
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to update work log', type: ToastType.error);
     } catch (e) {
@@ -832,21 +763,18 @@ class AssetDetailsProvider extends ChangeNotifier {
   }
 
   Future<void> deleteWorkLog(String pk) async {
-    _workListStatus = DataUiStatus.loading;
-    notifyListeners();
+    workList.isSaving = true;
     try {
       final message = await _workRepo.delete(pk);
       CustomToast.showToast(message, type: ToastType.success);
-      _workListStatus = DataUiStatus.loaded;
-      await fetchWorkLogs();
+      workList.isSaving = false;
+      await fetchWorkLogs(silent: true);
     } on ApiException catch (e) {
-      _workListStatus = _workItems.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      workList.isSaving = false;
       CustomToast.showToast(e.message ?? 'Failed to delete work log', type: ToastType.error);
-      notifyListeners();
     } catch (e) {
-      _workListStatus = _workItems.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      workList.isSaving = false;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      notifyListeners();
     }
   }
 
@@ -889,27 +817,15 @@ class AssetDetailsProvider extends ChangeNotifier {
   Future<AssetFuelLogDetail> fetchWorkRelatedFuelLog(int pk) =>
       _fuelRepo.fetchById(pk.toString());
 
-  Future<void> goWorkFirst() => fetchWorkLogs(page: 1);
-  Future<void> goWorkPrevious() async { if (workCanGoPrevious) await fetchWorkLogs(page: _workCurrentPage! - 1); }
-  Future<void> goWorkNext() async { if (workCanGoNext) await fetchWorkLogs(page: _workCurrentPage! + 1); }
-  Future<void> goWorkLast() async { if (_workTotalPages != null) await fetchWorkLogs(page: _workTotalPages); }
-  Future<void> goWorkToPage(int page) async { if (_workTotalPages != null && page >= 1 && page <= _workTotalPages!) await fetchWorkLogs(page: page); }
-
-  Future<void> changeWorkPageSize(int pageSize) async {
-    if (_workPageSize == pageSize) return;
-    _workPageSize = pageSize;
-    notifyListeners();
-    await fetchWorkLogs(page: 1);
-  }
-
   // ── Maintenance plans ─────────────────────────────────────────────────────
 
-  DataUiStatus _planListStatus = DataUiStatus.initial;
-  String? _planListError;
-  List<AssetMaintenancePlanListItem> _planItems = const [];
-  int? _planCurrentPage;
-  int? _planTotalPages;
-  int _planPageSize = 20;
+  late final planList = PagedList<AssetMaintenancePlanListItem>(
+    fetch: _fetchPlanPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load maintenance plans',
+  );
+  String? _planSearch;
   Map<String, String> _planStatuses = const {};
 
   DataUiStatus _planHistoryByIdStatus = DataUiStatus.initial;
@@ -917,77 +833,63 @@ class AssetDetailsProvider extends ChangeNotifier {
   AuditHistoryByIdResponse<AssetMaintenancePlanHistoryData>? _planHistoryById;
   String? _lastPlanHistoryByIdId;
 
-  DataUiStatus get planListStatus => _planListStatus;
-  String? get planListError => _planListError;
-  List<AssetMaintenancePlanListItem> get planItems => _planItems;
-  int? get planCurrentPage => _planCurrentPage;
-  int? get planTotalPages => _planTotalPages;
-  int get planPageSize => _planPageSize;
   Map<String, String> get planStatuses => _planStatuses;
-  bool get planCanGoPrevious => (_planCurrentPage ?? 0) > 1;
-  bool get planCanGoNext => _planCurrentPage != null && _planTotalPages != null && _planCurrentPage! < _planTotalPages!;
 
   DataUiStatus get planHistoryByIdStatus => _planHistoryByIdStatus;
   String? get planHistoryByIdError => _planHistoryByIdError;
   AuditHistoryByIdResponse<AssetMaintenancePlanHistoryData>? get planHistoryById => _planHistoryById;
 
-  Future<void> fetchMaintenancePlans({int? page, String? search}) async {
-    final assetId = int.tryParse(_assetId ?? '');
-    if (assetId == null) return;
-    if (_planListStatus == DataUiStatus.loading) return;
+  /// Reads the list from the start, with the search in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchMaintenancePlans({bool silent = false}) async {
+    if (int.tryParse(_assetId ?? '') == null) return;
+    await planList.refresh(silent: silent);
+  }
 
-    _planListStatus = DataUiStatus.loading;
-    _planListError = null;
-    notifyListeners();
+  Future<void> searchMaintenancePlans(String query) async {
+    _planSearch = query.trim().isEmpty ? null : query.trim();
+    await fetchMaintenancePlans();
+  }
 
-    try {
-      if (_planStatuses.isEmpty) {
-        try {
-          final u = await _planRepo.fetchUtils(companyId: _companyId);
-          _planStatuses = u.statuses;
-        } catch (_) {}
-      }
-      final response = await _planRepo.fetchList(
-        companyId: _companyId,
-        assetId: assetId,
-        search: search,
-        page: page,
-        pageSize: _planPageSize,
-      );
-      _planItems = response.results;
-      _planCurrentPage = response.currentPage;
-      _planTotalPages = response.totalPages;
-      _planListStatus = response.results.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load maintenance plans', name: 'AssetDetailsProvider.fetchMaintenancePlans');
-      _planListStatus = DataUiStatus.error;
-      _planListError = e.message ?? 'Failed to load maintenance plans';
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'AssetDetailsProvider.fetchMaintenancePlans');
-      _planListStatus = DataUiStatus.error;
-      _planListError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
+  Future<PageResult<AssetMaintenancePlanListItem>> _fetchPlanPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    if (_planStatuses.isEmpty) {
+      try {
+        final u = await _planRepo.fetchUtils(companyId: _companyId);
+        _planStatuses = u.statuses;
+      } catch (_) {}
     }
+    final response = await _planRepo.fetchList(
+      companyId: _companyId,
+      assetId: int.parse(_assetId!),
+      search: _planSearch,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   Future<void> createMaintenancePlan(Map<String, dynamic> data) async {
-    _planListStatus = DataUiStatus.loading;
-    notifyListeners();
+    planList.isSaving = true;
     try {
       await _planRepo.create(data);
       CustomToast.showToast('Maintenance plan created successfully', type: ToastType.success);
-      _planListStatus = DataUiStatus.loaded;
-      await fetchMaintenancePlans();
+      planList.isSaving = false;
+      await fetchMaintenancePlans(silent: true);
     } on ApiException catch (e) {
-      _planListStatus = _planItems.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      planList.isSaving = false;
       CustomToast.showToast(e.message ?? 'Failed to create maintenance plan', type: ToastType.error);
-      notifyListeners();
     } catch (e) {
-      _planListStatus = _planItems.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      planList.isSaving = false;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      notifyListeners();
     }
   }
 
@@ -995,7 +897,7 @@ class AssetDetailsProvider extends ChangeNotifier {
     try {
       await _planRepo.update(pk.toString(), data);
       CustomToast.showToast('Maintenance plan updated successfully', type: ToastType.success);
-      await fetchMaintenancePlans();
+      await fetchMaintenancePlans(silent: true);
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to update maintenance plan', type: ToastType.error);
     } catch (e) {
@@ -1004,21 +906,18 @@ class AssetDetailsProvider extends ChangeNotifier {
   }
 
   Future<void> deleteMaintenancePlan(String pk) async {
-    _planListStatus = DataUiStatus.loading;
-    notifyListeners();
+    planList.isSaving = true;
     try {
       final message = await _planRepo.delete(pk);
       CustomToast.showToast(message, type: ToastType.success);
-      _planListStatus = DataUiStatus.loaded;
-      await fetchMaintenancePlans();
+      planList.isSaving = false;
+      await fetchMaintenancePlans(silent: true);
     } on ApiException catch (e) {
-      _planListStatus = _planItems.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      planList.isSaving = false;
       CustomToast.showToast(e.message ?? 'Failed to delete maintenance plan', type: ToastType.error);
-      notifyListeners();
     } catch (e) {
-      _planListStatus = _planItems.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      planList.isSaving = false;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      notifyListeners();
     }
   }
 
@@ -1054,19 +953,6 @@ class AssetDetailsProvider extends ChangeNotifier {
 
   Future<AssetMaintenancePlanDetail> fetchPlanDetailById(int pk) =>
       _planRepo.fetchById(pk.toString());
-
-  Future<void> goPlanFirst() => fetchMaintenancePlans(page: 1);
-  Future<void> goPlanPrevious() async { if (planCanGoPrevious) await fetchMaintenancePlans(page: _planCurrentPage! - 1); }
-  Future<void> goPlanNext() async { if (planCanGoNext) await fetchMaintenancePlans(page: _planCurrentPage! + 1); }
-  Future<void> goPlanLast() async { if (_planTotalPages != null) await fetchMaintenancePlans(page: _planTotalPages); }
-  Future<void> goPlanToPage(int page) async { if (_planTotalPages != null && page >= 1 && page <= _planTotalPages!) await fetchMaintenancePlans(page: page); }
-
-  Future<void> changePlanPageSize(int pageSize) async {
-    if (_planPageSize == pageSize) return;
-    _planPageSize = pageSize;
-    notifyListeners();
-    await fetchMaintenancePlans(page: 1);
-  }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
@@ -1115,22 +1001,16 @@ class AssetDetailsProvider extends ChangeNotifier {
     _historyById = null;
     _lastHistoryByIdId = null;
 
-    _meterListStatus = DataUiStatus.initial;
-    _meterListError = null;
-    _meterItems = const [];
-    _meterCurrentPage = null;
-    _meterTotalPages = null;
+    meterList.reset();
+    _meterSearch = null;
     _meterTypes = const {};
     _meterHistoryByIdStatus = DataUiStatus.initial;
     _meterHistoryByIdError = null;
     _meterHistoryById = null;
     _lastMeterHistoryByIdId = null;
 
-    _fuelListStatus = DataUiStatus.initial;
-    _fuelListError = null;
-    _fuelItems = const [];
-    _fuelCurrentPage = null;
-    _fuelTotalPages = null;
+    fuelList.reset();
+    _fuelSearch = null;
     _fuelTypes = const {};
     _fuelUnits = const {};
     _fuelHistoryByIdStatus = DataUiStatus.initial;
@@ -1138,21 +1018,15 @@ class AssetDetailsProvider extends ChangeNotifier {
     _fuelHistoryById = null;
     _lastFuelHistoryByIdId = null;
 
-    _workListStatus = DataUiStatus.initial;
-    _workListError = null;
-    _workItems = const [];
-    _workCurrentPage = null;
-    _workTotalPages = null;
+    workList.reset();
+    _workSearch = null;
     _workHistoryByIdStatus = DataUiStatus.initial;
     _workHistoryByIdError = null;
     _workHistoryById = null;
     _lastWorkHistoryByIdId = null;
 
-    _planListStatus = DataUiStatus.initial;
-    _planListError = null;
-    _planItems = const [];
-    _planCurrentPage = null;
-    _planTotalPages = null;
+    planList.reset();
+    _planSearch = null;
     _planStatuses = const {};
     _planHistoryByIdStatus = DataUiStatus.initial;
     _planHistoryByIdError = null;

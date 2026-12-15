@@ -7,7 +7,8 @@ import '../../providers/common/paged_list.dart';
 ///
 /// It looks again each time the list changes, not only when the user scrolls:
 /// pages too short to fill the screen bring the next one by themselves. So
-/// build it where the list's provider is watched.
+/// build it where the list's provider is watched. While a change is being saved
+/// it draws a thin progress line at the top.
 class InfiniteScroll extends StatefulWidget {
   final PagedList<Object?> list;
   final Widget child;
@@ -69,7 +70,19 @@ class _InfiniteScrollState extends State<InfiniteScroll> {
       onNotification: (n) => _onScroll(n.depth, n.context),
       child: NotificationListener<ScrollUpdateNotification>(
         onNotification: (n) => _onScroll(n.depth, n.context),
-        child: widget.child,
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            widget.child,
+            if (widget.list.isSaving)
+              Positioned(
+                top: MediaQuery.paddingOf(context).top,
+                left: 0,
+                right: 0,
+                child: const LinearProgressIndicator(minHeight: 3),
+              ),
+          ],
+        ),
       ),
     );
   }

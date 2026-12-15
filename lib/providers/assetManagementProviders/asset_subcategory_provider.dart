@@ -1,5 +1,6 @@
 import 'dart:developer';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:nexora/models/assetManagement/asset_subcategory_models.dart';
 import 'package:nexora/utils/common_primitives.dart';
@@ -14,6 +15,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../common/paged_list.dart';
 
 class AssetSubCategoryProvider extends ChangeNotifier {
   final AssetSubCategoryRepository _repository;
@@ -78,20 +80,18 @@ class AssetSubCategoryProvider extends ChangeNotifier {
 
   // Statuses
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _subCategoryListStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get subCategoryListStatus => _subCategoryListStatus;
+  DataUiStatus get subCategoryListStatus => list.status;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   // Errors
   String? _utilsError;
-  String? _subCategoryListError;
   String? _historyByIdError;
 
   String? get utilsError => _utilsError;
-  String? get subCategoryListError => _subCategoryListError;
+  String? get subCategoryListError => list.error;
   String? get historyByIdError => _historyByIdError;
 
   // Filters
@@ -133,97 +133,23 @@ class AssetSubCategoryProvider extends ChangeNotifier {
   AssetSubcategoryUtilsResponse? _utils;
   AssetSubcategoryUtilsResponse? get utils => _utils;
 
-  // Data
-  List<AssetSubCategoryListItem> _subCategories = const [];
+  late final list = PagedList<AssetSubCategoryListItem>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load sub-categories',
+  );
+  String? _searchQuery;
 
-  // Search
-  List<AssetSubCategoryListItem>? _localSearchResults;
-  List<AssetSubCategoryListItem> get subCategories => _localSearchResults ?? _subCategories;
-
-  void _clearSearch() {
-    _localSearchResults = null;
-  }
+  List<AssetSubCategoryListItem> get subCategories => list.items;
 
   Future<void> handleSearch(String query) async {
     if (_selectedCompanyId == null) return;
-
-    if (query.isEmpty) {
-      _clearSearch();
-      notifyListeners();
-      await fetchAssetSubCategories();
-      return;
-    }
-
-    final lower = query.toLowerCase();
-    final local = _subCategories.where((p) {
-      return p.name.toLowerCase().contains(lower) ||
-          p.codePrefix.toLowerCase().contains(lower) ||
-          p.categoryName.toLowerCase().contains(lower) ||
-          p.assetCount.toString().contains(lower);
-    }).toList();
-
-    if (local.isNotEmpty) {
-      _localSearchResults = local;
-      notifyListeners();
-      return;
-    }
-
-    _localSearchResults = null;
-    notifyListeners();
-    await fetchAssetSubCategories(searchQuery: query);
+    _searchQuery = query.trim().isEmpty ? null : query.trim();
+    await fetchAssetSubCategories();
   }
 
-  void clearSearch() {
-    _clearSearch();
-    notifyListeners();
-    if (_selectedCompanyId == null) return;
-    fetchAssetSubCategories();
-  }
-
-  // Pagination
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = 20;
-
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null && _totalPages != null && _currentPage! < _totalPages!;
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchAssetSubCategories(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchAssetSubCategories(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchAssetSubCategories(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchAssetSubCategories(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchAssetSubCategories(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchAssetSubCategories(page: 1);
-  }
+  void clearSearch() => handleSearch('');
 
   // History
   AuditHistoryByIdResponse<AssetSubCategoryHistoryByIdData>? _historyById;
@@ -240,8 +166,7 @@ class AssetSubCategoryProvider extends ChangeNotifier {
     notifyListeners();
 
     if (id == null) {
-      _subCategories = const [];
-      _subCategoryListStatus = DataUiStatus.empty;
+      list.reset();
       notifyListeners();
       return;
     }
@@ -258,79 +183,67 @@ class AssetSubCategoryProvider extends ChangeNotifier {
     await fetchAssetSubCategories();
   }
 
-  // CRUD
-  Future<void> fetchAssetSubCategories({String? searchQuery, int? page}) async {
-    if (_subCategoryListStatus == DataUiStatus.loading) return;
-    _subCategoryListStatus = DataUiStatus.loading;
-    _subCategoryListError = null;
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchAssetSubCategories({bool silent = false}) async {
+    await list.refresh(silent: silent);
+  }
 
-    try {
-      final response = await _repository.fetchAssetSubCategoryList(
-        companyUuid: _selectedCompanyId ?? '',
-        categoryId: _selectedCategoryId,
-        search: searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      _subCategories = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _subCategoryListStatus = response.results.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load sub-categories', name: 'AssetSubCategoryProvider.fetchAssetSubCategories.ApiException');
-      _subCategoryListStatus = DataUiStatus.error;
-      _subCategoryListError = e.message ?? 'Failed to load sub-categories';
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'AssetSubCategoryProvider.fetchAssetSubCategories.Exception');
-      _subCategoryListStatus = DataUiStatus.error;
-      _subCategoryListError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
+  Future<PageResult<AssetSubCategoryListItem>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchAssetSubCategoryList(
+      companyUuid: _selectedCompanyId ?? '',
+      categoryId: _selectedCategoryId,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   Future<void> createAssetSubCategory(Map<String, dynamic> data) async {
-    _subCategoryListStatus = DataUiStatus.loading;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
       await _repository.createAssetSubCategory(data);
       CustomToast.showToast('Sub-category created successfully', type: ToastType.success);
-      _subCategoryListStatus = DataUiStatus.loaded;
-      await fetchAssetSubCategories();
+      list.isSaving = false;
+      await fetchAssetSubCategories(silent: true);
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to create sub-category', name: 'AssetSubCategoryProvider.createAssetSubCategory.ApiException');
-      _subCategoryListStatus = DataUiStatus.loaded;
+      list.isSaving = false;
       CustomToast.showToast(e.message ?? 'Failed to create sub-category', type: ToastType.error);
-      notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'AssetSubCategoryProvider.createAssetSubCategory.Exception');
-      _subCategoryListStatus = DataUiStatus.loaded;
+      list.isSaving = false;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      notifyListeners();
     }
   }
 
   Future<void> deleteAssetSubCategory(String id) async {
-    _subCategoryListStatus = DataUiStatus.loading;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
       final message = await _repository.deleteAssetSubCategory(id);
       CustomToast.showToast(message, type: ToastType.success);
-      _subCategoryListStatus = DataUiStatus.loaded;
-      await fetchAssetSubCategories();
+      list.isSaving = false;
+      await fetchAssetSubCategories(silent: true);
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to delete sub-category', name: 'AssetSubCategoryProvider.deleteAssetSubCategory.ApiException');
-      _subCategoryListStatus = DataUiStatus.loaded;
+      list.isSaving = false;
       CustomToast.showToast(e.message ?? 'Failed to delete sub-category', type: ToastType.error);
-      notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'AssetSubCategoryProvider.deleteAssetSubCategory.Exception');
-      _subCategoryListStatus = DataUiStatus.loaded;
+      list.isSaving = false;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      notifyListeners();
     }
   }
 
@@ -375,7 +288,6 @@ class AssetSubCategoryProvider extends ChangeNotifier {
     }
   }
 
-
   Future<void> fetchHistoryById({required String id, bool force = false}) async {
     if (!force && (_historyByIdStatus == DataUiStatus.loading ||
         (_historyByIdStatus == DataUiStatus.loaded && _lastHistoryByIdId == id))) {
@@ -408,11 +320,8 @@ class AssetSubCategoryProvider extends ChangeNotifier {
   }
 
   void resetDataAndState() {
-    _subCategories = const [];
-    _subCategoryListStatus = DataUiStatus.initial;
-    _localSearchResults = null;
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
+    _searchQuery = null;
     _selectedCompanyId = null;
     _selectedCategoryId = null;
     _filterCompanies = const [];

@@ -30,7 +30,7 @@ import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
@@ -46,7 +46,6 @@ class AssetScreen extends StatefulWidget {
 }
 
 class _AssetScreenState extends State<AssetScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
 
   final TextEditingController _filterCategorySearchController = TextEditingController();
@@ -125,7 +124,6 @@ class _AssetScreenState extends State<AssetScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _filterCategorySearchController.dispose();
     _filterSubCategorySearchController.dispose();
@@ -162,23 +160,6 @@ class _AssetScreenState extends State<AssetScreen> {
     return AppShell(
       currentRoute: AppRoutes.asset,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.assets.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.assetListStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: provider.assetListStatus == DataUiStatus.loading
           ? null
           : provider.assets.isNotEmpty && provider.assetListStatus == DataUiStatus.loaded
@@ -214,74 +195,77 @@ class _AssetScreenState extends State<AssetScreen> {
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: 'Assets',
-                  subtitle: provider.selectedCompany?.companyName,
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: 'Name, Code, Category...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: 'Asset Filters',
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: Badge(
-                            isLabelVisible: provider.activeFilterCount > 0,
-                            label: Text('${provider.activeFilterCount}'),
-                            child: const Icon(Icons.filter_alt_rounded),
-                          ),
-                        ),
-                        onChanged: (v) => _onSearchChanged(v ?? ''),
-                        maxLines: 1,
-                      ),
-                    ),
-                  ),
-                ),
-
-                if (!provider.hasViewPermission) ...[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: NoPermissionDialog(
-                      requiredPermission: PermissionCheckRequest(
-                        PermissionFeature.asset,
-                        PermissionAction.view,
-                      ),
-                    ),
-                  ),
-                ] else if (provider.assetListStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110)),
-                ] else if (provider.assetListStatus == DataUiStatus.error) ...[
-                  SliverFillRemaining(
-                    child: Center(
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: 'Assets',
+                    subtitle: provider.selectedCompany?.companyName,
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: const Size.fromHeight(kToolbarHeight + 6),
                       child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(provider.assetListError ?? 'Failed to load assets'),
+                        padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
+                        child: CustomTextFormField(
+                          controller: _searchController,
+                          hint: 'Name, Code, Category...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffix: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.close_rounded),
+                                )
+                              : null,
+                          suffixIcon: IconButton(
+                            tooltip: 'Asset Filters',
+                            onPressed: () => Scaffold.of(context).openEndDrawer(),
+                            icon: Badge(
+                              isLabelVisible: provider.activeFilterCount > 0,
+                              label: Text('${provider.activeFilterCount}'),
+                              child: const Icon(Icons.filter_alt_rounded),
+                            ),
+                          ),
+                          onChanged: (v) => _onSearchChanged(v ?? ''),
+                          maxLines: 1,
+                        ),
                       ),
                     ),
                   ),
-                ] else if (provider.selectedCompanyId == null) ...[
-                  _noCompanySelectedView(),
-                ] else if (provider.assetListStatus == DataUiStatus.empty) ...[
-                  _noItemsView(),
-                ] else if (provider.assetListStatus == DataUiStatus.initial) ...[
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ] else ...[
-                  _buildListView(provider.assets, provider),
+
+                  if (!provider.hasViewPermission) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: NoPermissionDialog(
+                        requiredPermission: PermissionCheckRequest(
+                          PermissionFeature.asset,
+                          PermissionAction.view,
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.assetListStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110)),
+                  ] else if (provider.assetListStatus == DataUiStatus.error) ...[
+                    SliverFillRemaining(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(provider.assetListError ?? 'Failed to load assets'),
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.selectedCompanyId == null) ...[
+                    _noCompanySelectedView(),
+                  ] else if (provider.assetListStatus == DataUiStatus.empty) ...[
+                    _noItemsView(),
+                  ] else if (provider.assetListStatus == DataUiStatus.initial) ...[
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ] else ...[
+                    _buildListView(provider.assets, provider),
+                  ],
                 ],
-              ],
+              ),
             ),
           );
         },
@@ -290,16 +274,18 @@ class _AssetScreenState extends State<AssetScreen> {
   }
 
   Widget _buildListView(List<AssetListItem> items, AssetProvider provider) {
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: items.length,
-        itemBuilder: (context, index) => _AssetListCard(
-          asset: items[index],
-          fetchHistory: () => provider.fetchHistoryById(id: items[index].id.toString(), force: true),
-          deleteAsset: () => provider.deleteAsset(items[index].id.toString()),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: items.length,
+          itemBuilder: (context, index) => _AssetListCard(
+            asset: items[index],
+            fetchHistory: () => provider.fetchHistoryById(id: items[index].id.toString(), force: true),
+            deleteAsset: () => provider.deleteAsset(items[index].id.toString()),
+          ),
         ),
-      ),
+        PagedListFooter(list: provider.list),
+      ],
     );
   }
 

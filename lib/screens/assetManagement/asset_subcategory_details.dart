@@ -18,7 +18,7 @@ import '../../utils/color_utils.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import 'asset_category_details.dart';
 import 'asset_subcategory_screen.dart';
@@ -631,7 +631,6 @@ class _AssetsTab extends StatefulWidget {
 
 class _AssetsTabState extends State<_AssetsTab> {
   final _searchController = TextEditingController();
-  final _jumpController = TextEditingController();
   Timer? _searchDebounce;
 
   void _onSearchChanged(String value) {
@@ -653,7 +652,6 @@ class _AssetsTabState extends State<_AssetsTab> {
   @override
   void dispose() {
     _searchController.dispose();
-    _jumpController.dispose();
     _searchDebounce?.cancel();
     super.dispose();
   }
@@ -667,44 +665,30 @@ class _AssetsTabState extends State<_AssetsTab> {
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: () => provider.fetchSubCategoryAssets(),
-        child: CustomScrollView(
-          slivers: [
-            SliverFloatingHeader(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: CustomTextFormField(
-                  controller: _searchController,
-                  hint: 'Name, Code...',
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  suffix: _searchController.text.isNotEmpty
-                      ? IconButton(onPressed: _clearSearch, icon: const Icon(Icons.close_rounded))
-                      : null,
-                  onChanged: (v) => _onSearchChanged(v ?? ''),
-                  maxLines: 1,
+        child: InfiniteScroll(
+          list: provider.assetList,
+          child: CustomScrollView(
+            slivers: [
+              SliverFloatingHeader(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: CustomTextFormField(
+                    controller: _searchController,
+                    hint: 'Name, Code...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffix: _searchController.text.isNotEmpty
+                        ? IconButton(onPressed: _clearSearch, icon: const Icon(Icons.close_rounded))
+                        : null,
+                    onChanged: (v) => _onSearchChanged(v ?? ''),
+                    maxLines: 1,
+                  ),
                 ),
               ),
-            ),
-            _buildContent(context, provider, status, items),
-          ],
+              _buildContent(context, provider, status, items),
+            ],
+          ),
         ),
       ),
-      bottomNavigationBar: items.isNotEmpty && (status == DataUiStatus.loaded || status == DataUiStatus.loading)
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPageAssets ?? 1,
-              totalPages: provider.totalPagesAssets ?? 1,
-              pageSize: provider.pageSizeAssets,
-              onPageSizeChanged: provider.changePageSizeAssets,
-              canGoPrevious: provider.canGoPreviousAssets,
-              canGoNext: provider.canGoNextAssets,
-              onPrevious: provider.goToPreviousPageAssets,
-              onNext: provider.goToNextPageAssets,
-              onFirst: provider.goToFirstPageAssets,
-              onLast: provider.goToLastPageAssets,
-              jumpToPage: provider.jumpToPageAssets,
-              isLoading: status == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
     );
   }
 
@@ -729,15 +713,20 @@ class _AssetsTabState extends State<_AssetsTab> {
     if (status == DataUiStatus.empty || items.isEmpty) {
       return SliverFillRemaining(child: _emptyView(context));
     }
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 16),
-      sliver: SliverList.builder(
-        itemCount: items.length,
-        itemBuilder: (context, index) => AssetListCard(
-          asset: items[index],
-          companyId: provider.companyId,
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.only(bottom: 16),
+          sliver: SliverList.builder(
+            itemCount: items.length,
+            itemBuilder: (context, index) => AssetListCard(
+              asset: items[index],
+              companyId: provider.companyId,
+            ),
+          ),
         ),
-      ),
+        PagedListFooter(list: provider.assetList),
+      ],
     );
   }
 

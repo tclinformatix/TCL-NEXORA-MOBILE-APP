@@ -1,5 +1,6 @@
 import 'dart:developer';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:nexora/models/assetManagement/asset_subcategory_models.dart';
 import 'package:nexora/utils/common_primitives.dart';
@@ -15,6 +16,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../common/paged_list.dart';
 
 class AssetSubCategoryDetailsProvider extends ChangeNotifier {
   final AssetSubCategoryRepository _repository;
@@ -81,23 +83,21 @@ class AssetSubCategoryDetailsProvider extends ChangeNotifier {
   DataUiStatus _utilsStatus = DataUiStatus.initial;
   DataUiStatus _subCategoryDetailsStatus = DataUiStatus.initial;
   DataUiStatus _fieldReqHistoryStatus = DataUiStatus.initial;
-  DataUiStatus _subCategoryAssetsStatus = DataUiStatus.initial;
 
   DataUiStatus get utilsStatus => _utilsStatus;
   DataUiStatus get subCategoryDetailsStatus => _subCategoryDetailsStatus;
   DataUiStatus get fieldReqHistoryStatus => _fieldReqHistoryStatus;
-  DataUiStatus get subCategoryAssetsStatus => _subCategoryAssetsStatus;
+  DataUiStatus get subCategoryAssetsStatus => assetList.status;
 
   // Errors
   String? _utilsError;
   String? _subCategoryDetailsError;
   String? _fieldReqHistoryError;
-  String? _subCategoryAssetsError;
 
   String? get utilsError => _utilsError;
   String? get subCategoryDetailsError => _subCategoryDetailsError;
   String? get fieldReqHistoryError => _fieldReqHistoryError;
-  String? get subCategoryAssetsError => _subCategoryAssetsError;
+  String? get subCategoryAssetsError => assetList.error;
 
   // Data
   String? _companyId;
@@ -109,92 +109,22 @@ class AssetSubCategoryDetailsProvider extends ChangeNotifier {
   AssetSubCategoryDetailModel? _subCategoryDetails;
   AssetSubCategoryDetailModel? get subCategoryDetails => _subCategoryDetails;
 
-  List<AssetListItem> _assets = const [];
+  late final assetList = PagedList<AssetListItem>(
+    fetch: _fetchAssetPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load assets',
+  );
+  String? _assetSearch;
 
-  // Assets search
-  List<AssetListItem>? _localAssetsSearchResults;
-  List<AssetListItem> get assets => _localAssetsSearchResults ?? _assets;
-
-  void _clearAssetsSearch() {
-    _localAssetsSearchResults = null;
-  }
+  List<AssetListItem> get assets => assetList.items;
 
   Future<void> handleAssetsSearch(String query) async {
-    if (query.isEmpty) {
-      _clearAssetsSearch();
-      notifyListeners();
-      await fetchSubCategoryAssets();
-      return;
-    }
-
-    final lower = query.toLowerCase();
-    final local = _assets.where((p) {
-      return p.name.toLowerCase().contains(lower) ||
-          p.assetCode.toLowerCase().contains(lower) ||
-          p.status.toLowerCase().contains(lower);
-    }).toList();
-
-    if (local.isNotEmpty) {
-      _localAssetsSearchResults = local;
-      notifyListeners();
-      return;
-    }
-
-    _localAssetsSearchResults = null;
-    notifyListeners();
-    await fetchSubCategoryAssets(searchQuery: query);
+    _assetSearch = query.trim().isEmpty ? null : query.trim();
+    await fetchSubCategoryAssets();
   }
 
-  void clearAssetsSearch() {
-    _clearAssetsSearch();
-    notifyListeners();
-    fetchSubCategoryAssets();
-  }
-
-  // Assets pagination
-  int? _currentPageAssets;
-  int? _totalPagesAssets;
-  int _pageSizeAssets = 20;
-
-  int? get currentPageAssets => _currentPageAssets;
-  int? get totalPagesAssets => _totalPagesAssets;
-  int get pageSizeAssets => _pageSizeAssets;
-
-  bool get canGoPreviousAssets => _currentPageAssets != null && _currentPageAssets! > 1;
-  bool get canGoNextAssets =>
-      _currentPageAssets != null && _totalPagesAssets != null && _currentPageAssets! < _totalPagesAssets!;
-
-  Future<void> goToFirstPageAssets() async {
-    if (_currentPageAssets == 1) return;
-    await fetchSubCategoryAssets(page: 1);
-  }
-
-  Future<void> goToPreviousPageAssets() async {
-    if (!canGoPreviousAssets) return;
-    await fetchSubCategoryAssets(page: _currentPageAssets! - 1);
-  }
-
-  Future<void> goToNextPageAssets() async {
-    if (!canGoNextAssets) return;
-    await fetchSubCategoryAssets(page: _currentPageAssets! + 1);
-  }
-
-  Future<void> goToLastPageAssets() async {
-    if (_currentPageAssets == _totalPagesAssets) return;
-    await fetchSubCategoryAssets(page: _totalPagesAssets);
-  }
-
-  Future<void> jumpToPageAssets(int page) async {
-    if (_totalPagesAssets == null || page < 1 || page > _totalPagesAssets!) return;
-    await fetchSubCategoryAssets(page: page);
-  }
-
-  Future<void> changePageSizeAssets(int pageSize) async {
-    if (_pageSizeAssets == pageSize) return;
-    _pageSizeAssets = pageSize;
-    notifyListeners();
-    await fetchSubCategoryAssets(page: 1);
-  }
+  void clearAssetsSearch() => handleAssetsSearch('');
 
   // History
   AuditHistoryByIdResponse<AssetCategoryFieldRequirementHistoryData>? _fieldReqHistory;
@@ -230,37 +160,31 @@ class AssetSubCategoryDetailsProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> fetchSubCategoryAssets({String? searchQuery, int? page}) async {
-    if (_subCategoryAssetsStatus == DataUiStatus.loading || _companyId == null || _subCategoryDetails == null) return;
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchSubCategoryAssets({bool silent = false}) async {
+    if (_companyId == null || _subCategoryDetails == null) return;
+    await assetList.refresh(silent: silent);
+  }
 
-    _subCategoryAssetsStatus = DataUiStatus.loading;
-    _subCategoryAssetsError = null;
-    notifyListeners();
-
-    try {
-      final result = await _repository.fetchAssetsBySubCategory(
-        companyUuid: _companyId!,
-        subCategoryId: _subCategoryDetails!.id.toString(),
-        search: searchQuery,
-        page: page,
-        pageSize: _pageSizeAssets,
-      );
-      _assets = result.results;
-      _currentPageAssets = result.currentPage;
-      _totalPagesAssets = result.totalPages;
-      _subCategoryAssetsStatus = result.results.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load assets', name: 'AssetSubCategoryDetailsProvider.fetchSubCategoryAssets.ApiException');
-      _subCategoryAssetsStatus = DataUiStatus.error;
-      _subCategoryAssetsError = e.message ?? 'Failed to load assets';
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'AssetSubCategoryDetailsProvider.fetchSubCategoryAssets.Exception');
-      _subCategoryAssetsStatus = DataUiStatus.error;
-      _subCategoryAssetsError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
+  Future<PageResult<AssetListItem>> _fetchAssetPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final result = await _repository.fetchAssetsBySubCategory(
+      companyUuid: _companyId!,
+      subCategoryId: _subCategoryDetails!.id.toString(),
+      search: _assetSearch,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: result.results,
+      count: result.count,
+      totalPages: result.totalPages,
+    );
   }
 
   Future<void> updateSubCategory(String pk, Map<String, dynamic> data) async {
@@ -423,20 +347,15 @@ class AssetSubCategoryDetailsProvider extends ChangeNotifier {
     _utilsStatus = DataUiStatus.initial;
     _subCategoryDetailsStatus = DataUiStatus.initial;
     _fieldReqHistoryStatus = DataUiStatus.initial;
-    _subCategoryAssetsStatus = DataUiStatus.initial;
 
     _utilsError = null;
     _subCategoryDetailsError = null;
     _fieldReqHistoryError = null;
-    _subCategoryAssetsError = null;
 
     _utils = null;
     _subCategoryDetails = null;
-    _assets = const [];
-    _localAssetsSearchResults = null;
-
-    _currentPageAssets = null;
-    _totalPagesAssets = null;
+    assetList.reset();
+    _assetSearch = null;
 
     _fieldReqHistory = null;
     _lastFieldReqHistoryId = null;

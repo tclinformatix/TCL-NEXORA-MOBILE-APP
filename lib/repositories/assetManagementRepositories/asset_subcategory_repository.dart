@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:nexora/models/assetManagement/asset_category_models.dart';
 import 'package:nexora/models/assetManagement/asset_models.dart';
 import 'package:nexora/models/assetManagement/asset_subcategory_models.dart';
@@ -22,6 +23,7 @@ class AssetSubCategoryRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final params = <String, dynamic>{
       'company_id': companyUuid,
@@ -36,6 +38,7 @@ class AssetSubCategoryRepository {
       queryParams: params,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
@@ -210,6 +213,7 @@ class AssetSubCategoryRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final params = <String, dynamic>{
       'company_id': companyUuid,
@@ -223,6 +227,7 @@ class AssetSubCategoryRepository {
       queryParams: params,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {

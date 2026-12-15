@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/utils/api_exception.dart';
 
@@ -22,6 +23,7 @@ class AssetCategoryRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final params = <String, dynamic>{
       'company_id': companyUuid,
@@ -36,6 +38,7 @@ class AssetCategoryRepository {
       queryParams: params,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
 
     final decoded = _apiService.safeDecode(response.data);
@@ -274,6 +277,7 @@ class AssetCategoryRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final params = <String, dynamic>{
       'company_id': companyUuid,
@@ -288,6 +292,7 @@ class AssetCategoryRepository {
       queryParams: params,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
 
     final decoded = _apiService.safeDecode(response.data);
@@ -316,6 +321,7 @@ class AssetCategoryRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final params = <String, dynamic>{
       'company_id': companyUuid,
@@ -337,6 +343,7 @@ class AssetCategoryRepository {
       queryParams: params,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     
     final decoded = _apiService.safeDecode(response.data);

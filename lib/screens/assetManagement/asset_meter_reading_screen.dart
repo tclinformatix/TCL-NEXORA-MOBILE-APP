@@ -10,7 +10,7 @@ import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
-import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
+import 'package:nexora/widgets/general/infinite_scroll.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
@@ -41,7 +41,6 @@ class AssetMeterReadingScreen extends StatefulWidget {
 }
 
 class _AssetMeterReadingScreenState extends State<AssetMeterReadingScreen> {
-  final _jumpController = TextEditingController();
   final _searchController = TextEditingController();
   final _dateFromController = TextEditingController();
   final _dateToController = TextEditingController();
@@ -206,7 +205,6 @@ class _AssetMeterReadingScreenState extends State<AssetMeterReadingScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _dateFromController.dispose();
     _dateToController.dispose();
@@ -222,23 +220,6 @@ class _AssetMeterReadingScreenState extends State<AssetMeterReadingScreen> {
     return AppShell(
       currentRoute: AppRoutes.assetMeterReading,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.items.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: provider.listStatus == DataUiStatus.loading
           ? null
           : provider.items.isNotEmpty && provider.listStatus == DataUiStatus.loaded
@@ -273,95 +254,100 @@ class _AssetMeterReadingScreenState extends State<AssetMeterReadingScreen> {
       child: Builder(
         builder: (context) => RefreshIndicator(
           onRefresh: _refresh,
-          child: CustomScrollView(
-            slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                title: 'Asset Meter Readings',
-                subtitle: provider.selectedCompany?.companyName,
-                appBarBottomWidget: PreferredSize(
-                  preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
-                    child: CustomTextFormField(
-                      controller: _searchController,
-                      hint: 'Search asset code...',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffix: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              onPressed: _clearSearch,
-                              icon: const Icon(Icons.close_rounded),
-                            )
-                          : null,
-                      suffixIcon: IconButton(
-                        tooltip: 'Filters',
-                        onPressed: () => Scaffold.of(context).openEndDrawer(),
-                        icon: Badge(
-                          isLabelVisible: provider.activeFilterCount > 0,
-                          label: Text('${provider.activeFilterCount}'),
-                          child: const Icon(Icons.filter_alt_rounded),
-                        ),
-                      ),
-                      onChanged: (v) => _onSearchChanged(v ?? ''),
-                      maxLines: 1,
-                    ),
-                  ),
-                ),
-              ),
-
-              if (!provider.hasViewPermission) ...[
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: NoPermissionDialog(
-                    requiredPermission: PermissionCheckRequest(
-                      PermissionFeature.assetMeterReading,
-                      PermissionAction.view,
-                    ),
-                  ),
-                ),
-              ] else if (provider.listStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading) ...[
-                const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 100)),
-              ] else if (provider.listStatus == DataUiStatus.error) ...[
-                SliverFillRemaining(
-                  child: Center(
+          child: InfiniteScroll(
+            list: provider.list,
+            child: CustomScrollView(
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: 'Asset Meter Readings',
+                  subtitle: provider.selectedCompany?.companyName,
+                  appBarBottomWidget: PreferredSize(
+                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(provider.listError ?? 'Failed to load meter readings'),
+                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
+                      child: CustomTextFormField(
+                        controller: _searchController,
+                        hint: 'Search asset code...',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffix: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                onPressed: _clearSearch,
+                                icon: const Icon(Icons.close_rounded),
+                              )
+                            : null,
+                        suffixIcon: IconButton(
+                          tooltip: 'Filters',
+                          onPressed: () => Scaffold.of(context).openEndDrawer(),
+                          icon: Badge(
+                            isLabelVisible: provider.activeFilterCount > 0,
+                            label: Text('${provider.activeFilterCount}'),
+                            child: const Icon(Icons.filter_alt_rounded),
+                          ),
+                        ),
+                        onChanged: (v) => _onSearchChanged(v ?? ''),
+                        maxLines: 1,
+                      ),
                     ),
                   ),
                 ),
-              ] else if (provider.selectedCompanyId == null) ...[
-                _noCompanyView(),
-              ] else if (provider.listStatus == DataUiStatus.empty) ...[
-                _emptyView(provider),
-              ] else if (provider.listStatus == DataUiStatus.initial) ...[
-                const SliverToBoxAdapter(child: SizedBox.shrink()),
-              ] else ...[
-                SliverPadding(
-                  padding: const EdgeInsets.only(bottom: 64),
-                  sliver: SliverList.builder(
-                    itemCount: provider.items.length,
-                    itemBuilder: (context, index) {
-                      final item = provider.items[index];
-                      return AssetMeterReadingListCard(
-                        item: item,
-                        meterTypeMap: provider.meterTypes,
-                        hasDeletePermission: provider.hasDeletePermission,
-                        hasAuditViewPermission: provider.hasAuditViewPermission,
-                        onTap: () => _openViewModal(context, item.id),
-                        onDelete: provider.hasDeletePermission && item.canDelete
-                            ? () => _confirmDelete(context, item, provider)
-                            : null,
-                        onViewHistory: provider.hasAuditViewPermission
-                            ? () => _openHistoryModal(context, item.id)
-                            : null,
-                      );
-                    },
+
+                if (!provider.hasViewPermission) ...[
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: NoPermissionDialog(
+                      requiredPermission: PermissionCheckRequest(
+                        PermissionFeature.assetMeterReading,
+                        PermissionAction.view,
+                      ),
+                    ),
                   ),
-                ),
+                ] else if (provider.listStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading) ...[
+                  const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 100)),
+                ] else if (provider.listStatus == DataUiStatus.error) ...[
+                  SliverFillRemaining(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(provider.listError ?? 'Failed to load meter readings'),
+                      ),
+                    ),
+                  ),
+                ] else if (provider.selectedCompanyId == null) ...[
+                  _noCompanyView(),
+                ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                  _emptyView(provider),
+                ] else if (provider.listStatus == DataUiStatus.initial) ...[
+                  const SliverToBoxAdapter(child: SizedBox.shrink()),
+                ] else ...[
+                  SliverMainAxisGroup(
+                    slivers: [
+                      SliverList.builder(
+                        itemCount: provider.items.length,
+                        itemBuilder: (context, index) {
+                          final item = provider.items[index];
+                          return AssetMeterReadingListCard(
+                            item: item,
+                            meterTypeMap: provider.meterTypes,
+                            hasDeletePermission: provider.hasDeletePermission,
+                            hasAuditViewPermission: provider.hasAuditViewPermission,
+                            onTap: () => _openViewModal(context, item.id),
+                            onDelete: provider.hasDeletePermission && item.canDelete
+                                ? () => _confirmDelete(context, item, provider)
+                                : null,
+                            onViewHistory: provider.hasAuditViewPermission
+                                ? () => _openHistoryModal(context, item.id)
+                                : null,
+                          );
+                        },
+                      ),
+                      PagedListFooter(list: provider.list),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

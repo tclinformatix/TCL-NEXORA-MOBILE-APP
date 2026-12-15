@@ -29,43 +29,28 @@ void main() {
       await w.attempt(() => p.changeAssetStatus('A1', 'ACTIVE'));
       await w.attempt(() => p.fetchHistoryById(id: 'A1', force: true));
 
-      await w.attempt(() => p.fetchMeterReadings(page: 1, search: 'x'));
+      await w.attempt(() => p.searchMeterReadings('x'));
+      await w.attempt(p.fetchMeterReadings);
       await w.attempt(() => p.createMeterReading({'reading': 10}));
       await w.attempt(() => p.updateMeterReading(1, {'reading': 11}));
       await w.attempt(() => p.deleteMeterReading('1'));
       await w.attempt(() => p.fetchMeterHistoryById(id: '1', force: true));
       await w.attempt(() => p.fetchMeterUtilsForModal('c-1'));
       await w.attempt(() => p.fetchMeterDetailById('1'));
-      for (final go in [
-        p.goMeterNext,
-        p.goMeterLast,
-        p.goMeterPrevious,
-        p.goMeterFirst,
-      ]) {
-        await w.attempt(go);
-      }
-      await w.attempt(() => p.goMeterToPage(2));
-      await w.attempt(() => p.changeMeterPageSize(50));
+      await w.attempt(p.meterList.loadMore);
 
-      await w.attempt(() => p.fetchFuelLogs(page: 1, search: 'x'));
+      await w.attempt(() => p.searchFuelLogs('x'));
+      await w.attempt(p.fetchFuelLogs);
       await w.attempt(() => p.createFuelLog({'quantity': 10}));
       await w.attempt(() => p.updateFuelLog(1, {'quantity': 11}));
       await w.attempt(() => p.deleteFuelLog('1'));
       await w.attempt(() => p.fetchFuelHistoryById(id: '1', force: true));
       await w.attempt(() => p.fetchFuelUtilsForModal('c-1'));
       await w.attempt(() => p.fetchFuelDetailById('1'));
-      for (final go in [
-        p.goFuelNext,
-        p.goFuelLast,
-        p.goFuelPrevious,
-        p.goFuelFirst,
-      ]) {
-        await w.attempt(go);
-      }
-      await w.attempt(() => p.goFuelToPage(2));
-      await w.attempt(() => p.changeFuelPageSize(50));
+      await w.attempt(p.fuelList.loadMore);
 
-      await w.attempt(() => p.fetchWorkLogs(page: 1, search: 'x'));
+      await w.attempt(() => p.searchWorkLogs('x'));
+      await w.attempt(p.fetchWorkLogs);
       await w.attempt(() => p.createWorkLog({'hours': 4}));
       await w.attempt(() => p.updateWorkLog(1, {'hours': 5}));
       await w.attempt(() => p.deleteWorkLog('1'));
@@ -76,34 +61,17 @@ void main() {
       await w.attempt(() => p.fetchWorkDetailById(1));
       await w.attempt(() => p.fetchWorkRelatedMeterReading(1));
       await w.attempt(() => p.fetchWorkRelatedFuelLog(1));
-      for (final go in [
-        p.goWorkNext,
-        p.goWorkLast,
-        p.goWorkPrevious,
-        p.goWorkFirst,
-      ]) {
-        await w.attempt(go);
-      }
-      await w.attempt(() => p.goWorkToPage(2));
-      await w.attempt(() => p.changeWorkPageSize(50));
+      await w.attempt(p.workList.loadMore);
 
-      await w.attempt(() => p.fetchMaintenancePlans(page: 1, search: 'x'));
+      await w.attempt(() => p.searchMaintenancePlans('x'));
+      await w.attempt(p.fetchMaintenancePlans);
       await w.attempt(() => p.createMaintenancePlan({'name': 'Oil change'}));
       await w.attempt(() => p.updateMaintenancePlan(1, {'name': 'Oil change'}));
       await w.attempt(() => p.deleteMaintenancePlan('1'));
       await w.attempt(() => p.fetchPlanHistoryById(id: '1', force: true));
       await w.attempt(() => p.fetchPlanUtilsForModal(companyId: 'c-1'));
       await w.attempt(() => p.fetchPlanDetailById(1));
-      for (final go in [
-        p.goPlanNext,
-        p.goPlanLast,
-        p.goPlanPrevious,
-        p.goPlanFirst,
-      ]) {
-        await w.attempt(go);
-      }
-      await w.attempt(() => p.goPlanToPage(2));
-      await w.attempt(() => p.changePlanPageSize(50));
+      await w.attempt(p.planList.loadMore);
       p.resetDataAndState();
     },
   );

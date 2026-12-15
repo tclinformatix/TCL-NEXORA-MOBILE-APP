@@ -1,5 +1,6 @@
 import 'dart:developer';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/assetManagement/asset_fuel_log_models.dart';
 import 'package:nexora/models/assetManagement/asset_meter_reading_models.dart';
@@ -19,6 +20,7 @@ import '../../models/assetManagement/asset_models.dart';
 import '../../models/utils_company_model.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../common/paged_list.dart';
 
 class AssetWorkLogProvider extends ChangeNotifier {
   final AssetWorkLogRepository _repository;
@@ -92,7 +94,6 @@ class AssetWorkLogProvider extends ChangeNotifier {
   List<AssetWorkLogUtilsCostCenter> _costCenters = const [];
   List<UtilsEmployeeModel> _operators = const [];
 
-
   DataUiStatus get utilsStatus => _utilsStatus;
   String? get utilsError => _utilsError;
   List<UtilsCompanyModel> get companies => _companies;
@@ -135,28 +136,21 @@ class AssetWorkLogProvider extends ChangeNotifier {
     }
   }
 
-  // List state
-  DataUiStatus _listStatus = DataUiStatus.initial;
-  String? _listError;
-  List<AssetWorkLogListItem> _items = const [];
-  List<AssetWorkLogListItem>? _localSearchResults;
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = 20;
+  late final list = PagedList<AssetWorkLogListItem>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load work logs',
+  );
+  String? _searchQuery;
   double _grandTotalRunHours = 0.0;
   double _filteredTotalRunHours = 0.0;
 
-  DataUiStatus get listStatus => _listStatus;
-  String? get listError => _listError;
-  List<AssetWorkLogListItem> get items => _localSearchResults ?? _items;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
+  DataUiStatus get listStatus => list.status;
+  String? get listError => list.error;
+  List<AssetWorkLogListItem> get items => list.items;
   double get grandTotalRunHours => _grandTotalRunHours;
   double get filteredTotalRunHours => _filteredTotalRunHours;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext => _currentPage != null && _totalPages != null && _currentPage! < _totalPages!;
 
   // History state
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
@@ -236,8 +230,7 @@ class AssetWorkLogProvider extends ChangeNotifier {
     notifyListeners();
 
     if (id == null) {
-      _items = const [];
-      _listStatus = DataUiStatus.empty;
+      list.reset();
       notifyListeners();
       return;
     }
@@ -296,126 +289,64 @@ class AssetWorkLogProvider extends ChangeNotifier {
     await fetchList();
   }
 
-  // Pagination
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchList(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchList(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchList(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchList(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchList(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchList(page: 1);
-  }
-
   Future<void> handleSearch(String query) async {
-    if (query.isEmpty) {
-      _localSearchResults = null;
-      notifyListeners();
-      await fetchList();
-      return;
-    }
-    final lower = query.toLowerCase();
-    final local = _items
-        .where((item) =>
-            item.assetCode.toLowerCase().contains(lower) ||
-            (item.projectName != null && item.projectName!.toLowerCase().contains(lower)) ||
-            (item.operatorName != null && item.operatorName!.toLowerCase().contains(lower)))
-        .toList();
-    if (local.isNotEmpty) {
-      _localSearchResults = local;
-      notifyListeners();
-      return;
-    }
-    _localSearchResults = null;
-    notifyListeners();
-    await fetchList(searchQuery: query);
+    _searchQuery = query.trim().isEmpty ? null : query.trim();
+    await fetchList();
   }
 
-  void clearSearch() {
-    _localSearchResults = null;
-    notifyListeners();
-  }
+  void clearSearch() => handleSearch('');
 
-  // CRUD
-  Future<void> fetchList({int? page, String? searchQuery}) async {
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchList({bool silent = false}) async {
     if (_selectedCompanyId == null) return;
-    if (_listStatus == DataUiStatus.loading) return;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
+    await list.refresh(silent: silent);
+  }
 
-    try {
-      final response = await _repository.fetchList(
-        companyId: _selectedCompanyId,
-        assetId: _selectedAssetId,
-        projectId: _selectedProjectCode,
-        operatorId: _selectedOperatorId,
-        dateFrom: _dateFrom != null ? _formatDateParam(_dateFrom!) : null,
-        dateTo: _dateTo != null ? _formatDateParam(_dateTo!) : null,
-        search: searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      _items = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
+  Future<PageResult<AssetWorkLogListItem>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchList(
+      companyId: _selectedCompanyId,
+      assetId: _selectedAssetId,
+      projectId: _selectedProjectCode,
+      operatorId: _selectedOperatorId,
+      dateFrom: _dateFrom != null ? _formatDateParam(_dateFrom!) : null,
+      dateTo: _dateTo != null ? _formatDateParam(_dateTo!) : null,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    if (!cancel.isCancelled) {
       _grandTotalRunHours = response.grandTotalRunHours;
       _filteredTotalRunHours = response.filteredTotalRunHours;
-      _listStatus = response.results.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load work logs', name: 'AssetWorkLogProvider.fetchList.ApiException');
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load work logs';
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'AssetWorkLogProvider.fetchList.Exception');
-      _listStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
     }
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   Future<void> createLog(Map<String, dynamic> data) async {
-    _listStatus = DataUiStatus.loading;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
       await _repository.create(data);
       CustomToast.showToast('Work log created successfully', type: ToastType.success);
-      _listStatus = DataUiStatus.loaded;
-      await fetchList();
+      list.isSaving = false;
+      await fetchList(silent: true);
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to create work log', name: 'AssetWorkLogProvider.createLog.ApiException');
-      _listStatus = _items.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      list.isSaving = false;
       CustomToast.showToast(e.message ?? 'Failed to create work log', type: ToastType.error);
-      notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'AssetWorkLogProvider.createLog.Exception');
-      _listStatus = _items.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      list.isSaving = false;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      notifyListeners();
     }
   }
 
@@ -423,7 +354,7 @@ class AssetWorkLogProvider extends ChangeNotifier {
     try {
       final updated = await _repository.update(pk, data);
       CustomToast.showToast('Work log updated successfully', type: ToastType.success);
-      await fetchList();
+      await fetchList(silent: true);
       return updated;
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to update work log', name: 'AssetWorkLogProvider.updateLog.ApiException');
@@ -437,24 +368,21 @@ class AssetWorkLogProvider extends ChangeNotifier {
   }
 
   Future<void> deleteLog(String pk) async {
-    _listStatus = DataUiStatus.loading;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
       final message = await _repository.delete(pk);
       CustomToast.showToast(message, type: ToastType.success);
-      _listStatus = DataUiStatus.loaded;
-      await fetchList();
+      list.isSaving = false;
+      await fetchList(silent: true);
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to delete work log', name: 'AssetWorkLogProvider.deleteLog.ApiException');
-      _listStatus = _items.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      list.isSaving = false;
       CustomToast.showToast(e.message ?? 'Failed to delete work log', type: ToastType.error);
-      notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'AssetWorkLogProvider.deleteLog.Exception');
-      _listStatus = _items.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      list.isSaving = false;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      notifyListeners();
     }
   }
 
@@ -509,12 +437,8 @@ class AssetWorkLogProvider extends ChangeNotifier {
     _selectedOperatorId = null;
     _dateFrom = null;
     _dateTo = null;
-    _listStatus = DataUiStatus.initial;
-    _listError = null;
-    _items = const [];
-    _localSearchResults = null;
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
+    _searchQuery = null;
     _grandTotalRunHours = 0.0;
     _filteredTotalRunHours = 0.0;
     _historyByIdStatus = DataUiStatus.initial;
