@@ -118,69 +118,78 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AccountingConfigurationProvider>(
-      builder: (context, provider, _) {
-        return Scaffold(
-          floatingActionButton: provider.fiscalPeriodsByCompany.isNotEmpty && provider.fiscalPeriodsStatus == DataUiStatus.loaded
-              ? provider.hasCreatePermission || provider.hasAuditViewPermission
-              ? ExpandableFab(
-                  children: [
-                    if (provider.hasAuditViewPermission)...[
-                      ActionButton(
-                        onPressed: () {
-                          showModalBottomSheet(
-                            context: context,
-                            useSafeArea: true,
-                            isScrollControlled: true,
-                            requestFocus: false,
-                            builder: (context) => AuditHistoryModal(
-                              baseEndpoint: ApiEndpoints.accountingFiscalPeriodHistory,
-                              fallbackModelName: 'Fiscal Period',
-                              extraQueryParams: {'company_uuid': provider.selectedCompanyUuid ?? ''},
-                            ),
-                          );
-                        },
-                        icon: Icons.history_rounded,
-                        color: AppTheme.secondaryColor,
-                        tooltip: 'View Fiscal Period History',
-                      ),
-                    ],
+    // The tabs share one provider: rebuild only for what this one shows.
+    context.select<AccountingConfigurationProvider, Object?>(
+      (p) => (
+        p.fiscalPeriodsByCompany,
+        p.fiscalPeriodsStatus,
+        p.fiscalPeriodsError,
+        p.fiscalYearsByCompany,
+        p.hasViewPermission,
+        p.hasCreatePermission,
+        p.hasAuditViewPermission,
+      ),
+    );
+    final provider = context.read<AccountingConfigurationProvider>();
+    return Scaffold(
+      floatingActionButton: provider.fiscalPeriodsByCompany.isNotEmpty && provider.fiscalPeriodsStatus == DataUiStatus.loaded
+          ? provider.hasCreatePermission || provider.hasAuditViewPermission
+          ? ExpandableFab(
+              children: [
+                if (provider.hasAuditViewPermission)...[
+                  ActionButton(
+                    onPressed: () {
+                      showModalBottomSheet(
+                        context: context,
+                        useSafeArea: true,
+                        isScrollControlled: true,
+                        requestFocus: false,
+                        builder: (context) => AuditHistoryModal(
+                          baseEndpoint: ApiEndpoints.accountingFiscalPeriodHistory,
+                          fallbackModelName: 'Fiscal Period',
+                          extraQueryParams: {'company_uuid': provider.selectedCompanyUuid ?? ''},
+                        ),
+                      );
+                    },
+                    icon: Icons.history_rounded,
+                    color: AppTheme.secondaryColor,
+                    tooltip: 'View Fiscal Period History',
+                  ),
+                ],
 
-                    if (provider.hasCreatePermission)...[
-                      ActionButton(
-                        onPressed: () => _openCreateModal(context),
-                        icon: Icons.add_rounded,
-                        color: AppTheme.primaryColor,
-                        tooltip: 'Add New Fiscal Period',
-                      ),
-                    ],
+                if (provider.hasCreatePermission)...[
+                  ActionButton(
+                    onPressed: () => _openCreateModal(context),
+                    icon: Icons.add_rounded,
+                    color: AppTheme.primaryColor,
+                    tooltip: 'Add New Fiscal Period',
+                  ),
+                ],
 
-                  ],
-                ) : null
-              : provider.hasCreatePermission ? FloatingActionButton(
-                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-                  onPressed: () => _openCreateModal(context),
-                  tooltip: 'Add New Fiscal Period',
-                  child: const Icon(Icons.add_rounded),
-                ) : null,
-          body: !provider.hasViewPermission
-              ? NoPermissionDialog(
-                  requiredPermission: PermissionCheckRequest(
-                    PermissionFeature.accountingConfiguration,
-                    PermissionAction.view
-                  )
-                )
-              : provider.fiscalPeriodsStatus == DataUiStatus.loading
-              ? const GenericSkeletonLoader(itemCount: 7, itemHeight: 130)
-              : provider.fiscalPeriodsStatus == DataUiStatus.error
-                  ? Center(child: Text(provider.fiscalPeriodsError ?? 'Failed to load fiscal periods'))
-                  : provider.fiscalPeriodsStatus == DataUiStatus.empty || provider.fiscalPeriodsByCompany.isEmpty
-                      ? _noConfigView()
-                      : provider.fiscalPeriodsStatus == DataUiStatus.initial
-                          ? const SizedBox.shrink()
-                          : _buildFiscalPeriodsView(),
-        );
-      },
+              ],
+            ) : null
+          : provider.hasCreatePermission ? FloatingActionButton(
+              shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+              onPressed: () => _openCreateModal(context),
+              tooltip: 'Add New Fiscal Period',
+              child: const Icon(Icons.add_rounded),
+            ) : null,
+      body: !provider.hasViewPermission
+          ? NoPermissionDialog(
+              requiredPermission: PermissionCheckRequest(
+                PermissionFeature.accountingConfiguration,
+                PermissionAction.view
+              )
+            )
+          : provider.fiscalPeriodsStatus == DataUiStatus.loading
+          ? const GenericSkeletonLoader(itemCount: 7, itemHeight: 130)
+          : provider.fiscalPeriodsStatus == DataUiStatus.error
+              ? Center(child: Text(provider.fiscalPeriodsError ?? 'Failed to load fiscal periods'))
+              : provider.fiscalPeriodsStatus == DataUiStatus.empty || provider.fiscalPeriodsByCompany.isEmpty
+                  ? _noConfigView()
+                  : provider.fiscalPeriodsStatus == DataUiStatus.initial
+                      ? const SizedBox.shrink()
+                      : _buildFiscalPeriodsView(),
     );
   }
 

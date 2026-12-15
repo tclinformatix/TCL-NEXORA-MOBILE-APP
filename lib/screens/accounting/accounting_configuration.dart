@@ -144,7 +144,17 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
       child: DefaultTabController(
         length: 5,
         child: Consumer<AccountingConfigurationProvider>(
-          builder: (context, provider, _) {
+          // Outside the builder, so a change here does not rebuild every tab.
+          child: TabBarView(
+            children: [
+              Configuration(refresh: () => _refresh(tabIndex: 0),),
+              Currency(refresh: () => _refresh(tabIndex: 1),),
+              FxRates(refresh: () => _refresh(tabIndex: 2),),
+              FiscalYear(refresh: () => _refresh(tabIndex: 3),),
+              FiscalPeriod(refresh: () => _refresh(tabIndex: 4),)
+            ],
+          ),
+          builder: (context, provider, tabs) {
             return NestedScrollView(
               headerSliverBuilder: (context, innerBoxIsScrolled) =>[
                 CustomSliverAppBar(
@@ -164,7 +174,7 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
                     else if (DefaultTabController.of(context).index == 3 && provider.fiscalYearsStatus == DataUiStatus.loading)...[
                       const CircularProgressIndicator(),
                     ]
-                    else if (DefaultTabController.of(context).index == 2 && provider.fiscalPeriodsStatus == DataUiStatus.loading)...[
+                    else if (DefaultTabController.of(context).index == 4 && provider.fiscalPeriodsStatus == DataUiStatus.loading)...[
                       const CircularProgressIndicator(),
                     ]
                     else...[
@@ -206,15 +216,7 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
                   ),
                 ),
               ],
-              body: TabBarView(
-                children: [
-                  Configuration(refresh: () => _refresh(tabIndex: 0),),
-                  Currency(refresh: () => _refresh(tabIndex: 1),),
-                  FxRates(refresh: () => _refresh(tabIndex: 2),),
-                  FiscalYear(refresh: () => _refresh(tabIndex: 3),),
-                  FiscalPeriod(refresh: () => _refresh(tabIndex: 4),)
-                ],
-              ),
+              body: tabs!,
             );
           }
         ),

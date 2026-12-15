@@ -88,125 +88,139 @@ class _ConfigurationState extends State<Configuration> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AccountingConfigurationProvider>(
-      builder: (context, provider, _) {
+    // The tabs share one provider: rebuild only for what this one shows.
+    context.select<AccountingConfigurationProvider, Object?>(
+      (p) => (
+        p.selectedCompanyUuid,
+        p.companies,
+        p.utilsStatus,
+        p.config,
+        p.configStatus,
+        p.configError,
+        p.permissionStatus,
+        p.hasEditPermission,
+        p.hasDeletePermission,
+        p.hasViewPermission,
+        p.hasCreatePermission,
+        p.hasAuditViewPermission,
+      ),
+    );
+    final provider = context.read<AccountingConfigurationProvider>();
 
-        final selectedUuid = provider.selectedCompanyUuid;
-        final hasCompanies = provider.companies.isNotEmpty;
+    final selectedUuid = provider.selectedCompanyUuid;
+    final hasCompanies = provider.companies.isNotEmpty;
 
-        final showNoCompanies =
-            provider.utilsStatus == DataUiStatus.loaded && !hasCompanies;
+    final showNoCompanies =
+        provider.utilsStatus == DataUiStatus.loaded && !hasCompanies;
 
-        final floatingActionButton = (selectedUuid == null || showNoCompanies)
-            ? null
-            : provider.configStatus == DataUiStatus.loaded && provider.config != null
-                ? provider.hasEditPermission || provider.hasAuditViewPermission || provider.hasDeletePermission
-                ? ExpandableFab(
-                    children: [
-                      if (provider.hasDeletePermission)...[
-                        ActionButton(
-                          onPressed: () => showDialog(
-                            context: context,
-                            builder: (context) => DeleteSettingsDialog(
-                              companyName: provider.selectedCompany?.name,
-                              onDelete: () async {
-                                await context.read<AccountingConfigurationProvider>().deleteConfig(primaryKey: selectedUuid);
-                                if (!context.mounted) return;
-                                Navigator.pop(context);
-                              },
-                            ),
-                          ),
-                          icon: Icons.delete_rounded,
-                          color: AppTheme.dangerColor,
-                          tooltip: 'Delete Configuration',
-                        ),
-                      ],
-
-                      if (provider.hasAuditViewPermission)...[
-                        ActionButton(
-                          onPressed: () {
-                            // Open history modal
-                            showModalBottomSheet(
-                              context: context,
-                              useSafeArea: true,
-                              isScrollControlled: true,
-                              requestFocus: false,
-                              builder: (context) => AuditHistoryModal(
-                                baseEndpoint: ApiEndpoints.accountingConfigurationHistory,
-                                fallbackModelName: 'Accounting Configuration',
-                                extraQueryParams: {'company_uuid': selectedUuid},
-                              ),
-                            );
+    final floatingActionButton = (selectedUuid == null || showNoCompanies)
+        ? null
+        : provider.configStatus == DataUiStatus.loaded && provider.config != null
+            ? provider.hasEditPermission || provider.hasAuditViewPermission || provider.hasDeletePermission
+            ? ExpandableFab(
+                children: [
+                  if (provider.hasDeletePermission)...[
+                    ActionButton(
+                      onPressed: () => showDialog(
+                        context: context,
+                        builder: (context) => DeleteSettingsDialog(
+                          companyName: provider.selectedCompany?.name,
+                          onDelete: () async {
+                            await context.read<AccountingConfigurationProvider>().deleteConfig(primaryKey: selectedUuid);
+                            if (!context.mounted) return;
+                            Navigator.pop(context);
                           },
-                          icon: Icons.history_rounded,
-                          color: AppTheme.secondaryColor,
-                          tooltip: 'View Configuration History',
                         ),
-                      ],
+                      ),
+                      icon: Icons.delete_rounded,
+                      color: AppTheme.dangerColor,
+                      tooltip: 'Delete Configuration',
+                    ),
+                  ],
 
-                      if (provider.hasEditPermission)...[
-                        ActionButton(
-                          onPressed: () => _openEditModal(
-                            context,
-                            companyUuid: selectedUuid,
-                            existing: provider.config!,
+                  if (provider.hasAuditViewPermission)...[
+                    ActionButton(
+                      onPressed: () {
+                        // Open history modal
+                        showModalBottomSheet(
+                          context: context,
+                          useSafeArea: true,
+                          isScrollControlled: true,
+                          requestFocus: false,
+                          builder: (context) => AuditHistoryModal(
+                            baseEndpoint: ApiEndpoints.accountingConfigurationHistory,
+                            fallbackModelName: 'Accounting Configuration',
+                            extraQueryParams: {'company_uuid': selectedUuid},
                           ),
-                          icon: Icons.edit,
-                          color: AppTheme.primaryColor,
-                          tooltip: 'Edit Configuration',
-                        ),
-                      ],
+                        );
+                      },
+                      icon: Icons.history_rounded,
+                      color: AppTheme.secondaryColor,
+                      tooltip: 'View Configuration History',
+                    ),
+                  ],
 
-                    ],
-                  ) : null
-                : provider.hasCreatePermission
-                ? FloatingActionButton(
-                    shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-                    onPressed: () => _openCreateModal(context),
-                    tooltip: 'Add New Configuration',
-                    child: const Icon(Icons.add_rounded),
-                  ) : null;
+                  if (provider.hasEditPermission)...[
+                    ActionButton(
+                      onPressed: () => _openEditModal(
+                        context,
+                        companyUuid: selectedUuid,
+                        existing: provider.config!,
+                      ),
+                      icon: Icons.edit,
+                      color: AppTheme.primaryColor,
+                      tooltip: 'Edit Configuration',
+                    ),
+                  ],
 
-        if (provider.permissionStatus == DataUiStatus.loaded && !provider.hasViewPermission) {
-          // return const NoPermission();
-          return NoPermissionDialog(
-            requiredPermission: PermissionCheckRequest(
-              PermissionFeature.accountingConfiguration,
-              PermissionAction.view
-            )
-          );
-        }
+                ],
+              ) : null
+            : provider.hasCreatePermission
+            ? FloatingActionButton(
+                shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+                onPressed: () => _openCreateModal(context),
+                tooltip: 'Add New Configuration',
+                child: const Icon(Icons.add_rounded),
+              ) : null;
 
-        if (provider.utilsStatus == DataUiStatus.loading) {
-          return const GenericSkeletonLoader(itemCount: 5, itemHeight: 150);
-        }
+    if (provider.permissionStatus == DataUiStatus.loaded && !provider.hasViewPermission) {
+      // return const NoPermission();
+      return NoPermissionDialog(
+        requiredPermission: PermissionCheckRequest(
+          PermissionFeature.accountingConfiguration,
+          PermissionAction.view
+        )
+      );
+    }
 
-        if (showNoCompanies) {
-          return const Center(child: Text('No companies found'));
-        }
+    if (provider.utilsStatus == DataUiStatus.loading) {
+      return const GenericSkeletonLoader(itemCount: 5, itemHeight: 150);
+    }
 
-        if (selectedUuid == null) {
-          return const Center(child: Text('Select a company from filters'));
-        }
+    if (showNoCompanies) {
+      return const Center(child: Text('No companies found'));
+    }
 
-        final body = switch (provider.configStatus) {
-          DataUiStatus.loading => const GenericSkeletonLoader(itemCount: 5, itemHeight: 150),
-          DataUiStatus.error => Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(provider.configError ?? 'Failed to load configuration', textAlign: TextAlign.center,),
-            ],
-          ),
-          DataUiStatus.empty => _noConfigView(),
-          DataUiStatus.loaded => _buildConfigView(provider.config),
-          DataUiStatus.initial => const SizedBox.shrink(),
-        };
+    if (selectedUuid == null) {
+      return const Center(child: Text('Select a company from filters'));
+    }
 
-        return Scaffold(
-          floatingActionButton: floatingActionButton,
-          body: body,
-        );
-      },
+    final body = switch (provider.configStatus) {
+      DataUiStatus.loading => const GenericSkeletonLoader(itemCount: 5, itemHeight: 150),
+      DataUiStatus.error => Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(provider.configError ?? 'Failed to load configuration', textAlign: TextAlign.center,),
+        ],
+      ),
+      DataUiStatus.empty => _noConfigView(),
+      DataUiStatus.loaded => _buildConfigView(provider.config),
+      DataUiStatus.initial => const SizedBox.shrink(),
+    };
+
+    return Scaffold(
+      floatingActionButton: floatingActionButton,
+      body: body,
     );
   }
 

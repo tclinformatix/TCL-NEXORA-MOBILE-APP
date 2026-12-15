@@ -157,7 +157,11 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     // final authProvider = context.read<AuthProvider>();
-    final permissionsProvider = context.watch<PermissionsProvider>();
+    // Every page sits in this shell: rebuild only for what it shows.
+    context.select<PermissionsProvider, Object?>(
+      (p) => (p.featureDataUiStatus, p.featurePermissionsErrorMessage),
+    );
+    final permissionsProvider = context.read<PermissionsProvider>();
 
     // final userId = authProvider.currentUser?.username;
     // final isSuperUser = authProvider.currentUser?.isSuperUser ?? false;
@@ -953,7 +957,9 @@ class _AppDrawerState extends State<AppDrawer> {
   /// the drawer does.
   Widget _buildQuickActions(BuildContext context) {
     final theme = context.watch<ThemeProvider?>();
-    final unread = context.watch<NotificationsProvider?>()?.unreadCount ?? 0;
+    final unread = context.select<NotificationsProvider?, int>(
+      (p) => p?.unreadCount ?? 0,
+    );
     final dark = theme?.isDarkMode ?? false;
     final onNotifications = widget.currentRoute == AppRoutes.notifications;
     final onSettings = widget.currentRoute == AppRoutes.settings;

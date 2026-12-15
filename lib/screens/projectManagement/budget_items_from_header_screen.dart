@@ -389,7 +389,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
   }
 
   Widget _noItemsView() {
-    final provider = context.watch<BudgetItemsFromHeaderProvider>();
+    final provider = context.read<BudgetItemsFromHeaderProvider>();
     return SliverFillRemaining(
       hasScrollBody: false,
       child: Center(
@@ -479,7 +479,32 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<BudgetItemsFromHeaderProvider>();
+    // Rebuild only for what is shown here, not for every change in the provider.
+    context.select<BudgetItemsFromHeaderProvider, Object?>(
+      (p) => (
+        p.selectedBudgetHeader,
+        p.items,
+        p.itemsStatus,
+        p.hasCreatePermission,
+        p.hasAuditViewModelPermission,
+        p.selectedCompanyId,
+        p.currentPage,
+        p.totalPages,
+        p.pageSize,
+        p.canGoPrevious,
+        p.canGoNext,
+        p.hasViewPermission,
+        p.itemsError,
+        p.hasEditPermission,
+        p.hasDeletePermission,
+        p.hasAuditViewPermission,
+        p.filterVersions,
+        p.selectedFilterVersion,
+        p.hasResubmitPermission,
+        p.hasSubmitPermission,
+      ),
+    );
+    final provider = context.read<BudgetItemsFromHeaderProvider>();
     final header = provider.selectedBudgetHeader;
     final hasSignatories = header != null && header.signatoryDetails.isNotEmpty;
     final showSubmitButton = (header?.canResubmit == true && provider.hasResubmitPermission)
@@ -560,7 +585,18 @@ class HeaderEstimatedCostSummaryDialog extends StatefulWidget {
 class _HeaderEstimatedCostSummaryDialogState extends State<HeaderEstimatedCostSummaryDialog> {
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<BudgetItemsFromHeaderProvider>();
+    // Rebuild only for what is shown here, not for every change in the provider.
+    context.select<BudgetItemsFromHeaderProvider, Object?>(
+      (p) => (
+        p.selectedBudgetHeader,
+        p.items,
+        p.budgetHeaderStatus,
+        p.itemsStatus,
+        p.budgetHeaderError,
+        p.itemsError,
+      ),
+    );
+    final provider = context.read<BudgetItemsFromHeaderProvider>();
     final header = provider.selectedBudgetHeader;
     final results = provider.items?.grandTotal;
     final numberFormat = NumberFormat.currency(decimalDigits: 3, symbol: "");
@@ -758,7 +794,16 @@ class _HeaderInfoDialogState extends State<HeaderInfoDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<BudgetItemsFromHeaderProvider>();
+    // Rebuild only for what is shown here, not for every change in the provider.
+    context.select<BudgetItemsFromHeaderProvider, Object?>(
+      (p) => (
+        p.selectedBudgetHeader,
+        p.budgetHeaderStatus,
+        p.budgetHeaderError,
+        p.hasEditPermission,
+      ),
+    );
+    final provider = context.read<BudgetItemsFromHeaderProvider>();
     final header = provider.selectedBudgetHeader;
     if (header == null) return const SizedBox.shrink();
     return Dialog(

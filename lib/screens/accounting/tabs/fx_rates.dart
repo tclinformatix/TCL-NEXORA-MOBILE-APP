@@ -117,81 +117,93 @@ class _FxRatesState extends State<FxRates> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AccountingConfigurationProvider>(
-      builder: (context, provider, _) {
-        return Scaffold(
-          floatingActionButton: provider.fxRates.isNotEmpty && provider.fxRatesStatus == DataUiStatus.loaded
-              ? provider.hasCreatePermission || provider.hasAuditViewPermission
-              ? ExpandableFab(
-                  children: [
-                    if (provider.hasAuditViewPermission)...[
-                      ActionButton(
-                        onPressed: () {
-                          showModalBottomSheet(
-                            context: context,
-                            useSafeArea: true,
-                            isScrollControlled: true,
-                            requestFocus: false,
-                            builder: (context) => AuditHistoryModal(
-                              baseEndpoint: ApiEndpoints.accountingFxRatesHistory,
-                              fallbackModelName: 'FX Rate',
-                              extraQueryParams: {'company_uuid': provider.selectedCompanyUuid ?? ''},
-                            ),
-                          );
-                        },
-                        icon: Icons.history_rounded,
-                        color: AppTheme.secondaryColor,
-                        tooltip: 'View FX Rate History',
-                      ),
-                    ],
-
-                    if (provider.hasCreatePermission)...[
-                      ActionButton(
-                        onPressed: () => _openCreateModal(context),
-                        icon: Icons.add_rounded,
-                        color: AppTheme.primaryColor,
-                        tooltip: 'Add New FX Rate',
-                      ),
-                    ],
-
-                  ],
-                ) : null
-              : provider.currencies.length < 2
-              ? null
-              : provider.hasCreatePermission
-              ? FloatingActionButton(
-                  shape: RoundedSuperellipseBorder(
-                    borderRadius: BorderRadius.circular(16),
+    // The tabs share one provider: rebuild only for what this one shows.
+    context.select<AccountingConfigurationProvider, Object?>(
+      (p) => (
+        p.fxRates,
+        p.fxRatesStatus,
+        p.fxRatesError,
+        p.currencies,
+        p.currenciesStatus,
+        p.currenciesError,
+        p.selectedCurrencyFilter,
+        p.hasViewPermission,
+        p.hasCreatePermission,
+        p.hasAuditViewPermission,
+      ),
+    );
+    final provider = context.read<AccountingConfigurationProvider>();
+    return Scaffold(
+      floatingActionButton: provider.fxRates.isNotEmpty && provider.fxRatesStatus == DataUiStatus.loaded
+          ? provider.hasCreatePermission || provider.hasAuditViewPermission
+          ? ExpandableFab(
+              children: [
+                if (provider.hasAuditViewPermission)...[
+                  ActionButton(
+                    onPressed: () {
+                      showModalBottomSheet(
+                        context: context,
+                        useSafeArea: true,
+                        isScrollControlled: true,
+                        requestFocus: false,
+                        builder: (context) => AuditHistoryModal(
+                          baseEndpoint: ApiEndpoints.accountingFxRatesHistory,
+                          fallbackModelName: 'FX Rate',
+                          extraQueryParams: {'company_uuid': provider.selectedCompanyUuid ?? ''},
+                        ),
+                      );
+                    },
+                    icon: Icons.history_rounded,
+                    color: AppTheme.secondaryColor,
+                    tooltip: 'View FX Rate History',
                   ),
-                  onPressed: () => _openCreateModal(context),
-                  tooltip: 'Add New FX Rate',
-                  child: const Icon(Icons.add_rounded),
-                ) : null,
-          body: !provider.hasViewPermission
-              ? NoPermissionDialog(
-                  requiredPermission: PermissionCheckRequest(
-                    PermissionFeature.accountingConfiguration,
-                    PermissionAction.view
-                  )
-                )
-              : provider.fxRatesStatus == DataUiStatus.loading
-              ? const GenericSkeletonLoader(
-                  itemCount: 7,
-                  itemHeight: 110,
-                )
-              : provider.fxRatesStatus == DataUiStatus.error
-              ? Center(
-                  child: Text(
-                    provider.currenciesError ?? 'Failed to load currencies',
+                ],
+
+                if (provider.hasCreatePermission)...[
+                  ActionButton(
+                    onPressed: () => _openCreateModal(context),
+                    icon: Icons.add_rounded,
+                    color: AppTheme.primaryColor,
+                    tooltip: 'Add New FX Rate',
                   ),
-                )
-              : provider.fxRatesStatus == DataUiStatus.empty
-              ? _noConfigView(provider.currencies.length)
-              : provider.fxRatesStatus == DataUiStatus.initial
-              ? const SizedBox.shrink()
-              : _buildFxRatesView(_filteredFxRates, provider.currencies),
-        );
-      },
+                ],
+
+              ],
+            ) : null
+          : provider.currencies.length < 2
+          ? null
+          : provider.hasCreatePermission
+          ? FloatingActionButton(
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              onPressed: () => _openCreateModal(context),
+              tooltip: 'Add New FX Rate',
+              child: const Icon(Icons.add_rounded),
+            ) : null,
+      body: !provider.hasViewPermission
+          ? NoPermissionDialog(
+              requiredPermission: PermissionCheckRequest(
+                PermissionFeature.accountingConfiguration,
+                PermissionAction.view
+              )
+            )
+          : provider.fxRatesStatus == DataUiStatus.loading
+          ? const GenericSkeletonLoader(
+              itemCount: 7,
+              itemHeight: 110,
+            )
+          : provider.fxRatesStatus == DataUiStatus.error
+          ? Center(
+              child: Text(
+                provider.fxRatesError ?? 'Failed to load FX rates',
+              ),
+            )
+          : provider.fxRatesStatus == DataUiStatus.empty
+          ? _noConfigView(provider.currencies.length)
+          : provider.fxRatesStatus == DataUiStatus.initial
+          ? const SizedBox.shrink()
+          : _buildFxRatesView(_filteredFxRates, provider.currencies),
     );
   }
 

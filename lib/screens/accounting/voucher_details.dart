@@ -887,7 +887,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        constraints: BoxConstraints(minWidth: MediaQuery.of(context).size.width * 0.8),
+        constraints: BoxConstraints(minWidth: MediaQuery.sizeOf(context).width * 0.8),
         shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
         contentPadding: const EdgeInsets.all(16),
         actionsPadding: const EdgeInsets.all(16),

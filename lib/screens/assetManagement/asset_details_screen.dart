@@ -499,7 +499,19 @@ class _AssetDetailsTabState extends State<_AssetDetailsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<AssetDetailsProvider>();
+    // Rebuild only for what is shown here, not for every change in the provider.
+    context.select<AssetDetailsProvider, Object?>(
+      (p) => (
+        p.assetDetails,
+        p.assetStatusMap,
+        p.assetDetailsStatus,
+        p.hasAuditViewPermission,
+        p.hasEditPermission,
+        p.assetId,
+        p.assetDetailsError,
+      ),
+    );
+    final provider = context.read<AssetDetailsProvider>();
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
@@ -853,7 +865,25 @@ class _MeterReadingsTabState extends State<_MeterReadingsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<AssetDetailsProvider>();
+    // Rebuild only for what is shown here, not for every change in the provider.
+    context.select<AssetDetailsProvider, Object?>(
+      (p) => (
+        p.hasMeterEditPermission,
+        p.meterTypes,
+        p.meterListStatus,
+        p.meterItems,
+        p.meterCurrentPage,
+        p.meterTotalPages,
+        p.hasMeterCreatePermission,
+        p.meterPageSize,
+        p.meterCanGoPrevious,
+        p.meterCanGoNext,
+        p.meterListError,
+        p.hasMeterDeletePermission,
+        p.hasMeterAuditViewPermission,
+      ),
+    );
+    final provider = context.read<AssetDetailsProvider>();
     final isLoading = provider.meterListStatus == DataUiStatus.loading;
     final hasItems = provider.meterItems.isNotEmpty;
     final hasPagination = hasItems && provider.meterCurrentPage != null && provider.meterTotalPages != null;
@@ -1132,7 +1162,26 @@ class _FuelLogsTabState extends State<_FuelLogsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<AssetDetailsProvider>();
+    // Rebuild only for what is shown here, not for every change in the provider.
+    context.select<AssetDetailsProvider, Object?>(
+      (p) => (
+        p.hasFuelEditPermission,
+        p.fuelTypes,
+        p.fuelUnits,
+        p.fuelListStatus,
+        p.fuelItems,
+        p.fuelCurrentPage,
+        p.fuelTotalPages,
+        p.hasFuelCreatePermission,
+        p.fuelPageSize,
+        p.fuelCanGoPrevious,
+        p.fuelCanGoNext,
+        p.fuelListError,
+        p.hasFuelDeletePermission,
+        p.hasFuelAuditViewPermission,
+      ),
+    );
+    final provider = context.read<AssetDetailsProvider>();
     final isLoading = provider.fuelListStatus == DataUiStatus.loading;
     final hasItems = provider.fuelItems.isNotEmpty;
     final hasPagination = hasItems && provider.fuelCurrentPage != null && provider.fuelTotalPages != null;
@@ -1405,7 +1454,24 @@ class _WorkLogsTabState extends State<_WorkLogsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<AssetDetailsProvider>();
+    // Rebuild only for what is shown here, not for every change in the provider.
+    context.select<AssetDetailsProvider, Object?>(
+      (p) => (
+        p.hasWorkEditPermission,
+        p.workListStatus,
+        p.workItems,
+        p.workCurrentPage,
+        p.workTotalPages,
+        p.hasWorkCreatePermission,
+        p.workPageSize,
+        p.workCanGoPrevious,
+        p.workCanGoNext,
+        p.workListError,
+        p.hasWorkDeletePermission,
+        p.hasWorkAuditViewPermission,
+      ),
+    );
+    final provider = context.read<AssetDetailsProvider>();
     final isLoading = provider.workListStatus == DataUiStatus.loading;
     final hasItems = provider.workItems.isNotEmpty;
     final hasPagination = hasItems && provider.workCurrentPage != null && provider.workTotalPages != null;
@@ -1665,7 +1731,25 @@ class _MaintenancePlansTabState extends State<_MaintenancePlansTab> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<AssetDetailsProvider>();
+    // Rebuild only for what is shown here, not for every change in the provider.
+    context.select<AssetDetailsProvider, Object?>(
+      (p) => (
+        p.hasPlanEditPermission,
+        p.planListStatus,
+        p.planItems,
+        p.planCurrentPage,
+        p.planTotalPages,
+        p.hasPlanCreatePermission,
+        p.planPageSize,
+        p.planCanGoPrevious,
+        p.planCanGoNext,
+        p.planListError,
+        p.planStatuses,
+        p.hasPlanDeletePermission,
+        p.hasPlanAuditViewPermission,
+      ),
+    );
+    final provider = context.read<AssetDetailsProvider>();
     final isLoading = provider.planListStatus == DataUiStatus.loading;
     final hasItems = provider.planItems.isNotEmpty;
     final hasPagination = hasItems && provider.planCurrentPage != null && provider.planTotalPages != null;

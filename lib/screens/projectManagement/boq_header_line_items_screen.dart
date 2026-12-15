@@ -260,7 +260,45 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<BoqHeaderLineItemsProvider>();
+    // Rebuild only for what is shown here, not for every change in the provider.
+    context.select<BoqHeaderLineItemsProvider, Object?>(
+      (p) => (
+        p.selectedBoqHeaderId,
+        p.selectedCompanyId,
+        p.headerDetail,
+        p.headerStatuses,
+        p.items,
+        p.currentPage,
+        p.totalPages,
+        p.pageSize,
+        p.canGoPrevious,
+        p.canGoNext,
+        p.listStatus,
+        p.hasCreatePermission,
+        p.hasAuditViewModelPermission,
+        p.selectedCompany,
+        p.activeFilterCount,
+        p.companies,
+        p.projects,
+        p.boqHeaders,
+        p.workBreakdowns,
+        p.selectedProjectCode,
+        p.selectedWorkBreakdownId,
+        p.utilsStatus,
+        p.utilsError,
+        p.selectedProject,
+        p.selectedBoqHeader,
+        p.selectedWorkBreakdown,
+        p.hasViewPermission,
+        p.listError,
+        p.hasBudgetLineViewPermission,
+        p.hasBudgetHeaderCreatePermission,
+        p.hasEditPermission,
+        p.hasDeletePermission,
+        p.hasAuditViewPermission,
+      ),
+    );
+    final provider = context.read<BoqHeaderLineItemsProvider>();
     final displayedItems = provider.items;
 
     final bottomNavBar = displayedItems.isNotEmpty
@@ -406,7 +444,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
   }
 
   Widget _buildCompanyItemsFilters() {
-    final provider = context.watch<BoqHeaderLineItemsProvider>();
+    final provider = context.read<BoqHeaderLineItemsProvider>();
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -892,7 +930,17 @@ class HeaderDetailsDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<BoqHeaderLineItemsProvider>();
+    // Rebuild only for what is shown here, not for every change in the provider.
+    context.select<BoqHeaderLineItemsProvider, Object?>(
+      (p) => (
+        p.hasHeaderViewPermission,
+        p.headerStatus,
+        p.headerDetail,
+        p.headerError,
+        p.hasHeaderEditPermission,
+      ),
+    );
+    final provider = context.read<BoqHeaderLineItemsProvider>();
 
     if (!provider.hasHeaderViewPermission &&
         provider.headerStatus != DataUiStatus.loading) {

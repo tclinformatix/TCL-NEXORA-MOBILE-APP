@@ -104,69 +104,77 @@ class _FiscalYearState extends State<FiscalYear> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AccountingConfigurationProvider>(
-      builder: (context, provider, _) {
-        return Scaffold(
-          floatingActionButton: provider.fiscalYearsByCompany.isNotEmpty && provider.fiscalYearsStatus == DataUiStatus.loaded
-              ? provider.hasCreatePermission || provider.hasAuditViewPermission
-              ? ExpandableFab(
-                  children: [
-                    if (provider.hasAuditViewPermission)...[
-                      ActionButton(
-                        onPressed: () {
-                          showModalBottomSheet(
-                            context: context,
-                            useSafeArea: true,
-                            isScrollControlled: true,
-                            requestFocus: false,
-                            builder: (context) => AuditHistoryModal(
-                              baseEndpoint: ApiEndpoints.accountingFiscalYearHistory,
-                              fallbackModelName: 'Fiscal Year',
-                              extraQueryParams: {'company_uuid': provider.selectedCompanyUuid ?? ''},
-                            ),
-                          );
-                        },
-                        icon: Icons.history_rounded,
-                        color: AppTheme.secondaryColor,
-                        tooltip: 'View Fiscal Year History',
-                      ),
-                    ],
+    // The tabs share one provider: rebuild only for what this one shows.
+    context.select<AccountingConfigurationProvider, Object?>(
+      (p) => (
+        p.fiscalYearsByCompany,
+        p.fiscalYearsStatus,
+        p.fiscalYearsError,
+        p.hasViewPermission,
+        p.hasCreatePermission,
+        p.hasAuditViewPermission,
+      ),
+    );
+    final provider = context.read<AccountingConfigurationProvider>();
+    return Scaffold(
+      floatingActionButton: provider.fiscalYearsByCompany.isNotEmpty && provider.fiscalYearsStatus == DataUiStatus.loaded
+          ? provider.hasCreatePermission || provider.hasAuditViewPermission
+          ? ExpandableFab(
+              children: [
+                if (provider.hasAuditViewPermission)...[
+                  ActionButton(
+                    onPressed: () {
+                      showModalBottomSheet(
+                        context: context,
+                        useSafeArea: true,
+                        isScrollControlled: true,
+                        requestFocus: false,
+                        builder: (context) => AuditHistoryModal(
+                          baseEndpoint: ApiEndpoints.accountingFiscalYearHistory,
+                          fallbackModelName: 'Fiscal Year',
+                          extraQueryParams: {'company_uuid': provider.selectedCompanyUuid ?? ''},
+                        ),
+                      );
+                    },
+                    icon: Icons.history_rounded,
+                    color: AppTheme.secondaryColor,
+                    tooltip: 'View Fiscal Year History',
+                  ),
+                ],
 
-                    if (provider.hasCreatePermission)...[
-                      ActionButton(
-                        onPressed: () => _openCreateModal(context),
-                        icon: Icons.add_rounded,
-                        color: AppTheme.primaryColor,
-                        tooltip: 'Add New Fiscal Year',
-                      ),
-                    ],
+                if (provider.hasCreatePermission)...[
+                  ActionButton(
+                    onPressed: () => _openCreateModal(context),
+                    icon: Icons.add_rounded,
+                    color: AppTheme.primaryColor,
+                    tooltip: 'Add New Fiscal Year',
+                  ),
+                ],
 
-                  ],
-                ) : null
-              : provider.hasCreatePermission ? FloatingActionButton(
-                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-                  onPressed: () => _openCreateModal(context),
-                  tooltip: 'Add New Fiscal Year',
-                  child: const Icon(Icons.add_rounded),
-                ) : null,
-          body: !provider.hasViewPermission
-              ? NoPermissionDialog(
-                  requiredPermission: PermissionCheckRequest(
-                    PermissionFeature.accountingConfiguration,
-                    PermissionAction.view
-                  )
-                )
-              : provider.fiscalYearsStatus == DataUiStatus.loading
-              ? const GenericSkeletonLoader(itemCount: 7, itemHeight: 130)
-              : provider.fiscalYearsStatus == DataUiStatus.error
-                  ? Center(child: Text(provider.fiscalYearsError ?? 'Failed to load fiscal years'))
-                  : provider.fiscalYearsStatus == DataUiStatus.empty || provider.fiscalYearsByCompany.isEmpty
-                      ? _noConfigView()
-                      : provider.fiscalYearsStatus == DataUiStatus.initial
-                          ? const SizedBox.shrink()
-                          : _buildFiscalYearsView(),
-        );
-      },
+              ],
+            ) : null
+          : provider.hasCreatePermission ? FloatingActionButton(
+              shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+              onPressed: () => _openCreateModal(context),
+              tooltip: 'Add New Fiscal Year',
+              child: const Icon(Icons.add_rounded),
+            ) : null,
+      body: !provider.hasViewPermission
+          ? NoPermissionDialog(
+              requiredPermission: PermissionCheckRequest(
+                PermissionFeature.accountingConfiguration,
+                PermissionAction.view
+              )
+            )
+          : provider.fiscalYearsStatus == DataUiStatus.loading
+          ? const GenericSkeletonLoader(itemCount: 7, itemHeight: 130)
+          : provider.fiscalYearsStatus == DataUiStatus.error
+              ? Center(child: Text(provider.fiscalYearsError ?? 'Failed to load fiscal years'))
+              : provider.fiscalYearsStatus == DataUiStatus.empty || provider.fiscalYearsByCompany.isEmpty
+                  ? _noConfigView()
+                  : provider.fiscalYearsStatus == DataUiStatus.initial
+                      ? const SizedBox.shrink()
+                      : _buildFiscalYearsView(),
     );
   }
 
