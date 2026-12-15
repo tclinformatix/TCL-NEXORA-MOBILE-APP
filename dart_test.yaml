@@ -1,3 +1,8 @@
+# At most this many test files run at once. The default is half the CPU
+# threads (8 here), and the crawl tests each grew to 2.5-4 GB, which took the
+# machine out of memory. Pass -j to override for one run.
+concurrency: 4
+
 tags:
   # Boots the whole app against a fake server and opens every page.
   smoke:

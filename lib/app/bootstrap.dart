@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
+import '../services/download_manager.dart';
 import '../services/api_service.dart';
 import '../services/notification_service.dart';
 import '../services/push/push_service.dart';
 import '../services/push/push_transport.dart';
+import '../theme/bundled_fonts.dart';
 import '../theme/theme_provider.dart';
 import '../utils/geo_data_licenses.dart';
 import '../widgets/general/session_scope.dart';
@@ -21,6 +23,9 @@ Future<void> bootstrap() async {
 
   // The bundled country / city data (ODbL) must show its credits and licence.
   registerGeoDataLicenses();
+
+  // Fonts come from the app's own assets, never the network.
+  useBundledFonts();
 
   final notificationService = NotificationService();
   try {
@@ -59,7 +64,8 @@ Future<void> bootstrap() async {
 /// The whole app, with every provider of a session.
 ///
 /// [dio] is the HTTP client every repository talks through; tests hand in one
-/// whose adapter fakes the server. [overrides] come after the app's own
+/// whose adapter fakes the server. [openFile] opens a saved file in another app;
+/// tests hand in a fake. [overrides] come after the app's own
 /// providers, so a widget below reads an override in place of the provider of
 /// the same type (providers above it, such as the repositories, do not).
 Widget buildApp({
@@ -67,6 +73,7 @@ Widget buildApp({
   required NotificationService notificationService,
   required PushService pushService,
   Dio? dio,
+  FileOpener? openFile,
   List<SingleChildWidget> overrides = const [],
 }) =>
     // Everything below is rebuilt on sign-out (see SessionScope).
@@ -78,6 +85,7 @@ Widget buildApp({
             notificationService: notificationService,
             pushService: pushService,
             dio: dio,
+            openFile: openFile,
           ),
           ...overrides,
         ],

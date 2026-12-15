@@ -59,6 +59,9 @@ dev_dependencies:
   # picker with it.
   file_picker_platform_interface: ^4.3.0
   alchemist: ^0.15.0
+  # Already in the test tools; long tests use it to run the garbage collector
+  # between steps (test/helpers/collect_garbage.dart).
+  vm_service: ^15.4.0
   integration_test:
     sdk: flutter
   patrol: ^4.12.0
@@ -92,6 +95,9 @@ flutter:
     - assets/geo/regions/
     - assets/geo/licenses/
     - assets/logos/
+    # The two Google Fonts the app uses, so text never waits on (or fails
+    # without) the network. See lib/theme/bundled_fonts.dart.
+    - assets/google_fonts/
 
 # Patrol: tests that drive Android's own UI (permission prompts, the file
 # picker, the notification shade) as well as the app's. See patrol_test/.

@@ -50,7 +50,9 @@ jobs:
       - name: Tests
         run: |
           dart run tool/bundle_tests.dart > files.txt
-          flutter test --reporter github $(cat files.txt)
+          # --enable-vmservice lets the long crawl tests collect garbage between
+          # pages (test/helpers/collect_garbage.dart); without it each grows to 2.5-4 GB.
+          flutter test --enable-vmservice --reporter github $(cat files.txt)
       # A golden that no longer matches leaves expected/actual/diff images here.
       - if: failure()
         uses: actions/upload-artifact@v4

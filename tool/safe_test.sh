@@ -16,6 +16,12 @@ TMPDIR="$(mktemp -d "$HOME/.cache/nexora-test.XXXXXX")"
 export TMPDIR TZ=Asia/Dhaka
 trap 'rm -rf -- "$TMPDIR"' EXIT
 
+# Left by tool/bundle_tests.dart: the same tests again, 40 files to a process.
+[[ "$*" == *test/bundled* ]] || rm -rf test/bundled
+
+# --enable-vmservice lets the crawl collect garbage between pages
+# (test/helpers/collect_garbage.dart).
+
 systemd-run --user --scope --quiet --collect \
   -p MemoryMax="${TEST_MEM:-10G}" -p MemorySwapMax=1G -p OOMPolicy=kill \
-  -- "$flutter" test "$@"
+  -- "$flutter" test --enable-vmservice "$@"

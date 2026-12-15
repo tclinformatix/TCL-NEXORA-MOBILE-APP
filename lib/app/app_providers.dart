@@ -286,11 +286,14 @@ import 'package:provider/single_child_widget.dart';
 /// [SessionScope]); the three device-wide services are made outside and
 /// handed in, so they outlive the session. [dio] replaces the app's own HTTP
 /// client, for every repository at once: tests pass one that fakes the server.
+/// [openFile] replaces opening a saved file in another app; tests pass a fake, or
+/// a real viewer starts on the machine running them.
 List<SingleChildWidget> appProviders({
   required ThemeProvider themeProvider,
   required NotificationService notificationService,
   required PushService pushService,
   Dio? dio,
+  FileOpener? openFile,
 }) => [
   ChangeNotifierProvider.value(value: themeProvider),
   Provider(create: (_) => AuthStorage()),
@@ -308,6 +311,7 @@ List<SingleChildWidget> appProviders({
     create: (context) => DownloadManager(
       dio: context.read<ApiService>().dio,
       notifications: context.read<NotificationService>(),
+      openFile: openFile,
     ),
   ),
   Provider(
