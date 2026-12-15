@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/leaveManagement/employee_leave_management_models.dart';
@@ -34,6 +33,7 @@ import 'modals/employee_leave_form_modal.dart';
 import 'utils/employee_leave_request_list_card.dart';
 import 'utils/leave_filter_date_field.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 enum _EmployeeLeaveMenuAction { exportSummary, bulkApproveReject }
 
@@ -733,7 +733,7 @@ class _EmployeeLeaveManagementScreenState
                 onChanged: (date) {
                   setState(() => _startDate = date);
                   provider.selectStartDate(
-                    date == null ? null : DateFormat('yyyy-MM-dd').format(date),
+                    date == null ? null : dateFormat('yyyy-MM-dd').format(date),
                   );
                 },
               ),
@@ -744,7 +744,7 @@ class _EmployeeLeaveManagementScreenState
                 onChanged: (date) {
                   setState(() => _endDate = date);
                   provider.selectEndDate(
-                    date == null ? null : DateFormat('yyyy-MM-dd').format(date),
+                    date == null ? null : dateFormat('yyyy-MM-dd').format(date),
                   );
                 },
               ),

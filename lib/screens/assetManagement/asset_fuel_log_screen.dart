@@ -31,6 +31,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
+import '../../utils/date_formats.dart';
 
 // ── Main Screen ───────────────────────────────────────────────────────────────
 
@@ -565,7 +566,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
                                   lastDate: DateTime(2100),
                                 );
                                 if (picked != null && context.mounted) {
-                                  _dateFromController.text = DateFormat('dd-MM-yyyy').format(picked);
+                                  _dateFromController.text = dateFormat('dd-MM-yyyy').format(picked);
                                   unawaited(provider.selectDateFrom(picked));
                                 }
                               },
@@ -602,7 +603,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
                                   lastDate: DateTime(2100),
                                 );
                                 if (picked != null && context.mounted) {
-                                  _dateToController.text = DateFormat('dd-MM-yyyy').format(picked);
+                                  _dateToController.text = dateFormat('dd-MM-yyyy').format(picked);
                                   unawaited(provider.selectDateTo(picked));
                                 }
                               },
@@ -816,7 +817,7 @@ class AssetFuelLogListCard extends StatelessWidget {
                     children: [
                       TitleValueText(
                           title: 'Fuel Date',
-                          value: DateFormat('dd MMM yyyy').format(item.fuelDate),
+                          value: dateFormat('dd MMM yyyy').format(item.fuelDate),
                           style: Theme.of(context).textTheme.labelLarge
                       ),
 
@@ -1217,7 +1218,7 @@ class _AssetFuelLogModalState extends State<AssetFuelLogModal> {
                 _detailRow(
                   context,
                   label: 'Fuel Date',
-                  value: Text(DateFormat('dd MMM yyyy').format(detail.fuelDate), style: labelStyle),
+                  value: Text(dateFormat('dd MMM yyyy').format(detail.fuelDate), style: labelStyle),
                 ),
                 _detailRow(
                   context,
@@ -1351,7 +1352,7 @@ class _AssetFuelLogModalState extends State<AssetFuelLogModal> {
                 lastDate: DateTime(2100),
               );
               if (picked != null && context.mounted) {
-                _fuelDateController.text = DateFormat('dd-MM-yyyy').format(picked);
+                _fuelDateController.text = dateFormat('dd-MM-yyyy').format(picked);
                 setState(() => _selectedFuelDate = picked);
               }
             },

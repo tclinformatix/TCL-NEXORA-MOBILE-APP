@@ -29,6 +29,7 @@ import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 final _displayFmt = DateFormat('MMM dd, yyyy hh:mm a');
 final _isoFmt = DateFormat("yyyy-MM-dd'T'HH:mm:ss");
@@ -38,7 +39,7 @@ String _formatDate(String? dateStr) {
   if (dateStr == null || dateStr.isEmpty) return 'N/A';
   final dt = DateTime.tryParse(dateStr);
   if (dt == null) return 'N/A';
-  return DateFormat('MMM dd, yyyy').format(dt.toLocal());
+  return dateFormat('MMM dd, yyyy').format(dt.toLocal());
 }
 
 const _poStatusOptions = {'true': 'PO Raised', 'false': 'Pending PO'};

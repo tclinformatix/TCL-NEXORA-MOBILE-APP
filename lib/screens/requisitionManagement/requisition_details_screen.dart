@@ -26,6 +26,7 @@ import '../../utils/color_utils.dart';
 import '../../widgets/filters/searchable_dropdown.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
+import '../../utils/date_formats.dart';
 
 class RequisitionDetailsScreen extends StatefulWidget {
   final String requisitionId;
@@ -70,7 +71,7 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
     if (dateStr == null || dateStr.isEmpty) return 'N/A';
     final dt = DateTime.tryParse(dateStr);
     if (dt == null) return 'N/A';
-    return DateFormat('MMM dd, yyyy').format(dt.toLocal());
+    return dateFormat('MMM dd, yyyy').format(dt.toLocal());
   }
 
   void _openAuditHistoryModal(BuildContext context) {

@@ -33,6 +33,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'employee_regularization_screen.dart' show EmployeeRegularizationCard;
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 String _dateDisplay(String? value) {
   final date = DateTime.tryParse(value ?? '');
@@ -48,7 +49,7 @@ String _apiDate(DateTime value) =>
 
 String _timeDisplay(DateTime? value) {
   if (value == null) return 'N/A';
-  return DateFormat('hh:mm a').format(value.toLocal());
+  return dateFormat('hh:mm a').format(value.toLocal());
 }
 
 String _timeOfDayDisplay(TimeOfDay? time) {
@@ -437,10 +438,10 @@ class _MyRegularizationRequestScreenState
           builder: (context, provider, child) {
             _startDateController.text = provider.selectedStartDate == null
                 ? ''
-                : DateFormat('dd/MM/yyyy').format(provider.selectedStartDate!);
+                : dateFormat('dd/MM/yyyy').format(provider.selectedStartDate!);
             _endDateController.text = provider.selectedEndDate == null
                 ? ''
-                : DateFormat('dd/MM/yyyy').format(provider.selectedEndDate!);
+                : dateFormat('dd/MM/yyyy').format(provider.selectedEndDate!);
             return FeatureFilterDrawer(
               width: width,
               maxHeight: constraints.maxHeight,

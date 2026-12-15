@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../utils/date_formats.dart';
 
 final NumberFormat _amountFormat = NumberFormat.currency(
   symbol: '৳',
@@ -14,12 +15,12 @@ String formatSalaryRange(double min, double max) =>
 
 String formatSalaryGradeDate(DateTime? dt) {
   if (dt == null) return '—';
-  return DateFormat('MMM dd, yyyy').format(dt.toLocal());
+  return dateFormat('MMM dd, yyyy').format(dt.toLocal());
 }
 
 String formatSalaryGradeDateTime(DateTime? dt) {
   if (dt == null) return '—';
-  return DateFormat('MMM dd, yyyy  hh:mm a').format(dt.toLocal());
+  return dateFormat('MMM dd, yyyy  hh:mm a').format(dt.toLocal());
 }
 
 Color salaryGradeStatusColor(bool isActive) =>

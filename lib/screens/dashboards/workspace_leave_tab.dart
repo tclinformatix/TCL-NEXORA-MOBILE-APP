@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -12,6 +11,7 @@ import '../../widgets/charts/app_ring_gauge.dart';
 import '../../widgets/general/chips.dart';
 import 'utils/workspace_format.dart';
 import 'utils/workspace_widgets.dart';
+import '../../utils/date_formats.dart';
 
 const List<Color> _policyColors = [
   AppTheme.primaryColor,
@@ -354,7 +354,7 @@ class _Upcoming extends StatelessWidget {
                                 Text(
                                   row.from == null
                                       ? ''
-                                      : DateFormat('MMM').format(row.from!),
+                                      : dateFormat('MMM').format(row.from!),
                                   style: theme.textTheme.labelMedium,
                                 ),
                               ],

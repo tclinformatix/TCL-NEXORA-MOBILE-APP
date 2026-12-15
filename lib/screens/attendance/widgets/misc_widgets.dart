@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
+import '../../../utils/date_formats.dart';
 
 class CheckColumn extends StatelessWidget {
   final String label;
@@ -24,7 +24,7 @@ class CheckColumn extends StatelessWidget {
         Text(label, style: Theme.of(context).textTheme.labelLarge),
         Text(
           time != null
-              ? DateFormat('MMM dd, hh:mm a').format(time!.toLocal())
+              ? dateFormat('MMM dd, hh:mm a').format(time!.toLocal())
               : '-',
           style: Theme.of(
             context,

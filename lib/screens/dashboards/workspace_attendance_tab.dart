@@ -1,6 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoSlidingSegmentedControl;
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -13,6 +12,7 @@ import '../../widgets/general/chips.dart';
 import 'utils/workspace_actions.dart';
 import 'utils/workspace_format.dart';
 import 'utils/workspace_widgets.dart';
+import '../../utils/date_formats.dart';
 
 const Color _regularColor = AppTheme.primaryColor;
 const Color _overtimeColor = Colors.orange;
@@ -267,7 +267,7 @@ class _MonthHeader extends StatelessWidget {
             spacing: 10,
             children: [
               Text(
-                DateFormat('MMMM yyyy').format(month),
+                dateFormat('MMMM yyyy').format(month),
                 style: theme.textTheme.labelLarge?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: theme.colorScheme.primary,
@@ -734,7 +734,7 @@ class _TimeSpentState extends State<_TimeSpent> {
     final elapsed = widget.data.elapsed;
     final cumulative = widget.data.cumulative;
     final pattern = elapsed.length > 31 ? 'd/M' : 'd';
-    final label = DateFormat(pattern);
+    final label = dateFormat(pattern);
 
     // Overtime is part of the day's worked hours, not beside them, so the first
     // series is what is left and the two add up to the day.
@@ -1042,7 +1042,7 @@ class _DayRow extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    DateFormat('EEE').format(day.date),
+                    dateFormat('EEE').format(day.date),
                     style: theme.textTheme.labelMedium,
                   ),
                 ],

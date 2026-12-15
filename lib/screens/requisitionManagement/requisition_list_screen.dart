@@ -35,12 +35,13 @@ import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 String _formatDate(String? dateStr) {
   if (dateStr == null || dateStr.isEmpty) return 'N/A';
   final dt = DateTime.tryParse(dateStr);
   if (dt == null) return 'N/A';
-  return DateFormat('MMM dd, yyyy').format(dt.toLocal());
+  return dateFormat('MMM dd, yyyy').format(dt.toLocal());
 }
 
 class RequisitionListScreen extends StatefulWidget {
@@ -641,7 +642,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                                   lastDate: DateTime(2100),
                                 );
                                 if (picked != null) {
-                                  final formatted = DateFormat(
+                                  final formatted = dateFormat(
                                     'yyyy-MM-dd',
                                   ).format(picked);
                                   setState(() {
@@ -689,7 +690,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                                   lastDate: DateTime(2100),
                                 );
                                 if (picked != null) {
-                                  final formatted = DateFormat(
+                                  final formatted = dateFormat(
                                     'yyyy-MM-dd',
                                   ).format(picked);
                                   setState(() {
@@ -1954,7 +1955,7 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
               if (picked != null) {
                 setState(() {
                   _requiredByDate = picked;
-                  _requiredByDateController.text = DateFormat(
+                  _requiredByDateController.text = dateFormat(
                     'yyyy-MM-dd',
                   ).format(picked);
                 });
@@ -1979,7 +1980,7 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
               if (picked != null) {
                 setState(() {
                   _expectedDeliveryDate = picked;
-                  _expectedDeliveryDateController.text = DateFormat(
+                  _expectedDeliveryDateController.text = dateFormat(
                     'yyyy-MM-dd',
                   ).format(picked);
                 });

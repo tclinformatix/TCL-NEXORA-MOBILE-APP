@@ -1,7 +1,6 @@
 import 'dart:developer';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/utils/api_exception.dart';
 import 'package:nexora/widgets/filters/searchable_dropdown.dart';
@@ -13,6 +12,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/date_formats.dart';
 
 enum AccountingConfigurationFiscalPeriodFormMode { create, edit, view }
 
@@ -98,11 +98,11 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
 
   String _formatDate(DateTime? d) {
     if (d == null) return '';
-    return DateFormat('dd-MM-yyyy').format(d);
+    return dateFormat('dd-MM-yyyy').format(d);
   }
 
   String _formatFiscalYearLabel(FiscalYearModel fy) {
-    return '${DateFormat('dd-MM-yyyy').format(fy.startDate)} to ${DateFormat('dd-MM-yyyy').format(fy.endDate)}${fy.isActive ? ' (Active)' : ''}';
+    return '${dateFormat('dd-MM-yyyy').format(fy.startDate)} to ${dateFormat('dd-MM-yyyy').format(fy.endDate)}${fy.isActive ? ' (Active)' : ''}';
   }
 
   int? _durationDays() {

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/modals/audit_history_by_id_modal.dart';
 import 'package:nexora/modals/audit_history_modal.dart';
 import 'package:nexora/providers/projectManagementProviders/boq_header_line_items_provider.dart';
@@ -35,6 +34,7 @@ import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/forms/read_only_field.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import 'budget_items_from_header_screen.dart';
+import '../../utils/date_formats.dart';
 
 
 class BoqHeaderLineItemsScreen extends StatefulWidget {
@@ -1786,5 +1786,5 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
 String _date(String raw, String format, {bool local = false}) {
   final parsed = DateTime.tryParse(raw);
   if (parsed == null) return raw.isEmpty ? '—' : raw;
-  return DateFormat(format).format(local ? parsed.toLocal() : parsed);
+  return dateFormat(format).format(local ? parsed.toLocal() : parsed);
 }

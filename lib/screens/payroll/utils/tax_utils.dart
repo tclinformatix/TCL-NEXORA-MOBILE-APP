@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../repositories/payrollRepositories/tax_summary_repository.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
+import '../../../utils/date_formats.dart';
 
 final NumberFormat _amountFormat = NumberFormat.currency(
   symbol: '৳',
@@ -17,12 +18,12 @@ String formatTaxPercent(double rate) => '${rate.toStringAsFixed(2)}%';
 
 String formatTaxDate(DateTime? dt) {
   if (dt == null) return '—';
-  return DateFormat('MMM dd, yyyy').format(dt);
+  return dateFormat('MMM dd, yyyy').format(dt);
 }
 
 String formatTaxDateTime(DateTime? dt) {
   if (dt == null) return '—';
-  return DateFormat('MMM dd, yyyy  hh:mm a').format(dt.toLocal());
+  return dateFormat('MMM dd, yyyy  hh:mm a').format(dt.toLocal());
 }
 
 /// `Jul 01, 2025 – Jun 30, 2026`.

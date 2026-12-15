@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/providers/projectManagementProviders/boq_management_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/app_shell.dart';
@@ -32,6 +31,7 @@ import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
+import '../../utils/date_formats.dart';
 
 class BoqManagementScreen extends StatefulWidget {
   const BoqManagementScreen({super.key});
@@ -1379,5 +1379,5 @@ class _BoqFormModalState extends State<BoqFormModal> {
 String _date(String raw, String format, {bool local = false}) {
   final parsed = DateTime.tryParse(raw);
   if (parsed == null) return raw.isEmpty ? '—' : raw;
-  return DateFormat(format).format(local ? parsed.toLocal() : parsed);
+  return dateFormat(format).format(local ? parsed.toLocal() : parsed);
 }

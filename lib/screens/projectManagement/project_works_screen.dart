@@ -28,6 +28,7 @@ import '../../utils/api_endpoints.dart';
 import '../../utils/color_utils.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
+import '../../utils/date_formats.dart';
 
 class ProjectWorksScreen extends StatefulWidget {
   final String projectCode;
@@ -1276,7 +1277,7 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
                         if (date != null) {
                           setState(() {
                             _expectedDeliveryDate = date;
-                            _expectedDeliveryDateController.text = DateFormat('dd-MM-yyyy').format(date);
+                            _expectedDeliveryDateController.text = dateFormat('dd-MM-yyyy').format(date);
                           });
                         }
                       },
@@ -1324,7 +1325,7 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
                                 payload['project'] = widget.projectCode;
                               }
                               if (_expectedDeliveryDate != null) {
-                                payload['expected_delivery_date'] = DateFormat('yyyy-MM-dd').format(_expectedDeliveryDate!);
+                                payload['expected_delivery_date'] = dateFormat('yyyy-MM-dd').format(_expectedDeliveryDate!);
                               }
                               if (!_isCreate && _selectedStatus != null) {
                                 payload['project_work_status'] = _selectedStatus;
@@ -1350,5 +1351,5 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
 String _date(String raw, String format, {bool local = false}) {
   final parsed = DateTime.tryParse(raw);
   if (parsed == null) return raw.isEmpty ? '—' : raw;
-  return DateFormat(format).format(local ? parsed.toLocal() : parsed);
+  return dateFormat(format).format(local ? parsed.toLocal() : parsed);
 }

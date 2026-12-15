@@ -15,6 +15,7 @@ import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../utils/attendance_records_utils.dart';
 import '../widgets/analytics_kpi_tile.dart';
+import '../../../utils/date_formats.dart';
 
 class AttendanceAnalyticsModal extends StatefulWidget {
   const AttendanceAnalyticsModal({super.key});
@@ -225,7 +226,7 @@ class _DayContext extends StatelessWidget {
     final location = provider.selectedLocation;
     final department = provider.selectedDepartment;
     final status = provider.selectedStatus;
-    final dateLabel = DateFormat(
+    final dateLabel = dateFormat(
       'EEEE, d MMM yyyy',
     ).format(provider.selectedDate);
 

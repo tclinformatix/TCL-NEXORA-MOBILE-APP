@@ -17,6 +17,7 @@ import '../widgets/analytics_kpi_tile.dart';
 import '../widgets/pending_request_chips.dart';
 import '../widgets/punch_list.dart';
 import 'export_report_modals.dart';
+import '../../../utils/date_formats.dart';
 
 /// The sheet that asks which report of an employee to open: daily, weekly,
 /// monthly or a custom range export. [source] says where the reports come from
@@ -118,7 +119,7 @@ class _EmployeeReportTypeModalState extends State<EmployeeReportTypeModal> {
             color: Colors.blue,
             title: 'Daily Report',
             subtitle:
-                'View details for ${DateFormat('EEEE, MMM dd, yyyy').format(_date)}',
+                'View details for ${dateFormat('EEEE, MMM dd, yyyy').format(_date)}',
           ),
           onTap: () => _open(
             (companyId) => EmployeeDailyReportModal(
@@ -135,7 +136,7 @@ class _EmployeeReportTypeModalState extends State<EmployeeReportTypeModal> {
             color: Colors.green,
             title: 'Weekly Report',
             subtitle:
-                'Weekly summary containing ${DateFormat('MMM dd').format(_date)}',
+                'Weekly summary containing ${dateFormat('MMM dd').format(_date)}',
           ),
           onTap: () => _open(
             (companyId) => EmployeePeriodReportModal(
@@ -153,7 +154,7 @@ class _EmployeeReportTypeModalState extends State<EmployeeReportTypeModal> {
             color: Colors.amber,
             title: 'Monthly Report',
             subtitle:
-                'Monthly report for ${DateFormat('MMMM yyyy').format(_date)}',
+                'Monthly report for ${dateFormat('MMMM yyyy').format(_date)}',
           ),
           onTap: () => _open(
             (companyId) => EmployeePeriodReportModal(
@@ -258,7 +259,7 @@ class _EmployeeDailyReportModalState extends State<EmployeeDailyReportModal> {
               _EmployeeReportHeader(
                 employee: report.employeeInfo,
                 overview: {
-                  'Date': DateFormat('MMM dd, yyyy').format(report.date),
+                  'Date': dateFormat('MMM dd, yyyy').format(report.date),
                   'Day': report.weekday,
                   'Status': _displayStatus(attendance.status),
                 },
@@ -491,7 +492,7 @@ class _PeriodReportBody extends StatelessWidget {
           employee: report.employeeInfo,
           overview: {
             'Period':
-                '${DateFormat('yyyy-MM-dd').format(period.fromDate)} - ${DateFormat('yyyy-MM-dd').format(period.toDate)}',
+                '${dateFormat('yyyy-MM-dd').format(period.fromDate)} - ${dateFormat('yyyy-MM-dd').format(period.toDate)}',
             'Working Days': '${period.workingDays}',
             'Attendance': summary.attendancePercentage,
           },
@@ -648,7 +649,7 @@ class _PeriodReportBody extends StatelessWidget {
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                               Text(
-                                '${DateFormat('yyyy-MM-dd').format(holiday.date)} (${holiday.type})',
+                                '${dateFormat('yyyy-MM-dd').format(holiday.date)} (${holiday.type})',
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(fontWeight: FontWeight.bold),
                               ),
@@ -1390,7 +1391,7 @@ class _DailyAttendanceCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DualLabelChip(
-                    label1: DateFormat('yyyy-MM-dd').format(day.date),
+                    label1: dateFormat('yyyy-MM-dd').format(day.date),
                     label2: day.weekday,
                     label1color: Colors.grey,
                     label2color: AppTheme.primaryColor,

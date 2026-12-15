@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../models/dashboards/workspace_models.dart';
@@ -8,6 +7,7 @@ import '../../../theme/app_theme.dart';
 import '../../../widgets/general/chips.dart';
 import 'workspace_format.dart';
 import 'workspace_widgets.dart';
+import '../../../utils/date_formats.dart';
 
 /// "Where am I in today's shift": the date and time, the shift as a track with
 /// now and the arrival on it, and the day's punches.
@@ -73,11 +73,11 @@ class _TodayCardState extends State<TodayCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      DateFormat('EEEE, d MMMM').format(now),
+                      dateFormat('EEEE, d MMMM').format(now),
                       style: theme.textTheme.labelLarge,
                     ),
                     Text(
-                      DateFormat('hh:mm a').format(now),
+                      dateFormat('hh:mm a').format(now),
                       style: theme.textTheme.headlineLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),

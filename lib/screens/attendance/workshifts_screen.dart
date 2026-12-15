@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/utils/input_formatting.dart';
 import 'package:provider/provider.dart';
 
@@ -31,10 +30,11 @@ import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 String _formatDate(DateTime? dt) {
   if (dt == null) return 'N/A';
-  return DateFormat('MMM dd, yyyy').format(dt.toLocal());
+  return dateFormat('MMM dd, yyyy').format(dt.toLocal());
 }
 
 String _formatTimeDisplay(String rawTime) {

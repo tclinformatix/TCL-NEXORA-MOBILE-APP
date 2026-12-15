@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/models/assetManagement/asset_meter_reading_models.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_meter_reading_provider.dart';
 import 'package:nexora/screens/app_shell.dart';
@@ -30,6 +29,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
+import '../../utils/date_formats.dart';
 
 // ── Main Screen ───────────────────────────────────────────────────────────────
 
@@ -533,7 +533,7 @@ class _AssetMeterReadingScreenState extends State<AssetMeterReadingScreen> {
                                   lastDate: DateTime(2100),
                                 );
                                 if (picked != null && context.mounted) {
-                                  _dateFromController.text = DateFormat('dd-MM-yyyy').format(picked);
+                                  _dateFromController.text = dateFormat('dd-MM-yyyy').format(picked);
                                   unawaited(provider.selectDateFrom(picked));
                                 }
                               },
@@ -570,7 +570,7 @@ class _AssetMeterReadingScreenState extends State<AssetMeterReadingScreen> {
                                   lastDate: DateTime(2100),
                                 );
                                 if (picked != null && context.mounted) {
-                                  _dateToController.text = DateFormat('dd-MM-yyyy').format(picked);
+                                  _dateToController.text = dateFormat('dd-MM-yyyy').format(picked);
                                   unawaited(provider.selectDateTo(picked));
                                 }
                               },
@@ -772,7 +772,7 @@ class AssetMeterReadingListCard extends StatelessWidget {
                   ),
                   TitleValueText(
                     title: 'Recorded at:',
-                    value: DateFormat('dd MMM yyyy, hh:mm a').format(item.readingAt),
+                    value: dateFormat('dd MMM yyyy, hh:mm a').format(item.readingAt),
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                 ],
@@ -1115,7 +1115,7 @@ class _AssetMeterReadingModalState extends State<AssetMeterReadingModal> {
                   context,
                   label: 'Recorded At',
                   value: Text(
-                    DateFormat('dd MMM yyyy, hh:mm a').format(detail.readingAt),
+                    dateFormat('dd MMM yyyy, hh:mm a').format(detail.readingAt),
                     style: labelStyle,
                   ),
                 ),

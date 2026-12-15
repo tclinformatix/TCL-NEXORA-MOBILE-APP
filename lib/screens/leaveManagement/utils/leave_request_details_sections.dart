@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/leaveManagement/employee_leave_management_models.dart';
@@ -11,6 +10,7 @@ import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/show_toast_message.dart';
 import 'employee_leave_document_tile.dart';
 import 'employee_leave_management_utils.dart';
+import '../../../utils/date_formats.dart';
 /// The read-only body of a leave request's details page: status, employee,
 /// leave policy, reason, supporting documents and audit cards. Shared by
 /// Employee Leave Management and My Leave Requests, whose detail responses only
@@ -262,7 +262,7 @@ class _LeaveRequestDetailsSectionsState
               extension: employeeLeaveFileExtension(document.fileName),
               subtitle: document.uploadedAt == null
                   ? null
-                  : 'Uploaded ${DateFormat('dd MMM yyyy').format(document.uploadedAt!.toLocal())}',
+                  : 'Uploaded ${dateFormat('dd MMM yyyy').format(document.uploadedAt!.toLocal())}',
               trailingBadge: GenericChip(
                 label: 'Attached',
                 color: Colors.blue,

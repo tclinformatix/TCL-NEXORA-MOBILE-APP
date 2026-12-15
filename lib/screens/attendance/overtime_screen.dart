@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/attendance/overtime_models.dart';
@@ -34,10 +33,11 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'overtime_record_tab.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 String formatDateTime(DateTime? dt) {
   if (dt == null) return 'N/A';
-  return DateFormat('MMM dd, yyyy • hh:mm a').format(dt.toLocal());
+  return dateFormat('MMM dd, yyyy • hh:mm a').format(dt.toLocal());
 }
 
 // ── Outer Overtime Screen (2 tabs, each a standalone list) ──────────────────

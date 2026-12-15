@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -37,6 +36,7 @@ import 'modals/salary_advance_pay_period_modal.dart';
 import 'utils/emergency_open_records_banner.dart';
 import 'utils/salary_advance_utils.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 class SalaryAdvanceManagement extends StatefulWidget {
   const SalaryAdvanceManagement({super.key});
@@ -788,7 +788,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                       lastDate: DateTime(2100),
                     );
                     if (picked == null) return;
-                    final formatted = DateFormat('yyyy-MM-dd').format(picked);
+                    final formatted = dateFormat('yyyy-MM-dd').format(picked);
                     setState(() {
                       _filterStartDate = picked;
                       _filterStartDateController.text = formatted;
@@ -823,7 +823,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                       lastDate: DateTime(2100),
                     );
                     if (picked == null) return;
-                    final formatted = DateFormat('yyyy-MM-dd').format(picked);
+                    final formatted = dateFormat('yyyy-MM-dd').format(picked);
                     setState(() {
                       _filterEndDate = picked;
                       _filterEndDateController.text = formatted;

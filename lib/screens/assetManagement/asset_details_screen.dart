@@ -32,6 +32,7 @@ import 'asset_maintenance_plan_screen.dart';
 import 'asset_meter_reading_screen.dart';
 import 'asset_fuel_log_screen.dart';
 import 'asset_work_log_screen.dart';
+import '../../utils/date_formats.dart';
 
 class AssetDetailsScreen extends StatefulWidget {
   final String assetId;
@@ -671,9 +672,9 @@ class _AssetDetailsTabState extends State<_AssetDetailsTab> {
           ? '${detail.capacity} ${detail.capacityUnit}'
           : detail.capacity,
       'capacity_unit' => detail.capacityUnit,
-      'purchase_date' => detail.purchaseDate != null ? DateFormat('yyyy-MM-dd').format(detail.purchaseDate!) : null,
+      'purchase_date' => detail.purchaseDate != null ? dateFormat('yyyy-MM-dd').format(detail.purchaseDate!) : null,
       'purchase_cost' => detail.purchaseCost?.toStringAsFixed(2),
-      'warranty_end_date' => detail.warrantyEndDate != null ? DateFormat('yyyy-MM-dd').format(detail.warrantyEndDate!) : null,
+      'warranty_end_date' => detail.warrantyEndDate != null ? dateFormat('yyyy-MM-dd').format(detail.warrantyEndDate!) : null,
       'insurance_policy_no' => detail.insurancePolicyNumber,
       'insurance_expiry' => detail.insuranceExpiryDate,
       'insured_value' => detail.insuredValue,
@@ -1819,8 +1820,8 @@ class _CustodianHistoryModal extends StatelessWidget {
                   itemBuilder: (context, i) {
                     final item = history[i];
                     final info = item.custodianInformation;
-                    final from = item.assignedFrom != null ? DateFormat('dd MMM yyyy').format(item.assignedFrom!) : 'N/A';
-                    final to = item.assignedTo != null ? DateFormat('dd MMM yyyy').format(item.assignedTo!) : 'N/A';
+                    final from = item.assignedFrom != null ? dateFormat('dd MMM yyyy').format(item.assignedFrom!) : 'N/A';
+                    final to = item.assignedTo != null ? dateFormat('dd MMM yyyy').format(item.assignedTo!) : 'N/A';
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       child: Column(
@@ -1886,7 +1887,7 @@ class _StatusHistoryModal extends StatelessWidget {
                   separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (context, i) {
                     final item = history[i];
-                    final date = item.createdAt != null ? DateFormat('dd MMM yyyy, hh:mm:ss a').format(item.createdAt!) : '—';
+                    final date = item.createdAt != null ? dateFormat('dd MMM yyyy, hh:mm:ss a').format(item.createdAt!) : '—';
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       child: Row(
@@ -1939,8 +1940,8 @@ class _AssignmentHistoryModal extends StatelessWidget {
                   separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (context, i) {
                     final item = history[i];
-                    final from = DateFormat('yyyy-MM-dd').format(item.assignedFrom);
-                    final to = item.assignedTo != null ? DateFormat('yyyy-MM-dd').format(item.assignedTo!) : 'Present';
+                    final from = dateFormat('yyyy-MM-dd').format(item.assignedFrom);
+                    final to = item.assignedTo != null ? dateFormat('yyyy-MM-dd').format(item.assignedTo!) : 'Present';
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       child: Column(

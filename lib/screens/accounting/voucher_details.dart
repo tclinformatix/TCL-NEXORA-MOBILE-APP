@@ -19,6 +19,7 @@ import '../../models/accounting/configuration/accounting_config_fiscal_models.da
 import '../../utils/common_primitives.dart';
 import '../../utils/input_formatting.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import '../../utils/date_formats.dart';
 
 class VoucherDetails extends StatefulWidget {
   final String voucherUuid;
@@ -131,7 +132,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
   }
 
   String _periodLabel(FiscalPeriodModel p) {
-    final f = DateFormat('dd/MM/yyyy');
+    final f = dateFormat('dd/MM/yyyy');
     return '${p.name} (${f.format(p.startDate)} - ${f.format(p.endDate)})';
   }
 
@@ -455,7 +456,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
                     TitleValueText(title: 'Period: ', value: details.periodName),
 
-                    TitleValueText(title: 'Voucher Date: ', value: DateFormat('yyyy-MM-dd').format(details.date)),
+                    TitleValueText(title: 'Voucher Date: ', value: dateFormat('yyyy-MM-dd').format(details.date)),
 
                     TitleValueText(title: 'Reference: ', value: details.reference.isEmpty ? 'N/A' : details.reference),
 

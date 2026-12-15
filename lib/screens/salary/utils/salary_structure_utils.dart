@@ -1,10 +1,10 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../models/salary/salary_structure_models.dart';
 import '../../../models/salary/salary_type_common_models.dart';
 import '../../../theme/app_theme.dart';
 import 'salary_type_utils.dart';
+import '../../../utils/date_formats.dart';
 
 /// Helpers shared by the Salary Structure screens and sheets.
 
@@ -17,7 +17,7 @@ String formatSalaryStructureAmount(double? amount, {bool hourly = false}) {
 
 String formatSalaryStructureDate(DateTime? date) {
   if (date == null) return '—';
-  return DateFormat('dd MMM yyyy').format(date);
+  return dateFormat('dd MMM yyyy').format(date);
 }
 
 /// The salary type's label from [choices] (the utils list), falling back to the

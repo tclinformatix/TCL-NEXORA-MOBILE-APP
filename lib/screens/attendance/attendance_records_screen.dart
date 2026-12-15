@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/screens/attendance/widgets/misc_widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -38,6 +37,7 @@ import 'modals/employee_report_modals.dart';
 import 'utils/attendance_records_utils.dart';
 import 'widgets/pending_request_chips.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 class AttendanceRecordsScreen extends StatefulWidget {
   const AttendanceRecordsScreen({super.key});
@@ -854,7 +854,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
             : constraints.maxWidth;
         return Consumer<AttendanceRecordProvider>(
           builder: (context, provider, _) {
-            _filterDateController.text = DateFormat(
+            _filterDateController.text = dateFormat(
               'dd/MM/yyyy',
             ).format(provider.selectedDate);
 

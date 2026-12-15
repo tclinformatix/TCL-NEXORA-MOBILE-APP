@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/leaveManagement/leave_policy_models.dart';
@@ -20,6 +19,7 @@ import '../../widgets/general/no_permission.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'utils/leave_policy_approval_workflow.dart';
 import 'modals/leave_policy_form_modal.dart';
+import '../../utils/date_formats.dart';
 
 class LeavePolicyDetailsScreen extends StatefulWidget {
   final int leavePolicyId;
@@ -367,7 +367,7 @@ class _LeavePolicyDetailsScreenState extends State<LeavePolicyDetailsScreen> {
   Widget _auditCard(LeavePolicyDetailModel details) {
     String formatted(DateTime? date) => date == null
         ? 'N/A'
-        : DateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
+        : dateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
     return InfoCardDetailed(
       icon: Icons.history_rounded,
       color: Colors.blueGrey,

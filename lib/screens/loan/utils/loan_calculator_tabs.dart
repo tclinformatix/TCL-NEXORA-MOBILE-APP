@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -11,13 +10,14 @@ import '../../salaryAdvance/utils/salary_advance_utils.dart';
 import '../../salaryAdvance/utils/salary_advance_details_tabs.dart'
     show DetailsFigure;
 import 'loan_calculator_widgets.dart';
+import '../../../utils/date_formats.dart';
 
 // The two tabs that need nothing but numbers: the monthly installment, and the
 // full schedule it adds up to. Their inputs live in the tab (kept alive across
 // tab switches, as the web keeps its form state); the results live in the
 // provider.
 
-String _dateParam(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+String _dateParam(DateTime d) => dateFormat('yyyy-MM-dd').format(d);
 
 // ── Installment ──────────────────────────────────────────────────────────────
 

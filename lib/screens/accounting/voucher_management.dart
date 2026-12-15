@@ -31,6 +31,7 @@ import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
+import '../../utils/date_formats.dart';
 
 class VoucherManagement extends StatefulWidget {
   const VoucherManagement({super.key});
@@ -217,7 +218,7 @@ class _VoucherEntryFormModalState extends State<VoucherEntryFormModal> {
   }
 
   String _periodLabel(FiscalPeriodModel p) {
-    final f = DateFormat('dd/MM/yyyy');
+    final f = dateFormat('dd/MM/yyyy');
     return '${p.name} (${f.format(p.startDate)} - ${f.format(p.endDate)})';
   }
 
@@ -476,7 +477,7 @@ class _VoucherEntryFormModalState extends State<VoucherEntryFormModal> {
                               final payload = <String, dynamic>{
                                 if (!_isEdit) 'company': company.id,
                                 if (!_isEdit) 'journal': voucherType.id,
-                                'date': DateFormat('yyyy-MM-dd').format(date),
+                                'date': dateFormat('yyyy-MM-dd').format(date),
                                 'period': period.id,
                                 if (_referenceController.text.trim().isNotEmpty) 'reference': _referenceController.text.trim(),
                                 if (_narrationController.text.trim().isNotEmpty) 'narration': _narrationController.text.trim(),
@@ -1210,7 +1211,7 @@ class VoucherCard extends StatelessWidget {
                       children: [
                         TitleValueText(
                           title: 'Date',
-                          value: DateFormat('dd-MM-yyyy').format(voucher.date),
+                          value: dateFormat('dd-MM-yyyy').format(voucher.date),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         TitleValueText(

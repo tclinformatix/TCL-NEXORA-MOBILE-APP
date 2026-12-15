@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/leaveManagement/leave_balance_models.dart';
@@ -19,14 +18,10 @@ import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'modals/leave_balance_modals.dart';
+import '../../utils/date_formats.dart';
+import '../../utils/number_text.dart';
 
-String _formatBalanceValue(double value) {
-  if (value == value.truncateToDouble()) return value.toInt().toString();
-  return value
-      .toStringAsFixed(2)
-      .replaceFirst(RegExp(r'0+$'), '')
-      .replaceFirst(RegExp(r'\.$'), '');
-}
+String _formatBalanceValue(double value) => trimTrailingZeros(value);
 
 class LeaveBalanceDetailsScreen extends StatefulWidget {
   final int leaveBalanceId;
@@ -324,7 +319,7 @@ class _LeaveBalanceDetailsScreenState extends State<LeaveBalanceDetailsScreen> {
   Widget _auditCard(LeaveBalanceDetailModel details) {
     String formatted(DateTime? date) => date == null
         ? 'N/A'
-        : DateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
+        : dateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
     return InfoCardDetailed(
       icon: Icons.history_rounded,
       color: Colors.blueGrey,

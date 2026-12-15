@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -180,6 +181,21 @@ class GeoData {
     final raw = await _bundle.loadString(
       '$assetRoot/regions/$countryCode.json',
     );
+    final region = raw.length < _isolateThreshold
+        ? _parseRegion(raw, countryCode)
+        : await _parseRegionInIsolate(raw, countryCode);
+    _loadedRegions[countryCode] = region;
+    return region;
+  }
+
+  /// Below this many characters, decoding costs less than starting an isolate.
+  static const _isolateThreshold = 50 * 1024;
+
+  // Static, so the isolate is sent the text and not this object.
+  static Future<_GeoRegion> _parseRegionInIsolate(String raw, String code) =>
+      Isolate.run(() => _parseRegion(raw, code));
+
+  static _GeoRegion _parseRegion(String raw, String countryCode) {
     final decoded = jsonDecode(raw);
     if (decoded is! Map<String, dynamic>) return _GeoRegion.empty;
 
@@ -207,12 +223,10 @@ class GeoData {
         );
       }
     }
-    final region = _GeoRegion(
+    return _GeoRegion(
       List.unmodifiable(states),
       List.unmodifiable(cities),
     );
-    _loadedRegions[countryCode] = region;
-    return region;
   }
 }
 

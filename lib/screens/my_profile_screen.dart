@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:provider/provider.dart';
 
@@ -21,6 +20,7 @@ import '../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../utils/decode_size.dart';
 import 'app_shell.dart';
 import 'profile_picture_preview_screen.dart';
+import '../utils/date_formats.dart';
 
 class MyProfileScreen extends StatefulWidget {
   const MyProfileScreen({super.key});
@@ -307,7 +307,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
         (now.month == parsed.month && now.day < parsed.day)) {
       age--;
     }
-    return '${DateFormat('dd MMM yyyy').format(parsed)} ($age yrs)';
+    return '${dateFormat('dd MMM yyyy').format(parsed)} ($age yrs)';
   }
 
   Widget _personalInformationCard(BuildContext context, UserProfileModel profile) {

@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../models/employee/employee_common_models.dart';
@@ -8,6 +7,7 @@ import '../../../widgets/cards/info_card.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/text_item_display_widgets.dart';
 import 'employee_widgets.dart';
+import '../../../utils/date_formats.dart';
 
 // Building blocks of the two working location transfer features: the status
 // colours and chip, the list card and the details cards their screens share.
@@ -15,7 +15,7 @@ import 'employee_widgets.dart';
 /// "30 Sep 2026, 02:15 PM", or an em dash for no moment.
 String formatTransferDateTime(DateTime? date) => date == null
     ? '—'
-    : DateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
+    : dateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
 
 /// The colour of a transfer status (the keys are capitalised); anything unknown
 /// is grey.

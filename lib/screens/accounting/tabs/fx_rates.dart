@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/modals/accounting/accounting_configuration_fxrate_form_modal.dart';
 import 'package:nexora/modals/audit_history_modal.dart';
 import 'package:nexora/modals/audit_history_by_id_modal.dart';
@@ -22,6 +21,7 @@ import '../../../widgets/general/expandable_fab.dart';
 import '../../../widgets/general/no_permission.dart';
 import '../../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
+import '../../../utils/date_formats.dart';
 
 class FxRates extends StatefulWidget {
   final Function() refresh;
@@ -472,7 +472,7 @@ class FxRateListTile extends StatelessWidget {
             TitleValueText(title: "Exchange Rate: ", value: fxRate.rate),
             TitleValueText(
               title: "Date: ",
-              value: DateFormat('dd-MM-yyyy').format(fxRate.date),
+              value: dateFormat('dd-MM-yyyy').format(fxRate.date),
             ),
           ],
         ),

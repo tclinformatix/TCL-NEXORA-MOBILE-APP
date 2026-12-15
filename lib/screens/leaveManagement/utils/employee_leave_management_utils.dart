@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 
 import '../../../theme/app_theme.dart';
+import '../../../utils/date_formats.dart';
 
 String formatEmployeeLeaveDate(DateTime? date) =>
-    date == null ? '—' : DateFormat('dd MMM yyyy').format(date.toLocal());
+    date == null ? '—' : dateFormat('dd MMM yyyy').format(date.toLocal());
 
 String formatEmployeeLeaveDateTime(DateTime? date) => date == null
     ? '—'
-    : DateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
+    : dateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
 
 String employeeLeavePeriod(DateTime? start, DateTime? end) {
   if (start == null && end == null) return '—';

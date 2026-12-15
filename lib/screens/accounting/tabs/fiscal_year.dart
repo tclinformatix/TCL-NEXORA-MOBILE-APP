@@ -19,6 +19,7 @@ import '../../../models/permission_models.dart';
 import '../../../utils/api_endpoints.dart';
 import '../../../utils/common_primitives.dart';
 import '../../../utils/permission_registry.dart';
+import '../../../utils/date_formats.dart';
 
 class FiscalYear extends StatefulWidget {
   final Function() refresh;
@@ -406,7 +407,7 @@ class FiscalYearListTile extends StatelessWidget {
                 icon: Icons.calendar_today_rounded,
                 child: RichText(
                   text: TextSpan(
-                    text: DateFormat('dd MMM yyyy').format(fiscalYear.startDate),
+                    text: dateFormat('dd MMM yyyy').format(fiscalYear.startDate),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -419,7 +420,7 @@ class FiscalYearListTile extends StatelessWidget {
                         alignment: PlaceholderAlignment.middle,
                       ),
                       TextSpan(
-                          text: DateFormat('dd MMM yyyy').format(fiscalYear.endDate),
+                          text: dateFormat('dd MMM yyyy').format(fiscalYear.endDate),
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.bold,
                           )
@@ -528,7 +529,7 @@ class FiscalYearListTile extends StatelessWidget {
   Widget _fiscalYearHeader(BuildContext context, DateTime? startDate, DateTime? endDate) {
     return RichText(
       text: TextSpan(
-        text: startDate != null ? DateFormat('dd MMM yyyy').format(startDate) : 'N/A',
+        text: startDate != null ? dateFormat('dd MMM yyyy').format(startDate) : 'N/A',
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
           fontWeight: FontWeight.bold,
         ),
@@ -541,7 +542,7 @@ class FiscalYearListTile extends StatelessWidget {
             alignment: PlaceholderAlignment.middle,
           ),
           TextSpan(
-              text: endDate != null ? DateFormat('dd MMM yyyy').format(endDate) : 'N/A',
+              text: endDate != null ? dateFormat('dd MMM yyyy').format(endDate) : 'N/A',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.bold,
               )
@@ -589,7 +590,7 @@ class _DeleteFiscalYearDialog extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: RichText(
               text: TextSpan(
-                text: DateFormat('dd MMM yyyy').format(fiscalYear.startDate),
+                text: dateFormat('dd MMM yyyy').format(fiscalYear.startDate),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -602,7 +603,7 @@ class _DeleteFiscalYearDialog extends StatelessWidget {
                     alignment: PlaceholderAlignment.middle,
                   ),
                   TextSpan(
-                      text: DateFormat('dd MMM yyyy').format(fiscalYear.endDate),
+                      text: dateFormat('dd MMM yyyy').format(fiscalYear.endDate),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         fontWeight: FontWeight.bold,
                       )

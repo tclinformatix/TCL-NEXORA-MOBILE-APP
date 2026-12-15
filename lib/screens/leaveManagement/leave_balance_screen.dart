@@ -29,14 +29,9 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/leave_balance_modals.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/number_text.dart';
 
-String _formatBalance(double value) {
-  if (value == value.truncateToDouble()) return value.toInt().toString();
-  return value
-      .toStringAsFixed(2)
-      .replaceFirst(RegExp(r'0+$'), '')
-      .replaceFirst(RegExp(r'\.$'), '');
-}
+String _formatBalance(double value) => trimTrailingZeros(value);
 
 class LeaveBalanceScreen extends StatefulWidget {
   const LeaveBalanceScreen({super.key});

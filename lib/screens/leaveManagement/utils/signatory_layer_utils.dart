@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 
 import '../../../models/leaveManagement/signatory_layer_models.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/general/chips.dart';
+import '../../../utils/date_formats.dart';
 
 /// Shown wherever a layer has no department, i.e. it applies to every
 /// department at its location.
@@ -15,7 +15,7 @@ String departmentLabel(SignatoryLayerDepartmentModel? department) =>
 String formatLayerDate(DateTime? date, {bool withTime = false}) {
   if (date == null) return 'N/A';
   final pattern = withTime ? 'dd MMM yyyy, hh:mm a' : 'dd MMM yyyy';
-  return DateFormat(pattern).format(date.toLocal());
+  return dateFormat(pattern).format(date.toLocal());
 }
 
 /// `Layer 1`.

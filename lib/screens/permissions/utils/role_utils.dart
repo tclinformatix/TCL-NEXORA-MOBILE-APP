@@ -1,19 +1,19 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../models/permissions/role_models.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/general/chips.dart';
+import '../../../utils/date_formats.dart';
 
 const Color roleSuccessColor = Colors.green;
 const Color roleWarningColor = Colors.orange;
 
 String roleDate(DateTime? value) =>
-    value == null ? '—' : DateFormat('dd MMM yyyy').format(value.toLocal());
+    value == null ? '—' : dateFormat('dd MMM yyyy').format(value.toLocal());
 
 String roleDateTime(DateTime? value) => value == null
     ? '—'
-    : DateFormat('dd MMM yyyy, h:mm a').format(value.toLocal());
+    : dateFormat('dd MMM yyyy, h:mm a').format(value.toLocal());
 
 /// "1 member", "3 members".
 String counted(int count, String singular, [String? plural]) =>

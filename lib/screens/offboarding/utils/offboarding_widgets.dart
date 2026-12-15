@@ -12,6 +12,7 @@ import '../../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/show_toast_message.dart';
 import '../../leaveManagement/utils/employee_leave_document_tile.dart';
+import '../../../utils/date_formats.dart';
 
 // Building blocks of the offboarding features (resignations, terminations and
 // their two notice policies): the formatters, the status colours, the message
@@ -25,12 +26,12 @@ final NumberFormat _amountFormat = NumberFormat.currency(
 
 /// "30 Sep 2026", or an em dash for no date.
 String formatOffboardingDate(DateTime? date) =>
-    date == null ? '—' : DateFormat('dd MMM yyyy').format(date);
+    date == null ? '—' : dateFormat('dd MMM yyyy').format(date);
 
 /// "30 Sep 2026, 02:15 PM", or an em dash for no moment.
 String formatOffboardingDateTime(DateTime? date) => date == null
     ? '—'
-    : DateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
+    : dateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
 
 /// "৳1,124,500.00"
 String formatOffboardingAmount(double amount) => _amountFormat.format(amount);

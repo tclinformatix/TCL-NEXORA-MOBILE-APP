@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../models/payroll_breakdown_models.dart';
@@ -15,6 +14,7 @@ import '../../../widgets/general/text_item_display_widgets.dart';
 import '../../../widgets/sections/payroll_breakdown_view.dart'
     show PayrollBreakdownView, formatPayrollAmount;
 import 'my_early_payout_widgets.dart' show formatEarlyPayoutDateTime;
+import '../../../utils/date_formats.dart';
 
 // Building blocks of the Emergency Advance & Early Payouts feature: colours and
 // icons, the list card, the empty state, the create form's employee side panels
@@ -23,7 +23,7 @@ import 'my_early_payout_widgets.dart' show formatEarlyPayoutDateTime;
 
 /// "14 Oct 2026", or an em dash for no date.
 String formatEmergencyAdvanceDate(DateTime? date) =>
-    date == null ? '—' : DateFormat('dd MMM yyyy').format(date.toLocal());
+    date == null ? '—' : dateFormat('dd MMM yyyy').format(date.toLocal());
 
 Color emergencyAdvanceStatusColor(String status) => switch (status) {
   EmergencyAdvanceStatus.unresolved => Colors.orange,

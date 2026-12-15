@@ -36,6 +36,7 @@ import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/kpi_tiles.dart';
+import '../../utils/date_formats.dart';
 
 // ── Main Screen ───────────────────────────────────────────────────────────────
 
@@ -594,7 +595,7 @@ class _AssetWorkLogScreenState extends State<AssetWorkLogScreen> {
                                   lastDate: DateTime(2100),
                                 );
                                 if (picked != null && context.mounted) {
-                                  _dateFromController.text = DateFormat('dd-MM-yyyy').format(picked);
+                                  _dateFromController.text = dateFormat('dd-MM-yyyy').format(picked);
                                   unawaited(provider.selectDateFrom(picked));
                                 }
                               },
@@ -631,7 +632,7 @@ class _AssetWorkLogScreenState extends State<AssetWorkLogScreen> {
                                   lastDate: DateTime(2100),
                                 );
                                 if (picked != null && context.mounted) {
-                                  _dateToController.text = DateFormat('dd-MM-yyyy').format(picked);
+                                  _dateToController.text = dateFormat('dd-MM-yyyy').format(picked);
                                   unawaited(provider.selectDateTo(picked));
                                 }
                               },
@@ -781,7 +782,7 @@ class AssetWorkLogListCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         GenericChip(
-                          label: DateFormat('dd MMM yyyy').format(item.workDate),
+                          label: dateFormat('dd MMM yyyy').format(item.workDate),
                           color: Theme.of(context).brightness == Brightness.dark
                               ? AppTheme.secondaryColor.toMaterialColor.shade700
                               : AppTheme.secondaryColor,
@@ -1372,7 +1373,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
                 _detailRow(
                   context,
                   label: 'Work Date',
-                  value: Text(DateFormat('dd MMM yyyy').format(detail.workDate), style: labelStyle),
+                  value: Text(dateFormat('dd MMM yyyy').format(detail.workDate), style: labelStyle),
                 ),
 
                 _detailRow(
@@ -1616,7 +1617,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
                 context,
                 label: 'Fuel Date',
                 value: Text(
-                  DateFormat('dd MMM yyyy').format(_linkedFuelLog!.fuelDate),
+                  dateFormat('dd MMM yyyy').format(_linkedFuelLog!.fuelDate),
                   style: labelStyle,
                 ),
               ),
@@ -1670,17 +1671,17 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
   Widget _buildFormBody(BuildContext context) {
     final assetValues = _assets.map((a) => a.displayLabel).toList();
     List<String> meterReadingValues = _meterReadings.map((r) {
-      return '${r.readingValue.toStringAsFixed(3)} (${r.meterType}) - ${DateFormat('dd MMM yyyy').format(r.readingAt)}';
+      return '${r.readingValue.toStringAsFixed(3)} (${r.meterType}) - ${dateFormat('dd MMM yyyy').format(r.readingAt)}';
     }).toList();
     List<String> fuelLogValues = _fuelLogs.map((l) {
-      return '${l.quantity.toStringAsFixed(3)} (${l.unit}) - ${DateFormat('dd MMM yyyy').format(l.fuelDate)}';
+      return '${l.quantity.toStringAsFixed(3)} (${l.unit}) - ${dateFormat('dd MMM yyyy').format(l.fuelDate)}';
     }).toList();
     final selectedAssetLabel = _assets.where((a) => a.id == _selectedAssetId).map((a) => a.displayLabel).firstOrNull;
     final selectedAssetMeterReadingLabel = _meterReadings.where((r) => r.id == _selectedMeterReadingId).map((r) {
-      return '${r.readingValue.toStringAsFixed(3)} (${r.meterType}) - ${DateFormat('dd MMM yyyy').format(r.readingAt)}';
+      return '${r.readingValue.toStringAsFixed(3)} (${r.meterType}) - ${dateFormat('dd MMM yyyy').format(r.readingAt)}';
     }).firstOrNull;
     final selectedAssetFuelLogLabel = _fuelLogs.where((l) => l.id == _selectedFuelLogId).map((l) {
-      return '${l.quantity.toStringAsFixed(3)} (${l.unit}) - ${DateFormat('dd MMM yyyy').format(l.fuelDate)}';
+      return '${l.quantity.toStringAsFixed(3)} (${l.unit}) - ${dateFormat('dd MMM yyyy').format(l.fuelDate)}';
     }).firstOrNull;
     final projectValues = _projects.map((p) => p.displayLabel).toList();
     final selectedProjectLabel =
@@ -1757,7 +1758,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
                   return;
                 }
                 final match = _meterReadings.where((r) {
-                  return "${r.readingValue.toStringAsFixed(3)} (${r.meterType}) - ${DateFormat('dd MMM yyyy').format(r.readingAt)}" == val;
+                  return "${r.readingValue.toStringAsFixed(3)} (${r.meterType}) - ${dateFormat('dd MMM yyyy').format(r.readingAt)}" == val;
                 }).firstOrNull;
                 setState(() => _selectedMeterReadingId = match?.id);
                 _meterReadingSearchController.clear();
@@ -1784,7 +1785,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
                   return;
                 }
                 final match = _fuelLogs.where((l) {
-                  return "${l.quantity.toStringAsFixed(3)} (${l.unit}) - ${DateFormat('dd MMM yyyy').format(l.fuelDate)}" == val;
+                  return "${l.quantity.toStringAsFixed(3)} (${l.unit}) - ${dateFormat('dd MMM yyyy').format(l.fuelDate)}" == val;
                 }).firstOrNull;
                 setState(() => _selectedFuelLogId = match?.id);
                 _fuelLogSearchController.clear();
@@ -1827,7 +1828,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
                 lastDate: DateTime(2100),
               );
               if (picked != null && context.mounted) {
-                _workDateController.text = DateFormat('dd-MM-yyyy').format(picked);
+                _workDateController.text = dateFormat('dd-MM-yyyy').format(picked);
                 setState(() => _selectedWorkDate = picked);
               }
             },
@@ -2090,5 +2091,5 @@ String _clockTime(String raw) {
 String _date(String raw, String format, {bool local = false}) {
   final parsed = DateTime.tryParse(raw);
   if (parsed == null) return raw.isEmpty ? '—' : raw;
-  return DateFormat(format).format(local ? parsed.toLocal() : parsed);
+  return dateFormat(format).format(local ? parsed.toLocal() : parsed);
 }

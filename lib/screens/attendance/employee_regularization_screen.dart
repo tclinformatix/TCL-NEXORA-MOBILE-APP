@@ -27,6 +27,7 @@ import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 String _dateDisplay(String? value) {
   final date = DateTime.tryParse(value ?? '');
@@ -427,10 +428,10 @@ class _EmployeeRegularizationScreenState
           builder: (context, provider, child) {
             _startDateController.text = provider.selectedStartDate == null
                 ? ''
-                : DateFormat('dd/MM/yyyy').format(provider.selectedStartDate!);
+                : dateFormat('dd/MM/yyyy').format(provider.selectedStartDate!);
             _endDateController.text = provider.selectedEndDate == null
                 ? ''
-                : DateFormat('dd/MM/yyyy').format(provider.selectedEndDate!);
+                : dateFormat('dd/MM/yyyy').format(provider.selectedEndDate!);
             return FeatureFilterDrawer(
               width: width,
               maxHeight: constraints.maxHeight,

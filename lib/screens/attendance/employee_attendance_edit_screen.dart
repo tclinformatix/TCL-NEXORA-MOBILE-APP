@@ -1,5 +1,4 @@
 import 'package:flutter_auto_size_text/flutter_auto_size_text.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/attendance/attendance_records_models.dart';
@@ -14,6 +13,7 @@ import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/show_toast_message.dart';
+import '../../utils/date_formats.dart';
 
 /// Edits the days of one employee's weekly or monthly attendance report and
 /// saves every changed day together, all or nothing. Pushed over the report
@@ -339,7 +339,7 @@ class _EmployeeAttendanceEditScreenState
             children: [
               Expanded(
                 child: Text(
-                  '${DateFormat('MMM dd').format(day.date)} '
+                  '${dateFormat('MMM dd').format(day.date)} '
                   '• ${day.weekday}'
                   '${day.isHoliday ? ' • Holiday' : ''}'
                   '${day.isWeekend ? ' • Weekend' : ''}',
@@ -530,7 +530,7 @@ TimeOfDay? _parseTime(String value) {
 String _displayTime(String value) {
   final time = _parseTime(value);
   if (time == null) return '--:--';
-  return DateFormat(
+  return dateFormat(
     'hh:mm a',
   ).format(DateTime(2000, 1, 1, time.hour, time.minute));
 }

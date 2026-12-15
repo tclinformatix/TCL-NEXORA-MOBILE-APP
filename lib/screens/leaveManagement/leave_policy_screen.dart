@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/leaveManagement/leave_policy_models.dart';
@@ -29,6 +28,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/leave_policy_form_modal.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 class LeavePolicyScreen extends StatefulWidget {
   const LeavePolicyScreen({super.key});
@@ -559,7 +559,7 @@ class LeavePolicyListCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: Text(
-                  'Created ${DateFormat('dd MMM yyyy').format(policy.createdAt!.toLocal())}',
+                  'Created ${dateFormat('dd MMM yyyy').format(policy.createdAt!.toLocal())}',
                   style: Theme.of(context).textTheme.labelMedium,
                 ),
               ),

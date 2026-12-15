@@ -30,6 +30,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
+import '../../utils/date_formats.dart';
 
 // ── Main Screen ───────────────────────────────────────────────────────────────
 
@@ -824,7 +825,7 @@ class AssetMaintenancePlanListCard extends StatelessWidget {
                   if (item.nextDueDate != null)...[
                     TitleValueText(
                       title: 'Next Due:',
-                      value: DateFormat('dd MMM yyyy')
+                      value: dateFormat('dd MMM yyyy')
                           .format(item.nextDueDate!),
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
@@ -839,7 +840,7 @@ class AssetMaintenancePlanListCard extends StatelessWidget {
                   if (item.lastServiceDate != null)...[
                     TitleValueText(
                       title: 'Last Service:',
-                      value: DateFormat('dd MMM yyyy')
+                      value: dateFormat('dd MMM yyyy')
                           .format(item.lastServiceDate!),
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
@@ -1295,7 +1296,7 @@ class _AssetMaintenancePlanModalState
                   label: 'Last Service Date',
                   value: Text(
                     detail.lastServiceDate != null
-                        ? DateFormat('dd MMM yyyy')
+                        ? dateFormat('dd MMM yyyy')
                             .format(detail.lastServiceDate!)
                         : 'N/A',
                     style: labelStyle,
@@ -1319,7 +1320,7 @@ class _AssetMaintenancePlanModalState
                   label: 'Next Due Date',
                   value: Text(
                     detail.nextDueDate != null
-                        ? DateFormat('dd MMM yyyy')
+                        ? dateFormat('dd MMM yyyy')
                             .format(detail.nextDueDate!)
                         : 'N/A',
                     style: labelStyle,
@@ -1341,7 +1342,7 @@ class _AssetMaintenancePlanModalState
                   context,
                   label: 'Created At',
                   value: Text(
-                    DateFormat('dd MMM yyyy, hh:mm a')
+                    dateFormat('dd MMM yyyy, hh:mm a')
                         .format(detail.createdAt.toLocal()),
                     style: labelStyle,
                   ),
@@ -1351,7 +1352,7 @@ class _AssetMaintenancePlanModalState
                   context,
                   label: 'Updated At',
                   value: Text(
-                    DateFormat('dd MMM yyyy, hh:mm a')
+                    dateFormat('dd MMM yyyy, hh:mm a')
                         .format(detail.updatedAt.toLocal()),
                     style: labelStyle,
                   ),
@@ -1519,7 +1520,7 @@ class _AssetMaintenancePlanModalState
               );
               if (picked != null && context.mounted) {
                 _lastServiceDateController.text =
-                    DateFormat('dd-MM-yyyy').format(picked);
+                    dateFormat('dd-MM-yyyy').format(picked);
                 setState(() => _selectedLastServiceDate = picked);
               }
             },

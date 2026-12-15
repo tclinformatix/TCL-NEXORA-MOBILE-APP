@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/attendance/holiday_models.dart';
@@ -32,13 +31,14 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/holiday_modals.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 String formatHolidayDate(DateTime? date) =>
-    date == null ? 'N/A' : DateFormat('MMM dd, yyyy').format(date);
+    date == null ? 'N/A' : dateFormat('MMM dd, yyyy').format(date);
 
 String formatHolidayDateTime(DateTime? date) => date == null
     ? 'N/A'
-    : DateFormat('MMM dd, yyyy • hh:mm a').format(date.toLocal());
+    : dateFormat('MMM dd, yyyy • hh:mm a').format(date.toLocal());
 
 class HolidayScreen extends StatefulWidget {
   const HolidayScreen({super.key});

@@ -36,6 +36,7 @@ import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../utils/string_transformations.dart';
+import '../../utils/date_formats.dart';
 
 class AssetScreen extends StatefulWidget {
   const AssetScreen({super.key});
@@ -1472,7 +1473,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
         if (picked != null) {
           setState(() {
             _dateValues[fieldKey] = picked;
-            controller.text = DateFormat('yyyy-MM-dd').format(picked);
+            controller.text = dateFormat('yyyy-MM-dd').format(picked);
           });
         }
       },

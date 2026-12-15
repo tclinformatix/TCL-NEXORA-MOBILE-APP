@@ -4,6 +4,7 @@ import '../../../models/leaveManagement/my_leave_request_models.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/charts/app_charts.dart';
 import '../../../widgets/general/chips.dart';
+import '../../../utils/number_text.dart';
 
 // Building blocks of the My Leave Requests → Leave Balance dashboard: KPI
 // tiles, per-policy quota cards and the comprehensive matrix. Feature-owned
@@ -16,13 +17,7 @@ const _usableColor = Color(0xFF22C55E);
 const _balanceColor = Color(0xFF4A9BFF);
 
 /// "4", "2.5" — whole numbers without a decimal point.
-String formatLeaveDays(double value) {
-  if (value == value.truncateToDouble()) return value.toInt().toString();
-  return value
-      .toStringAsFixed(2)
-      .replaceFirst(RegExp(r'0+$'), '')
-      .replaceFirst(RegExp(r'\.$'), '');
-}
+String formatLeaveDays(double value) => trimTrailingZeros(value);
 
 /// "1 Day" / "4 Days".
 String formatLeaveDaysLabel(double value) =>

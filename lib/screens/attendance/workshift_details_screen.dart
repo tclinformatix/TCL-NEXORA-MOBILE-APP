@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
@@ -24,6 +23,7 @@ import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'workshifts_screen.dart' show WorkshiftFormModal;
+import '../../utils/date_formats.dart';
 
 String _formatTimeDisplay(String rawTime) {
   final parts = rawTime.split(':');
@@ -41,7 +41,7 @@ String _formatTimeDisplay(String rawTime) {
 
 String _formatDateTime(DateTime? dt) {
   if (dt == null) return 'N/A';
-  return DateFormat('MMM dd, yyyy • hh:mm a').format(dt.toLocal());
+  return dateFormat('MMM dd, yyyy • hh:mm a').format(dt.toLocal());
 }
 
 String _joinNames(List<WorkshiftEntityRefModel> items) {

@@ -14,6 +14,7 @@ import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/general/show_toast_message.dart';
+import '../../../utils/date_formats.dart';
 
 /// Bulk-update existing manual attendance records for a set of employees
 /// over a date range. Guarded by the `update` permission.
@@ -97,7 +98,7 @@ class _ManualAttendanceBulkUpdateModalState
     super.dispose();
   }
 
-  String _fmtDate(DateTime d) => DateFormat('dd/MM/yyyy').format(d);
+  String _fmtDate(DateTime d) => dateFormat('dd/MM/yyyy').format(d);
 
   String _apiDate(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 

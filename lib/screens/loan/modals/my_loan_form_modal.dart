@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -15,6 +14,7 @@ import '../../../widgets/general/show_toast_message.dart';
 import '../../salaryAdvance/utils/salary_advance_utils.dart' show formatAmount;
 import '../utils/loan_form_widgets.dart';
 import '../utils/loan_utils.dart';
+import '../../../utils/date_formats.dart';
 
 /// Request form for the employee's own loan: create, or — with
 /// [initialDetails] — edit a Draft. Like every form modal it doesn't call the
@@ -121,7 +121,7 @@ class _MyLoanFormState extends State<_MyLoanForm> {
     if (mounted) setState(() {});
   }
 
-  static String _dateParam(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+  static String _dateParam(DateTime d) => dateFormat('yyyy-MM-dd').format(d);
 
   void _onLoanTypeSearchChanged() {
     _loanTypeSearchDebounce?.cancel();

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../models/reports/report_models.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/date_formats.dart';
 
 /// Horizontally scrollable API-driven report table with grouped rows,
 /// subtotals, computed totals, serial numbers, formatting and alignment.
@@ -332,7 +333,7 @@ class ReportValueFormatter {
           ? value
           : DateTime.tryParse(value.toString());
       if (parsed != null) {
-        return DateFormat(
+        return dateFormat(
           normalized == 'datetime' ? 'dd MMM yyyy, h:mm a' : 'dd MMM yyyy',
         ).format(parsed.toLocal());
       }

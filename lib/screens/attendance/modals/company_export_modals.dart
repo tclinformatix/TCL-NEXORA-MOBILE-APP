@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../providers/attendanceProviders/attendance_record_provider.dart';
@@ -9,6 +8,7 @@ import '../../../utils/common_primitives.dart';
 import '../../../widgets/general/chips.dart';
 import '../utils/attendance_records_utils.dart';
 import 'export_report_modals.dart';
+import '../../../utils/date_formats.dart';
 
 /// Shared Cancel + Export (PDF/Excel) action row for the company report export
 /// modals, mirroring the fixed bottom bar of the employee report sheets.
@@ -104,7 +104,7 @@ class CompanyExportReportModal extends StatelessWidget {
             color: Colors.blue,
             title: 'Daily Report',
             subtitle:
-                'Export details for ${DateFormat('EEEE, MMM dd, yyyy').format(provider.selectedDate)}',
+                'Export details for ${dateFormat('EEEE, MMM dd, yyyy').format(provider.selectedDate)}',
           ),
           onTap: () async {
             await showModalBottomSheet<Map<String, dynamic>>(
@@ -122,7 +122,7 @@ class CompanyExportReportModal extends StatelessWidget {
             color: Colors.green,
             title: 'Monthly - Summarized',
             subtitle:
-                'Export monthly summarized report for ${DateFormat('MMMM yyyy').format(provider.selectedDate)}',
+                'Export monthly summarized report for ${dateFormat('MMMM yyyy').format(provider.selectedDate)}',
           ),
           onTap: () async {
             await showModalBottomSheet<Map<String, dynamic>>(
@@ -140,7 +140,7 @@ class CompanyExportReportModal extends StatelessWidget {
             color: Colors.amber,
             title: 'Monthly - Calendar',
             subtitle:
-                'Export monthly calendar grid report for ${DateFormat('MMMM yyyy').format(provider.selectedDate)}',
+                'Export monthly calendar grid report for ${dateFormat('MMMM yyyy').format(provider.selectedDate)}',
           ),
           onTap: () async {
             await showModalBottomSheet<Map<String, dynamic>>(
@@ -212,7 +212,7 @@ class ExportCompanyDailyModal extends StatelessWidget {
     final details = <String, String>{
       'Company': provider.selectedCompany?.name ?? 'N/A',
       'Report Type': 'Daily Attendance',
-      'Date': DateFormat('EEEE, MMMM dd, yyyy').format(provider.selectedDate),
+      'Date': dateFormat('EEEE, MMMM dd, yyyy').format(provider.selectedDate),
       'Location': locationName,
       'Department': departmentName,
       'Status Filter': statusName,
@@ -302,7 +302,7 @@ class ExportCompanyMonthlySummarizedModal extends StatelessWidget {
     final details = <String, String>{
       'Company': provider.selectedCompany?.name ?? 'N/A',
       'Report Type': 'Monthly Summarized',
-      'Month': DateFormat('MMMM yyyy').format(provider.selectedDate),
+      'Month': dateFormat('MMMM yyyy').format(provider.selectedDate),
       'Location': locationName,
       'Department': departmentName,
       'Status Filter': statusName,
@@ -392,7 +392,7 @@ class ExportCompanyMonthlyCalendarModal extends StatelessWidget {
     final details = <String, String>{
       'Company': provider.selectedCompany?.name ?? 'N/A',
       'Report Type': 'Monthly Calendar',
-      'Month': DateFormat('MMMM yyyy').format(provider.selectedDate),
+      'Month': dateFormat('MMMM yyyy').format(provider.selectedDate),
       'Location': locationName,
       'Department': departmentName,
       'Status Filter': statusName,

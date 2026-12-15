@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
@@ -39,6 +38,7 @@ import 'modals/loan_overview_modal.dart';
 import 'modals/loan_pay_period_modal.dart';
 import 'utils/loan_utils.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 /// Loan Management: every loan of a company — filtered, searched and paged —
 /// with create, delete, audit history, bulk disburse, the company's Loan
@@ -799,7 +799,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
                       lastDate: DateTime(2100),
                     );
                     if (picked == null) return;
-                    final formatted = DateFormat('yyyy-MM-dd').format(picked);
+                    final formatted = dateFormat('yyyy-MM-dd').format(picked);
                     setState(() {
                       _filterStartDate = picked;
                       _filterStartDateController.text = formatted;
@@ -837,7 +837,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
                       lastDate: DateTime(2100),
                     );
                     if (picked == null) return;
-                    final formatted = DateFormat('yyyy-MM-dd').format(picked);
+                    final formatted = dateFormat('yyyy-MM-dd').format(picked);
                     setState(() {
                       _filterEndDate = picked;
                       _filterEndDateController.text = formatted;

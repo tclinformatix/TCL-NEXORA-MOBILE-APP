@@ -29,6 +29,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 Color overtimeRecordStatusColor(String status) {
   return switch (status.toUpperCase()) {
@@ -42,7 +43,7 @@ Color overtimeRecordStatusColor(String status) {
 
 String formatOvertimeDate(DateTime? dt) {
   if (dt == null) return 'N/A';
-  return DateFormat('MMM dd, yyyy').format(dt.toLocal());
+  return dateFormat('MMM dd, yyyy').format(dt.toLocal());
 }
 
 String employeeOptionDisplay(OvertimeEmployeeOptionModel e) =>
