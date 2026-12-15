@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/offboarding/offboarding_common_models.dart';
@@ -8,9 +9,9 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'offboarding_messages.dart';
-import 'offboarding_pagination_mixin.dart';
 import 'offboarding_permissions_mixin.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
 /// State shared by the two resignation list screens (My Resignation Requests and
 /// Employee Resignation Management): permissions, the static utils (reasons,
@@ -26,7 +27,7 @@ import '../../routes/navigation_restorable.dart';
 /// only ever sends the status. Update / cancel / submit belong to the details
 /// provider ([ResignationDetailsProviderBase]).
 abstract class ResignationsProviderBase extends ChangeNotifier
-    with OffboardingPermissionsMixin, OffboardingPaginationMixin
+    with OffboardingPermissionsMixin
     implements NavigationRestorable {
   @protected
   final ResignationRepositoryBase repository;
@@ -60,17 +61,15 @@ abstract class ResignationsProviderBase extends ChangeNotifier
   // ── Status ────────────────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _createStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get createStatus => _createStatus;
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
 
   // ── Utils + filters ───────────────────────────────────────────────────────
 
@@ -137,10 +136,13 @@ abstract class ResignationsProviderBase extends ChangeNotifier
 
   // ── List ──────────────────────────────────────────────────────────────────
 
-  List<ResignationListItemModel> _items = const [];
-  int _listSerial = 0;
-
-  List<ResignationListItemModel> get items => _items;
+  late final list = PagedList<ResignationListItemModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load resignation requests',
+  );
+  List<ResignationListItemModel> get items => list.items;
 
   // ── Utils ─────────────────────────────────────────────────────────────────
 
@@ -176,21 +178,21 @@ abstract class ResignationsProviderBase extends ChangeNotifier
       notifyListeners();
       return;
     }
-    await Future.wait([loadScopeFilterOptions(), fetchResignations(page: 1)]);
+    await Future.wait([loadScopeFilterOptions(), fetchResignations()]);
   }
 
   Future<void> selectReason(String? reason) async {
     if (reason == _selectedReason) return;
     _selectedReason = reason;
     notifyListeners();
-    await fetchResignations(page: 1);
+    await fetchResignations();
   }
 
   Future<void> selectStatus(String? status) async {
     if (status == _selectedStatus) return;
     _selectedStatus = status;
     notifyListeners();
-    await fetchResignations(page: 1);
+    await fetchResignations();
   }
 
   Future<void> handleSearch(String query) async {
@@ -198,7 +200,7 @@ abstract class ResignationsProviderBase extends ChangeNotifier
     if (trimmed == _searchQuery) return;
     _searchQuery = trimmed;
     notifyListeners();
-    await fetchResignations(page: 1);
+    await fetchResignations();
   }
 
   Future<void> clearSearch() => handleSearch('');
@@ -211,61 +213,43 @@ abstract class ResignationsProviderBase extends ChangeNotifier
     _searchQuery = '';
     clearScopeFilters();
     notifyListeners();
-    await Future.wait([loadScopeFilterOptions(), fetchResignations(page: 1)]);
+    await Future.wait([loadScopeFilterOptions(), fetchResignations()]);
   }
 
   // ── List fetch ────────────────────────────────────────────────────────────
 
-  @override
-  Future<void> loadPage({int? page}) => fetchResignations(page: page);
-
-  Future<void> fetchResignations({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchResignations(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchResignations(page: 1);
-      return;
-    }
-    final serial = ++_listSerial;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-    try {
-      final result = await repository.fetchResignations(
-        companyId: companyFilterId,
-        employeeId: employeeFilterId,
-        reason: _selectedReason,
-        noticePeriodType: noticePeriodFilterId,
-        status: _selectedStatus,
-        search: _searchQuery,
-        page: page,
-        pageSize: pageSize,
-      );
-      if (serial != _listSerial) return;
-      _items = result.results;
-      setPageInfo(
-        currentPage: result.page.currentPage,
-        totalPages: result.page.totalPages,
-      );
-      _listStatus = result.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (error) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = error.message ?? 'Failed to load resignation requests';
-    } catch (_) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = offboardingNetworkError;
-    }
-    notifyListeners();
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchResignations({bool silent = false}) async {
+    await list.refresh(silent: silent);
   }
 
-  /// Re-syncs the current list page after the details screen changed a
+  Future<PageResult<ResignationListItemModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final result = await repository.fetchResignations(
+      companyId: companyFilterId,
+      employeeId: employeeFilterId,
+      reason: _selectedReason,
+      noticePeriodType: noticePeriodFilterId,
+      status: _selectedStatus,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: result.results,
+      count: result.page.count,
+      totalPages: result.page.totalPages,
+    );
+  }
+
+  /// Reads the loaded rows again after the details screen changed a
   /// resignation (the two providers share no state).
-  Future<void> refreshAfterChange() => refreshCurrentPage();
+  Future<void> refreshAfterChange() => fetchResignations(silent: true);
 
   // ── Create ────────────────────────────────────────────────────────────────
 
@@ -287,7 +271,7 @@ abstract class ResignationsProviderBase extends ChangeNotifier
         type: ToastType.success,
       );
       notifyListeners();
-      await refreshAfterChange();
+      await fetchResignations();
       return created.id;
     } on ApiException catch (error) {
       _createStatus = DataUiStatus.error;
@@ -307,20 +291,9 @@ abstract class ResignationsProviderBase extends ChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': currentPage ?? _restoredPage,
       'reason': _selectedReason,
       'status': _selectedStatus,
       'search': _searchQuery,
@@ -332,21 +305,17 @@ abstract class ResignationsProviderBase extends ChangeNotifier
     _selectedReason = state['reason'] as String?;
     _selectedStatus = state['status'] as String?;
     _searchQuery = (state['search'] as String?) ?? '';
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   /// Clears every field. A subclass resets its own state first, then calls this
   /// so listeners are notified once.
   void resetDataAndState() {
-    _restoredPage = null;
     resetPermissions();
 
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _createStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
 
     _companies = const [];
     _reasons = const {};
@@ -356,9 +325,7 @@ abstract class ResignationsProviderBase extends ChangeNotifier
     _searchQuery = '';
     clearScopeFilters();
 
-    _items = const [];
-    resetPagination();
-    _listSerial = 0;
+    list.reset();
     notifyListeners();
   }
 }

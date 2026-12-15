@@ -19,7 +19,7 @@ import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/offboarding_policy_form_modal.dart';
@@ -66,7 +66,6 @@ class OffboardingPoliciesScreen extends StatefulWidget {
 }
 
 class _OffboardingPoliciesScreenState extends State<OffboardingPoliciesScreen> {
-  final _jumpController = TextEditingController();
   final _searchController = TextEditingController();
   // Owned here rather than in the filter drawer, so the dropdown keeps showing
   // its pick when the drawer is reopened.
@@ -101,7 +100,6 @@ class _OffboardingPoliciesScreenState extends State<OffboardingPoliciesScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _companySearchController.dispose();
     _searchDebounce?.cancel();
@@ -246,68 +244,55 @@ class _OffboardingPoliciesScreenState extends State<OffboardingPoliciesScreen> {
     return AppShell(
       currentRoute: widget.currentRoute,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.items.isEmpty
-          ? null
-          : PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            ),
       floatingActionButton: _buildFab(),
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              key: PageStorageKey(widget.currentRoute),
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: widget.title,
-                  subtitle: provider.selectedCompany?.name,
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        bottom: 8,
-                        top: 6,
-                      ),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: 'Search by name or description...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: '${widget.title} Filters',
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: const Icon(Icons.filter_alt_rounded),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                key: PageStorageKey(widget.currentRoute),
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: widget.title,
+                    subtitle: provider.selectedCompany?.name,
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          bottom: 8,
+                          top: 6,
                         ),
-                        onChanged: (value) => _onSearchChanged(value ?? ''),
-                        maxLines: 1,
+                        child: CustomTextFormField(
+                          controller: _searchController,
+                          hint: 'Search by name or description...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffix: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.close_rounded),
+                                )
+                              : null,
+                          suffixIcon: IconButton(
+                            tooltip: '${widget.title} Filters',
+                            onPressed: () =>
+                                Scaffold.of(context).openEndDrawer(),
+                            icon: const Icon(Icons.filter_alt_rounded),
+                          ),
+                          onChanged: (value) => _onSearchChanged(value ?? ''),
+                          maxLines: 1,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                ..._buildBody(),
-              ],
+                  ..._buildBody(),
+                ],
+              ),
             ),
           );
         },
@@ -439,28 +424,33 @@ class _OffboardingPoliciesScreenState extends State<OffboardingPoliciesScreen> {
         ];
       case DataUiStatus.loaded:
         return [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(0, 4, 0, 88),
-            sliver: SliverList.builder(
-              itemCount: provider.items.length,
-              itemBuilder: (context, index) {
-                final policy = provider.items[index];
-                return OffboardingPolicyCard(
-                  policy: policy,
-                  recordName: widget.recordName,
-                  onTap: () => _openDetails(policy),
-                  onEdit: provider.hasUpdatePermission
-                      ? () => _openEditModal(policy)
-                      : null,
-                  onDelete: provider.hasDeletePermission
-                      ? () => _confirmDelete(policy)
-                      : null,
-                  onViewHistory: provider.hasAuditViewPermission
-                      ? () => _openHistoryById(policy)
-                      : null,
-                );
-              },
-            ),
+          SliverMainAxisGroup(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(0, 4, 0, 0),
+                sliver: SliverList.builder(
+                  itemCount: provider.items.length,
+                  itemBuilder: (context, index) {
+                    final policy = provider.items[index];
+                    return OffboardingPolicyCard(
+                      policy: policy,
+                      recordName: widget.recordName,
+                      onTap: () => _openDetails(policy),
+                      onEdit: provider.hasUpdatePermission
+                          ? () => _openEditModal(policy)
+                          : null,
+                      onDelete: provider.hasDeletePermission
+                          ? () => _confirmDelete(policy)
+                          : null,
+                      onViewHistory: provider.hasAuditViewPermission
+                          ? () => _openHistoryById(policy)
+                          : null,
+                    );
+                  },
+                ),
+              ),
+              PagedListFooter(list: provider.list),
+            ],
           ),
         ];
     }

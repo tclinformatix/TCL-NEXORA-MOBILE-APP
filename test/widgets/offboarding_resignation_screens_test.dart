@@ -48,7 +48,7 @@ void main() {
       expect(query['company_id'], isNull);
       expect(query['employee_id'], isNull);
       expect(query['page'], 1);
-      expect(query['page_size'], 20);
+      expect(query['page_size'], 30);
     });
 
     testWidgets('has no search field, since the endpoint cannot search', (
@@ -351,7 +351,7 @@ void main() {
       expect(query['company_id'], 7);
       expect(query['employee_id'], isNull);
       expect(query['status'], isNull);
-      expect(query['page_size'], 20);
+      expect(query['page_size'], 30);
     });
 
     testWidgets('a request HR filed is marked', (tester) async {

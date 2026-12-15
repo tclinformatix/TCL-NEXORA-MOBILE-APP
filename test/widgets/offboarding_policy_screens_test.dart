@@ -113,7 +113,7 @@ void main() {
           final query = kind.repo(fakes).listQueries.single;
           expect(query['company_id'], 7);
           expect(query['search'], anyOf(isNull, isEmpty));
-          expect(query['page_size'], 20);
+          expect(query['page_size'], 30);
         });
 
         testWidgets('says so when there are none, and offers to create', (

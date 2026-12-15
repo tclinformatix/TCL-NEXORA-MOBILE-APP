@@ -154,21 +154,21 @@ class EmployeeResignationsProvider extends ResignationsProviderBase
     _filterEmployees.reset();
     _filterPolicies.reset();
     notifyListeners();
-    await Future.wait([loadScopeFilterOptions(), fetchResignations(page: 1)]);
+    await Future.wait([loadScopeFilterOptions(), fetchResignations()]);
   }
 
   Future<void> selectEmployee(String? id) async {
     if (id == _selectedEmployeeId) return;
     _selectedEmployeeId = id;
     notifyListeners();
-    await fetchResignations(page: 1);
+    await fetchResignations();
   }
 
   Future<void> selectPolicy(int? id) async {
     if (id == _selectedPolicyId) return;
     _selectedPolicyId = id;
     notifyListeners();
-    await fetchResignations(page: 1);
+    await fetchResignations();
   }
 
   Future<void> searchFilterEmployees(String query) async {

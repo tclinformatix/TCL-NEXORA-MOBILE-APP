@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/audit_history_models.dart';
@@ -11,9 +12,9 @@ import '../../widgets/general/show_toast_message.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import 'offboarding_history_mixin.dart';
 import 'offboarding_messages.dart';
-import 'offboarding_pagination_mixin.dart';
 import 'offboarding_permissions_mixin.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
 /// State for the Employee Termination Management list screen: permissions, the
 /// static utils (companies, types, reasons, initiators, statuses), the Company →
@@ -22,10 +23,7 @@ import '../../routes/navigation_restorable.dart';
 /// creating a termination and the audit history. Update / cancel / submit belong
 /// to the details provider ([EmployeeTerminationDetailsProvider]).
 class EmployeeTerminationsProvider extends ChangeNotifier
-    with
-        OffboardingPermissionsMixin,
-        OffboardingPaginationMixin,
-        OffboardingHistoryMixin
+    with OffboardingPermissionsMixin, OffboardingHistoryMixin
     implements NavigationRestorable {
   final EmployeeTerminationRepository _repository;
 
@@ -61,17 +59,15 @@ class EmployeeTerminationsProvider extends ChangeNotifier
   // ── Status ────────────────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _createStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get createStatus => _createStatus;
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
 
   // ── Utils + filters ───────────────────────────────────────────────────────
 
@@ -149,10 +145,13 @@ class EmployeeTerminationsProvider extends ChangeNotifier
 
   // ── List ──────────────────────────────────────────────────────────────────
 
-  List<TerminationListItemModel> _items = const [];
-  int _listSerial = 0;
-
-  List<TerminationListItemModel> get items => _items;
+  late final list = PagedList<TerminationListItemModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load terminations',
+  );
+  List<TerminationListItemModel> get items => list.items;
 
   // ── Utils ─────────────────────────────────────────────────────────────────
 
@@ -189,7 +188,7 @@ class EmployeeTerminationsProvider extends ChangeNotifier
       notifyListeners();
       return;
     }
-    await Future.wait([_loadScopeFilterOptions(), fetchTerminations(page: 1)]);
+    await Future.wait([_loadScopeFilterOptions(), fetchTerminations()]);
   }
 
   Future<void> _loadScopeFilterOptions() async {
@@ -242,7 +241,7 @@ class EmployeeTerminationsProvider extends ChangeNotifier
     _filterEmployees.reset();
     _filterPolicies.reset();
     notifyListeners();
-    await Future.wait([_loadScopeFilterOptions(), fetchTerminations(page: 1)]);
+    await Future.wait([_loadScopeFilterOptions(), fetchTerminations()]);
   }
 
   Future<void> selectEmployee(String? id) =>
@@ -252,7 +251,7 @@ class EmployeeTerminationsProvider extends ChangeNotifier
     if (id == _selectedPolicyId) return;
     _selectedPolicyId = id;
     notifyListeners();
-    await fetchTerminations(page: 1);
+    await fetchTerminations();
   }
 
   Future<void> selectType(String? type) =>
@@ -279,7 +278,7 @@ class EmployeeTerminationsProvider extends ChangeNotifier
     if (value == read()) return;
     write(value);
     notifyListeners();
-    await fetchTerminations(page: 1);
+    await fetchTerminations();
   }
 
   Future<void> handleSearch(String query) async {
@@ -287,7 +286,7 @@ class EmployeeTerminationsProvider extends ChangeNotifier
     if (trimmed == _searchQuery) return;
     _searchQuery = trimmed;
     notifyListeners();
-    await fetchTerminations(page: 1);
+    await fetchTerminations();
   }
 
   Future<void> clearSearch() => handleSearch('');
@@ -331,7 +330,7 @@ class EmployeeTerminationsProvider extends ChangeNotifier
   Future<void> resetFilters() async {
     _clearFilters();
     notifyListeners();
-    await Future.wait([_loadScopeFilterOptions(), fetchTerminations(page: 1)]);
+    await Future.wait([_loadScopeFilterOptions(), fetchTerminations()]);
   }
 
   void _clearFilters() {
@@ -349,67 +348,48 @@ class EmployeeTerminationsProvider extends ChangeNotifier
 
   // ── List fetch ────────────────────────────────────────────────────────────
 
-  @override
-  Future<void> loadPage({int? page}) => fetchTerminations(page: page);
-
-  Future<void> fetchTerminations({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchTerminations(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchTerminations(page: 1);
-      return;
-    }
-    final companyId = _selectedCompanyId;
-    // The list is per company; an account with none has nothing to list.
-    if (companyId == null) {
-      _items = const [];
-      _listStatus = DataUiStatus.empty;
-      notifyListeners();
-      return;
-    }
-
-    final serial = ++_listSerial;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-    try {
-      final result = await _repository.fetchTerminations(
-        companyId: companyId,
-        employeeId: _selectedEmployeeId,
-        type: _selectedType,
-        reason: _selectedReason,
-        initiatedBy: _selectedInitiatedBy,
-        noticePeriodType: _selectedPolicyId,
-        status: _selectedStatus,
-        search: _searchQuery,
-        page: page,
-        pageSize: pageSize,
-      );
-      if (serial != _listSerial) return;
-      _items = result.results;
-      setPageInfo(
-        currentPage: result.page.currentPage,
-        totalPages: result.page.totalPages,
-      );
-      _listStatus = result.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (error) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = error.message ?? 'Failed to load terminations';
-    } catch (_) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = offboardingNetworkError;
-    }
-    notifyListeners();
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchTerminations({bool silent = false}) async {
+    await list.refresh(silent: silent);
   }
 
-  /// Re-syncs the current list page after the details screen changed a
+  Future<PageResult<TerminationListItemModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    // The list is per company; an account with none has nothing to list.
+    if (_selectedCompanyId == null) {
+      return (
+        items: const <TerminationListItemModel>[],
+        count: 0,
+        totalPages: 0,
+      );
+    }
+    final result = await _repository.fetchTerminations(
+      companyId: _selectedCompanyId!,
+      employeeId: _selectedEmployeeId,
+      type: _selectedType,
+      reason: _selectedReason,
+      initiatedBy: _selectedInitiatedBy,
+      noticePeriodType: _selectedPolicyId,
+      status: _selectedStatus,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: result.results,
+      count: result.page.count,
+      totalPages: result.page.totalPages,
+    );
+  }
+
+  /// Reads the loaded rows again after the details screen changed a
   /// termination (the two providers share no state).
-  Future<void> refreshAfterChange() => refreshCurrentPage();
+  Future<void> refreshAfterChange() => fetchTerminations(silent: true);
 
   // ── Create ────────────────────────────────────────────────────────────────
 
@@ -428,7 +408,7 @@ class EmployeeTerminationsProvider extends ChangeNotifier
         type: ToastType.success,
       );
       notifyListeners();
-      await refreshAfterChange();
+      await fetchTerminations();
       return created.id;
     } on ApiException catch (error) {
       _createStatus = DataUiStatus.error;
@@ -452,20 +432,9 @@ class EmployeeTerminationsProvider extends ChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'employee': _selectedEmployeeId,
       'policy': _selectedPolicyId,
@@ -487,31 +456,25 @@ class EmployeeTerminationsProvider extends ChangeNotifier
     _selectedInitiatedBy = state['initiatedBy'] as String?;
     _selectedStatus = state['status'] as String?;
     _searchQuery = (state['search'] as String?) ?? '';
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
     resetPermissions();
     resetHistory();
 
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _createStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
 
     _companies = const [];
     _choices = TerminationChoices.empty;
     _statuses = const {};
     _clearFilters();
 
-    _items = const [];
-    resetPagination();
-    _listSerial = 0;
+    list.reset();
     notifyListeners();
   }
 }
