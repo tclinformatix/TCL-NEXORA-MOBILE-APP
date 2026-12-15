@@ -524,6 +524,9 @@ class FakeEmergencyAdvanceRepository
   final List<Map<String, dynamic>?> payrollPayments = [];
 
   final List<Map<String, dynamic>> listCalls = [];
+
+  /// How many pages of [rows] the server says it has.
+  int totalPages = 1;
   final List<Map<String, dynamic>> summaryCalls = [];
   final List<Map<String, dynamic>> scopedCalls = [];
   final List<Map<String, dynamic>> employeeCalls = [];
@@ -706,7 +709,7 @@ class FakeEmergencyAdvanceRepository
     });
     return EmergencyAdvancePayoutListResponse.fromJson({
       'count': 1,
-      'total_pages': 3,
+      'total_pages': totalPages,
       'current_page': page ?? 1,
       'page_size': pageSize,
       'results': rows,

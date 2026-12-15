@@ -13,7 +13,7 @@ void main() {
   late EmergencyAdvancePayoutsProvider provider;
 
   setUp(() {
-    repository = FakeEmergencyAdvanceRepository();
+    repository = FakeEmergencyAdvanceRepository()..totalPages = 3;
     provider = EmergencyAdvancePayoutsProvider(repository: repository);
   });
 
@@ -31,8 +31,7 @@ void main() {
         expect(provider.listStatus, DataUiStatus.loaded);
         expect(repository.listCalls.single['companyId'], 1);
         expect(repository.listCalls.single['page'], 1);
-        expect(provider.currentPage, 1);
-        expect(provider.totalPages, 3);
+        expect(provider.list.hasMore, isTrue);
         expect(provider.items.single.nextAction.key, 'PAY_FROM_PAYROLL');
       },
     );
@@ -75,7 +74,7 @@ void main() {
       'every filter goes to the list call and returns to page one',
       () async {
         await provider.fetchUtils();
-        await provider.goToNextPage();
+        await provider.list.loadMore();
         expect(repository.listCalls.last['page'], 2);
 
         await provider.selectEmployee('TCL10126');
@@ -154,23 +153,20 @@ void main() {
       expect(provider.filterEmployeesHasMore, isFalse);
     });
 
-    test('a page size change fetches page one with the new size', () async {
+    test('asks for 30 rows at a time', () async {
       await provider.fetchUtils();
 
-      await provider.changePageSize(50);
-
-      expect(provider.pageSize, 50);
-      expect(repository.listCalls.last['pageSize'], 50);
+      expect(repository.listCalls.last['pageSize'], 30);
       expect(repository.listCalls.last['page'], 1);
     });
 
-    test('refreshAfterChange keeps the current page', () async {
+    test('a refresh keeps the rows already loaded', () async {
       await provider.fetchUtils();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
       await provider.refreshAfterChange();
 
-      expect(repository.listCalls.last['page'], 2);
+      expect(repository.listCalls.last['pageSize'], 60);
     });
 
     test('resetDataAndState clears everything', () async {

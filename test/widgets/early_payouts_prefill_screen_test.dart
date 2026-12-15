@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/salaryAdvance/my_early_payout_models.dart';
@@ -45,6 +46,7 @@ class _FakeRepository implements MyEarlyPayoutRepository {
     String? search,
     int? page,
     int pageSize = 10,
+    CancelToken? cancelToken,
   }) async => const MyEarlyPayoutListResponse(
     count: 0,
     totalPages: 1,

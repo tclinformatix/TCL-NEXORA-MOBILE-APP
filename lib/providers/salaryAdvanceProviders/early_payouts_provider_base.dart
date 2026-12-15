@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -6,13 +7,13 @@ import '../../models/salaryAdvance/my_early_payout_models.dart';
 import '../../repositories/salaryAdvanceRepositories/early_payout_repository_base.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
 /// State shared by the two early-payout list screens (My Early Payouts and
 /// Employee Early Payouts): permissions, the Company / Payroll Run / Status
@@ -81,17 +82,15 @@ abstract class EarlyPayoutsProviderBase extends ChangeNotifier
   // ── Status ────────────────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _createStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get createStatus => _createStatus;
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
 
   // ── Filters ───────────────────────────────────────────────────────────────
 
@@ -152,21 +151,13 @@ abstract class EarlyPayoutsProviderBase extends ChangeNotifier
 
   // ── List ──────────────────────────────────────────────────────────────────
 
-  List<MyEarlyPayoutListItemModel> _items = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
-  int _listSerial = 0;
-
-  List<MyEarlyPayoutListItemModel> get items => _items;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  late final list = PagedList<MyEarlyPayoutListItemModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load early payouts',
+  );
+  List<MyEarlyPayoutListItemModel> get items => list.items;
 
   // ── Utils ─────────────────────────────────────────────────────────────────
 
@@ -204,7 +195,7 @@ abstract class EarlyPayoutsProviderBase extends ChangeNotifier
       notifyListeners();
       return;
     }
-    await Future.wait([_loadFilterRuns(), fetchRequests(page: 1)]);
+    await Future.wait([_loadFilterRuns(), fetchRequests()]);
   }
 
   Future<void> selectCompany(int? id) async {
@@ -214,7 +205,7 @@ abstract class EarlyPayoutsProviderBase extends ChangeNotifier
     _filterRuns.reset();
     clearRunScopedFilters();
     notifyListeners();
-    await Future.wait([_loadFilterRuns(), fetchRequests(page: 1)]);
+    await Future.wait([_loadFilterRuns(), fetchRequests()]);
   }
 
   Future<void> selectRun(int? id) async {
@@ -223,7 +214,7 @@ abstract class EarlyPayoutsProviderBase extends ChangeNotifier
     clearRunScopedFilters();
     notifyListeners();
     await Future.wait([
-      fetchRequests(page: 1),
+      fetchRequests(),
       if (id != null) loadRunScopedFilterOptions(),
     ]);
   }
@@ -232,7 +223,7 @@ abstract class EarlyPayoutsProviderBase extends ChangeNotifier
     if (status == _selectedStatus) return;
     _selectedStatus = status;
     notifyListeners();
-    await fetchRequests(page: 1);
+    await fetchRequests();
   }
 
   Future<void> handleSearch(String query) async {
@@ -240,7 +231,7 @@ abstract class EarlyPayoutsProviderBase extends ChangeNotifier
     if (trimmed == _searchQuery) return;
     _searchQuery = trimmed;
     notifyListeners();
-    await fetchRequests(page: 1);
+    await fetchRequests();
   }
 
   Future<void> clearSearch() => handleSearch('');
@@ -256,7 +247,7 @@ abstract class EarlyPayoutsProviderBase extends ChangeNotifier
     _filterRuns.reset();
     clearRunScopedFilters();
     notifyListeners();
-    await Future.wait([_loadFilterRuns(), fetchRequests(page: 1)]);
+    await Future.wait([_loadFilterRuns(), fetchRequests()]);
   }
 
   // ── Filter: payroll runs (company-scoped, paginated) ──────────────────────
@@ -334,76 +325,37 @@ abstract class EarlyPayoutsProviderBase extends ChangeNotifier
 
   // ── List fetch + pagination ───────────────────────────────────────────────
 
-  Future<void> fetchRequests({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchRequests(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchRequests(page: 1);
-      return;
-    }
-    final serial = ++_listSerial;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-    try {
-      final result = await repository.fetchRequests(
-        companyId: _selectedCompanyId,
-        payrollRunId: _selectedRunId,
-        employeeId: employeeFilterId,
-        status: _selectedStatus,
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (serial != _listSerial) return;
-      _items = result.results;
-      _currentPage = result.currentPage;
-      _totalPages = result.totalPages;
-      _listStatus = result.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (error) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = error.message ?? 'Failed to load early payouts';
-    } catch (_) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-    }
-    notifyListeners();
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchRequests({bool silent = false}) async {
+    await list.refresh(silent: silent);
   }
 
-  /// Re-syncs the current list page after the details screen changed a request
+  Future<PageResult<MyEarlyPayoutListItemModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final result = await repository.fetchRequests(
+      companyId: _selectedCompanyId,
+      payrollRunId: _selectedRunId,
+      employeeId: employeeFilterId,
+      status: _selectedStatus,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: result.results,
+      count: result.count,
+      totalPages: result.totalPages,
+    );
+  }
+
+  /// Reads the loaded rows again after the details screen changed a request
   /// (the two providers share no state).
-  Future<void> refreshAfterChange() => fetchRequests(page: _currentPage);
-
-  Future<void> goToFirstPage() async => fetchRequests(page: 1);
-
-  Future<void> goToPreviousPage() async {
-    if (canGoPrevious) await fetchRequests(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (canGoNext) await fetchRequests(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_totalPages != null) await fetchRequests(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchRequests(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchRequests(page: 1);
-  }
+  Future<void> refreshAfterChange() => fetchRequests(silent: true);
 
   // ── Create ────────────────────────────────────────────────────────────────
 
@@ -424,7 +376,7 @@ abstract class EarlyPayoutsProviderBase extends ChangeNotifier
         type: ToastType.success,
       );
       notifyListeners();
-      await refreshAfterChange();
+      await fetchRequests();
       return created.id;
     } on ApiException catch (error) {
       _createStatus = DataUiStatus.error;
@@ -447,20 +399,9 @@ abstract class EarlyPayoutsProviderBase extends ChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'run': _selectedRunId,
       'status': _selectedStatus,
@@ -474,22 +415,18 @@ abstract class EarlyPayoutsProviderBase extends ChangeNotifier
     _selectedRunId = state['run'] as int?;
     _selectedStatus = state['status'] as String?;
     _searchQuery = (state['search'] as String?) ?? '';
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   /// Clears every field. A subclass resets its own state first, then calls this
   /// so listeners are notified once.
   void resetDataAndState() {
-    _restoredPage = null;
     _permissions.clear();
     _permissionStatus = DataUiStatus.initial;
 
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _createStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
 
     _companies = const [];
     _statuses = const {};
@@ -502,10 +439,7 @@ abstract class EarlyPayoutsProviderBase extends ChangeNotifier
     _formRunsLoading = false;
     clearRunScopedFilters();
 
-    _items = const [];
-    _currentPage = null;
-    _totalPages = null;
-    _listSerial = 0;
+    list.reset();
     notifyListeners();
   }
 }

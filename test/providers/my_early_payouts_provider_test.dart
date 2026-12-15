@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/salaryAdvance/my_early_payout_models.dart';
@@ -104,6 +105,7 @@ class _FakeRepository implements MyEarlyPayoutRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     listCalls.add({
       'companyId': companyId,
@@ -164,7 +166,7 @@ void main() {
         'status': null,
         'search': '',
         'page': 1,
-        'pageSize': 20,
+        'pageSize': 30,
       });
     },
   );
@@ -199,7 +201,7 @@ void main() {
     'run, status and search filters reload the list from page one',
     () async {
       await provider.fetchUtils();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
       await provider.selectRun(337);
       expect(repository.listCalls.last['payrollRunId'], 337);
@@ -251,7 +253,6 @@ void main() {
       await provider.selectCompany(2);
       await provider.selectStatus('DRAFT');
       await provider.handleSearch('x');
-      await provider.changePageSize(50);
 
       await provider.resetFilters();
 
@@ -263,27 +264,16 @@ void main() {
         'status': null,
         'search': '',
         'page': 1,
-        'pageSize': 50,
+        'pageSize': 30,
       });
     },
   );
 
-  test('pagination moves between pages and respects the bounds', () async {
+  test('the next page keeps the filters', () async {
     await provider.fetchUtils();
 
-    await provider.goToNextPage();
-    expect(repository.listCalls.last['page'], 2);
+    await provider.list.loadMore();
 
-    await provider.goToLastPage();
-    expect(repository.listCalls.last['page'], 3);
-    expect(provider.canGoNext, isFalse);
-
-    final callsBefore = repository.listCalls.length;
-    await provider.goToNextPage();
-    await provider.jumpToPage(9);
-    expect(repository.listCalls.length, callsBefore);
-
-    await provider.goToPreviousPage();
     expect(repository.listCalls.last['page'], 2);
   });
 

@@ -16,7 +16,7 @@ import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
@@ -103,7 +103,6 @@ class EarlyPayoutsListScreen extends StatefulWidget {
 }
 
 class _EarlyPayoutsListScreenState extends State<EarlyPayoutsListScreen> {
-  final _jumpController = TextEditingController();
   final _searchController = TextEditingController();
   final _filterCompanySearchController = TextEditingController();
   final _filterRunSearchController = TextEditingController();
@@ -172,7 +171,6 @@ class _EarlyPayoutsListScreenState extends State<EarlyPayoutsListScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _filterCompanySearchController.dispose();
     _filterRunSearchController.dispose();
@@ -241,72 +239,59 @@ class _EarlyPayoutsListScreenState extends State<EarlyPayoutsListScreen> {
     return AppShell(
       currentRoute: widget.currentRoute,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.items.isEmpty
-          ? null
-          : PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            ),
       floatingActionButton: _buildFab(),
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              key: PageStorageKey(widget.currentRoute),
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: widget.title,
-                  subtitle: provider.selectedCompany?.name,
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        bottom: 8,
-                        top: 6,
-                      ),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: widget.searchHint,
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: widget.filtersTooltip,
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: Badge(
-                            isLabelVisible: _provider.activeFilterCount > 0,
-                            label: Text('${_provider.activeFilterCount}'),
-                            child: const Icon(Icons.filter_alt_rounded),
-                          ),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                key: PageStorageKey(widget.currentRoute),
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: widget.title,
+                    subtitle: provider.selectedCompany?.name,
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          bottom: 8,
+                          top: 6,
                         ),
-                        onChanged: (value) => _onSearchChanged(value ?? ''),
-                        maxLines: 1,
+                        child: CustomTextFormField(
+                          controller: _searchController,
+                          hint: widget.searchHint,
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffix: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.close_rounded),
+                                )
+                              : null,
+                          suffixIcon: IconButton(
+                            tooltip: widget.filtersTooltip,
+                            onPressed: () =>
+                                Scaffold.of(context).openEndDrawer(),
+                            icon: Badge(
+                              isLabelVisible: _provider.activeFilterCount > 0,
+                              label: Text('${_provider.activeFilterCount}'),
+                              child: const Icon(Icons.filter_alt_rounded),
+                            ),
+                          ),
+                          onChanged: (value) => _onSearchChanged(value ?? ''),
+                          maxLines: 1,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                ..._buildBody(),
-              ],
+                  ..._buildBody(),
+                ],
+              ),
             ),
           );
         },
@@ -423,23 +408,28 @@ class _EarlyPayoutsListScreenState extends State<EarlyPayoutsListScreen> {
       case DataUiStatus.loaded:
         final onViewHistory = widget.onViewHistory;
         return [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(0, 4, 0, 88),
-            sliver: SliverList.builder(
-              itemCount: provider.items.length,
-              itemBuilder: (context, index) {
-                final request = provider.items[index];
-                return MyEarlyPayoutListCard(
-                  request: request,
-                  statusLabels: provider.statuses,
-                  showEmployee: widget.showEmployee,
-                  onTap: () => _openDetails(request.id),
-                  onViewHistory: onViewHistory == null
-                      ? null
-                      : () => onViewHistory(request),
-                );
-              },
-            ),
+          SliverMainAxisGroup(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(0, 4, 0, 0),
+                sliver: SliverList.builder(
+                  itemCount: provider.items.length,
+                  itemBuilder: (context, index) {
+                    final request = provider.items[index];
+                    return MyEarlyPayoutListCard(
+                      request: request,
+                      statusLabels: provider.statuses,
+                      showEmployee: widget.showEmployee,
+                      onTap: () => _openDetails(request.id),
+                      onViewHistory: onViewHistory == null
+                          ? null
+                          : () => onViewHistory(request),
+                    );
+                  },
+                ),
+              ),
+              PagedListFooter(list: provider.list),
+            ],
           ),
         ];
     }

@@ -22,7 +22,7 @@ import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
@@ -69,7 +69,6 @@ class EmergencyAdvancePayoutsScreen extends StatefulWidget {
 
 class _EmergencyAdvancePayoutsScreenState
     extends State<EmergencyAdvancePayoutsScreen> {
-  final _jumpController = TextEditingController();
   final _searchController = TextEditingController();
   // One per searchable dropdown, owned here rather than in the filter drawer, so
   // EntityFilterDropdown keeps showing a server-searched pick when the drawer is
@@ -106,8 +105,8 @@ class _EmergencyAdvancePayoutsScreenState
       'waiting to be resolved. Nothing has been paid yet.',
       type: ToastType.success,
     );
-    // Newest first, so the new requests are on page one.
-    unawaited(provider.goToFirstPage());
+    // Newest first, so the new requests are at the top.
+    unawaited(provider.fetchRecords());
   }
 
   void _openReports() {
@@ -168,7 +167,6 @@ class _EmergencyAdvancePayoutsScreenState
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _filterCompanySearchController.dispose();
     _filterEmployeeSearchController.dispose();
@@ -263,9 +261,9 @@ class _EmergencyAdvancePayoutsScreenState
       'Recorded — waiting to be resolved. Nothing has been paid yet.',
       type: ToastType.success,
     );
-    // Newest first, so the new record is on page one. Resolving it is the next
+    // Newest first, so the new record is at the top. Resolving it is the next
     // thing anyone does with it, so go straight there.
-    unawaited(provider.goToFirstPage());
+    unawaited(provider.fetchRecords());
     _openDetails(record.id);
   }
 
@@ -324,89 +322,76 @@ class _EmergencyAdvancePayoutsScreenState
     return AppShell(
       currentRoute: AppRoutes.emergencyAdvancePayouts,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.items.isEmpty
-          ? null
-          : PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            ),
       floatingActionButton: _buildFab(provider),
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              key: const PageStorageKey(AppRoutes.emergencyAdvancePayouts),
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: 'Emergency Advance & Early Payouts',
-                  subtitle: provider.selectedCompany?.name,
-                  actions: [
-                    if (provider.hasViewPermission &&
-                        provider.utilsStatus == DataUiStatus.loaded &&
-                        provider.selectedCompanyId != null)
-                      IconButton(
-                        tooltip: 'Summary',
-                        onPressed: _openSummary,
-                        icon: const Icon(Icons.insights_rounded),
-                      ),
-                    if (provider.hasViewPermission)
-                      IconButton(
-                        tooltip: 'Reports',
-                        onPressed: _openReports,
-                        icon: const Icon(Icons.assessment_outlined),
-                      ),
-                  ],
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        bottom: 8,
-                        top: 6,
-                      ),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint:
-                            'Search by employee, pay period, reason, #record...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: 'Emergency Advance Filters',
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: Badge(
-                            isLabelVisible: provider.activeFilterCount > 0,
-                            label: Text('${provider.activeFilterCount}'),
-                            child: const Icon(Icons.filter_alt_rounded),
-                          ),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                key: const PageStorageKey(AppRoutes.emergencyAdvancePayouts),
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: 'Emergency Advance & Early Payouts',
+                    subtitle: provider.selectedCompany?.name,
+                    actions: [
+                      if (provider.hasViewPermission &&
+                          provider.utilsStatus == DataUiStatus.loaded &&
+                          provider.selectedCompanyId != null)
+                        IconButton(
+                          tooltip: 'Summary',
+                          onPressed: _openSummary,
+                          icon: const Icon(Icons.insights_rounded),
                         ),
-                        onChanged: (value) => _onSearchChanged(value ?? ''),
-                        maxLines: 1,
+                      if (provider.hasViewPermission)
+                        IconButton(
+                          tooltip: 'Reports',
+                          onPressed: _openReports,
+                          icon: const Icon(Icons.assessment_outlined),
+                        ),
+                    ],
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          bottom: 8,
+                          top: 6,
+                        ),
+                        child: CustomTextFormField(
+                          controller: _searchController,
+                          hint:
+                              'Search by employee, pay period, reason, #record...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffix: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.close_rounded),
+                                )
+                              : null,
+                          suffixIcon: IconButton(
+                            tooltip: 'Emergency Advance Filters',
+                            onPressed: () =>
+                                Scaffold.of(context).openEndDrawer(),
+                            icon: Badge(
+                              isLabelVisible: provider.activeFilterCount > 0,
+                              label: Text('${provider.activeFilterCount}'),
+                              child: const Icon(Icons.filter_alt_rounded),
+                            ),
+                          ),
+                          onChanged: (value) => _onSearchChanged(value ?? ''),
+                          maxLines: 1,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                ..._buildBody(provider),
-              ],
+                  ..._buildBody(provider),
+                ],
+              ),
             ),
           );
         },
@@ -534,23 +519,28 @@ class _EmergencyAdvancePayoutsScreenState
         ];
       case DataUiStatus.loaded:
         return [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(0, 4, 0, 88),
-            sliver: SliverList.builder(
-              itemCount: provider.items.length,
-              itemBuilder: (context, index) {
-                final item = provider.items[index];
-                return EmergencyAdvancePayoutListCard(
-                  item: item,
-                  statusLabels: provider.statuses,
-                  onTap: () => _openDetails(item.id),
-                  onNextStep: (step) => _openStep(item.id, step),
-                  onViewHistory: provider.hasAuditViewPermission
-                      ? () => _openHistoryById(item)
-                      : null,
-                );
-              },
-            ),
+          SliverMainAxisGroup(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(0, 4, 0, 0),
+                sliver: SliverList.builder(
+                  itemCount: provider.items.length,
+                  itemBuilder: (context, index) {
+                    final item = provider.items[index];
+                    return EmergencyAdvancePayoutListCard(
+                      item: item,
+                      statusLabels: provider.statuses,
+                      onTap: () => _openDetails(item.id),
+                      onNextStep: (step) => _openStep(item.id, step),
+                      onViewHistory: provider.hasAuditViewPermission
+                          ? () => _openHistoryById(item)
+                          : null,
+                    );
+                  },
+                ),
+              ),
+              PagedListFooter(list: provider.list),
+            ],
           ),
         ];
     }

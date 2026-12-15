@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/salaryAdvance/employee_early_payout_models.dart';
@@ -112,6 +113,7 @@ class _FakeRepository implements EmployeeEarlyPayoutRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     listCalls.add({
       'companyId': companyId,

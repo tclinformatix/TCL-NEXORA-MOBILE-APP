@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/salaryAdvance/emergency_advance_payout_models.dart';
 import '../../models/salaryAdvance/employee_early_payout_models.dart';
@@ -156,6 +157,7 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return EmergencyAdvancePayoutListResponse.fromJson(
       await getJson(
@@ -174,6 +176,7 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch emergency advances',
+        cancelToken: cancelToken,
       ),
     );
   }

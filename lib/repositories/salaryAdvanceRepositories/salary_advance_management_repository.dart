@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'dart:convert';
 
 import '../../models/audit_history_models.dart';
@@ -97,6 +98,7 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final params = <String, dynamic>{
       if (companyId != null) 'company_id': companyId,
@@ -116,6 +118,7 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
       queryParams: params.isEmpty ? null : params,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
 
     final decoded = apiService.safeDecode(response.data);
