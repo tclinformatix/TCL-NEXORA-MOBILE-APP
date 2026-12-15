@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/salary/salary_structure_models.dart';
 import '../../models/salary/salary_type_common_models.dart';
@@ -34,12 +35,14 @@ class SalaryStructureRepository {
     String endpoint, {
     Map<String, dynamic>? queryParams,
     required String failureMessage,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       endpoint,
       queryParams: queryParams,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (!_isSuccess(response.statusCode)) {
@@ -129,6 +132,7 @@ class SalaryStructureRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return SalaryStructuresListResponseModel.fromJson(
       await _getJson(
@@ -144,6 +148,7 @@ class SalaryStructureRepository {
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch salary structures',
+        cancelToken: cancelToken,
       ),
     );
   }
@@ -307,6 +312,7 @@ class SalaryStructureRepository {
     bool? isActive,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return SalaryStructureEmployeesResponseModel.fromJson(
       await _getJson(
@@ -318,6 +324,7 @@ class SalaryStructureRepository {
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch the assigned employees',
+        cancelToken: cancelToken,
       ),
     );
   }

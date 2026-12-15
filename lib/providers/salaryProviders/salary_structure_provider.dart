@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -9,13 +10,13 @@ import '../../models/utils_paginated_list_model.dart';
 import '../../repositories/salaryRepositories/salary_structure_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
 /// The Salary Structures list screen's state.
 ///
@@ -103,11 +104,9 @@ class SalaryStructureProvider extends ChangeNotifier
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
   DataUiStatus _optionsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
   String? _historyByIdError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
@@ -115,11 +114,11 @@ class SalaryStructureProvider extends ChangeNotifier
   /// The company-scoped salary grade list of the filter drawer. A failure here
   /// leaves that dropdown empty; it never blocks the list.
   DataUiStatus get optionsStatus => _optionsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get historyByIdError => _historyByIdError;
 
   // ── Filters ───────────────────────────────────────────────────────────────
@@ -179,25 +178,14 @@ class SalaryStructureProvider extends ChangeNotifier
 
   // ── List data ─────────────────────────────────────────────────────────────
 
-  List<SalaryStructureModel> _structures = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
+  late final list = PagedList<SalaryStructureModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load salary structures',
+  );
 
-  /// Bumped per list request (and on reset): only the latest one may land, so
-  /// a slow answer to an earlier filter can never overwrite a newer one.
-  int _listToken = 0;
-
-  List<SalaryStructureModel> get structures => _structures;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  List<SalaryStructureModel> get structures => list.items;
 
   // ── History ───────────────────────────────────────────────────────────────
 
@@ -315,9 +303,7 @@ class SalaryStructureProvider extends ChangeNotifier
     if (id != null) {
       await Future.wait([fetchStructures(), _loadScopedOptions()]);
     } else {
-      _listToken++;
-      _structures = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
     }
   }
@@ -360,9 +346,7 @@ class SalaryStructureProvider extends ChangeNotifier
     if (_selectedCompanyId != null) {
       await Future.wait([fetchStructures(), _loadScopedOptions()]);
     } else if (companyChanged) {
-      _listToken++;
-      _structures = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
     }
   }
@@ -378,96 +362,42 @@ class SalaryStructureProvider extends ChangeNotifier
 
   Future<void> clearSearch() => handleSearch('');
 
-  // ── Pagination ────────────────────────────────────────────────────────────
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchStructures(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchStructures(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchStructures(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchStructures(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchStructures(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchStructures(page: 1);
-  }
-
   // ── List ──────────────────────────────────────────────────────────────────
 
-  Future<void> fetchStructures({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchStructures(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchStructures(page: 1);
-      return;
-    }
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
-
-    final token = ++_listToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchStructures(
-        companyId: companyId,
-        salaryGradeId: _selectedGradeId,
-        salaryType: _selectedSalaryType,
-        isActive: _selectedStatus,
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (token != _listToken) return;
-      _structures = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _listStatus = response.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load salary structures';
-      notifyListeners();
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = _networkError;
-      notifyListeners();
-    }
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchStructures({bool silent = false}) async {
+    if (_selectedCompanyId == null) return;
+    await list.refresh(silent: silent);
   }
 
-  /// Reloads the page the list is on after the details page changed a record.
-  /// After a delete, a page that held only that row steps back one page (the
-  /// backend answers 404 for a page past the end).
-  Future<void> refreshList({bool afterDelete = false}) {
-    final page = _currentPage ?? 1;
-    final emptiesPage = afterDelete && _structures.length == 1 && page > 1;
-    return fetchStructures(page: emptiesPage ? page - 1 : page);
+  Future<PageResult<SalaryStructureModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchStructures(
+      companyId: _selectedCompanyId!,
+      salaryGradeId: _selectedGradeId,
+      salaryType: _selectedSalaryType,
+      isActive: _selectedStatus,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
+  }
+
+  /// Reads the loaded rows again and keeps the place on screen. The details
+  /// provider shares no state with this one, so its screen calls this after a
+  /// change there.
+  Future<void> refreshList() {
+    return fetchStructures(silent: true);
   }
 
   // ── Create / clone ────────────────────────────────────────────────────────
@@ -491,7 +421,7 @@ class SalaryStructureProvider extends ChangeNotifier
     } catch (_) {
       CustomToast.showToast(_networkError, type: ToastType.error);
     }
-    if (success) await fetchStructures(page: 1);
+    if (success) await fetchStructures();
     return success;
   }
 
@@ -514,7 +444,7 @@ class SalaryStructureProvider extends ChangeNotifier
     } catch (_) {
       CustomToast.showToast(_networkError, type: ToastType.error);
     }
-    if (success) await fetchStructures(page: 1);
+    if (success) await fetchStructures(silent: true);
     return success;
   }
 
@@ -562,20 +492,9 @@ class SalaryStructureProvider extends ChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'grade': _selectedGradeId,
       'salaryType': _selectedSalaryType,
@@ -591,22 +510,16 @@ class SalaryStructureProvider extends ChangeNotifier
     _selectedSalaryType = state['salaryType'] as String?;
     _selectedStatus = state['status'] as bool?;
     _searchQuery = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
-    _listToken++;
-
     _permissionStatus = DataUiStatus.initial;
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _historyByIdStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
     _historyByIdError = null;
 
     _companies = const [];
@@ -618,9 +531,7 @@ class SalaryStructureProvider extends ChangeNotifier
     _searchQuery = null;
     _resetScopedOptions();
 
-    _structures = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
 
     _historyById = null;
     _lastHistoryByIdId = null;

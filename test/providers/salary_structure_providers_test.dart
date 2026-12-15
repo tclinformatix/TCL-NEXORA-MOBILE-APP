@@ -134,17 +134,6 @@ void main() {
       expect(provider.listStatus, DataUiStatus.empty);
     });
 
-    test('the page size is kept across navigation', () async {
-      final repo = FakeSalaryStructureRepository();
-      final provider = SalaryStructureProvider(repository: repo);
-      await provider.fetchUtils();
-
-      await provider.changePageSize(5);
-
-      expect(repo.listQueries.last['page'], 1);
-      expect(repo.listQueries.last['page_size'], 5);
-    });
-
     testWidgets('create refreshes the first page and reports success', (
       tester,
     ) async {
@@ -195,25 +184,6 @@ void main() {
       });
       expect(repo.listQueries.last['page'], 1);
       await _settleToasts(tester);
-    });
-
-    test('refreshList steps back a page when a delete empties it', () async {
-      final repo = FakeSalaryStructureRepository(
-        structures: [for (var i = 1; i <= 3; i++) structure(id: i)],
-      );
-      final provider = SalaryStructureProvider(repository: repo);
-      await provider.fetchUtils();
-      await provider.changePageSize(5);
-      // Pretend the user is on page 2 with a single row.
-      repo.structures = [for (var i = 1; i <= 6; i++) structure(id: i)];
-      await provider.fetchStructures(page: 2);
-      expect(provider.currentPage, 2);
-      expect(provider.structures.length, 1);
-
-      repo.structures = repo.structures.take(5).toList();
-      await provider.refreshList(afterDelete: true);
-
-      expect(repo.listQueries.last['page'], 1);
     });
   });
 
@@ -369,15 +339,31 @@ void main() {
       },
     );
 
-    test('the employees page size is kept', () async {
+    test('the next page of employees keeps the structure and search', () async {
       final repo = FakeSalaryStructureRepository();
+      final one = repo.employees.first;
+      repo.employees = [
+        for (var i = 1; i <= 40; i++)
+          SalaryStructureEmployeeModel(
+            id: i,
+            employeeCode: 'EMP-${i + 100}',
+            employeeFullName: one.employeeFullName,
+            salaryType: one.salaryType,
+            isActive: one.isActive,
+          ),
+      ];
       final provider = SalaryStructureDetailsProvider(repository: repo);
       await provider.fetchEmployees(3);
+      await provider.searchEmployees(3, 'emp-1');
+      expect(provider.employees, hasLength(30));
 
-      await provider.changeEmployeesPageSize(3, 5);
+      await provider.employeesList.loadMore();
 
-      expect(repo.employeeQueries.last['page'], 1);
-      expect(repo.employeeQueries.last['page_size'], 5);
+      expect(repo.employeeQueries.last['id'], 3);
+      expect(repo.employeeQueries.last['page'], 2);
+      expect(repo.employeeQueries.last['search'], 'emp-1');
+      expect(provider.employees, hasLength(40));
+      expect(provider.employeesCount, 40);
     });
 
     test('a failed employees load is an error state', () async {

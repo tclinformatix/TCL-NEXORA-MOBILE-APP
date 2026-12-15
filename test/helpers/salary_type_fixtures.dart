@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/salary/salary_allowance_type_models.dart';
@@ -235,6 +236,7 @@ class FakeSalaryAllowanceTypeRepository extends Fake
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) {
     listQueries.add({
       'company_id': companyId,
@@ -477,6 +479,7 @@ class FakeSalaryDeductionTypeRepository extends Fake
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) {
     listQueries.add({
       'company_id': companyId,

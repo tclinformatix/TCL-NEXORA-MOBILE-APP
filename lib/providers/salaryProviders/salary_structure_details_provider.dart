@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -8,12 +9,12 @@ import '../../models/salary/salary_type_common_models.dart';
 import '../../repositories/salaryRepositories/salary_structure_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
+import '../common/paged_list.dart';
 
 /// The Salary Structure details page's state: the structure itself, its
 /// components (allowance and deduction types) and the employees assigned to it.
@@ -330,79 +331,58 @@ class SalaryStructureDetailsProvider extends ChangeNotifier
 
   // ── Assigned employees ────────────────────────────────────────────────────
 
-  DataUiStatus _employeesStatus = DataUiStatus.initial;
-  String? _employeesError;
-  List<SalaryStructureEmployeeModel> _employees = const [];
-  int _employeesCount = 0;
-  int? _employeesCurrentPage;
-  int? _employeesTotalPages;
-  int _employeesPageSize = PaginationUtils.defaultPageSize;
+  late final employeesList = PagedList<SalaryStructureEmployeeModel>(
+    fetch: _fetchEmployeesPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load assigned employees',
+  );
+  int? _employeesStructureId;
   String? _employeesSearch;
   bool? _employeesStatusFilter;
-  int _employeesToken = 0;
 
-  DataUiStatus get employeesStatus => _employeesStatus;
-  String? get employeesError => _employeesError;
-  List<SalaryStructureEmployeeModel> get employees => _employees;
+  DataUiStatus get employeesStatus => employeesList.status;
+  String? get employeesError => employeesList.error;
+  List<SalaryStructureEmployeeModel> get employees => employeesList.items;
 
   /// How many employees match the current search and status filter.
-  int get employeesCount => _employeesCount;
-  int? get employeesCurrentPage => _employeesCurrentPage;
-  int? get employeesTotalPages => _employeesTotalPages;
-  int get employeesPageSize => _employeesPageSize;
+  int get employeesCount => employeesList.count;
   String? get employeesSearch => _employeesSearch;
   bool? get employeesStatusFilter => _employeesStatusFilter;
 
   bool get employeesFiltered =>
       _employeesSearch != null || _employeesStatusFilter != null;
 
-  bool get employeesCanGoPrevious =>
-      _employeesCurrentPage != null && _employeesCurrentPage! > 1;
-  bool get employeesCanGoNext =>
-      _employeesCurrentPage != null &&
-      _employeesTotalPages != null &&
-      _employeesCurrentPage! < _employeesTotalPages!;
-
   List<SalaryTypeFlagOption> get employeeStatusOptions => const [
     SalaryTypeFlagOption(true, 'Active'),
     SalaryTypeFlagOption(false, 'Inactive'),
   ];
 
-  /// Loads page [page] (the first by default) of the structure's assigned
-  /// employees with the current search and status filter. The latest request
-  /// wins, so a slow answer to an earlier search never overwrites a newer one.
-  Future<void> fetchEmployees(int id, {int? page}) async {
-    final token = ++_employeesToken;
-    _employeesStatus = DataUiStatus.loading;
-    _employeesError = null;
-    notifyListeners();
+  /// Reads the employees assigned to structure [id] from the start, with the
+  /// search and status filter in force. [silent] keeps the rows on screen.
+  Future<void> fetchEmployees(int id, {bool silent = false}) {
+    _employeesStructureId = id;
+    return employeesList.refresh(silent: silent);
+  }
 
-    try {
-      final response = await _repository.fetchEmployees(
-        id,
-        search: _employeesSearch,
-        isActive: _employeesStatusFilter,
-        page: page,
-        pageSize: _employeesPageSize,
-      );
-      if (token != _employeesToken) return;
-      _employees = response.results;
-      _employeesCount = response.count;
-      _employeesCurrentPage = response.currentPage;
-      _employeesTotalPages = response.totalPages;
-      _employeesStatus = response.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (e) {
-      if (token != _employeesToken) return;
-      _employeesStatus = DataUiStatus.error;
-      _employeesError = e.message ?? 'Failed to load assigned employees';
-    } catch (_) {
-      if (token != _employeesToken) return;
-      _employeesStatus = DataUiStatus.error;
-      _employeesError = _networkError;
-    }
-    notifyListeners();
+  Future<PageResult<SalaryStructureEmployeeModel>> _fetchEmployeesPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchEmployees(
+      _employeesStructureId!,
+      search: _employeesSearch,
+      isActive: _employeesStatusFilter,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   Future<void> searchEmployees(int id, String query) async {
@@ -424,50 +404,6 @@ class SalaryStructureDetailsProvider extends ChangeNotifier
     _employeesSearch = null;
     _employeesStatusFilter = null;
     await fetchEmployees(id);
-  }
-
-  Future<void> goToFirstEmployeesPage(int id) async {
-    if (_employeesCurrentPage == 1) return;
-    await fetchEmployees(id, page: 1);
-  }
-
-  Future<void> goToPreviousEmployeesPage(int id) async {
-    if (!employeesCanGoPrevious) return;
-    await fetchEmployees(id, page: _employeesCurrentPage! - 1);
-  }
-
-  Future<void> goToNextEmployeesPage(int id) async {
-    if (!employeesCanGoNext) return;
-    await fetchEmployees(id, page: _employeesCurrentPage! + 1);
-  }
-
-  Future<void> goToLastEmployeesPage(int id) async {
-    if (_employeesCurrentPage == _employeesTotalPages) return;
-    await fetchEmployees(id, page: _employeesTotalPages);
-  }
-
-  Future<void> jumpToEmployeesPage(int id, int page) async {
-    if (_employeesTotalPages == null ||
-        page < 1 ||
-        page > _employeesTotalPages!) {
-      return;
-    }
-    await fetchEmployees(id, page: page);
-  }
-
-  Future<void> changeEmployeesPageSize(int id, int pageSize) async {
-    if (_employeesPageSize == pageSize) return;
-    _employeesPageSize = pageSize;
-    notifyListeners();
-    await fetchEmployees(id, page: 1);
-  }
-
-  /// Reloads the page the tab is on, stepping back one when the page is gone
-  /// (the backend answers 404 for a page past the end).
-  Future<void> _refreshEmployees(int id, {int removed = 0}) {
-    final page = _employeesCurrentPage ?? 1;
-    final emptiesPage = removed >= _employees.length && page > 1;
-    return fetchEmployees(id, page: emptiesPage ? page - 1 : page);
   }
 
   /// Every employee assigned to the structure, regardless of the tab's search
@@ -592,7 +528,7 @@ class SalaryStructureDetailsProvider extends ChangeNotifier
     if (success) {
       await Future.wait([
         fetchDetails(id, force: true, silent: true),
-        fetchEmployees(id, page: 1),
+        fetchEmployees(id),
       ]);
     }
     return success;
@@ -631,7 +567,7 @@ class SalaryStructureDetailsProvider extends ChangeNotifier
       if (isSelectionMode) cancelRemovalSelection();
       await Future.wait([
         fetchDetails(id, force: true, silent: true),
-        _refreshEmployees(id, removed: employeeCodes.length),
+        fetchEmployees(id, silent: true),
       ]);
     }
     return success;
@@ -677,8 +613,6 @@ class SalaryStructureDetailsProvider extends ChangeNotifier
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetState() {
-    _employeesToken++;
-
     _permissionStatus = DataUiStatus.initial;
     _hasViewPermission = false;
     _hasCreatePermission = false;
@@ -696,12 +630,8 @@ class SalaryStructureDetailsProvider extends ChangeNotifier
     _busyComponent = null;
     _addingComponents = false;
 
-    _employeesStatus = DataUiStatus.initial;
-    _employeesError = null;
-    _employees = const [];
-    _employeesCount = 0;
-    _employeesCurrentPage = null;
-    _employeesTotalPages = null;
+    employeesList.reset();
+    _employeesStructureId = null;
     _employeesSearch = null;
     _employeesStatusFilter = null;
     _allAssigned = const [];

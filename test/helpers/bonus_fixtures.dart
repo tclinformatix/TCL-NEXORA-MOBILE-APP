@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/salary/bonus_record_models.dart';
@@ -198,6 +199,7 @@ class FakeBonusTypeRepository extends Fake implements BonusTypeRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) {
     listQueries.add({
       'company_id': companyId,
@@ -600,6 +602,7 @@ class FakeBonusRecordRepository extends Fake implements BonusRecordRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) {
     listQueries.add({
       'company_id': companyId,

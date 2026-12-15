@@ -124,7 +124,10 @@ void main() {
     expect(find.text('Inactive'), findsOneWidget);
     // The description is on the details, not the card.
     expect(
-      find.textContaining('Directors and heads of department.', findRichText: true),
+      find.textContaining(
+        'Directors and heads of department.',
+        findRichText: true,
+      ),
       findsNothing,
     );
   });
@@ -139,7 +142,7 @@ void main() {
     expect(query['is_active'], isNull);
     expect(query['min_salary'], '');
     expect(query['search'], isNull);
-    expect(query['page_size'], 20);
+    expect(query['page_size'], 30);
   });
 
   testWidgets('says so when there are no grades', (tester) async {

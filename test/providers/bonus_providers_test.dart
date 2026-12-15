@@ -419,6 +419,35 @@ void main() {
       });
     });
 
+    test('scrolling further keeps the rows that were selected', () async {
+      final repo = FakeBonusRecordRepository(
+        records: [
+          for (var i = 40; i >= 1; i--)
+            bonusRecord(
+              id: i,
+              employeeId: 'EMP-$i',
+              employeeName: 'Employee $i',
+            ),
+        ],
+      );
+      final provider = BonusRecordProvider(repository: repo);
+      await provider.fetchUtils();
+      provider
+        ..enterSelectionMode(40)
+        ..toggleSelection(39);
+
+      await provider.list.loadMore();
+      provider.toggleSelection(1);
+
+      expect(provider.bonusRecords, hasLength(40));
+      expect(provider.selectedIds, {40, 39, 1});
+
+      // A selected record that has gone can no longer be reviewed.
+      repo.records = repo.records.where((r) => r.id != 39).toList();
+      await provider.refreshList();
+      expect(provider.selectedIds, {40, 1});
+    });
+
     testWidgets('create refreshes the first page and reports success', (
       tester,
     ) async {
@@ -433,21 +462,6 @@ void main() {
       expect(repo.created.single['employee'], 'EMP-001');
       expect(repo.listQueries.last['page'], 1);
       await _settleToasts(tester);
-    });
-
-    test('refreshList steps back a page after deleting its only row', () async {
-      final repo = FakeBonusRecordRepository();
-      final provider = BonusRecordProvider(repository: repo);
-      await provider.fetchUtils();
-      await provider.changePageSize(3);
-      await provider.goToNextPage();
-      expect(provider.bonusRecords, hasLength(1));
-      repo.records = repo.records.sublist(0, 3);
-
-      await provider.refreshList(afterDelete: true);
-
-      expect(repo.listQueries.last['page'], 1);
-      expect(provider.currentPage, 1);
     });
   });
 

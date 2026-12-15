@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/salary/salary_structure_models.dart';
@@ -613,6 +614,7 @@ class FakeSalaryStructureRepository extends Fake
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) {
     listQueries.add({
       'company_id': companyId,
@@ -731,6 +733,7 @@ class FakeSalaryStructureRepository extends Fake
     bool? isActive,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     employeeQueries.add({
       'id': pk,

@@ -31,7 +31,7 @@ void main() {
       expect(provider.listStatus, DataUiStatus.loaded);
       expect(provider.salaryGrades.map((g) => g.id), [3, 2, 1]);
       expect(repo.listQueries.single['company_id'], 7);
-      expect(repo.listQueries.single['page_size'], 20);
+      expect(repo.listQueries.single['page_size'], 30);
       expect(repo.listQueries.single['is_active'], isNull);
     });
 
@@ -97,7 +97,7 @@ void main() {
         expect(last['min_salary'], '20000');
         expect(last['max_salary'], '80000');
         expect(last['search'], 'senior');
-        expect(last['page'], isNull);
+        expect(last['page'], 1);
         expect(provider.hasActiveFilters, isTrue);
       },
     );
@@ -181,39 +181,21 @@ void main() {
     );
   });
 
-  group('pagination', () {
-    FakeSalaryGradeRepository twentyFive() => FakeSalaryGradeRepository(
-      grades: [for (var i = 25; i >= 1; i--) salaryGrade(id: i, name: 'G$i')],
-    );
-
-    test('walks pages and keeps the page size', () async {
-      final repo = twentyFive();
+  group('scrolling', () {
+    test('the next page is added below the rows on screen', () async {
+      final repo = FakeSalaryGradeRepository(
+        grades: [for (var i = 45; i >= 1; i--) salaryGrade(id: i)],
+      );
       final provider = SalaryGradeProvider(repository: repo);
       await provider.fetchUtils();
+      expect(provider.salaryGrades, hasLength(30));
+      expect(provider.list.hasMore, isTrue);
 
-      expect(provider.currentPage, 1);
-      expect(provider.totalPages, 2);
-      expect(provider.canGoNext, isTrue);
-      expect(provider.canGoPrevious, isFalse);
+      await provider.list.loadMore();
 
-      await provider.goToNextPage();
-      expect(provider.currentPage, 2);
-      expect(provider.salaryGrades, hasLength(5));
-
-      await provider.changePageSize(10);
-      expect(provider.pageSize, 10);
-      expect(provider.currentPage, 1);
-      expect(repo.listQueries.last['page'], 1);
-      expect(repo.listQueries.last['page_size'], 10);
-
-      await provider.goToLastPage();
-      expect(provider.currentPage, 3);
-      await provider.goToFirstPage();
-      expect(provider.currentPage, 1);
-      await provider.jumpToPage(2);
-      expect(provider.currentPage, 2);
-      await provider.jumpToPage(99);
-      expect(provider.currentPage, 2);
+      expect(repo.listQueries.last['page'], 2);
+      expect(provider.salaryGrades, hasLength(45));
+      expect(provider.list.hasMore, isFalse);
     });
   });
 
@@ -230,7 +212,7 @@ void main() {
       expect(ok, isTrue);
       expect(repo.created.single['grade_name'], 'New');
       expect(repo.listQueries, hasLength(asked + 1));
-      expect(repo.listQueries.last['page'], isNull);
+      expect(repo.listQueries.last['page'], 1);
       await _settleToasts(tester);
     });
 
@@ -253,20 +235,20 @@ void main() {
       await _settleToasts(tester);
     });
 
-    testWidgets('update stays on the page it was made from', (tester) async {
+    testWidgets('a refresh keeps the rows already loaded', (tester) async {
       await _withToasts(tester);
       final repo = FakeSalaryGradeRepository(
-        grades: [for (var i = 25; i >= 1; i--) salaryGrade(id: i)],
+        grades: [for (var i = 45; i >= 1; i--) salaryGrade(id: i)],
       );
       final provider = SalaryGradeProvider(repository: repo);
       await provider.fetchUtils();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
       final ok = await provider.updateSalaryGrade(3, {'grade_name': 'Renamed'});
 
       expect(ok, isTrue);
       expect(repo.updated.single.id, 3);
-      expect(repo.listQueries.last['page'], 2);
+      expect(repo.listQueries.last['page_size'], 60);
       await _settleToasts(tester);
     });
 
@@ -275,39 +257,38 @@ void main() {
     ) async {
       await _withToasts(tester);
       final repo = FakeSalaryGradeRepository(
-        grades: [for (var i = 25; i >= 1; i--) salaryGrade(id: i)],
+        grades: [for (var i = 45; i >= 1; i--) salaryGrade(id: i)],
       );
       final provider = SalaryGradeProvider(repository: repo);
       await provider.fetchUtils();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
       final ok = await provider.cloneSalaryGrade(3);
 
       expect(ok, isTrue);
       expect(repo.cloned, [3]);
-      expect(repo.listQueries.last['page'], isNull);
+      expect(repo.listQueries.last['page'], 1);
       await _settleToasts(tester);
     });
 
-    testWidgets('deleting a page\'s only row steps back a page', (
+    testWidgets('a refresh after a delete keeps the rows loaded', (
       tester,
     ) async {
       await _withToasts(tester);
       final repo = FakeSalaryGradeRepository(
-        grades: [for (var i = 21; i >= 1; i--) salaryGrade(id: i)],
+        grades: [for (var i = 31; i >= 1; i--) salaryGrade(id: i)],
       );
       final provider = SalaryGradeProvider(repository: repo);
       await provider.fetchUtils();
-      await provider.goToNextPage();
-      expect(provider.salaryGrades, hasLength(1));
+      await provider.list.loadMore();
+      expect(provider.salaryGrades, hasLength(31));
 
       final ok = await provider.deleteSalaryGrade(1);
 
       expect(ok, isTrue);
       expect(repo.deleted, [1]);
       expect(repo.listQueries.last['page'], 1);
-      expect(provider.currentPage, 1);
-      expect(provider.salaryGrades, hasLength(20));
+      expect(provider.salaryGrades, hasLength(30));
       await _settleToasts(tester);
     });
 

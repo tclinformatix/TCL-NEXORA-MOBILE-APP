@@ -206,7 +206,7 @@ void main() {
       expect(query['company_id'], 7);
       expect(query['category'], isNull);
       expect(query['is_active'], isNull);
-      expect(query['page_size'], 20);
+      expect(query['page_size'], 30);
     });
 
     testWidgets('says so when there are none', (tester) async {

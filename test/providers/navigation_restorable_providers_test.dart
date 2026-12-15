@@ -109,7 +109,7 @@ void main() {
   });
 
   test(
-    'a list that loads inside fetchUtils opens the saved page there',
+    'a list that loads inside fetchUtils starts at the top with its filters',
     () async {
       final repo = FakeBonusTypeRepository();
       final provider = BonusTypeProvider(repository: repo);
@@ -118,14 +118,14 @@ void main() {
         'calculationType': null,
         'taxable': null,
         'recurring': null,
-        'status': null,
+        'status': true,
         'search': null,
-        'page': 2,
       });
 
       await provider.fetchUtils();
 
-      expect(repo.listQueries.first['page'], 2);
+      expect(repo.listQueries.first['page'], 1);
+      expect(repo.listQueries.first['is_active'], true);
     },
   );
 }
