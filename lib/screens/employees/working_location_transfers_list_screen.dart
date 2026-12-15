@@ -15,7 +15,7 @@ import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'utils/employee_widgets.dart';
@@ -106,7 +106,6 @@ class WorkingLocationTransfersListScreen extends StatefulWidget {
 
 class _WorkingLocationTransfersListScreenState
     extends State<WorkingLocationTransfersListScreen> {
-  final _jumpController = TextEditingController();
   final _searchController = TextEditingController();
 
   Timer? _searchDebounce;
@@ -145,7 +144,6 @@ class _WorkingLocationTransfersListScreenState
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _searchDebounce?.cancel();
     super.dispose();
@@ -212,95 +210,83 @@ class _WorkingLocationTransfersListScreenState
     return AppShell(
       currentRoute: widget.currentRoute,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.items.isEmpty
-          ? null
-          : PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            ),
       floatingActionButton: _buildFab(),
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              key: PageStorageKey(widget.currentRoute),
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: widget.title,
-                  subtitle: widget.subtitle,
-                  // With no search field there is nowhere to put the filter icon
-                  // but the app bar.
-                  actions: searchHint != null
-                      ? null
-                      : [
-                          IconButton(
-                            tooltip: widget.filtersTooltip,
-                            onPressed: () =>
-                                Scaffold.of(context).openEndDrawer(),
-                            icon: Badge(
-                              isLabelVisible: _provider.activeFilterCount > 0,
-                              label: Text('${_provider.activeFilterCount}'),
-                              child: const Icon(Icons.filter_alt_rounded),
-                            ),
-                          ),
-                        ],
-                  appBarBottomWidget: searchHint == null
-                      ? null
-                      : PreferredSize(
-                          preferredSize: const Size.fromHeight(
-                            kToolbarHeight + 6,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.only(
-                              left: 16,
-                              right: 16,
-                              bottom: 8,
-                              top: 6,
-                            ),
-                            child: CustomTextFormField(
-                              controller: _searchController,
-                              hint: searchHint,
-                              prefixIcon: const Icon(Icons.search_rounded),
-                              suffix: _searchController.text.isNotEmpty
-                                  ? IconButton(
-                                      onPressed: _clearSearch,
-                                      icon: const Icon(Icons.close_rounded),
-                                    )
-                                  : null,
-                              suffixIcon: IconButton(
-                                tooltip: widget.filtersTooltip,
-                                onPressed: () =>
-                                    Scaffold.of(context).openEndDrawer(),
-                                icon: Badge(
-                                  isLabelVisible:
-                                      _provider.activeFilterCount > 0,
-                                  label: Text('${_provider.activeFilterCount}'),
-                                  child: const Icon(Icons.filter_alt_rounded),
-                                ),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                key: PageStorageKey(widget.currentRoute),
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: widget.title,
+                    subtitle: widget.subtitle,
+                    // With no search field there is nowhere to put the filter icon
+                    // but the app bar.
+                    actions: searchHint != null
+                        ? null
+                        : [
+                            IconButton(
+                              tooltip: widget.filtersTooltip,
+                              onPressed: () =>
+                                  Scaffold.of(context).openEndDrawer(),
+                              icon: Badge(
+                                isLabelVisible: _provider.activeFilterCount > 0,
+                                label: Text('${_provider.activeFilterCount}'),
+                                child: const Icon(Icons.filter_alt_rounded),
                               ),
-                              onChanged: (value) =>
-                                  _onSearchChanged(value ?? ''),
-                              maxLines: 1,
+                            ),
+                          ],
+                    appBarBottomWidget: searchHint == null
+                        ? null
+                        : PreferredSize(
+                            preferredSize: const Size.fromHeight(
+                              kToolbarHeight + 6,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                left: 16,
+                                right: 16,
+                                bottom: 8,
+                                top: 6,
+                              ),
+                              child: CustomTextFormField(
+                                controller: _searchController,
+                                hint: searchHint,
+                                prefixIcon: const Icon(Icons.search_rounded),
+                                suffix: _searchController.text.isNotEmpty
+                                    ? IconButton(
+                                        onPressed: _clearSearch,
+                                        icon: const Icon(Icons.close_rounded),
+                                      )
+                                    : null,
+                                suffixIcon: IconButton(
+                                  tooltip: widget.filtersTooltip,
+                                  onPressed: () =>
+                                      Scaffold.of(context).openEndDrawer(),
+                                  icon: Badge(
+                                    isLabelVisible:
+                                        _provider.activeFilterCount > 0,
+                                    label: Text(
+                                      '${_provider.activeFilterCount}',
+                                    ),
+                                    child: const Icon(Icons.filter_alt_rounded),
+                                  ),
+                                ),
+                                onChanged: (value) =>
+                                    _onSearchChanged(value ?? ''),
+                                maxLines: 1,
+                              ),
                             ),
                           ),
-                        ),
-                ),
-                ..._buildBody(),
-              ],
+                  ),
+                  ..._buildBody(),
+                ],
+              ),
             ),
           );
         },
@@ -402,7 +388,7 @@ class _WorkingLocationTransfersListScreenState
             message:
                 provider.listError ??
                 'Failed to load working location transfers',
-            onRetry: () => provider.fetchTransfers(page: 1),
+            onRetry: () => provider.fetchTransfers(),
           ),
         ];
       case DataUiStatus.empty:
@@ -424,7 +410,7 @@ class _WorkingLocationTransfersListScreenState
         final onViewHistory = widget.onViewHistory;
         return [
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(0, 4, 0, 88),
+            padding: const EdgeInsets.only(top: 4),
             sliver: SliverList.builder(
               itemCount: provider.items.length,
               itemBuilder: (context, index) {
@@ -441,6 +427,7 @@ class _WorkingLocationTransfersListScreenState
               },
             ),
           ),
+          PagedListFooter(list: provider.list),
         ];
     }
   }

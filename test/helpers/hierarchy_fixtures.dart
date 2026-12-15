@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/employee/employee_common_models.dart';
@@ -193,7 +194,7 @@ HierarchyIntegrity sampleIntegrity({
 }) {
   final start = (unassignedPage - 1) * pageSize;
   final rows = [
-    for (var i = start; i < start + pageSize && i < 25; i++)
+    for (var i = start; i < start + pageSize && i < 45; i++)
       {
         'employee_id': 'EMP-${100 + i}',
         'employee_name': 'Person ${100 + i}',
@@ -202,13 +203,13 @@ HierarchyIntegrity sampleIntegrity({
       },
   ];
   return HierarchyIntegrity.fromJson({
-    'issue_count': 26,
+    'issue_count': 46,
     'employees_without_reporting_line': _section(
       rows,
-      count: 25,
+      count: 45,
       page: unassignedPage,
       pageSize: pageSize,
-      totalPages: (25 / pageSize).ceil(),
+      totalPages: (45 / pageSize).ceil(),
     ),
     'lines_managed_by_inactive_employees': _section([
       {
@@ -295,6 +296,7 @@ class FakeEmployeeHierarchyRepository extends Fake
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     lineRequests.add({
       'company': companyId,
@@ -396,6 +398,7 @@ class FakeEmployeeHierarchyRepository extends Fake
     required int companyId,
     int pageSize = 20,
     Map<HierarchyIssueKind, int> pages = const {},
+    CancelToken? cancelToken,
   }) async {
     integrityRequests.add({
       'pageSize': pageSize,

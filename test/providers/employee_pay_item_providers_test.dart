@@ -65,7 +65,7 @@ void main() {
         expect(provider.listStatus, DataUiStatus.loaded);
         expect(provider.items.map((i) => i.id), [3, 2, 1]);
         expect(repo.listQueries.single['company_id'], 7);
-        expect(repo.listQueries.single['page_size'], 20);
+        expect(repo.listQueries.single['page_size'], 30);
       });
 
       test('asks for the type list only, in one call', () async {
@@ -99,18 +99,17 @@ void main() {
       test('a change of filter goes back to the first page', () async {
         final (provider, repo) = _list(kind);
         repo.items = [
-          for (var i = 1; i <= 7; i++)
+          for (var i = 1; i <= 40; i++)
             payItem(kind, id: i, employeeId: 'EMP-$i'),
         ];
         await provider.fetchUtils();
-        await provider.changePageSize(5);
-        await provider.goToNextPage();
-        expect(provider.currentPage, 2);
+        await provider.list.loadMore();
+        expect(provider.list.items, hasLength(40));
 
         await provider.selectStatus(true);
 
         expect(repo.listQueries.last['page'], 1);
-        expect(provider.currentPage, 1);
+        expect(provider.list.items, hasLength(30));
       });
 
       test('a new company drops the type pick', () async {
@@ -153,7 +152,7 @@ void main() {
         expect(provider.listStatus, DataUiStatus.empty);
 
         repo.listError = payItemError('Company ID is required');
-        await provider.fetchItems(page: 1);
+        await provider.fetchItems();
         expect(provider.listStatus, DataUiStatus.error);
         expect(provider.listError, 'Company ID is required');
       });
@@ -175,12 +174,11 @@ void main() {
         await _withToasts(tester);
         final (provider, repo) = _list(kind);
         repo.items = [
-          for (var i = 1; i <= 7; i++)
+          for (var i = 1; i <= 40; i++)
             payItem(kind, id: i, employeeId: 'EMP-$i'),
         ];
         await provider.fetchUtils();
-        await provider.changePageSize(5);
-        await provider.goToNextPage();
+        await provider.list.loadMore();
 
         final ok = await provider.createItem({
           'employee': 'EMP-001',
@@ -249,22 +247,21 @@ void main() {
         await _settleToasts(tester);
       });
 
-      test('after deleting the last row of a page it steps back', () async {
+      test('a refresh after a delete keeps the rows loaded', () async {
         final (provider, repo) = _list(kind);
         repo.items = [
-          for (var i = 1; i <= 6; i++)
+          for (var i = 1; i <= 31; i++)
             payItem(kind, id: i, employeeId: 'EMP-$i'),
         ];
         await provider.fetchUtils();
-        await provider.changePageSize(5);
-        await provider.goToNextPage();
-        expect(provider.items, hasLength(1));
-        repo.items = repo.items.take(5).toList();
+        await provider.list.loadMore();
+        expect(provider.items, hasLength(31));
+        repo.items = repo.items.take(30).toList();
 
-        await provider.refreshList(afterDelete: true);
+        await provider.refreshList();
 
         expect(repo.listQueries.last['page'], 1);
-        expect(provider.items, hasLength(5));
+        expect(provider.items, hasLength(30));
       });
     });
 

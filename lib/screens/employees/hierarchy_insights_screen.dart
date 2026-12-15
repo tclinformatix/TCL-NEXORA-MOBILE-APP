@@ -13,7 +13,7 @@ import '../../widgets/filters/company_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
@@ -47,9 +47,6 @@ class _HierarchyInsightsScreenState extends State<HierarchyInsightsScreen>
     vsync: this,
   );
   final _companySearchController = TextEditingController();
-  final Map<Object, TextEditingController> _jumpControllers = {
-    for (final kind in HierarchyIssueKind.values) kind: TextEditingController(),
-  };
 
   _Mode _mode = _Mode.analytics;
 
@@ -77,9 +74,6 @@ class _HierarchyInsightsScreenState extends State<HierarchyInsightsScreen>
   void dispose() {
     _tabs.dispose();
     _companySearchController.dispose();
-    for (final controller in _jumpControllers.values) {
-      controller.dispose();
-    }
     super.dispose();
   }
 
@@ -132,9 +126,11 @@ class _HierarchyInsightsScreenState extends State<HierarchyInsightsScreen>
     final provider = context.watch<HierarchyInsightsProvider>();
     final integrity = _mode == _Mode.integrity;
     final displaySizeRatio = 2.875 / MediaQuery.devicePixelRatioOf(context);
-    final fontSizeRatio = 16 / MediaQuery.textScalerOf(context).scale(
-      Theme.of(context).textTheme.bodyMedium!.fontSize!,
-    );
+    final fontSizeRatio =
+        16 /
+        MediaQuery.textScalerOf(
+          context,
+        ).scale(Theme.of(context).textTheme.bodyMedium!.fontSize!);
     final spacingMultiplier = 1 / (displaySizeRatio * fontSizeRatio);
 
     return AppShell(
@@ -171,7 +167,9 @@ class _HierarchyInsightsScreenState extends State<HierarchyInsightsScreen>
               appBarBottomWidget: _ready(provider)
                   ? PreferredSize(
                       preferredSize: Size.fromHeight(
-                        integrity ? kToolbarHeight + (29*spacingMultiplier) : (kToolbarHeight*spacingMultiplier)-9,
+                        integrity
+                            ? kToolbarHeight + (29 * spacingMultiplier)
+                            : (kToolbarHeight * spacingMultiplier) - 9,
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -316,16 +314,15 @@ class _HierarchyInsightsScreenState extends State<HierarchyInsightsScreen>
 
   // ── Integrity ─────────────────────────────────────────────────────────────
 
-  /// One kind of problem: its rows, a page at a time.
+  /// One kind of problem: its rows, more of them as the user scrolls.
   Widget _buildIssueTab(
     HierarchyInsightsProvider provider,
     HierarchyIssueKind kind,
   ) {
-    final section = provider.sectionOf(kind);
+    final list = provider.issuesOf(kind);
     final loadingAll =
         provider.integrityStatus == DataUiStatus.loading ||
         provider.integrityStatus == DataUiStatus.initial;
-    final reloading = provider.loadingSection != null;
 
     Widget content;
     if (loadingAll) {
@@ -335,7 +332,7 @@ class _HierarchyInsightsScreenState extends State<HierarchyInsightsScreen>
         provider.integrityError ?? 'Failed to run the integrity check',
         onRetry: provider.fetchAll,
       );
-    } else if (section.rows.isEmpty) {
+    } else if (list.items.isEmpty) {
       content = _Message(
         'Nothing to fix here.\n${kind.title}: none found.',
         icon: Icons.verified_outlined,
@@ -344,68 +341,41 @@ class _HierarchyInsightsScreenState extends State<HierarchyInsightsScreen>
       final canFix =
           kind == HierarchyIssueKind.inactiveManagers &&
           provider.hasUpdatePermission;
-      content = ListView.builder(
-        key: PageStorageKey('hierarchy_issues_${kind.key}'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(top: 8, bottom: 16),
-        itemCount: section.rows.length + 1,
-        itemBuilder: (context, index) {
-          if (index == 0) {
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-              child: Text(
-                kind.hint,
-                style: Theme.of(context).textTheme.labelLarge,
+      content = InfiniteScroll(
+        list: list,
+        child: CustomScrollView(
+          key: PageStorageKey('hierarchy_issues_${kind.key}'),
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+              sliver: SliverToBoxAdapter(
+                child: Text(
+                  kind.hint,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
               ),
-            );
-          }
-          final row = section.rows[index - 1];
-          return HierarchyIssueCard(
-            kind: kind,
-            row: row,
-            onFix: canFix && row.managerId != null
-                ? () => _fix(provider, row)
-                : null,
-          );
-        },
+            ),
+            SliverList.builder(
+              itemCount: list.items.length,
+              itemBuilder: (context, index) {
+                final row = list.items[index];
+                return HierarchyIssueCard(
+                  kind: kind,
+                  row: row,
+                  onFix: canFix && row.managerId != null
+                      ? () => _fix(provider, row)
+                      : null,
+                );
+              },
+            ),
+            PagedListFooter(list: list),
+          ],
+        ),
       );
     }
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      bottomNavigationBar: section.rows.isNotEmpty && !loadingAll
-          ? PaginationNavigationWidget(
-              currentPage: provider.pageOf(kind),
-              totalPages: provider.totalPagesOf(kind),
-              pageSize: provider.pageSize,
-              onPageSizeChanged: (size) => provider.changePageSize(kind, size),
-              canGoPrevious: provider.canGoPrevious(kind),
-              canGoNext: provider.canGoNext(kind),
-              onPrevious: () => provider.goToPreviousPage(kind),
-              onNext: () => provider.goToNextPage(kind),
-              onFirst: () => provider.goToFirstPage(kind),
-              onLast: () => provider.goToLastPage(kind),
-              jumpToPage: (page) => provider.goToPage(kind, page),
-              isLoading: reloading,
-              jumpController: _jumpControllers[kind]!,
-            )
-          : null,
-      body: RefreshIndicator(
-        onRefresh: _refresh,
-        child: Stack(
-          children: [
-            Positioned.fill(child: content),
-            if (reloading && !loadingAll)
-              const Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: LinearProgressIndicator(minHeight: 2),
-              ),
-          ],
-        ),
-      ),
-    );
+    return RefreshIndicator(onRefresh: _refresh, child: content);
   }
 
   Widget _buildLoopsTab(HierarchyInsightsProvider provider) {

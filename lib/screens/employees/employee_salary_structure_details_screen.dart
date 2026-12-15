@@ -70,10 +70,8 @@ class _EmployeeSalaryStructureDetailsScreenState
 
   /// The list provider doesn't share state with this one, so refresh it
   /// explicitly after a change or the list would be stale on going back.
-  Future<void> _refreshList({bool afterDelete = false}) {
-    return context.read<EmployeeSalaryStructuresProvider>().refreshList(
-      afterDelete: afterDelete,
-    );
+  Future<void> _refreshList() {
+    return context.read<EmployeeSalaryStructuresProvider>().refreshList();
   }
 
   Future<void> _openEdit(EmployeeSalaryStructureDetailModel details) async {
@@ -107,7 +105,7 @@ class _EmployeeSalaryStructureDetailsScreenState
       onDelete: () => provider.deleteAssignment(_id),
     );
     if (!deleted || !mounted) return;
-    await _refreshList(afterDelete: true);
+    await _refreshList();
     AppRoutes.navigatorKey.currentState?.pop();
   }
 

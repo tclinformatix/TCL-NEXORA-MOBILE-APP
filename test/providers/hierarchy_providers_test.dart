@@ -250,46 +250,39 @@ void main() {
 
     test('reads the analytics and the integrity check', () async {
       await load();
+      final requests = repo.integrityRequests.length;
+      await provider.fetchIntegrity();
       expect(provider.analytics?.totalLines, 12);
-      expect(provider.issueCount, 26);
-      expect(provider.totalPagesOf(HierarchyIssueKind.employeesWithoutLine), 2);
-    });
-
-    test('paging one section asks for its page and keeps the others', () async {
-      await load();
-      await provider.goToNextPage(HierarchyIssueKind.employeesWithoutLine);
-      final request = repo.integrityRequests.last;
-      expect((request['pages'] as Map)['employees_without_reporting_line'], 2);
-      expect(provider.pageOf(HierarchyIssueKind.employeesWithoutLine), 2);
-      expect(
-        provider
-            .sectionOf(HierarchyIssueKind.employeesWithoutLine)
-            .rows
-            .first
-            .employeeId,
-        'EMP-120',
-      );
-      expect(provider.loadingSection, isNull);
-    });
-
-    test('a page past the ends is refused without asking', () async {
-      await load();
-      final before = repo.integrityRequests.length;
-      await provider.goToPage(HierarchyIssueKind.employeesWithoutLine, 9);
-      await provider.goToPreviousPage(HierarchyIssueKind.employeesWithoutLine);
-      expect(repo.integrityRequests.length, before);
-    });
-
-    test('a new page size puts every section on its first page', () async {
-      await load();
-      await provider.goToLastPage(HierarchyIssueKind.employeesWithoutLine);
-      await provider.changePageSize(
+      expect(provider.issueCount, 46);
+      final unassigned = provider.issuesOf(
         HierarchyIssueKind.employeesWithoutLine,
-        50,
       );
-      expect(provider.pageSize, 50);
-      expect(repo.integrityRequests.last['pageSize'], 50);
-      expect(provider.pageOf(HierarchyIssueKind.employeesWithoutLine), 1);
+      expect(unassigned.items, isNotEmpty);
+      expect(unassigned.hasMore, isTrue);
+      // One request answers the first page of every section.
+      expect(repo.integrityRequests, hasLength(requests + 1));
+    });
+
+    test('scrolling one section adds its page and keeps the others', () async {
+      await load();
+      final kind = HierarchyIssueKind.employeesWithoutLine;
+      final first = provider.issuesOf(kind).items;
+      final others = provider
+          .issuesOf(HierarchyIssueKind.inactiveManagers)
+          .items;
+
+      await provider.issuesOf(kind).loadMore();
+
+      final request = repo.integrityRequests.last;
+      expect(request['pages'], {'employees_without_reporting_line': 2});
+      final rows = provider.issuesOf(kind).items;
+      expect(rows.length, greaterThan(first.length));
+      expect(rows.take(first.length), first);
+      expect(rows[first.length].employeeId, 'EMP-130');
+      expect(
+        provider.issuesOf(HierarchyIssueKind.inactiveManagers).items,
+        others,
+      );
     });
 
     test('switching company clears the reports', () async {

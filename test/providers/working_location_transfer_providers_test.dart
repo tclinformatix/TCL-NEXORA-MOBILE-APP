@@ -39,7 +39,7 @@ void main() {
       expect(query['employee_id'], isNull);
       expect(query['search'], '');
       expect(query['page'], 1);
-      expect(query['page_size'], 20);
+      expect(query['page_size'], 30);
     });
 
     test('the built-in statuses stand in until the utils answer', () {

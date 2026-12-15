@@ -188,28 +188,28 @@ class EmployeeWorkingLocationTransfersProvider
     _filterCurrentLocations.reset();
     _filterTransferredLocations.reset();
     notifyListeners();
-    await Future.wait([loadScopeFilterOptions(), fetchTransfers(page: 1)]);
+    await Future.wait([loadScopeFilterOptions(), fetchTransfers()]);
   }
 
   Future<void> selectEmployee(String? id) async {
     if (id == _selectedEmployeeId) return;
     _selectedEmployeeId = id;
     notifyListeners();
-    await fetchTransfers(page: 1);
+    await fetchTransfers();
   }
 
   Future<void> selectCurrentLocation(int? id) async {
     if (id == _selectedCurrentLocationId) return;
     _selectedCurrentLocationId = id;
     notifyListeners();
-    await fetchTransfers(page: 1);
+    await fetchTransfers();
   }
 
   Future<void> selectTransferredLocation(int? id) async {
     if (id == _selectedTransferredLocationId) return;
     _selectedTransferredLocationId = id;
     notifyListeners();
-    await fetchTransfers(page: 1);
+    await fetchTransfers();
   }
 
   Future<void> searchFilterEmployees(String query) async {

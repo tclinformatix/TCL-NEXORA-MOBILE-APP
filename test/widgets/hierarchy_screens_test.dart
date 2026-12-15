@@ -355,7 +355,7 @@ void main() {
       await _openInsights(tester);
 
       expect(find.text('Analytics'), findsOneWidget);
-      expect(find.text('Integrity (26)'), findsOneWidget);
+      expect(find.text('Integrity (46)'), findsOneWidget);
       expect(find.text('Reporting Lines'), findsOneWidget);
       expect(find.text('Unassigned'), findsOneWidget);
       expect(find.byType(TabBar), findsNothing);
@@ -366,11 +366,11 @@ void main() {
     ) async {
       final fakes = await _openInsights(tester);
 
-      await tester.tap(find.text('Integrity (26)'));
+      await tester.tap(find.text('Integrity (46)'));
       await tester.pumpAndSettle();
 
       expect(find.byType(TabBar), findsOneWidget);
-      expect(_tab('No Reporting Line (25)'), findsOneWidget);
+      expect(_tab('No Reporting Line (45)'), findsOneWidget);
       expect(_tab('Inactive Managers (1)'), findsOneWidget);
       expect(find.text('Person 100'), findsOneWidget);
       expect(find.byType(TabBarView), findsOneWidget);
@@ -379,7 +379,7 @@ void main() {
 
     testWidgets('a section that is clean says so', (tester) async {
       await _openInsights(tester);
-      await tester.tap(find.text('Integrity (26)'));
+      await tester.tap(find.text('Integrity (46)'));
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(_tab('Loops'));
@@ -393,7 +393,7 @@ void main() {
       tester,
     ) async {
       await _openInsights(tester);
-      await tester.tap(find.text('Integrity (26)'));
+      await tester.tap(find.text('Integrity (46)'));
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(_tab('Inactive Managers'));

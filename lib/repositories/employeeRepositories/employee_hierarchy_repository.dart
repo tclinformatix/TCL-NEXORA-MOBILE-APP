@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_hierarchy_models.dart';
@@ -76,6 +77,7 @@ class EmployeeHierarchyRepository extends EmployeeRepositoryBase {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return EmployeePage.fromJson(
       await getJson(
@@ -92,6 +94,7 @@ class EmployeeHierarchyRepository extends EmployeeRepositoryBase {
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch reporting lines',
+        cancelToken: cancelToken,
       ),
       HierarchyLine.fromJson,
     );

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/employee/employee_common_models.dart';
@@ -10,6 +11,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'employee_provider_mixins.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
 /// State shared by the two transfer list screens (My Working Location Transfer
 /// Requests and Employee Working Location Transfer Management): permissions, the
@@ -25,7 +27,7 @@ import '../../routes/navigation_restorable.dart';
 /// Update / cancel / submit belong to the details provider
 /// ([WorkingLocationTransferDetailsProviderBase]).
 abstract class WorkingLocationTransfersProviderBase extends ChangeNotifier
-    with EmployeePermissionsMixin, EmployeePaginationMixin
+    with EmployeePermissionsMixin
     implements NavigationRestorable {
   @protected
   final WorkingLocationTransferRepositoryBase repository;
@@ -64,17 +66,15 @@ abstract class WorkingLocationTransfersProviderBase extends ChangeNotifier
   // ── Status ────────────────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _createStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get createStatus => _createStatus;
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
 
   // ── Utils + filters ───────────────────────────────────────────────────────
 
@@ -135,10 +135,14 @@ abstract class WorkingLocationTransfersProviderBase extends ChangeNotifier
 
   // ── List ──────────────────────────────────────────────────────────────────
 
-  List<WorkingLocationTransferListItem> _items = const [];
-  int _listSerial = 0;
+  late final list = PagedList<WorkingLocationTransferListItem>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load working location transfers',
+  );
 
-  List<WorkingLocationTransferListItem> get items => _items;
+  List<WorkingLocationTransferListItem> get items => list.items;
 
   // ── Utils ─────────────────────────────────────────────────────────────────
 
@@ -174,14 +178,14 @@ abstract class WorkingLocationTransfersProviderBase extends ChangeNotifier
       notifyListeners();
       return;
     }
-    await Future.wait([loadScopeFilterOptions(), fetchTransfers(page: 1)]);
+    await Future.wait([loadScopeFilterOptions(), fetchTransfers()]);
   }
 
   Future<void> selectStatus(String? status) async {
     if (status == _selectedStatus) return;
     _selectedStatus = status;
     notifyListeners();
-    await fetchTransfers(page: 1);
+    await fetchTransfers();
   }
 
   Future<void> handleSearch(String query) async {
@@ -189,7 +193,7 @@ abstract class WorkingLocationTransfersProviderBase extends ChangeNotifier
     if (trimmed == _searchQuery) return;
     _searchQuery = trimmed;
     notifyListeners();
-    await fetchTransfers(page: 1);
+    await fetchTransfers();
   }
 
   Future<void> clearSearch() => handleSearch('');
@@ -201,61 +205,43 @@ abstract class WorkingLocationTransfersProviderBase extends ChangeNotifier
     _searchQuery = '';
     clearScopeFilters();
     notifyListeners();
-    await Future.wait([loadScopeFilterOptions(), fetchTransfers(page: 1)]);
+    await Future.wait([loadScopeFilterOptions(), fetchTransfers()]);
   }
 
   // ── List fetch ────────────────────────────────────────────────────────────
 
-  @override
-  Future<void> loadPage({int? page}) => fetchTransfers(page: page);
-
-  Future<void> fetchTransfers({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchTransfers(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchTransfers(page: 1);
-      return;
-    }
-    final serial = ++_listSerial;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-    try {
-      final result = await repository.fetchTransfers(
-        companyId: companyFilterId,
-        employeeId: employeeFilterId,
-        currentLocationId: currentLocationFilterId,
-        transferredLocationId: transferredLocationFilterId,
-        status: _selectedStatus,
-        search: _searchQuery,
-        page: page,
-        pageSize: pageSize,
-      );
-      if (serial != _listSerial) return;
-      _items = result.results;
-      setPageInfo(
-        currentPage: result.page.currentPage,
-        totalPages: result.page.totalPages,
-      );
-      _listStatus = result.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (error) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = error.message ?? 'Failed to load working location transfers';
-    } catch (_) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = employeeNetworkError;
-    }
-    notifyListeners();
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchTransfers({bool silent = false}) async {
+    await list.refresh(silent: silent);
   }
 
-  /// Re-syncs the current list page after the details screen changed a transfer
+  Future<PageResult<WorkingLocationTransferListItem>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final result = await repository.fetchTransfers(
+      companyId: companyFilterId,
+      employeeId: employeeFilterId,
+      currentLocationId: currentLocationFilterId,
+      transferredLocationId: transferredLocationFilterId,
+      status: _selectedStatus,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: result.results,
+      count: result.page.count,
+      totalPages: result.page.totalPages,
+    );
+  }
+
+  /// Reads the loaded rows again after the details screen changed a transfer
   /// (the two providers share no state).
-  Future<void> refreshAfterChange() => refreshCurrentPage();
+  Future<void> refreshAfterChange() => fetchTransfers(silent: true);
 
   // ── Create ────────────────────────────────────────────────────────────────
 
@@ -276,7 +262,7 @@ abstract class WorkingLocationTransfersProviderBase extends ChangeNotifier
         type: ToastType.success,
       );
       notifyListeners();
-      await refreshAfterChange();
+      await fetchTransfers();
       return created.id;
     } on ApiException catch (error) {
       _createStatus = DataUiStatus.error;
@@ -296,44 +282,26 @@ abstract class WorkingLocationTransfersProviderBase extends ChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
-    return {
-      'page': currentPage ?? _restoredPage,
-      'status': _selectedStatus,
-      'search': _searchQuery,
-    };
+    return {'status': _selectedStatus, 'search': _searchQuery};
   }
 
   @override
   void restoreNavigationState(Map<String, Object?> state) {
     _selectedStatus = state['status'] as String?;
     _searchQuery = (state['search'] as String?) ?? '';
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   /// Clears every field. A subclass resets its own state first, then calls this
   /// so listeners are notified once.
   void resetDataAndState() {
-    _restoredPage = null;
     resetPermissions();
 
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _createStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
 
     _companies = const [];
     _statuses = const {};
@@ -341,9 +309,7 @@ abstract class WorkingLocationTransfersProviderBase extends ChangeNotifier
     _searchQuery = '';
     clearScopeFilters();
 
-    _items = const [];
-    resetPagination();
-    _listSerial = 0;
+    list.reset();
     notifyListeners();
   }
 }
