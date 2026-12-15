@@ -12,12 +12,16 @@ class _Server {
   Object? nextError;
   Completer<void>? gate;
   int shift = 0;
+
+  /// The most rows in one answer.
+  int cap = 1000;
   final calls = <({int page, int size, CancelToken cancel})>[];
 
   Future<PageResult<int>> fetch(int page, int size, CancelToken cancel) async {
     calls.add((page: page, size: size, cancel: cancel));
     final error = nextError;
     nextError = null;
+    size = size.clamp(1, cap);
     final rows = [
       for (var i = (page - 1) * size; i < page * size && i < total; i++)
         i - shift,
@@ -147,6 +151,24 @@ void main() {
     await list.loadMore();
     expect(server.calls.last.page, 3);
     expect(list.items, List.generate(69, (i) => i));
+  });
+
+  test('a refresh the server caps goes on where the answer ended', () async {
+    server
+      ..total = 150
+      ..cap = 100;
+    await list.refresh();
+    for (var i = 0; i < 3; i++) {
+      await list.loadMore();
+    }
+    expect(list.items, hasLength(120));
+
+    await list.refresh(silent: true);
+    expect(list.items, hasLength(100));
+    await list.loadMore();
+    await list.loadMore();
+    expect(list.items, List.generate(150, (i) => i));
+    expect(list.hasMore, isFalse);
   });
 
   test('a row pushed to the next page is not shown twice', () async {

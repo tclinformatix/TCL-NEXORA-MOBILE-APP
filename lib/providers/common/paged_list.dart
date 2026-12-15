@@ -84,8 +84,15 @@ class PagedList<T> {
 
   /// Everything a page draws of the list, to compare: a page that rebuilds only
   /// for the fields it selects must select this too, or new rows stay unseen.
-  Object get shown =>
-      (_status, _error, _items, _hasMore, _isLoadingMore, _moreError, _isSaving);
+  Object get shown => (
+    _status,
+    _error,
+    _items,
+    _hasMore,
+    _isLoadingMore,
+    _moreError,
+    _isSaving,
+  );
 
   /// True while the provider adds, changes or deletes a row. The list stays on
   /// screen meanwhile, under the thin progress line of `InfiniteScroll`.
@@ -115,8 +122,10 @@ class PagedList<T> {
       if (cancel.isCancelled) return;
       _items = List.unmodifiable(result.items);
       _count = result.count;
-      _pages = pages;
       _hasMore = result.totalPages > 1 && result.items.isNotEmpty;
+      // Some endpoints cap what one answer holds: go on after the last full page
+      // that came, not after the ones asked for.
+      _pages = _hasMore ? (_items.length ~/ pageSize).clamp(1, pages) : pages;
       _status = _items.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
     } catch (error) {
       if (cancel.isCancelled) return;
