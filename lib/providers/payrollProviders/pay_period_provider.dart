@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -7,13 +8,13 @@ import '../../models/permission_models.dart';
 import '../../repositories/payrollRepositories/pay_period_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
 /// The Pay Periods list: a company's periods, newest first, filtered by status
 /// and searched by name, with create / edit / delete / history, "generate
@@ -110,19 +111,17 @@ class PayPeriodProvider extends ChangeNotifier
   // ── Statuses / errors ─────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
   String? _historyByIdError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get historyByIdError => _historyByIdError;
 
   // ── Filters ───────────────────────────────────────────────────────────────
@@ -156,25 +155,14 @@ class PayPeriodProvider extends ChangeNotifier
 
   // ── List data ─────────────────────────────────────────────────────────────
 
-  List<PayPeriodModel> _payPeriods = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
+  late final list = PagedList<PayPeriodModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load pay periods',
+  );
 
-  /// Bumped per list request (and on reset): only the latest one may land, so a
-  /// slow answer to an earlier filter can never overwrite a newer one.
-  int _listToken = 0;
-
-  List<PayPeriodModel> get payPeriods => _payPeriods;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  List<PayPeriodModel> get payPeriods => list.items;
 
   // ── History ───────────────────────────────────────────────────────────────
 
@@ -239,9 +227,9 @@ class PayPeriodProvider extends ChangeNotifier
   /// The loaded page's ids: what "Select All" selects and what the checkbox's
   /// "all selected" state is measured against.
   List<int> get selectableIds =>
-      _payPeriods.map((p) => p.id).toList(growable: false);
+      list.items.map((p) => p.id).toList(growable: false);
 
-  List<PayPeriodModel> get selectedPeriods => _payPeriods
+  List<PayPeriodModel> get selectedPeriods => list.items
       .where((p) => selectedIds.contains(p.id))
       .toList(growable: false);
 
@@ -256,7 +244,7 @@ class PayPeriodProvider extends ChangeNotifier
   /// Returns false (after saying why) when there is nothing on the page to pick.
   bool startBulkSelection() {
     if (!canBulkUpdate) return false;
-    if (_payPeriods.isEmpty) {
+    if (list.items.isEmpty) {
       CustomToast.showToast(
         'No pay periods on this page to update',
         type: ToastType.warning,
@@ -335,9 +323,7 @@ class PayPeriodProvider extends ChangeNotifier
     if (id != null) {
       await fetchPayPeriods();
     } else {
-      _listToken++;
-      _payPeriods = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
     }
   }
@@ -374,91 +360,41 @@ class PayPeriodProvider extends ChangeNotifier
 
   Future<void> clearSearch() => handleSearch('');
 
-  // ── Pagination ────────────────────────────────────────────────────────────
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchPayPeriods(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchPayPeriods(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchPayPeriods(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchPayPeriods(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchPayPeriods(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchPayPeriods(page: 1);
-  }
-
   // ── List ──────────────────────────────────────────────────────────────────
 
-  Future<void> fetchPayPeriods({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchPayPeriods(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchPayPeriods(page: 1);
-      return;
-    }
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
-
-    final token = ++_listToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchPayPeriods(
-        companyId: companyId,
-        status: _selectedStatus,
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (token != _listToken) return;
-      _payPeriods = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _listStatus = response.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-      _pruneSelection();
-      notifyListeners();
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load pay periods';
-      notifyListeners();
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = _networkError;
-      notifyListeners();
-    }
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchPayPeriods({bool silent = false}) async {
+    if (_selectedCompanyId == null) return;
+    await list.refresh(silent: silent);
+    // Still loading when a newer read took over: that one does it.
+    if (list.status != DataUiStatus.loading) _pruneSelection();
   }
 
-  /// Reloads the page the list is on after the details page changed (or
-  /// removed) a period.
-  Future<void> refreshList() => fetchPayPeriods(page: _currentPage);
+  Future<PageResult<PayPeriodModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchPayPeriods(
+      companyId: _selectedCompanyId!,
+      status: _selectedStatus,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
+  }
+
+  /// Reads the loaded rows again and keeps the place on screen. The details
+  /// provider shares no state with this one, so its screen calls this after a
+  /// change there.
+  Future<void> refreshList() => fetchPayPeriods(silent: true);
 
   // ── Create / update / delete ──────────────────────────────────────────────
 
@@ -480,7 +416,7 @@ class PayPeriodProvider extends ChangeNotifier
       CustomToast.showToast(_networkError, type: ToastType.error);
     }
     // The list is ordered by newest, so the new period is on the first page.
-    if (success) await fetchPayPeriods(page: 1);
+    if (success) await fetchPayPeriods();
     return success;
   }
 
@@ -501,7 +437,7 @@ class PayPeriodProvider extends ChangeNotifier
     } catch (_) {
       CustomToast.showToast(_networkError, type: ToastType.error);
     }
-    if (success) await fetchPayPeriods(page: _currentPage);
+    if (success) await fetchPayPeriods(silent: true);
     return success;
   }
 
@@ -523,11 +459,7 @@ class PayPeriodProvider extends ChangeNotifier
       CustomToast.showToast(_networkError, type: ToastType.error);
     }
     if (success) {
-      // Deleting a page's only row would leave the current page past the end
-      // (the backend answers 404 for it): step back one page.
-      final page = _currentPage ?? 1;
-      final emptiesPage = _payPeriods.length == 1 && page > 1;
-      await fetchPayPeriods(page: emptiesPage ? page - 1 : page);
+      await fetchPayPeriods(silent: true);
     }
     return success;
   }
@@ -575,7 +507,7 @@ class PayPeriodProvider extends ChangeNotifier
         type: ToastType.success,
       );
     }
-    await fetchPayPeriods(page: 1);
+    await fetchPayPeriods(silent: true);
     return true;
   }
 
@@ -658,20 +590,9 @@ class PayPeriodProvider extends ChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'status': _selectedStatus,
       'search': _searchQuery,
@@ -683,22 +604,16 @@ class PayPeriodProvider extends ChangeNotifier
     _selectedCompanyId = state['company'] as int?;
     _selectedStatus = state['status'] as String?;
     _searchQuery = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
-    _listToken++;
-
     _permissionStatus = DataUiStatus.initial;
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _historyByIdStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
     _historyByIdError = null;
 
     _companies = const [];
@@ -707,9 +622,7 @@ class PayPeriodProvider extends ChangeNotifier
     _selectedStatus = null;
     _searchQuery = null;
 
-    _payPeriods = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
 
     _historyById = null;
     _lastHistoryByIdId = null;

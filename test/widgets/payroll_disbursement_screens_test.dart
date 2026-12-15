@@ -20,7 +20,7 @@ import 'package:nexora/screens/payroll/payroll_run_overview_tab.dart'
     show PayrollEmergencyBanner;
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
-import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
+import 'package:nexora/widgets/general/infinite_scroll.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:toastification/toastification.dart';
@@ -298,8 +298,10 @@ void main() {
       expect(find.textContaining('Run page '), findsOneWidget);
     });
 
-    testWidgets('To Pay lists who is owed, a page at a time', (tester) async {
-      final repo = FakePayrollDisbursementRepository();
+    testWidgets('To Pay lists who is owed and reads on while scrolling', (
+      tester,
+    ) async {
+      final repo = FakePayrollDisbursementRepository(people: 45);
       await _openRunPage(tester, repo);
 
       await _openTab(tester, 'To Pay');
@@ -307,11 +309,22 @@ void main() {
       expect(find.text('Person 1'), findsOneWidget);
       expect(find.text('E001'), findsOneWidget);
       expect(repo.recordRequests.last['state'], PayrollRecordState.payable);
-      expect(repo.recordRequests.last['page'], 1);
-      expect(find.byType(PaginationNavigationWidget), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Person 45'),
+        600,
+        scrollable: find
+            .descendant(
+              of: find.byType(InfiniteScroll),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      expect(repo.recordRequests.last['page'], 2);
     });
 
-    testWidgets('Paid totals what was disbursed to the people on the page', (
+    testWidgets('Paid totals what was disbursed to the people listed', (
       tester,
     ) async {
       PayrollDisbursementRecord paid(String id, String net) =>
@@ -339,7 +352,7 @@ void main() {
       await _openTab(tester, 'Paid');
 
       expect(find.text('Disbursed Amount'), findsOneWidget);
-      expect(find.text('Total of the 3 paid on this page'), findsOneWidget);
+      expect(find.text('Total of the 3 paid'), findsOneWidget);
       expect(find.text('12,600.75'), findsOneWidget);
     });
 

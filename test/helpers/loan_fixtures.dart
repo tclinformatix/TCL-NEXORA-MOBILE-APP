@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/loan/loan_details_models.dart';
 import 'package:nexora/models/loan/loan_management_models.dart';
@@ -598,6 +599,7 @@ class FakeLoanManagementRepository implements LoanManagementRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     listQueries.add({
       'company_id': companyId,

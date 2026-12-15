@@ -76,8 +76,8 @@ void main() {
         'company_id': 7,
         'gender': null,
         'search': null,
-        'page': null,
-        'page_size': 20,
+        'page': 1,
+        'page_size': 30,
       });
     });
 
@@ -111,7 +111,7 @@ void main() {
 
       expect(repo.listQueries.last['gender'], 'female');
       expect(repo.listQueries.last['search'], 'rest');
-      expect(repo.listQueries.last['page'], isNull);
+      expect(repo.listQueries.last['page'], 1);
       expect(provider.hasActiveFilters, isTrue);
     });
 
@@ -145,29 +145,6 @@ void main() {
         expect(repo.listQueries.last['gender'], isNull);
       },
     );
-
-    test('pages move through the list and the size is kept', () async {
-      final repo = FakeTaxBracketRepository(
-        brackets: [for (var i = 45; i >= 1; i--) taxBracket(id: i)],
-      );
-      final provider = TaxBracketProvider(repository: repo);
-      await provider.fetchUtils();
-
-      expect(provider.totalPages, 3);
-      await provider.goToNextPage();
-      expect(provider.currentPage, 2);
-      await provider.goToLastPage();
-      expect(provider.currentPage, 3);
-      await provider.goToFirstPage();
-      expect(provider.currentPage, 1);
-      await provider.jumpToPage(99);
-      expect(provider.currentPage, 1);
-
-      await provider.changePageSize(50);
-      expect(provider.pageSize, 50);
-      expect(repo.listQueries.last['page'], 1);
-      expect(repo.listQueries.last['page_size'], 50);
-    });
 
     test('only the latest list request lands', () async {
       final repo = FakeTaxBracketRepository()..deferList = true;
@@ -229,25 +206,25 @@ void main() {
       await _settleToasts(tester);
     });
 
-    testWidgets('update stays on its page; deleting a last row steps back', (
+    testWidgets('a refresh after a delete keeps the rows loaded', (
       tester,
     ) async {
       await _withToasts(tester);
       final repo = FakeTaxBracketRepository(
-        brackets: [for (var i = 21; i >= 1; i--) taxBracket(id: i)],
+        brackets: [for (var i = 31; i >= 1; i--) taxBracket(id: i)],
       );
       final provider = TaxBracketProvider(repository: repo);
       await provider.fetchUtils();
-      await provider.goToNextPage();
-      expect(provider.brackets, hasLength(1));
+      await provider.list.loadMore();
+      expect(provider.brackets, hasLength(31));
 
       expect(await provider.updateBracket(1, {'tax_rate': '5.00'}), isTrue);
       expect(repo.updated.single.id, 1);
-      expect(repo.listQueries.last['page'], 2);
+      expect(repo.listQueries.last['page_size'], 60);
 
       expect(await provider.deleteBracket(1), isTrue);
       expect(repo.deleted, [1]);
-      expect(repo.listQueries.last['page'], 1);
+      expect(provider.brackets, hasLength(30));
       await _settleToasts(tester);
     });
 
@@ -306,8 +283,8 @@ void main() {
         'designation_id': 20,
         'employee_id': 'EMP-001',
         'search': 'amin',
-        'page': null,
-        'page_size': 20,
+        'page': 1,
+        'page_size': 30,
       });
       expect(provider.hasActiveFilters, isTrue);
     });

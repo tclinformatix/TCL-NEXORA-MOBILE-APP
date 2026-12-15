@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -9,12 +10,12 @@ import '../../repositories/payrollRepositories/tax_summary_repository.dart';
 import '../../services/download_manager.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
+import '../common/paged_list.dart';
 
 final DateFormat _apiDate = DateFormat('yyyy-MM-dd');
 
@@ -99,14 +100,12 @@ class TaxSummaryProvider extends ChangeNotifier {
   // ── Statuses / errors ─────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   String? _utilsError;
-  String? _listError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
 
   // ── Filters ───────────────────────────────────────────────────────────────
 
@@ -156,25 +155,14 @@ class TaxSummaryProvider extends ChangeNotifier {
 
   // ── List data ─────────────────────────────────────────────────────────────
 
-  List<TaxPayrollRunModel> _runs = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
+  late final list = PagedList<TaxPayrollRunModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load payroll runs',
+  );
 
-  /// Bumped per list request (and on reset): only the latest one may land, so
-  /// a slow answer to an earlier filter can never overwrite a newer one.
-  int _listToken = 0;
-
-  List<TaxPayrollRunModel> get runs => _runs;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  List<TaxPayrollRunModel> get runs => list.items;
 
   // ── Utils / company selection ─────────────────────────────────────────────
 
@@ -272,9 +260,7 @@ class TaxSummaryProvider extends ChangeNotifier {
     if (id != null) {
       await Future.wait([fetchRuns(), loadLocationOptions()]);
     } else {
-      _listToken++;
-      _runs = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       locationOptions.reset();
       notifyListeners();
     }
@@ -322,82 +308,35 @@ class TaxSummaryProvider extends ChangeNotifier {
 
   Future<void> clearSearch() => handleSearch('');
 
-  // ── Pagination ────────────────────────────────────────────────────────────
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchRuns(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchRuns(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchRuns(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchRuns(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchRuns(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchRuns(page: 1);
-  }
-
   // ── List ──────────────────────────────────────────────────────────────────
 
-  Future<void> fetchRuns({int? page}) async {
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchRuns({bool silent = false}) async {
+    if (_selectedCompanyId == null) return;
+    await list.refresh(silent: silent);
+  }
 
-    final token = ++_listToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchPayrollRuns(
-        companyId: companyId,
-        locationId: _selectedLocationId,
-        fiscalStart: _fiscalStart == null
-            ? null
-            : _apiDate.format(_fiscalStart!),
-        fiscalEnd: _fiscalEnd == null ? null : _apiDate.format(_fiscalEnd!),
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (token != _listToken) return;
-      _runs = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _listStatus = response.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load payroll runs';
-      notifyListeners();
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = _networkError;
-      notifyListeners();
-    }
+  Future<PageResult<TaxPayrollRunModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchPayrollRuns(
+      companyId: _selectedCompanyId!,
+      locationId: _selectedLocationId,
+      fiscalStart: _fiscalStart == null ? null : _apiDate.format(_fiscalStart!),
+      fiscalEnd: _fiscalEnd == null ? null : _apiDate.format(_fiscalEnd!),
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   // ── Report slices ─────────────────────────────────────────────────────────
@@ -683,7 +622,6 @@ class TaxSummaryProvider extends ChangeNotifier {
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _listToken++;
     _runSummaryToken++;
     _employeesToken++;
     _employeeDetailsToken++;
@@ -691,9 +629,7 @@ class TaxSummaryProvider extends ChangeNotifier {
 
     _permissionStatus = DataUiStatus.initial;
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
 
     _companies = const [];
     _selectedCompanyId = null;
@@ -703,9 +639,7 @@ class TaxSummaryProvider extends ChangeNotifier {
     _searchQuery = null;
     locationOptions.reset();
 
-    _runs = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
 
     _runSummaryStatus = DataUiStatus.initial;
     _runSummaryError = null;

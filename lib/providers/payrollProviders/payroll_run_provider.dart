@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -18,7 +19,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
-import 'payroll_paged_list.dart';
+import '../common/paged_list.dart';
 import '../../routes/navigation_restorable.dart';
 
 const String _networkError =
@@ -291,16 +292,19 @@ class PayrollRunProvider extends ChangeNotifier
 
   // ── The list ──────────────────────────────────────────────────────────────
 
-  final PayrollPagedList<PayrollRunListItem> _runs = PayrollPagedList();
+  late final list = PagedList<PayrollRunListItem>(
+    fetch: _runsPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load the payroll runs',
+  );
+  String _search = '';
 
-  DataUiStatus get listStatus => _runs.status;
-  String? get listError => _runs.error;
-  List<PayrollRunListItem> get runs => _runs.items;
-  int get currentPage => _runs.currentPage;
-  int get totalPages => _runs.totalPages;
-  int get totalRuns => _runs.count;
-  int get pageSize => _runs.pageSize;
-  String get searchQuery => _runs.search;
+  DataUiStatus get listStatus => list.status;
+  String? get listError => list.error;
+  List<PayrollRunListItem> get runs => list.items;
+  int get totalRuns => list.count;
+  String get searchQuery => _search;
 
   // ── Accounting readiness ──────────────────────────────────────────────────
 
@@ -349,7 +353,8 @@ class PayrollRunProvider extends ChangeNotifier
     _clearFilters();
     _locations.reset();
     _payPeriods.reset();
-    _runs.reset();
+    list.reset();
+    _search = '';
     _unassignedCostCenterCount = 0;
     _accountingToken++;
     clearHistoryById();
@@ -426,13 +431,13 @@ class PayrollRunProvider extends ChangeNotifier
     notifyListeners();
   }
 
-  Future<void> _reload() => Future.wait([fetchRuns(page: 1), fetchSummary()]);
+  Future<void> _reload() => Future.wait([fetchRuns(), fetchSummary()]);
 
   Future<void> selectCompany(int? id) async {
     if (id == null || id == _selectedCompanyId) return;
     _selectedCompanyId = id;
     _clearFilters();
-    _runs.search = '';
+    _search = '';
     _unassignedCostCenterCount = 0;
     notifyListeners();
     await _loadCompanyScopedData();
@@ -468,7 +473,7 @@ class PayrollRunProvider extends ChangeNotifier
     _selectedStatus = (status == null || status.isEmpty) ? null : status;
     notifyListeners();
     // The pipeline totals ignore the status filter, so only the list reloads.
-    await fetchRuns(page: 1);
+    await fetchRuns();
   }
 
   /// A tap on a pipeline stage: filters to it, or clears the filter when it
@@ -491,7 +496,7 @@ class PayrollRunProvider extends ChangeNotifier
   /// Clears everything but the company.
   Future<void> resetFilters() async {
     _clearFilters();
-    _runs.search = '';
+    _search = '';
     notifyListeners();
     if (_selectedCompanyId != null) await _reload();
   }
@@ -553,10 +558,10 @@ class PayrollRunProvider extends ChangeNotifier
             '${date.month.toString().padLeft(2, '0')}-'
             '${date.day.toString().padLeft(2, '0')}';
 
-  Future<PayrollPagedResult<PayrollRunListItem>> _runsPage(
+  Future<PageResult<PayrollRunListItem>> _runsPage(
     int page,
     int pageSize,
-    String search,
+    CancelToken cancel,
   ) async {
     final result = await _repository.fetchRuns(
       companyId: _selectedCompanyId!,
@@ -565,22 +570,21 @@ class PayrollRunProvider extends ChangeNotifier
       status: _selectedStatus,
       startDate: _apiDate(_startDate),
       endDate: _apiDate(_endDate),
-      search: search,
+      search: _search,
       page: page,
       pageSize: pageSize,
+      cancelToken: cancel,
     );
-    return (items: result.runs, page: result.page);
+    return (
+      items: result.runs,
+      count: result.page.count,
+      totalPages: result.page.totalPages,
+    );
   }
 
-  Future<void> fetchRuns({int? page, bool silent = false}) async {
+  Future<void> fetchRuns({bool silent = false}) async {
     if (_selectedCompanyId == null) return;
-    await _runs.load(
-      _runsPage,
-      notifyListeners,
-      page: page,
-      silent: silent,
-      failure: 'Failed to load the payroll runs',
-    );
+    await list.refresh(silent: silent);
   }
 
   /// A failure leaves the pipeline's tiles empty rather than failing the list.
@@ -597,7 +601,7 @@ class PayrollRunProvider extends ChangeNotifier
         payPeriodId: _selectedPayPeriodId,
         startDate: _apiDate(_startDate),
         endDate: _apiDate(_endDate),
-        search: _runs.search,
+        search: _search,
       );
       if (token != _summaryToken) return;
       _summary = summary;
@@ -642,18 +646,11 @@ class PayrollRunProvider extends ChangeNotifier
   }
 
   Future<void> handleSearch(String query) async {
-    _runs.search = query.trim();
+    _search = query.trim();
     await _reload();
   }
 
   Future<void> clearSearch() => handleSearch('');
-
-  // ── Pagination ────────────────────────────────────────────────────────────
-
-  Future<void> goToPage(int page) =>
-      _runs.goTo(page, _runsPage, notifyListeners);
-  Future<void> changePageSize(int value) =>
-      _runs.changePageSize(value, _runsPage, notifyListeners);
 
   // ── Create / delete ───────────────────────────────────────────────────────
 
@@ -701,14 +698,7 @@ class PayrollRunProvider extends ChangeNotifier
       CustomToast.showToast(_networkError, type: ToastType.error);
     }
     if (success) {
-      // Deleting a page's only row would leave the page past the end.
-      final emptiesPage = _runs.items.length == 1 && _runs.currentPage > 1;
-      await Future.wait([
-        fetchRuns(
-          page: emptiesPage ? _runs.currentPage - 1 : _runs.currentPage,
-        ),
-        fetchSummary(),
-      ]);
+      await Future.wait([fetchRuns(silent: true), fetchSummary()]);
     }
     return success;
   }

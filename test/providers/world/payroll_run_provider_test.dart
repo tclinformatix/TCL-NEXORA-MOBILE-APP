@@ -29,8 +29,6 @@ void main() {
     await w.attempt(() => p.refresh());
     await w.attempt(() => p.handleSearch('a'));
     await w.attempt(() => p.clearSearch());
-    await w.attempt(() => p.goToPage(1));
-    await w.attempt(() => p.changePageSize(1));
     await w.attempt(() => p.createRun(const {}));
     await w.attempt(() => p.deleteRun(1));
     await w.attempt(() async => p.clearHistoryById());

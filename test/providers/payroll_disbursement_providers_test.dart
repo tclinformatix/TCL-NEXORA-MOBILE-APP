@@ -289,16 +289,16 @@ void main() {
 
   group('PayrollDisbursementDetailsProvider', () {
     test('loads the run and the first page of who is owed', () async {
-      final repo = FakePayrollDisbursementRepository();
+      final repo = FakePayrollDisbursementRepository(people: 45);
       final provider = await _openRun(repo);
 
       expect(provider.runStatus, DataUiStatus.loaded);
       expect(provider.run?.canDisburse, isTrue);
       expect(provider.canPay, isTrue);
-      expect(provider.toPay.items, hasLength(20));
-      expect(provider.toPay.count, 25);
-      expect(provider.toPay.totalPages, 2);
-      expect(provider.counts['payable'], 25);
+      expect(provider.toPay.items, hasLength(30));
+      expect(provider.toPay.count, 45);
+      expect(provider.toPay.hasMore, isTrue);
+      expect(provider.counts['payable'], 45);
       expect(provider.settings, isNotNull); // read once, for the pay form
     });
 
@@ -342,10 +342,10 @@ void main() {
     );
 
     test('filters and search ask the server and return to page one', () async {
-      final repo = FakePayrollDisbursementRepository();
+      final repo = FakePayrollDisbursementRepository(people: 45);
       final provider = await _openRun(repo);
-      await provider.toPayGoTo(2);
-      expect(provider.toPay.currentPage, 2);
+      await provider.toPay.loadMore();
+      expect(repo.recordRequests.last['page'], 2);
 
       await provider.setToPayLocation(2);
       expect(repo.recordRequests.last['location'], 2);
@@ -358,25 +358,25 @@ void main() {
 
       await provider.resetToPayFilters();
       expect(provider.toPayFilterCount, 0);
-      expect(provider.toPay.search, isEmpty);
-      expect(provider.toPay.count, 25);
+      expect(provider.toPaySearch, isEmpty);
+      expect(provider.toPay.count, 45);
     });
 
-    test('ticks survive paging and filtering', () async {
-      final repo = FakePayrollDisbursementRepository();
+    test('ticks survive scrolling and filtering', () async {
+      final repo = FakePayrollDisbursementRepository(people: 45);
       final provider = await _openRun(repo);
 
       provider.beginSelection(provider.toPay.items.first);
       provider.toggleRow(provider.toPay.items[1]);
-      await provider.toPayGoTo(2);
-      provider.toggleRow(provider.toPay.items.first);
+      await provider.toPay.loadMore();
+      provider.toggleRow(provider.toPay.items[30]);
 
       expect(provider.isSelectionMode, isTrue);
       expect(provider.selectedCount, 3);
       expect(provider.selectedRows.map((r) => r.employeeId), [
         'E001',
         'E002',
-        'E021',
+        'E031',
       ]);
 
       provider.toggleRow(provider.toPay.items.first); // untick
@@ -645,9 +645,9 @@ void main() {
         expect(provider.isSelectionMode, isTrue);
         provider.toggleHold(provider.holds[2]); // released: refused
         expect(provider.selectedCount, 0);
-        provider.toggleSelectAllOnPage();
+        provider.toggleSelectAllLoaded();
         expect(provider.selectedIds, {1, 2});
-        provider.toggleSelectAllOnPage();
+        provider.toggleSelectAllLoaded();
         expect(provider.selectedCount, 0);
 
         final readOnly = holds(repoWithHolds(), canRelease: false);

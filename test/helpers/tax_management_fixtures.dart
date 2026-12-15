@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/payroll/manual_tax_models.dart';
@@ -160,6 +161,7 @@ class FakeTaxBracketRepository extends Fake implements TaxBracketRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) {
     listQueries.add({
       'company_id': companyId,
@@ -375,6 +377,7 @@ class FakeManualTaxRepository extends Fake implements ManualTaxRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) {
     listQueries.add({
       'company_id': companyId,
@@ -638,6 +641,7 @@ class FakeTaxSummaryRepository extends Fake implements TaxSummaryRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) {
     listQueries.add({
       'company_id': companyId,

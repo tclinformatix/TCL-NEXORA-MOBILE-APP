@@ -328,7 +328,14 @@ class PayrollRecordCard extends StatelessWidget {
 class PayrollPaidTotalCard extends StatelessWidget {
   final List<PayrollDisbursementRecord> records;
 
-  const PayrollPaidTotalCard({super.key, required this.records});
+  /// Whether the server has more than [records]: the total is then not final.
+  final bool hasMore;
+
+  const PayrollPaidTotalCard({
+    super.key,
+    required this.records,
+    this.hasMore = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -355,7 +362,9 @@ class PayrollPaidTotalCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'Total of the $count paid on this page',
+                    hasMore
+                        ? 'Total of the $count loaded so far'
+                        : 'Total of the $count paid',
                     style: theme.textTheme.labelLarge,
                   ),
                 ],

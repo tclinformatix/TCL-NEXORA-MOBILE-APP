@@ -5,6 +5,7 @@ import '../../models/payroll/payroll_disbursement_models.dart';
 import '../../providers/payrollProviders/payroll_holds_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/selection_mode_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
@@ -100,76 +101,67 @@ class _PayrollHoldsPanelState extends State<PayrollHoldsPanel>
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: Colors.transparent,
-      bottomNavigationBar: provider.holds.isNotEmpty
-          ? PayrollPageBar(
-              currentPage: provider.currentPage,
-              totalPages: provider.totalPages,
-              pageSize: provider.pageSize,
-              isLoading: status == DataUiStatus.loading,
-              onGoToPage: provider.goToPage,
-              onPageSizeChanged: provider.changePageSize,
-            )
-          : null,
       floatingActionButton: _buildFab(provider),
       body: RefreshIndicator(
         onRefresh: () => provider.fetch(silent: true),
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: PayrollSearchBar(
-                hint: widget.showRun
-                    ? 'Search name, ID, reason or run...'
-                    : 'Search name, ID or reason...',
-                initialText: provider.searchQuery,
-                onSearch: provider.handleSearch,
-              ),
-            ),
-            if (widget.header != null) SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              sliver: SliverToBoxAdapter(child: widget.header),
-            ),
-            if (provider.isSelectionMode)
+        child: InfiniteScroll(
+          list: provider.list,
+          child: CustomScrollView(
+            slivers: [
               SliverToBoxAdapter(
-                child: SelectionModeBar(
-                  selectedCount: provider.selectedCount,
-                  selectableCount: provider.activeHolds.length,
-                  onToggleSelectAll: provider.toggleSelectAllOnPage,
-                  onCancel: provider.exitSelectionMode,
+                child: PayrollSearchBar(
+                  hint: widget.showRun
+                      ? 'Search name, ID, reason or run...'
+                      : 'Search name, ID or reason...',
+                  initialText: provider.searchQuery,
+                  onSearch: provider.handleSearch,
                 ),
               ),
-            if (status == DataUiStatus.initial ||
-                status == DataUiStatus.loading)
-              const SliverFillRemaining(
-                child: GenericSkeletonLoader(itemCount: 5, itemHeight: 120),
-              )
-            else if (status == DataUiStatus.error)
-              PayrollListMessage(
-                icon: Icons.error_outline_rounded,
-                title: 'Could not load the holds',
-                message:
-                    provider.listError ?? 'Failed to load the salary holds',
-                action: OutlinedButton.icon(
-                  onPressed: () => provider.fetch(),
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Retry'),
+              if (widget.header != null)
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverToBoxAdapter(child: widget.header),
                 ),
-              )
-            else if (status == DataUiStatus.empty)
-              PayrollListMessage(
-                icon: provider.searchQuery.isEmpty
-                    ? Icons.verified_user_outlined
-                    : Icons.search_off_rounded,
-                title: provider.searchQuery.isEmpty
-                    ? 'Nothing On Hold'
-                    : 'No Results Found',
-                message: provider.searchQuery.isEmpty
-                    ? widget.emptyMessage
-                    : 'No hold matches your search.',
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.only(bottom: 96),
-                sliver: SliverList.builder(
+              if (provider.isSelectionMode)
+                SliverToBoxAdapter(
+                  child: SelectionModeBar(
+                    selectedCount: provider.selectedCount,
+                    selectableCount: provider.activeHolds.length,
+                    onToggleSelectAll: provider.toggleSelectAllLoaded,
+                    onCancel: provider.exitSelectionMode,
+                  ),
+                ),
+              if (status == DataUiStatus.initial ||
+                  status == DataUiStatus.loading)
+                const SliverFillRemaining(
+                  child: GenericSkeletonLoader(itemCount: 5, itemHeight: 120),
+                )
+              else if (status == DataUiStatus.error)
+                PayrollListMessage(
+                  icon: Icons.error_outline_rounded,
+                  title: 'Could not load the holds',
+                  message:
+                      provider.listError ?? 'Failed to load the salary holds',
+                  action: OutlinedButton.icon(
+                    onPressed: () => provider.fetch(),
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Retry'),
+                  ),
+                )
+              else if (status == DataUiStatus.empty)
+                PayrollListMessage(
+                  icon: provider.searchQuery.isEmpty
+                      ? Icons.verified_user_outlined
+                      : Icons.search_off_rounded,
+                  title: provider.searchQuery.isEmpty
+                      ? 'Nothing On Hold'
+                      : 'No Results Found',
+                  message: provider.searchQuery.isEmpty
+                      ? widget.emptyMessage
+                      : 'No hold matches your search.',
+                )
+              else ...[
+                SliverList.builder(
                   itemCount: provider.holds.length,
                   itemBuilder: (context, index) {
                     final hold = provider.holds[index];
@@ -191,8 +183,10 @@ class _PayrollHoldsPanelState extends State<PayrollHoldsPanel>
                     );
                   },
                 ),
-              ),
-          ],
+                PagedListFooter(list: provider.list),
+              ],
+            ],
+          ),
         ),
       ),
     );

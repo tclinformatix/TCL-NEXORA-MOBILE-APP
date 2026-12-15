@@ -71,12 +71,14 @@ class PayrollRunRepository {
     String url,
     String failure, {
     Map<String, dynamic>? query,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       url,
       queryParams: query == null || query.isEmpty ? null : query,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (!_isOk(response.statusCode)) {
@@ -89,8 +91,14 @@ class PayrollRunRepository {
     String url,
     String failure, {
     Map<String, dynamic>? query,
+    CancelToken? cancelToken,
   }) async {
-    final decoded = await _get(url, failure, query: query);
+    final decoded = await _get(
+      url,
+      failure,
+      query: query,
+      cancelToken: cancelToken,
+    );
     return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
   }
 
@@ -194,6 +202,7 @@ class PayrollRunRepository {
     String? search,
     int page = 1,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return PayrollRunListResponse.fromJson(
       await _getMap(
@@ -212,6 +221,7 @@ class PayrollRunRepository {
           'page': page,
           'page_size': pageSize,
         },
+        cancelToken: cancelToken,
       ),
       pageSize,
     );

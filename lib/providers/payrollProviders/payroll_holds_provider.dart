@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/payroll/payroll_disbursement_models.dart';
@@ -6,7 +7,7 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../selection_mode_mixin.dart';
-import 'payroll_paged_list.dart';
+import '../common/paged_list.dart';
 
 /// Salary holds as a paginated, searchable list with a "release" selection
 /// mode: either one run's holds (the run page's On Hold tab) or a whole
@@ -47,20 +48,21 @@ class PayrollHoldsProvider extends ChangeNotifier with SelectionModeMixin<int> {
     notifyListeners();
   }
 
-  final PayrollPagedList<PayrollSalaryHold> _holds = PayrollPagedList();
+  late final list = PagedList<PayrollSalaryHold>(
+    fetch: _page,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load the salary holds',
+  );
+  String _search = '';
   String _status;
   bool _releasing = false;
 
-  DataUiStatus get listStatus => _holds.status;
-  String? get listError => _holds.error;
-  List<PayrollSalaryHold> get holds => _holds.items;
-  int get currentPage => _holds.currentPage;
-  int get totalPages => _holds.totalPages;
-  int get totalHolds => _holds.count;
-  int get pageSize => _holds.pageSize;
-  String get searchQuery => _holds.search;
-  bool get canGoPrevious => _holds.canGoPrevious;
-  bool get canGoNext => _holds.canGoNext;
+  DataUiStatus get listStatus => list.status;
+  String? get listError => list.error;
+  List<PayrollSalaryHold> get holds => list.items;
+  int get totalHolds => list.count;
+  String get searchQuery => _search;
 
   /// `''` (all), [PayrollHoldStatus.active] or [PayrollHoldStatus.released].
   String get statusFilter => _status;
@@ -68,7 +70,7 @@ class PayrollHoldsProvider extends ChangeNotifier with SelectionModeMixin<int> {
 
   /// Only a hold still in force can be released.
   List<PayrollSalaryHold> get activeHolds => [
-    for (final h in _holds.items)
+    for (final h in list.items)
       if (h.isActive) h,
   ];
   Iterable<int> get selectableIds => activeHolds.map((h) => h.id);
@@ -78,59 +80,51 @@ class PayrollHoldsProvider extends ChangeNotifier with SelectionModeMixin<int> {
       activeHolds.isNotEmpty && activeHolds.every((h) => isSelected(h.id));
 
   void resetDataAndState() {
-    _holds.reset();
+    list.reset();
+    _search = '';
     resetSelectionMode();
     _releasing = false;
     notifyListeners();
   }
 
-  Future<PayrollPagedResult<PayrollSalaryHold>> _page(
+  Future<PageResult<PayrollSalaryHold>> _page(
     int page,
     int pageSize,
-    String search,
+    CancelToken cancel,
   ) async {
     final result = await _repository.fetchHolds(
       runId: runId,
       companyId: runId == null ? companyId : null,
       status: _status.isEmpty ? null : _status,
-      search: search,
+      search: _search,
       page: page,
       pageSize: pageSize,
+      cancelToken: cancel,
     );
-    return (items: result.holds, page: result.page);
+    return (
+      items: result.holds,
+      count: result.page.count,
+      totalPages: result.page.totalPages,
+    );
   }
 
-  Future<void> fetch({int? page, bool silent = false}) {
-    return _holds.load(
-      _page,
-      notifyListeners,
-      page: page,
-      silent: silent,
-      failure: 'Failed to load the salary holds',
-    );
+  Future<void> fetch({bool silent = false}) async {
+    await list.refresh(silent: silent);
   }
 
   Future<void> setStatusFilter(String value) async {
     if (value == _status) return;
     _status = value;
     exitSelectionMode();
-    await fetch(page: 1);
+    await fetch();
   }
 
   Future<void> handleSearch(String query) {
-    _holds.search = query.trim();
-    return fetch(page: 1);
+    _search = query.trim();
+    return fetch();
   }
 
   Future<void> clearSearch() => handleSearch('');
-
-  Future<void> goToPage(int page) => _holds.goTo(page, _page, notifyListeners);
-  Future<void> goToNextPage() => goToPage(currentPage + 1);
-  Future<void> goToPreviousPage() => goToPage(currentPage - 1);
-  Future<void> goToFirstPage() => goToPage(1);
-  Future<void> goToLastPage() => goToPage(totalPages);
-  Future<void> changePageSize(int value) =>
-      _holds.changePageSize(value, _page, notifyListeners);
 
   // ── Selection ─────────────────────────────────────────────────────────────
 
@@ -147,8 +141,8 @@ class PayrollHoldsProvider extends ChangeNotifier with SelectionModeMixin<int> {
     toggleSelection(hold.id);
   }
 
-  /// Ticks every active hold on this page, or clears them when all are ticked.
-  void toggleSelectAllOnPage() {
+  /// Ticks every active hold loaded so far, or clears them when all are ticked.
+  void toggleSelectAllLoaded() {
     if (allActiveSelected) {
       deselectAll();
     } else {
@@ -189,5 +183,12 @@ class PayrollHoldsProvider extends ChangeNotifier with SelectionModeMixin<int> {
     _releasing = false;
     notifyListeners();
     return false;
+  }
+
+  /// Stops whatever is still being read: the page closed.
+  @override
+  void dispose() {
+    list.reset();
+    super.dispose();
   }
 }

@@ -84,8 +84,8 @@ void main() {
         'company_id': 7,
         'status': null,
         'search': null,
-        'page': null,
-        'page_size': 20,
+        'page': 1,
+        'page_size': 30,
       });
     });
 
@@ -184,30 +184,6 @@ void main() {
       expect(repo.listQueries, hasLength(1));
     });
 
-    test('pages through the list', () async {
-      final repo = FakePayPeriodRepository();
-      final provider = PayPeriodProvider(repository: repo);
-      await provider.fetchUtils();
-
-      await provider.changePageSize(2);
-      expect(provider.totalPages, 2);
-      expect(provider.payPeriods.map((p) => p.id), [3, 2]);
-
-      await provider.goToNextPage();
-      expect(provider.currentPage, 2);
-      expect(provider.payPeriods.map((p) => p.id), [1]);
-      expect(provider.canGoNext, isFalse);
-
-      await provider.goToFirstPage();
-      expect(provider.currentPage, 1);
-
-      await provider.goToLastPage();
-      expect(provider.currentPage, 2);
-
-      await provider.jumpToPage(9);
-      expect(provider.currentPage, 2);
-    });
-
     test(
       'a slow answer to an earlier filter cannot overwrite a newer one',
       () async {
@@ -245,12 +221,13 @@ void main() {
   group('PayPeriodProvider — create, update, delete', () {
     testWidgets('create toasts, then shows the first page', (tester) async {
       await _pumpApp(tester);
-      final repo = FakePayPeriodRepository();
+      final repo = FakePayPeriodRepository(
+        periods: [for (var i = 40; i >= 1; i--) payPeriod(id: i)],
+      );
       final provider = PayPeriodProvider(repository: repo);
       await provider.fetchUtils();
-      await provider.changePageSize(2);
-      await provider.goToNextPage();
-      expect(provider.currentPage, 2);
+      await provider.list.loadMore();
+      expect(provider.list.items, hasLength(40));
 
       final ok = await provider.createPayPeriod({'period_name': 'April 2026'});
 
@@ -277,39 +254,40 @@ void main() {
       await _settleToasts(tester);
     });
 
-    testWidgets('update stays on the current page', (tester) async {
+    testWidgets('a refresh keeps the rows already loaded', (tester) async {
       await _pumpApp(tester);
-      final repo = FakePayPeriodRepository();
+      final repo = FakePayPeriodRepository(
+        periods: [for (var i = 40; i >= 1; i--) payPeriod(id: i)],
+      );
       final provider = PayPeriodProvider(repository: repo);
       await provider.fetchUtils();
-      await provider.changePageSize(2);
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
       final ok = await provider.updatePayPeriod(1, {'period_name': 'Jan'});
 
       expect(ok, isTrue);
       expect(repo.updated.single.id, 1);
-      expect(repo.listQueries.last['page'], 2);
+      expect(repo.listQueries.last['page_size'], 60);
       await _settleToasts(tester);
     });
 
-    testWidgets('deleting a page\'s only row steps back a page', (
+    testWidgets('a refresh after a delete keeps the rows loaded', (
       tester,
     ) async {
       await _pumpApp(tester);
-      final repo = FakePayPeriodRepository();
+      final repo = FakePayPeriodRepository(
+        periods: [for (var i = 40; i >= 1; i--) payPeriod(id: i)],
+      );
       final provider = PayPeriodProvider(repository: repo);
       await provider.fetchUtils();
-      await provider.changePageSize(2);
-      await provider.goToNextPage();
-      expect(provider.payPeriods.map((p) => p.id), [1]);
+      await provider.list.loadMore();
+      expect(provider.payPeriods, hasLength(40));
 
       final ok = await provider.deletePayPeriod(1);
 
       expect(ok, isTrue);
       expect(repo.deleted, [1]);
-      expect(provider.currentPage, 1);
-      expect(provider.payPeriods.map((p) => p.id), [3, 2]);
+      expect(provider.payPeriods, hasLength(39));
       await _settleToasts(tester);
     });
 
@@ -457,21 +435,24 @@ void main() {
       await _settleToasts(tester);
     });
 
-    testWidgets('a page change drops ticks that are no longer on screen', (
+    testWidgets('scrolling keeps the ticks; a period that has gone loses its', (
       tester,
     ) async {
-      final provider = await _loadedWithUpdate(
-        tester,
-        FakePayPeriodRepository(),
+      final repo = FakePayPeriodRepository(
+        periods: [for (var i = 40; i >= 1; i--) payPeriod(id: i)],
       );
-      await provider.changePageSize(2);
-      provider.startSelectionMode(provider.payPeriods.first); // id 3
-      provider.toggleItemSelection(provider.payPeriods.last); // id 2
-      expect(provider.selectedIds, {2, 3});
+      final provider = await _loadedWithUpdate(tester, repo);
+      provider.startSelectionMode(provider.payPeriods.first); // id 40
+      provider.toggleItemSelection(provider.payPeriods[1]); // id 39
 
-      await provider.goToNextPage();
+      await provider.list.loadMore();
+      provider.toggleItemSelection(provider.payPeriods.last); // id 1
+      expect(provider.selectedIds, {40, 39, 1});
 
-      expect(provider.selectedIds, isEmpty);
+      repo.periods = repo.periods.where((p) => p.id != 39).toList();
+      await provider.refreshList();
+
+      expect(provider.selectedIds, {40, 1});
       expect(provider.isSelectionMode, isTrue);
     });
 

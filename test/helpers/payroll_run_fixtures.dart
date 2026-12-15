@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/payroll/bank_advice_models.dart'
@@ -569,6 +570,7 @@ class FakePayrollRunRepository extends Fake implements PayrollRunRepository {
     String? search,
     int page = 1,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     _guard('fetchRuns');
     listQueries.add({
@@ -685,6 +687,7 @@ class FakePayrollRunRepository extends Fake implements PayrollRunRepository {
     required List<int> locationIds,
     int page = 1,
     String? search,
+    CancelToken? cancelToken,
   }) async {
     _guard('fetchExcluded');
     excludedLocationQueries.add(locationIds);
@@ -941,6 +944,7 @@ class FakePayrollRunRepository extends Fake implements PayrollRunRepository {
     String? search,
     int page = 1,
     int pageSize = 10,
+    CancelToken? cancelToken,
   }) async {
     _guard('fetchSimulations');
     return PayrollSimulationPage(rows: simulations, count: simulations.length);

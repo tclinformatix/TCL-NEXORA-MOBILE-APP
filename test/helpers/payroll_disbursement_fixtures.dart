@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/payroll/payroll_disbursement_models.dart';
 import 'package:nexora/models/payroll/payroll_disbursement_settings_models.dart';
@@ -295,6 +296,7 @@ class FakePayrollDisbursementRepository extends Fake
     String? search,
     int page = 1,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     runListRequests.add({
       'company': companyId,
@@ -376,6 +378,7 @@ class FakePayrollDisbursementRepository extends Fake
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     recordRequests.add({
       'state': state,
@@ -421,6 +424,7 @@ class FakePayrollDisbursementRepository extends Fake
     String? search,
     int page = 1,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async =>
       PayrollPaymentsPage(payments: const [], page: _page(0, page, pageSize));
 
@@ -432,6 +436,7 @@ class FakePayrollDisbursementRepository extends Fake
     String? search,
     int page = 1,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     final needle = (search ?? '').toLowerCase();
     final matching = [

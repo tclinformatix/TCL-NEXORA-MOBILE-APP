@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:nexora/models/salaryAdvance/emergency_advance_payout_models.dart';
 import 'package:nexora/models/salaryAdvance/my_early_payout_models.dart';
 import 'package:nexora/models/salaryAdvance/salary_advance_details_models.dart';
@@ -690,6 +691,7 @@ class FakeEmergencyAdvanceRepository
     String? search,
     int? page,
     int pageSize = 10,
+    CancelToken? cancelToken,
   }) async {
     listCalls.add({
       'companyId': companyId,

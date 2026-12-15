@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -8,12 +9,12 @@ import '../../models/permission_models.dart';
 import '../../repositories/payrollRepositories/manual_tax_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
+import '../common/paged_list.dart';
 
 class ManualTaxProvider extends ChangeNotifier {
   final ManualTaxRepository _repository;
@@ -100,19 +101,17 @@ class ManualTaxProvider extends ChangeNotifier {
   // ── Statuses / errors ─────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
   String? _historyByIdError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get historyByIdError => _historyByIdError;
 
   // ── Filters ───────────────────────────────────────────────────────────────
@@ -389,25 +388,14 @@ class ManualTaxProvider extends ChangeNotifier {
 
   // ── List data ─────────────────────────────────────────────────────────────
 
-  List<ManualTaxModel> _manualTaxes = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
+  late final list = PagedList<ManualTaxModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load manual taxes',
+  );
 
-  /// Bumped per list request (and on reset): only the latest one may land, so
-  /// a slow answer to an earlier filter can never overwrite a newer one.
-  int _listToken = 0;
-
-  List<ManualTaxModel> get manualTaxes => _manualTaxes;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  List<ManualTaxModel> get manualTaxes => list.items;
 
   // ── History ───────────────────────────────────────────────────────────────
 
@@ -471,9 +459,7 @@ class ManualTaxProvider extends ChangeNotifier {
     if (id != null) {
       await Future.wait([fetchManualTaxes(), loadFilterOptions()]);
     } else {
-      _listToken++;
-      _manualTaxes = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       locationOptions.reset();
       departmentOptions.reset();
       designationOptions.reset();
@@ -549,81 +535,36 @@ class ManualTaxProvider extends ChangeNotifier {
 
   Future<void> clearSearch() => handleSearch('');
 
-  // ── Pagination ────────────────────────────────────────────────────────────
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchManualTaxes(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchManualTaxes(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchManualTaxes(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchManualTaxes(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchManualTaxes(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchManualTaxes(page: 1);
-  }
-
   // ── List ──────────────────────────────────────────────────────────────────
 
-  Future<void> fetchManualTaxes({int? page}) async {
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchManualTaxes({bool silent = false}) async {
+    if (_selectedCompanyId == null) return;
+    await list.refresh(silent: silent);
+  }
 
-    final token = ++_listToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchManualTaxes(
-        companyId: companyId,
-        locationId: _selectedLocationId,
-        departmentId: _selectedDepartmentId,
-        designationId: _selectedDesignationId,
-        employeeId: _selectedEmployeeId,
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (token != _listToken) return;
-      _manualTaxes = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _listStatus = response.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load manual taxes';
-      notifyListeners();
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = _networkError;
-      notifyListeners();
-    }
+  Future<PageResult<ManualTaxModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchManualTaxes(
+      companyId: _selectedCompanyId!,
+      locationId: _selectedLocationId,
+      departmentId: _selectedDepartmentId,
+      designationId: _selectedDesignationId,
+      employeeId: _selectedEmployeeId,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   // ── Create / update / delete ──────────────────────────────────────────────
@@ -646,7 +587,7 @@ class ManualTaxProvider extends ChangeNotifier {
       CustomToast.showToast(_networkError, type: ToastType.error);
     }
     // The list is ordered by newest, so the new record is on the first page.
-    if (success) await fetchManualTaxes(page: 1);
+    if (success) await fetchManualTaxes();
     return success;
   }
 
@@ -667,7 +608,7 @@ class ManualTaxProvider extends ChangeNotifier {
     } catch (_) {
       CustomToast.showToast(_networkError, type: ToastType.error);
     }
-    if (success) await fetchManualTaxes(page: _currentPage);
+    if (success) await fetchManualTaxes(silent: true);
     return success;
   }
 
@@ -689,11 +630,7 @@ class ManualTaxProvider extends ChangeNotifier {
       CustomToast.showToast(_networkError, type: ToastType.error);
     }
     if (success) {
-      // Deleting a page's only row would leave the current page past the end
-      // (the backend answers 404 for it): step back one page.
-      final page = _currentPage ?? 1;
-      final emptiesPage = _manualTaxes.length == 1 && page > 1;
-      await fetchManualTaxes(page: emptiesPage ? page - 1 : page);
+      await fetchManualTaxes(silent: true);
     }
     return success;
   }
@@ -743,14 +680,10 @@ class ManualTaxProvider extends ChangeNotifier {
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _listToken++;
-
     _permissionStatus = DataUiStatus.initial;
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _historyByIdStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
     _historyByIdError = null;
 
     _companies = const [];
@@ -767,9 +700,7 @@ class ManualTaxProvider extends ChangeNotifier {
     employeeOptions.reset();
     formEmployeeOptions.reset();
 
-    _manualTaxes = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
 
     _historyById = null;
     _lastHistoryByIdId = null;

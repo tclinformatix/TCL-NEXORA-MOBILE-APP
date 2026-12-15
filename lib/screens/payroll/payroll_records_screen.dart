@@ -9,6 +9,7 @@ import '../../repositories/payrollRepositories/payroll_record_repository.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
@@ -72,27 +73,23 @@ class _PayrollRecordsScreenState extends State<PayrollRecordsScreen> {
     final provider = context.watch<PayrollRecordsProvider>();
     return AppShell(
       currentRoute: AppRoutes.payrollRecords,
-      bottomNavBar: provider.runs.isEmpty
-          ? null
-          : PayrollPageBar(
-              currentPage: provider.page.currentPage,
-              totalPages: provider.page.totalPages,
-              pageSize: provider.page.pageSize,
-              isLoading: provider.status == DataUiStatus.loading,
-              onGoToPage: provider.goToPage,
-              onPageSizeChanged: provider.changePageSize,
-            ),
       child: RefreshIndicator(
         onRefresh: _refresh,
-        child: CustomScrollView(
-          slivers: [
-            const CustomSliverAppBar(
-              floating: true,
-              pinned: true,
-              title: 'Payroll Record Management',
+        child: InfiniteScroll(
+          list: provider.list,
+          child: InfiniteScroll(
+            list: provider.list,
+            child: CustomScrollView(
+              slivers: [
+                const CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: 'Payroll Record Management',
+                ),
+                ..._slivers(provider),
+              ],
             ),
-            ..._slivers(provider),
-          ],
+          ),
         ),
       ),
     );
@@ -121,10 +118,10 @@ class _PayrollRecordsScreenState extends State<PayrollRecordsScreen> {
           onSearch: provider.search,
         ),
       ),
-      switch (provider.status) {
+      switch (provider.list.status) {
         DataUiStatus.error => _errorMessage(
           'Could not load the payroll runs',
-          provider.error,
+          provider.list.error,
           provider.fetch,
         ),
         DataUiStatus.empty => const PayrollListMessage(
@@ -132,33 +129,31 @@ class _PayrollRecordsScreenState extends State<PayrollRecordsScreen> {
           title: 'No Payroll Runs',
           message: 'There is no payroll run to show.',
         ),
-        DataUiStatus.loaded => SliverPadding(
-          padding: const EdgeInsets.only(bottom: 24),
-          sliver: SliverList.builder(
-            itemCount: provider.runs.length,
-            itemBuilder: (context, index) {
-              final run = provider.runs[index];
-              return Card(
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: ListTile(
-                  onTap: () => _open(run),
-                  title: Text(run.runName),
-                  subtitle: Text(
-                    [
-                      run.companyName,
-                      run.payPeriodName,
-                      '${run.totalEmployees} employees',
-                      run.statusLabel,
-                    ].where((s) => s.isNotEmpty).join('  •  '),
-                  ),
-                  trailing: Text(payrollMoney(run.totalNetPay)),
+        DataUiStatus.loaded => SliverList.builder(
+          itemCount: provider.runs.length,
+          itemBuilder: (context, index) {
+            final run = provider.runs[index];
+            return Card(
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: ListTile(
+                onTap: () => _open(run),
+                title: Text(run.runName),
+                subtitle: Text(
+                  [
+                    run.companyName,
+                    run.payPeriodName,
+                    '${run.totalEmployees} employees',
+                    run.statusLabel,
+                  ].where((s) => s.isNotEmpty).join('  •  '),
                 ),
-              );
-            },
-          ),
+                trailing: Text(payrollMoney(run.totalNetPay)),
+              ),
+            );
+          },
         ),
         _ => _skeleton,
       },
+      PagedListFooter(list: provider.list),
     ];
   }
 }
@@ -221,18 +216,8 @@ class _RecordList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<PayrollRunRecordListProvider>();
-    final answer = provider.answer;
+    final totals = provider.totals;
     return Scaffold(
-      bottomNavigationBar: answer.records.isEmpty
-          ? null
-          : PayrollPageBar(
-              currentPage: provider.page.currentPage,
-              totalPages: provider.page.totalPages,
-              pageSize: provider.page.pageSize,
-              isLoading: provider.status == DataUiStatus.loading,
-              onGoToPage: provider.goToPage,
-              onPageSizeChanged: provider.changePageSize,
-            ),
       body: RefreshIndicator(
         onRefresh: provider.fetch,
         child: CustomScrollView(
@@ -254,11 +239,11 @@ class _RecordList extends StatelessWidget {
                 onSearch: provider.search,
               ),
             ),
-            ...switch (provider.status) {
+            ...switch (provider.list.status) {
               DataUiStatus.error => [
                 _errorMessage(
                   'Could not load the payroll records',
-                  provider.error,
+                  provider.list.error,
                   provider.fetch,
                 ),
               ],
@@ -274,40 +259,38 @@ class _RecordList extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                     child: Text(
-                      'Gross ${payrollMoney(answer.totalGross)}  •  '
-                      'Deductions ${payrollMoney(answer.totalDeductions)}  •  '
-                      'Net ${payrollMoney(answer.totalNet)}',
+                      'Gross ${payrollMoney(totals.totalGross)}  •  '
+                      'Deductions ${payrollMoney(totals.totalDeductions)}  •  '
+                      'Net ${payrollMoney(totals.totalNet)}',
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
                   ),
                 ),
-                SliverPadding(
-                  padding: const EdgeInsets.only(bottom: 24),
-                  sliver: SliverList.builder(
-                    itemCount: answer.records.length,
-                    itemBuilder: (context, index) {
-                      final r = answer.records[index];
-                      return Card(
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 4,
+                SliverList.builder(
+                  itemCount: provider.records.length,
+                  itemBuilder: (context, index) {
+                    final r = provider.records[index];
+                    return Card(
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      child: ListTile(
+                        onTap: () => _openRecord(context, r),
+                        title: Text('${r.employeeName} (${r.employeeId})'),
+                        subtitle: Text(
+                          [
+                            r.designation,
+                            r.location,
+                            r.paymentLabel,
+                          ].where((s) => s.isNotEmpty).join('  •  '),
                         ),
-                        child: ListTile(
-                          onTap: () => _openRecord(context, r),
-                          title: Text('${r.employeeName} (${r.employeeId})'),
-                          subtitle: Text(
-                            [
-                              r.designation,
-                              r.location,
-                              r.paymentLabel,
-                            ].where((s) => s.isNotEmpty).join('  •  '),
-                          ),
-                          trailing: Text(payrollMoney(r.netSalary)),
-                        ),
-                      );
-                    },
-                  ),
+                        trailing: Text(payrollMoney(r.netSalary)),
+                      ),
+                    );
+                  },
                 ),
+                PagedListFooter(list: provider.list),
               ],
               _ => const [_skeleton],
             },
