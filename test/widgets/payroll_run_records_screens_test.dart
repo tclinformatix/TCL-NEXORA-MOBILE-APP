@@ -155,6 +155,39 @@ void main() {
       expect(banner.dy, greaterThan(tiles.dy), reason: 'banner is underneath');
     });
 
+    testWidgets('out-of-sync employees are drawn 30 at a time', (tester) async {
+      final repo = FakePayrollRunRepository(detailJson: payrollRunDetailJson());
+      repo.syncIssues = PayrollSyncIssues.fromJson({
+        'issue_count': 70,
+        'employee_count': 70,
+        'employees': [
+          for (var i = 1; i <= 70; i++)
+            {
+              'employee_id': 'EMP-$i',
+              'employee_name': 'Employee $i',
+              'payroll_record_id': i,
+              'recalculable': true,
+              'issues': <dynamic>[],
+            },
+        ],
+      });
+      await _pump(tester, repo, size: const Size(420, 6000));
+
+      await tester.tap(find.text('Show details'));
+      await tester.pumpAndSettle();
+      expect(find.text('Employee 30 (EMP-30)'), findsOneWidget);
+      expect(find.text('Employee 31 (EMP-31)'), findsNothing);
+
+      await tester.tap(find.text('Show more (40 left)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Employee 60 (EMP-60)'), findsOneWidget);
+
+      await tester.tap(find.text('Show more (10 left)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Employee 70 (EMP-70)'), findsOneWidget);
+      expect(find.textContaining('Show more'), findsNothing);
+    });
+
     testWidgets('emergency requests show on this page, with the sync issues', (
       tester,
     ) async {
