@@ -49,12 +49,14 @@ abstract class EmployeeRepositoryBase {
     String endpoint, {
     Map<String, dynamic>? queryParams,
     required String failureMessage,
+    CancelToken? cancelToken,
   }) async {
     final response = await apiService.get(
       endpoint,
       queryParams: queryParams,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     return decodeOrThrow(response, failureMessage);
   }
