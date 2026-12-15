@@ -70,16 +70,17 @@ void main() {
     return numbers;
   }
 
-  testWidgets('short rows fill the screen by themselves, without reading it all', (
-    tester,
-  ) async {
-    final numbers = await show(tester, total: 1000, rowHeight: 20);
-    // The screen is 30 rows high.
-    expect(numbers.list.items.length, inInclusiveRange(40, 90));
-    final before = numbers.list.items.length;
-    await tester.pump(const Duration(seconds: 1));
-    expect(numbers.list.items.length, before);
-  });
+  testWidgets(
+    'short rows fill the screen by themselves, without reading it all',
+    (tester) async {
+      final numbers = await show(tester, total: 1000, rowHeight: 20);
+      // The screen is 30 rows high.
+      expect(numbers.list.items.length, inInclusiveRange(40, 90));
+      final before = numbers.list.items.length;
+      await tester.pump(const Duration(seconds: 1));
+      expect(numbers.list.items.length, before);
+    },
+  );
 
   testWidgets('nothing is drawn while more pages wait below', (tester) async {
     final numbers = await show(tester, total: 1000);
@@ -102,6 +103,12 @@ void main() {
     expect(numbers.pages.length, greaterThan(before));
     expect(numbers.pages, [1, 2, 3, 4, 5]);
     expect(find.text('All 45 loaded'), findsOneWidget);
+  });
+
+  testWidgets('an empty list has no end note', (tester) async {
+    final numbers = await show(tester, total: 0);
+    expect(numbers.list.hasMore, isFalse);
+    expect(find.textContaining('loaded'), findsNothing);
   });
 
   testWidgets('a failed page offers a retry', (tester) async {

@@ -113,6 +113,7 @@ class PagedListFooter extends StatelessWidget {
       context,
     ).textTheme.labelMedium?.copyWith(color: Colors.grey);
     final error = list.moreError;
+    final loaded = loadedCount ?? list.items.length;
     return SliverToBoxAdapter(
       child: Padding(
         padding: EdgeInsets.fromLTRB(16, 12, 16, bottomPadding),
@@ -137,10 +138,10 @@ class PagedListFooter extends StatelessWidget {
                       ? const CircularProgressIndicator(strokeWidth: 2.5)
                       : null,
                 )
-              : Text(
-                  'All ${loadedCount ?? list.items.length} loaded',
-                  style: style,
-                ),
+              : loaded == 0
+              // The page's own empty message says it.
+              ? null
+              : Text('All $loaded loaded', style: style),
         ),
       ),
     );
