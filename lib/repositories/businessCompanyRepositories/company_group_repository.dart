@@ -39,6 +39,7 @@ class CompanyGroupRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final params = <String, dynamic>{
       if (search != null && search.isNotEmpty) 'search': search,
@@ -51,6 +52,7 @@ class CompanyGroupRepository {
       queryParams: params,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
 
     final decoded = _apiService.safeDecode(response.data);

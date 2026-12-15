@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,7 +39,7 @@ void main() {
       expect(provider.listStatus, DataUiStatus.loaded);
       expect(provider.companyGroups.map((g) => g.id), [3, 2, 1]);
       expect(repo.listQueries.single['search'], isNull);
-      expect(repo.listQueries.single['page_size'], 20);
+      expect(repo.listQueries.single['page_size'], 30);
       expect(provider.hasActiveFilters, isFalse);
     });
 
@@ -127,59 +128,16 @@ void main() {
     });
   });
 
-  group('pagination', () {
-    test('moves between pages and keeps the search', () async {
+  group('scrolling', () {
+    test('the next page keeps the filters', () async {
       final repo = FakeCompanyGroupRepository(groups: _groups(45));
       final provider = CompanyGroupProvider(repository: repo);
       await provider.handleSearch('group');
 
-      expect(provider.totalPages, 3);
-      expect(provider.canGoPrevious, isFalse);
-      expect(provider.canGoNext, isTrue);
+      await provider.list.loadMore();
 
-      await provider.goToNextPage();
       expect(repo.listQueries.last['page'], 2);
       expect(repo.listQueries.last['search'], 'group');
-
-      await provider.goToLastPage();
-      expect(provider.currentPage, 3);
-      expect(provider.canGoNext, isFalse);
-
-      await provider.goToPreviousPage();
-      expect(provider.currentPage, 2);
-
-      await provider.goToFirstPage();
-      expect(provider.currentPage, 1);
-
-      await provider.jumpToPage(3);
-      expect(provider.currentPage, 3);
-    });
-
-    test('ignores a page that does not exist', () async {
-      final repo = FakeCompanyGroupRepository(groups: _groups(45));
-      final provider = CompanyGroupProvider(repository: repo);
-      await provider.fetchCompanyGroups();
-      final calls = repo.listQueries.length;
-
-      await provider.jumpToPage(0);
-      await provider.jumpToPage(4);
-      await provider.goToPreviousPage();
-      await provider.goToFirstPage();
-
-      expect(repo.listQueries.length, calls);
-    });
-
-    test('a new page size starts again from page 1', () async {
-      final repo = FakeCompanyGroupRepository(groups: _groups(45));
-      final provider = CompanyGroupProvider(repository: repo);
-      await provider.fetchCompanyGroups();
-      await provider.goToNextPage();
-
-      await provider.changePageSize(10);
-
-      expect(repo.listQueries.last['page'], 1);
-      expect(repo.listQueries.last['page_size'], 10);
-      expect(provider.totalPages, 5);
     });
   });
 
@@ -191,7 +149,7 @@ void main() {
       final repo = FakeCompanyGroupRepository(groups: _groups(45));
       final provider = CompanyGroupProvider(repository: repo);
       await provider.fetchCompanyGroups();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
       final ok = await provider.createCompanyGroup(
         const CompanyGroupFormData(name: 'New Group'),
@@ -200,7 +158,7 @@ void main() {
       expect(ok, isTrue);
       expect(repo.created.single.name, 'New Group');
       expect(repo.listQueries.last['page'], 1);
-      expect(provider.currentPage, 1);
+      expect(provider.list.items.length, lessThanOrEqualTo(30));
       await _settleToasts(tester);
     });
 
@@ -240,21 +198,20 @@ void main() {
       await _settleToasts(tester);
     });
 
-    testWidgets('steps back a page when it deletes the last row on it', (
+    testWidgets('a refresh after a delete keeps the rows loaded', (
       tester,
     ) async {
       await _withToasts(tester);
-      final repo = FakeCompanyGroupRepository(groups: _groups(21));
+      final repo = FakeCompanyGroupRepository(groups: _groups(31));
       final provider = CompanyGroupProvider(repository: repo);
       await provider.fetchCompanyGroups();
-      await provider.goToNextPage();
-      expect(provider.companyGroups.length, 1);
+      await provider.list.loadMore();
+      expect(provider.companyGroups.length, 31);
 
       await provider.deleteCompanyGroup(1);
 
-      // Page 2 would now be past the end (the backend answers 404 for it).
       expect(repo.listQueries.last['page'], 1);
-      expect(provider.currentPage, 1);
+      expect(provider.list.items.length, lessThanOrEqualTo(30));
       await _settleToasts(tester);
     });
 
@@ -349,31 +306,30 @@ void main() {
     expect(provider.listStatus, DataUiStatus.initial);
     expect(provider.permissionStatus, DataUiStatus.initial);
     expect(provider.companyGroups, isEmpty);
-    expect(provider.currentPage, isNull);
     expect(provider.hasActiveFilters, isFalse);
     expect(provider.historyById, isNull);
     expect(provider.hasViewPermission, isFalse);
   });
 
   group('refreshList', () {
-    test('re-asks for the current page', () async {
+    test('a refresh keeps the rows already loaded', () async {
       final repo = FakeCompanyGroupRepository(groups: _groups(45));
       final provider = CompanyGroupProvider(repository: repo);
       await provider.fetchCompanyGroups();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
       await provider.refreshList();
 
-      expect(repo.listQueries.last['page'], 2);
+      expect(repo.listQueries.last['page_size'], 60);
     });
 
-    test('after a delete it steps back from an emptied last page', () async {
-      final repo = FakeCompanyGroupRepository(groups: _groups(21));
+    test('a refresh after a delete keeps the rows loaded', () async {
+      final repo = FakeCompanyGroupRepository(groups: _groups(31));
       final provider = CompanyGroupProvider(repository: repo);
       await provider.fetchCompanyGroups();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
-      await provider.refreshList(afterDelete: true);
+      await provider.refreshList();
 
       expect(repo.listQueries.last['page'], 1);
     });
@@ -502,5 +458,6 @@ class _ThrowingRepository extends FakeCompanyGroupRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) => Future.error(StateError('socket closed'));
 }

@@ -285,7 +285,7 @@ void main() {
       expect(query['search'], isNull);
       expect(query['id_format'], isNull);
       expect(query['is_active'], isNull);
-      expect(query['page_size'], 20);
+      expect(query['page_size'], 30);
       expect(
         find.text('Search by company, format, case, separator...'),
         findsOneWidget,

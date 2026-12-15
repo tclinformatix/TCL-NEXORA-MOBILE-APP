@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,7 +43,7 @@ void main() {
       expect(query['search'], isNull);
       expect(query['company_type'], isNull);
       expect(query['status'], isNull);
-      expect(query['page_size'], 20);
+      expect(query['page_size'], 30);
       expect(provider.hasActiveFilters, isFalse);
     });
 
@@ -82,7 +83,7 @@ void main() {
       final repo = FakeCompanyRepository(companies: _companies(45));
       final provider = CompanyProvider(repository: repo);
       await provider.fetchCompanies();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
       expect(repo.listQueries.last['page'], 2);
 
       await provider.selectCompanyType('LLC');
@@ -183,41 +184,16 @@ void main() {
     });
   });
 
-  group('pagination', () {
-    test('moves between pages and keeps the filters', () async {
+  group('scrolling', () {
+    test('the next page keeps the filters', () async {
       final repo = FakeCompanyRepository(companies: _companies(45));
       final provider = CompanyProvider(repository: repo);
       await provider.selectStatus('ACTIVE');
 
-      expect(provider.totalPages, 3);
-      expect(provider.canGoPrevious, isFalse);
-      expect(provider.canGoNext, isTrue);
+      await provider.list.loadMore();
 
-      await provider.goToNextPage();
       expect(repo.listQueries.last['page'], 2);
       expect(repo.listQueries.last['status'], 'ACTIVE');
-
-      await provider.goToLastPage();
-      expect(provider.currentPage, 3);
-      expect(provider.canGoNext, isFalse);
-
-      await provider.goToPreviousPage();
-      expect(provider.currentPage, 2);
-
-      await provider.jumpToPage(99);
-      expect(provider.currentPage, 2);
-    });
-
-    test('a new page size goes back to page 1', () async {
-      final repo = FakeCompanyRepository(companies: _companies(45));
-      final provider = CompanyProvider(repository: repo);
-      await provider.fetchCompanies();
-      await provider.goToLastPage();
-
-      await provider.changePageSize(10);
-
-      expect(repo.listQueries.last['page'], 1);
-      expect(repo.listQueries.last['page_size'], 10);
     });
   });
 
@@ -227,7 +203,7 @@ void main() {
       final repo = FakeCompanyRepository(companies: _companies(45));
       final provider = CompanyProvider(repository: repo);
       await provider.fetchCompanies();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
       final ok = await provider.createCompany(
         const CompanyFormData(name: 'New Co', companyType: 'LLC'),
@@ -256,15 +232,15 @@ void main() {
       await _settleToasts(tester);
     });
 
-    testWidgets('refreshList stays on the page the user is on', (tester) async {
+    testWidgets('a refresh keeps the rows already loaded', (tester) async {
       final repo = FakeCompanyRepository(companies: _companies(45));
       final provider = CompanyProvider(repository: repo);
       await provider.fetchCompanies();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
       await provider.refreshList();
 
-      expect(repo.listQueries.last['page'], 2);
+      expect(repo.listQueries.last['page_size'], 60);
     });
   });
 
@@ -463,5 +439,6 @@ class _ThrowingRepository extends FakeCompanyRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async => throw PlatformException(code: 'offline');
 }

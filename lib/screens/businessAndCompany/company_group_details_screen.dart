@@ -56,10 +56,8 @@ class _CompanyGroupDetailsScreenState extends State<CompanyGroupDetailsScreen> {
 
   /// The list provider doesn't share state with this one, so refresh it
   /// explicitly after a change or the list would be stale on going back.
-  Future<void> _refreshList({bool afterDelete = false}) {
-    return context.read<CompanyGroupProvider>().refreshList(
-      afterDelete: afterDelete,
-    );
+  Future<void> _refreshList() {
+    return context.read<CompanyGroupProvider>().refreshList();
   }
 
   Future<void> _openEdit(CompanyGroupDetailModel details) async {
@@ -103,7 +101,7 @@ class _CompanyGroupDetailsScreenState extends State<CompanyGroupDetailsScreen> {
               .read<CompanyGroupDetailsProvider>()
               .deleteCompanyGroup(widget.companyGroupId);
           if (!mounted || !success) return;
-          await _refreshList(afterDelete: true);
+          await _refreshList();
           AppRoutes.navigatorKey.currentState?.pop();
         },
       ),

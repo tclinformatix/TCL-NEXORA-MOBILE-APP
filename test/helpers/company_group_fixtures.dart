@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -179,6 +180,7 @@ class FakeCompanyGroupRepository extends Fake
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) {
     listQueries.add({'search': search, 'page': page, 'page_size': pageSize});
     final error = listError;

@@ -22,7 +22,7 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
@@ -48,7 +48,6 @@ class EmployeeIdSettingsScreen extends StatefulWidget {
 }
 
 class _EmployeeIdSettingsScreenState extends State<EmployeeIdSettingsScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _filterCompanySearchController =
       TextEditingController();
@@ -85,7 +84,6 @@ class _EmployeeIdSettingsScreenState extends State<EmployeeIdSettingsScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _filterCompanySearchController.dispose();
     _filterFormatSearchController.dispose();
@@ -240,114 +238,111 @@ class _EmployeeIdSettingsScreenState extends State<EmployeeIdSettingsScreen> {
     return AppShell(
       currentRoute: AppRoutes.employeeIdSettings,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.settings.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: _buildFab(context, provider),
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              key: const PageStorageKey('employee_id_settings_list'),
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: 'Employee ID Settings',
-                  subtitle: provider.selectedCompany?.name,
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        bottom: 8,
-                        top: 6,
-                      ),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: 'Search by company, format, case, separator...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: 'Employee ID Settings Filters',
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: Badge(
-                            isLabelVisible: provider.activeFilterCount > 0,
-                            label: Text('${provider.activeFilterCount}'),
-                            child: const Icon(Icons.filter_alt_rounded),
-                          ),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                key: const PageStorageKey('employee_id_settings_list'),
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: 'Employee ID Settings',
+                    subtitle: provider.selectedCompany?.name,
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          bottom: 8,
+                          top: 6,
                         ),
-                        onChanged: (v) => _onSearchChanged(v ?? ''),
-                        maxLines: 1,
+                        child: CustomTextFormField(
+                          controller: _searchController,
+                          hint: 'Search by company, format, case, separator...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffix: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.close_rounded),
+                                )
+                              : null,
+                          suffixIcon: IconButton(
+                            tooltip: 'Employee ID Settings Filters',
+                            onPressed: () =>
+                                Scaffold.of(context).openEndDrawer(),
+                            icon: Badge(
+                              isLabelVisible: provider.activeFilterCount > 0,
+                              label: Text('${provider.activeFilterCount}'),
+                              child: const Icon(Icons.filter_alt_rounded),
+                            ),
+                          ),
+                          onChanged: (v) => _onSearchChanged(v ?? ''),
+                          maxLines: 1,
+                        ),
                       ),
                     ),
                   ),
-                ),
 
-                if (provider.permissionStatus == DataUiStatus.initial ||
-                    provider.permissionStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
-                  ),
-                ] else if (!provider.hasViewPermission) ...[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: NoPermissionDialog(
-                      requiredPermission: PermissionCheckRequest(
-                        PermissionFeature.employeeIdSettings,
-                        PermissionAction.view,
+                  if (provider.permissionStatus == DataUiStatus.initial ||
+                      provider.permissionStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 110,
                       ),
                     ),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.initial ||
-                    provider.utilsStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.error) ...[
-                  _messageView(
-                    provider.utilsError ??
-                        'Failed to load employee ID settings filters',
-                  ),
-                ] else if (provider.selectedCompanyId == null) ...[
-                  _messageView('No companies are available to you.'),
-                ] else if (provider.listStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
-                  ),
-                ] else if (provider.listStatus == DataUiStatus.error) ...[
-                  _messageView(
-                    provider.listError ?? 'Failed to load employee ID settings',
-                  ),
-                ] else if (provider.listStatus == DataUiStatus.empty) ...[
-                  _noItemsView(provider),
-                ] else if (provider.listStatus == DataUiStatus.initial) ...[
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ] else ...[
-                  _buildListView(provider),
+                  ] else if (!provider.hasViewPermission) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: NoPermissionDialog(
+                        requiredPermission: PermissionCheckRequest(
+                          PermissionFeature.employeeIdSettings,
+                          PermissionAction.view,
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.initial ||
+                      provider.utilsStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 110,
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.error) ...[
+                    _messageView(
+                      provider.utilsError ??
+                          'Failed to load employee ID settings filters',
+                    ),
+                  ] else if (provider.selectedCompanyId == null) ...[
+                    _messageView('No companies are available to you.'),
+                  ] else if (provider.listStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 110,
+                      ),
+                    ),
+                  ] else if (provider.listStatus == DataUiStatus.error) ...[
+                    _messageView(
+                      provider.listError ??
+                          'Failed to load employee ID settings',
+                    ),
+                  ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                    _noItemsView(provider),
+                  ] else if (provider.listStatus == DataUiStatus.initial) ...[
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ] else ...[
+                    _buildListView(provider),
+                  ],
                 ],
-              ],
+              ),
             ),
           );
         },
@@ -406,37 +401,39 @@ class _EmployeeIdSettingsScreenState extends State<EmployeeIdSettingsScreen> {
 
   Widget _buildListView(EmployeeIdSettingsProvider provider) {
     final settings = provider.settings;
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: settings.length,
-        itemBuilder: (context, index) {
-          final item = settings[index];
-          // The list is one company's; its short name is in the utils, not the
-          // row.
-          final company = provider.companies
-              .where((c) => c.id == item.companyId)
-              .firstOrNull;
-          return EmployeeIdSettingsListCard(
-            settings: item,
-            companyShortName: company?.shortName ?? '',
-            onTap: () => _openDetails(item),
-            onPreview: () =>
-                _openSandbox(context, item, EmployeeIdSandboxMode.preview),
-            onGenerate: provider.hasGeneratePermission
-                ? () => _openSandbox(
-                    context,
-                    item,
-                    EmployeeIdSandboxMode.generate,
-                  )
-                : null,
-            onAnalyze: () => _openAnalysis(context, item),
-            onViewHistory: provider.hasAuditViewPermission
-                ? () => _openHistoryByIdModal(context, item)
-                : null,
-          );
-        },
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: settings.length,
+          itemBuilder: (context, index) {
+            final item = settings[index];
+            // The list is one company's; its short name is in the utils, not the
+            // row.
+            final company = provider.companies
+                .where((c) => c.id == item.companyId)
+                .firstOrNull;
+            return EmployeeIdSettingsListCard(
+              settings: item,
+              companyShortName: company?.shortName ?? '',
+              onTap: () => _openDetails(item),
+              onPreview: () =>
+                  _openSandbox(context, item, EmployeeIdSandboxMode.preview),
+              onGenerate: provider.hasGeneratePermission
+                  ? () => _openSandbox(
+                      context,
+                      item,
+                      EmployeeIdSandboxMode.generate,
+                    )
+                  : null,
+              onAnalyze: () => _openAnalysis(context, item),
+              onViewHistory: provider.hasAuditViewPermission
+                  ? () => _openHistoryByIdModal(context, item)
+                  : null,
+            );
+          },
+        ),
+        PagedListFooter(list: provider.list),
+      ],
     );
   }
 

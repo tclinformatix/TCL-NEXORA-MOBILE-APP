@@ -40,7 +40,7 @@ void main() {
       expect(provider.industries.map((i) => i.id), [3, 2, 1]);
       expect(repo.listQueries.single['industry_type'], isNull);
       expect(repo.listQueries.single['search'], isNull);
-      expect(repo.listQueries.single['page_size'], 20);
+      expect(repo.listQueries.single['page_size'], 30);
     });
 
     test('a failed utils call leaves the list alone', () async {
@@ -136,28 +136,6 @@ void main() {
     });
   });
 
-  group('pagination', () {
-    test('pages and page size are passed through', () async {
-      final repo = FakeIndustryRepository();
-      final provider = IndustryProvider(repository: repo);
-      await provider.changePageSize(2);
-      expect(repo.listQueries.last['page'], 1);
-      expect(repo.listQueries.last['page_size'], 2);
-      expect(provider.totalPages, 2);
-
-      await provider.goToNextPage();
-      expect(repo.listQueries.last['page'], 2);
-      expect(provider.industries.map((i) => i.id), [1]);
-      expect(provider.canGoNext, isFalse);
-
-      await provider.goToPreviousPage();
-      expect(repo.listQueries.last['page'], 1);
-
-      await provider.jumpToPage(9);
-      expect(repo.listQueries.last['page'], 1);
-    });
-  });
-
   group('mutations', () {
     testWidgets('create reloads the first page', (tester) async {
       await _withToasts(tester);
@@ -174,7 +152,7 @@ void main() {
 
       expect(ok, isTrue);
       expect(repo.created.single['name'], 'New');
-      expect(repo.listQueries.last['page'], isNull);
+      expect(repo.listQueries.last['page'], 1);
     });
 
     testWidgets('a rejected create is false and does not reload', (
@@ -193,37 +171,23 @@ void main() {
       expect(repo.listQueries, hasLength(1));
     });
 
-    testWidgets('update keeps the current page', (tester) async {
-      await _withToasts(tester);
-      final repo = FakeIndustryRepository();
-      final provider = IndustryProvider(repository: repo);
-      await provider.changePageSize(2);
-      await provider.goToNextPage();
-
-      final ok = await provider.updateIndustry(1, {'name': 'Renamed'});
-      await _settleToasts(tester);
-
-      expect(ok, isTrue);
-      expect(repo.updated.single.id, 1);
-      expect(repo.listQueries.last['page'], 2);
-    });
-
-    testWidgets('deleting a page\'s only row steps back a page', (
+    testWidgets('update and delete keep the rows already loaded', (
       tester,
     ) async {
       await _withToasts(tester);
       final repo = FakeIndustryRepository();
       final provider = IndustryProvider(repository: repo);
-      await provider.changePageSize(2);
-      await provider.goToNextPage();
-      expect(provider.industries.single.id, 1);
+      await provider.fetchIndustries();
+      final seen = <int>{};
+      provider.addListener(() => seen.add(provider.industries.length));
 
-      final ok = await provider.deleteIndustry(1);
+      expect(await provider.updateIndustry(1, {'name': 'Renamed'}), isTrue);
+      expect(await provider.deleteIndustry(1), isTrue);
       await _settleToasts(tester);
 
-      expect(ok, isTrue);
+      expect(repo.updated.single.id, 1);
       expect(repo.deleted, [1]);
-      expect(repo.listQueries.last['page'], 1);
+      expect(seen, isNot(contains(0)));
     });
 
     testWidgets('a refused delete is false', (tester) async {

@@ -114,7 +114,7 @@ void main() {
       expect(repo.listQueries.single['company_id'], 1);
       expect(provider.listStatus, DataUiStatus.loaded);
       expect(provider.settings.single.id, 5);
-      expect(provider.currentPage, 1);
+      expect(provider.list.items.length, lessThanOrEqualTo(30));
     });
 
     test('without a company nothing is asked for', () async {
@@ -201,7 +201,7 @@ void main() {
       final repo = FakeEmployeeIdSettingsRepository()..deferList = true;
       final provider = await _ready(repo);
 
-      final first = provider.fetchSettings(page: 1);
+      final first = provider.fetchSettings();
       final second = provider.selectCompany(2);
       // Answer the newer request first, then the stale one.
       repo.pendingLists[1].complete(repo.page([apexSettings()], 1, 20));
@@ -270,25 +270,6 @@ void main() {
       expect(repo.listQueries, hasLength(1));
       expect(provider.selectedCompanyId, 1);
     });
-  });
-
-  group('list: pages', () {
-    test(
-      'refreshing after a delete steps back from an emptied last page',
-      () async {
-        final repo = FakeEmployeeIdSettingsRepository();
-        final provider = await _ready(repo);
-        await provider.changePageSize(1);
-        repo.settingsByCompany[1] = [defaultSettings(), settings(id: 7)];
-        await provider.fetchSettings(page: 2);
-        expect(provider.currentPage, 2);
-        expect(provider.settings, hasLength(1));
-
-        await provider.refreshList(afterDelete: true);
-
-        expect(repo.listQueries.last['page'], 1);
-      },
-    );
   });
 
   group('details', () {

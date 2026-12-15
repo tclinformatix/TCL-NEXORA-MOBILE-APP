@@ -12,7 +12,7 @@ import 'package:nexora/screens/businessAndCompany/company_relationship_details_s
 import 'package:nexora/screens/businessAndCompany/company_relationship_screen.dart';
 import 'package:nexora/screens/businessAndCompany/modals/company_relationship_modals.dart';
 import 'package:nexora/screens/businessAndCompany/utils/company_hierarchy_canvas.dart';
-import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
+import 'package:nexora/widgets/general/infinite_scroll.dart';
 import 'package:nexora/utils/permission_registry.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
@@ -405,7 +405,7 @@ void main() {
       expect(query['search'], isNull);
       expect(query['relationship_type'], isNull);
       expect(query['is_active'], isNull);
-      expect(query['page_size'], 20);
+      expect(query['page_size'], 30);
       expect(find.text('Search by company, type, notes...'), findsOneWidget);
     });
 
@@ -726,13 +726,13 @@ void main() {
       expect(find.text('Search by company, type, notes...'), findsOneWidget);
     });
 
-    testWidgets('pagination belongs to the list tab', (tester) async {
+    testWidgets('loading more belongs to the list tab', (tester) async {
       await _openList(tester);
-      expect(find.byType(PaginationNavigationWidget), findsOneWidget);
+      expect(find.byType(PagedListFooter), findsOneWidget);
 
       await toHierarchy(tester);
 
-      expect(find.byType(PaginationNavigationWidget), findsNothing);
+      expect(find.byType(PagedListFooter), findsNothing);
     });
   });
 

@@ -64,13 +64,13 @@ class _CompanyRelationshipDetailsScreenState
   /// explicitly after a change or the list would be stale on going back. (Not
   /// when the list was never opened, e.g. this page was reached directly: it
   /// has no company to ask for.)
-  Future<void> _refreshList({bool afterDelete = false}) {
+  Future<void> _refreshList() {
     final list = context.read<CompanyRelationshipProvider>();
     if (list.listStatus == DataUiStatus.initial &&
         list.hierarchyStatus == DataUiStatus.initial) {
       return Future.value();
     }
-    return list.refreshList(afterDelete: afterDelete);
+    return list.refreshList();
   }
 
   Future<void> _openEdit(CompanyRelationshipDetailModel details) async {
@@ -120,7 +120,7 @@ class _CompanyRelationshipDetailsScreenState
               .read<CompanyRelationshipDetailsProvider>()
               .deleteRelationship(widget.relationshipId);
           if (!mounted || !success) return;
-          await _refreshList(afterDelete: true);
+          await _refreshList();
           AppRoutes.navigatorKey.currentState?.pop();
         },
       ),

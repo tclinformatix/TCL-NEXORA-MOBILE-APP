@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -8,14 +9,14 @@ import '../../repositories/businessCompanyRepositories/company_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/geo_data.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
-/// The company list: search, two filters (company type, status), pagination,
+/// The company list: search, two filters (company type, status), paging,
 /// create and per-record history. Editing lives on the details page
 /// ([CompanyDetailsProvider]); there is no delete (the API has none).
 class CompanyProvider extends ChangeNotifier implements NavigationRestorable {
@@ -93,19 +94,17 @@ class CompanyProvider extends ChangeNotifier implements NavigationRestorable {
   // ── Statuses / errors ─────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
   String? _historyByIdError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get historyByIdError => _historyByIdError;
 
   // ── Filters ───────────────────────────────────────────────────────────────
@@ -179,7 +178,7 @@ class CompanyProvider extends ChangeNotifier implements NavigationRestorable {
     if (next == _selectedCompanyType) return;
     _selectedCompanyType = next;
     notifyListeners();
-    await fetchCompanies(page: 1);
+    await fetchCompanies();
   }
 
   Future<void> selectStatus(String? value) async {
@@ -187,7 +186,7 @@ class CompanyProvider extends ChangeNotifier implements NavigationRestorable {
     if (next == _selectedStatus) return;
     _selectedStatus = next;
     notifyListeners();
-    await fetchCompanies(page: 1);
+    await fetchCompanies();
   }
 
   /// Clears both filters and the search.
@@ -197,7 +196,7 @@ class CompanyProvider extends ChangeNotifier implements NavigationRestorable {
     _searchQuery = null;
     clearHistoryById();
     notifyListeners();
-    await fetchCompanies(page: 1);
+    await fetchCompanies();
   }
 
   // ── Search ────────────────────────────────────────────────────────────────
@@ -206,7 +205,7 @@ class CompanyProvider extends ChangeNotifier implements NavigationRestorable {
     final next = query.isEmpty ? null : query;
     if (next == _searchQuery) return;
     _searchQuery = next;
-    await fetchCompanies(page: 1);
+    await fetchCompanies();
   }
 
   Future<void> clearSearch() => handleSearch('');
@@ -234,103 +233,45 @@ class CompanyProvider extends ChangeNotifier implements NavigationRestorable {
 
   // ── List data ─────────────────────────────────────────────────────────────
 
-  List<CompanyModel> _companies = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
+  late final list = PagedList<CompanyModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load companies',
+  );
 
-  /// Bumped per list request (and on reset): only the latest one may land, so
-  /// a slow answer to an earlier filter can never overwrite a newer one.
-  int _listToken = 0;
+  List<CompanyModel> get companies => list.items;
 
-  List<CompanyModel> get companies => _companies;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchCompanies(page: 1);
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchCompanies({bool silent = false}) async {
+    await list.refresh(silent: silent);
   }
 
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchCompanies(page: _currentPage! - 1);
+  Future<PageResult<CompanyModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchCompanies(
+      companyType: _selectedCompanyType,
+      status: _selectedStatus,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchCompanies(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchCompanies(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchCompanies(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchCompanies(page: 1);
-  }
-
-  Future<void> fetchCompanies({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchCompanies(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchCompanies(page: 1);
-      return;
-    }
-    final token = ++_listToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchCompanies(
-        companyType: _selectedCompanyType,
-        status: _selectedStatus,
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (token != _listToken) return;
-      _companies = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _listStatus = response.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load companies';
-      notifyListeners();
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = _networkError;
-      notifyListeners();
-    }
-  }
-
-  /// Re-fetches the current page. The details provider shares no state with
-  /// this one, so its screen calls this after an edit.
-  Future<void> refreshList() => fetchCompanies(page: _currentPage ?? 1);
+  /// Reads the loaded rows again and keeps the place on screen. The details
+  /// provider shares no state with this one, so its screen calls this after a
+  /// change there.
+  Future<void> refreshList() => fetchCompanies(silent: true);
 
   // ── Create ────────────────────────────────────────────────────────────────
 
@@ -353,7 +294,7 @@ class CompanyProvider extends ChangeNotifier implements NavigationRestorable {
     } catch (_) {
       CustomToast.showToast(_networkError, type: ToastType.error);
     }
-    if (success) await fetchCompanies(page: 1);
+    if (success) await fetchCompanies();
     return success;
   }
 
@@ -408,20 +349,9 @@ class CompanyProvider extends ChangeNotifier implements NavigationRestorable {
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'companyType': _selectedCompanyType,
       'status': _selectedStatus,
       'search': _searchQuery,
@@ -433,22 +363,16 @@ class CompanyProvider extends ChangeNotifier implements NavigationRestorable {
     _selectedCompanyType = state['companyType'] as String?;
     _selectedStatus = state['status'] as String?;
     _searchQuery = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
-    _listToken++;
-
     _permissionStatus = DataUiStatus.initial;
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _historyByIdStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
     _historyByIdError = null;
 
     _companyTypes = const [];
@@ -457,9 +381,7 @@ class CompanyProvider extends ChangeNotifier implements NavigationRestorable {
     _selectedStatus = null;
     _searchQuery = null;
 
-    _companies = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
 
     _historyById = null;
     _lastHistoryByIdId = null;

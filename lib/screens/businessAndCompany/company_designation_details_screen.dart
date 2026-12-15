@@ -72,10 +72,10 @@ class _CompanyDesignationDetailsScreenState
   /// explicitly after a change or the list would be stale on going back. (Not
   /// when the list was never opened, e.g. this page was reached directly: it
   /// has no company to ask for.)
-  Future<void> _refreshList({bool afterDelete = false}) {
+  Future<void> _refreshList() {
     final list = context.read<CompanyDesignationProvider>();
     if (list.listStatus == DataUiStatus.initial) return Future.value();
-    return list.refreshList(afterDelete: afterDelete);
+    return list.refreshList();
   }
 
   // ── Actions ───────────────────────────────────────────────────────────────
@@ -135,7 +135,7 @@ class _CompanyDesignationDetailsScreenState
               .read<CompanyDesignationDetailsProvider>()
               .deleteDesignation(_id);
           if (!mounted || !success) return;
-          await _refreshList(afterDelete: true);
+          await _refreshList();
           AppRoutes.navigatorKey.currentState?.pop();
         },
       ),

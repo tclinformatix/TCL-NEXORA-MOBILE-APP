@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/businessCompany/company_location_models.dart';
@@ -240,6 +241,7 @@ class FakeCompanyLocationRepository extends Fake
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) {
     listQueries.add({
       'company_id': companyId,
@@ -359,6 +361,7 @@ class ThrowingLocationRepository extends Fake
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) => Future.error(StateError('offline'));
 
   @override
