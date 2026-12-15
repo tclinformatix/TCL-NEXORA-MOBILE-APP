@@ -259,13 +259,9 @@ void main() {
       expect(find.text('Late joining'), findsOneWidget);
     });
 
-    testWidgets('pages through the runs', (tester) async {
+    testWidgets('a short first page brings the next one', (tester) async {
       final s = await startApp(tester, signedIn: true, configure: data);
       await _open(tester, AppRoutes.payrollRecords);
-      await tester.tap(
-        find.byIcon(Icons.chevron_right_rounded).hitTestable().first,
-      );
-      await settle(tester);
       expect(
         _last(s, ApiEndpoints.payrollRunFetchAll).uri.queryParameters['page'],
         '2',
