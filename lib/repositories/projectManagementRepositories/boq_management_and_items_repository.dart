@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:nexora/utils/api_endpoints.dart';
 
 import '../../models/audit_history_models.dart';
@@ -21,7 +22,10 @@ class BoqManagementRepository {
 
   // ─── Utils ─────────────────────────────────────────────────────────────────
 
-  Future<BoqHeaderUtilsModel> fetchBoqHeaderUtils({String? companyId, String? projectCode}) async {
+  Future<BoqHeaderUtilsModel> fetchBoqHeaderUtils({
+    String? companyId,
+    String? projectCode,
+  }) async {
     final params = <String, dynamic>{};
     if (companyId != null) params['company_id'] = companyId;
     if (projectCode != null) params['project_code'] = projectCode;
@@ -35,34 +39,47 @@ class BoqManagementRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       return BoqHeaderUtilsModel.fromJson(decoded);
     }
 
     throw ApiException(
       statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch BOQ utils',
+      message:
+          _apiService.extractMessage(decoded) ?? 'Failed to fetch BOQ utils',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
 
-  Future<BoqLineItemUtils> fetchBoqLineItemUtils({required String? companyId, String? projectCode}) async {
+  Future<BoqLineItemUtils> fetchBoqLineItemUtils({
+    required String? companyId,
+    String? projectCode,
+  }) async {
     final response = await _apiService.get(
       ApiEndpoints.boqLineUtils,
-      queryParams: {'company_id': companyId, if (projectCode != null) 'project_code': projectCode},
+      queryParams: {
+        'company_id': companyId,
+        if (projectCode != null) 'project_code': projectCode,
+      },
       requiresAuth: true,
       backend: backend,
     );
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       return BoqLineItemUtils.fromJson(decoded);
     }
 
     throw ApiException(
       statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch BOQ line item utils',
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to fetch BOQ line item utils',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
@@ -77,6 +94,7 @@ class BoqManagementRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final params = <String, dynamic>{
       'company_id': companyId,
@@ -93,17 +111,21 @@ class BoqManagementRepository {
       queryParams: params,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       return FetchBoqHeadersResponse.fromJson(decoded);
     }
 
     throw ApiException(
       statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch BOQ headers',
+      message:
+          _apiService.extractMessage(decoded) ?? 'Failed to fetch BOQ headers',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
@@ -117,18 +139,23 @@ class BoqManagementRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       return BoqHeaderDetail.fromJson(decoded);
     }
 
     throw ApiException(
       statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch BOQ header',
+      message:
+          _apiService.extractMessage(decoded) ?? 'Failed to fetch BOQ header',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
 
-  Future<String?> previewBoqHeaderCode({required Map<String, dynamic> data}) async {
+  Future<String?> previewBoqHeaderCode({
+    required Map<String, dynamic> data,
+  }) async {
     final response = await _apiService.post(
       ApiEndpoints.boqHeaderPreviewCode,
       data: data,
@@ -138,18 +165,23 @@ class BoqManagementRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       return decoded['boq_header_code_preview']?.toString();
     }
 
     throw ApiException(
       statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to preview BOQ code',
+      message:
+          _apiService.extractMessage(decoded) ?? 'Failed to preview BOQ code',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
 
-  Future<BoqHeaderDetail> createBoqHeader({required Map<String, dynamic> data}) async {
+  Future<BoqHeaderDetail> createBoqHeader({
+    required Map<String, dynamic> data,
+  }) async {
     final response = await _apiService.post(
       ApiEndpoints.boqHeaderCreate,
       data: data,
@@ -159,18 +191,24 @@ class BoqManagementRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       return BoqHeaderDetail.fromJson(decoded);
     }
 
     throw ApiException(
       statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to create BOQ header',
+      message:
+          _apiService.extractMessage(decoded) ?? 'Failed to create BOQ header',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
 
-  Future<BoqHeaderDetail> updateBoqHeader({required int id, required Map<String, dynamic> data}) async {
+  Future<BoqHeaderDetail> updateBoqHeader({
+    required int id,
+    required Map<String, dynamic> data,
+  }) async {
     final response = await _apiService.put(
       ApiEndpoints.boqHeaderUpdate(id.toString()),
       data,
@@ -180,13 +218,16 @@ class BoqManagementRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       return BoqHeaderDetail.fromJson(decoded);
     }
 
     throw ApiException(
       statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to update BOQ header',
+      message:
+          _apiService.extractMessage(decoded) ?? 'Failed to update BOQ header',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
@@ -200,18 +241,22 @@ class BoqManagementRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       return decoded['message']?.toString();
     }
 
     throw ApiException(
       statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to delete BOQ header',
+      message:
+          _apiService.extractMessage(decoded) ?? 'Failed to delete BOQ header',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
 
-  Future<AuditHistoryByIdResponse<BoqHeaderHistoryByIdData>> fetchBoqHeaderHistoryById(int id) async {
+  Future<AuditHistoryByIdResponse<BoqHeaderHistoryByIdData>>
+  fetchBoqHeaderHistoryById(int id) async {
     final response = await _apiService.get(
       ApiEndpoints.boqHeaderHistoryById(id.toString()),
       requiresAuth: true,
@@ -220,7 +265,9 @@ class BoqManagementRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       return AuditHistoryByIdResponse.fromJson(
         json: decoded,
         moduleDataParser: (json) => BoqHeaderHistoryByIdData.fromJson(json),
@@ -229,7 +276,8 @@ class BoqManagementRepository {
 
     throw ApiException(
       statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch BOQ history',
+      message:
+          _apiService.extractMessage(decoded) ?? 'Failed to fetch BOQ history',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
@@ -241,6 +289,7 @@ class BoqManagementRepository {
     String? searchText,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       ApiEndpoints.boqLineFetch,
@@ -252,17 +301,22 @@ class BoqManagementRepository {
       },
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       return FetchBoqLineItemsResponse.fromJson(decoded);
     }
 
     throw ApiException(
       statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch BOQ line items',
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to fetch BOQ line items',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
@@ -275,6 +329,7 @@ class BoqManagementRepository {
     String? searchText,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       ApiEndpoints.boqCompanyLineFetch,
@@ -289,17 +344,22 @@ class BoqManagementRepository {
       },
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       return FetchBoqLineItemsResponse.fromJson(decoded);
     }
 
     throw ApiException(
       statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch BOQ line items',
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to fetch BOQ line items',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
@@ -313,18 +373,24 @@ class BoqManagementRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       return BoqLineItemDetail.fromJson(decoded);
     }
 
     throw ApiException(
       statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch BOQ line item',
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to fetch BOQ line item',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
 
-  Future<BoqLineItemDetail> createBoqLineItem({required Map<String, dynamic> data}) async {
+  Future<BoqLineItemDetail> createBoqLineItem({
+    required Map<String, dynamic> data,
+  }) async {
     final response = await _apiService.post(
       ApiEndpoints.boqLineCreate,
       data: data,
@@ -334,18 +400,25 @@ class BoqManagementRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       return BoqLineItemDetail.fromJson(decoded);
     }
 
     throw ApiException(
       statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to create BOQ line item',
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to create BOQ line item',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
 
-  Future<BoqLineItemDetail> updateBoqLineItem({required int id, required Map<String, dynamic> data}) async {
+  Future<BoqLineItemDetail> updateBoqLineItem({
+    required int id,
+    required Map<String, dynamic> data,
+  }) async {
     final response = await _apiService.put(
       ApiEndpoints.boqLineUpdate(id.toString()),
       data,
@@ -355,13 +428,17 @@ class BoqManagementRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       return BoqLineItemDetail.fromJson(decoded);
     }
 
     throw ApiException(
       statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to update BOQ line item',
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to update BOQ line item',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
@@ -375,18 +452,23 @@ class BoqManagementRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       return decoded['message']?.toString();
     }
 
     throw ApiException(
       statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to delete BOQ line item',
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to delete BOQ line item',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
 
-  Future<AuditHistoryByIdResponse<BoqLineItemHistoryByIdData>> fetchBoqLineItemHistoryById(int id) async {
+  Future<AuditHistoryByIdResponse<BoqLineItemHistoryByIdData>>
+  fetchBoqLineItemHistoryById(int id) async {
     final response = await _apiService.get(
       ApiEndpoints.boqLineHistoryById(id.toString()),
       requiresAuth: true,
@@ -395,7 +477,9 @@ class BoqManagementRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
       return AuditHistoryByIdResponse.fromJson(
         json: decoded,
         moduleDataParser: (json) => BoqLineItemHistoryByIdData.fromJson(json),
@@ -404,7 +488,9 @@ class BoqManagementRepository {
 
     throw ApiException(
       statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch BOQ line item history',
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to fetch BOQ line item history',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }

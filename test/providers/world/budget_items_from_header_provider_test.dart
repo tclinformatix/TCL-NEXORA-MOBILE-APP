@@ -11,13 +11,7 @@ void main() {
   ) async {
     final p = w.read<BudgetItemsFromHeaderProvider>();
     await w.attempt(() async => p.selectFilterVersion(1));
-    await w.attempt(() async => p.toggleItemType('1'));
-    await w.attempt(() => p.goToFirstPage());
-    await w.attempt(() => p.goToPreviousPage());
-    await w.attempt(() => p.goToNextPage());
-    await w.attempt(() => p.goToLastPage());
-    await w.attempt(() => p.jumpToPage(1));
-    await w.attempt(() => p.changePageSize(1));
+    await w.attempt(() => p.list.loadMore());
     await w.attempt(() => p.modalSelectItemCategory('1'));
     await w.attempt(() => p.modalSelectItemSubCategory('1'));
     await w.attempt(() async => p.modalSelectItem('1'));

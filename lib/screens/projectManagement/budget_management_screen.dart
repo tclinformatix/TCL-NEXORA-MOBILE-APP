@@ -28,7 +28,7 @@ import '../../widgets/filters/searchable_dropdown.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 
 class BudgetManagementScreen extends StatefulWidget {
@@ -39,12 +39,14 @@ class BudgetManagementScreen extends StatefulWidget {
 }
 
 class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
 
-  final TextEditingController _filterCompanyController = TextEditingController();
-  final TextEditingController _filterProjectController = TextEditingController();
-  final TextEditingController _filterBoqHeaderController = TextEditingController();
+  final TextEditingController _filterCompanyController =
+      TextEditingController();
+  final TextEditingController _filterProjectController =
+      TextEditingController();
+  final TextEditingController _filterBoqHeaderController =
+      TextEditingController();
 
   Timer? _searchDebounce;
 
@@ -60,10 +62,10 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
   }
 
   Future<void> _openFormModal(
-      BuildContext context, {
-        required BudgetHeaderFormMode mode,
-        BudgetHeaderListItem? existing,
-      }) async {
+    BuildContext context, {
+    required BudgetHeaderFormMode mode,
+    BudgetHeaderListItem? existing,
+  }) async {
     final provider = context.read<BudgetManagementProvider>();
 
     final result = await showModalBottomSheet<Map<String, dynamic>>(
@@ -71,18 +73,22 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (context) => BudgetHeaderFormModal(
-        mode: mode,
-        existingItem: existing,
-      ),
+      builder: (context) =>
+          BudgetHeaderFormModal(mode: mode, existingItem: existing),
     );
 
     if (result == null || !context.mounted) return;
 
     if (mode == BudgetHeaderFormMode.create) {
-      await provider.createBudgetHeader(boqItemId: result['boq_item_id'], title: result['title']);
+      await provider.createBudgetHeader(
+        boqItemId: result['boq_item_id'],
+        title: result['title'],
+      );
     } else if (mode == BudgetHeaderFormMode.edit && existing != null) {
-      await provider.updateBudgetHeader(id: existing.uuid, title: result['title']);
+      await provider.updateBudgetHeader(
+        id: existing.uuid,
+        title: result['title'],
+      );
     }
   }
 
@@ -132,7 +138,6 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
   @override
   void dispose() {
     super.dispose();
-    _jumpController.dispose();
     _searchController.dispose();
     _filterCompanyController.dispose();
     _filterProjectController.dispose();
@@ -148,127 +153,139 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
     return AppShell(
       currentRoute: AppRoutes.budgetManagement,
       endDrawer: _buildFilters(),
-      bottomNavBar: displayedItems.isNotEmpty
-          ? PaginationNavigationWidget(
-            currentPage: provider.currentPage ?? 1,
-            totalPages: provider.totalPages ?? 1,
-            pageSize: provider.pageSize,
-            onPageSizeChanged: provider.changePageSize,
-            canGoPrevious: provider.canGoPrevious,
-            canGoNext: provider.canGoNext,
-            onPrevious: provider.goToPreviousPage,
-            onNext: provider.goToNextPage,
-            onFirst: provider.goToFirstPage,
-            onLast: provider.goToLastPage,
-            jumpToPage: provider.jumpToPage,
-            isLoading: provider.headerListStatus == DataUiStatus.loading,
-            jumpController: _jumpController,
-          )
+      floatingActionButton: provider.headerListStatus == DataUiStatus.loading
+          ? null
+          : displayedItems.isNotEmpty &&
+                provider.headerListStatus == DataUiStatus.loaded
+          ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
+                ? ExpandableFab(
+                    children: [
+                      if (provider.hasAuditViewModelPermission)
+                        ActionButton(
+                          onPressed: () => _openModelHistoryModal(context),
+                          icon: Icons.history_rounded,
+                          color: AppTheme.secondaryColor,
+                          tooltip: 'View Budget History',
+                        ),
+                      if (provider.hasCreatePermission)
+                        ActionButton(
+                          onPressed: () => _openFormModal(
+                            context,
+                            mode: BudgetHeaderFormMode.create,
+                          ),
+                          icon: Icons.add_rounded,
+                          color: AppTheme.primaryColor,
+                          tooltip: 'Create Budget Header',
+                        ),
+                    ],
+                  )
+                : null
+          : provider.hasCreatePermission && provider.selectedCompanyId != null
+          ? FloatingActionButton(
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              onPressed: () =>
+                  _openFormModal(context, mode: BudgetHeaderFormMode.create),
+              tooltip: 'Create BOQ Header',
+              child: const Icon(Icons.add_rounded),
+            )
           : null,
-        floatingActionButton: provider.headerListStatus == DataUiStatus.loading
-            ? null
-            : displayedItems.isNotEmpty && provider.headerListStatus == DataUiStatus.loaded
-            ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
-            ? ExpandableFab(
-          children: [
-            if (provider.hasAuditViewModelPermission)
-              ActionButton(
-                onPressed: () => _openModelHistoryModal(context),
-                icon: Icons.history_rounded,
-                color: AppTheme.secondaryColor,
-                tooltip: 'View Budget History',
-              ),
-            if (provider.hasCreatePermission)
-              ActionButton(
-                onPressed: () => _openFormModal(context, mode: BudgetHeaderFormMode.create),
-                icon: Icons.add_rounded,
-                color: AppTheme.primaryColor,
-                tooltip: 'Create Budget Header',
-              ),
-          ],
-        )
-            : null
-            : provider.hasCreatePermission && provider.selectedCompanyId != null
-            ? FloatingActionButton(
-          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-          onPressed: () => _openFormModal(context, mode: BudgetHeaderFormMode.create),
-          tooltip: 'Create BOQ Header',
-          child: const Icon(Icons.add_rounded),
-        )
-            : null,
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: 'Budget Management',
-                  subtitle: provider.selectedCompany?.companyName,
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: 'Search Budget headers...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                              onPressed: _clearSearch,
-                              icon: const Icon(Icons.close_rounded),
-                            )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: 'Budget Filters',
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: Badge(
-                            isLabelVisible: provider.activeFilterCount > 0,
-                            label: Text('${provider.activeFilterCount}'),
-                            child: const Icon(Icons.filter_alt_rounded),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: 'Budget Management',
+                    subtitle: provider.selectedCompany?.companyName,
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          bottom: 8,
+                          top: 6,
+                        ),
+                        child: CustomTextFormField(
+                          controller: _searchController,
+                          hint: 'Search Budget headers...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffix: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.close_rounded),
+                                )
+                              : null,
+                          suffixIcon: IconButton(
+                            tooltip: 'Budget Filters',
+                            onPressed: () =>
+                                Scaffold.of(context).openEndDrawer(),
+                            icon: Badge(
+                              isLabelVisible: provider.activeFilterCount > 0,
+                              label: Text('${provider.activeFilterCount}'),
+                              child: const Icon(Icons.filter_alt_rounded),
+                            ),
+                          ),
+                          onChanged: (v) => _onSearchChanged(v ?? ''),
+                          maxLines: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  if (!provider.hasViewPermission) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: NoPermissionDialog(
+                        requiredPermission: PermissionCheckRequest(
+                          PermissionFeature.budgetManagement,
+                          PermissionAction.view,
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.headerListStatus ==
+                          DataUiStatus.loading ||
+                      provider.utilsStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 100,
+                      ),
+                    ),
+                  ] else if (provider.headerListStatus ==
+                      DataUiStatus.error) ...[
+                    SliverFillRemaining(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            provider.headerListError ??
+                                'Failed to load Budget headers',
                           ),
                         ),
-                        onChanged: (v) => _onSearchChanged(v ?? ''),
-                        maxLines: 1,
-                      ),
-                    )
-                  ),
-                ),
-
-                if (!provider.hasViewPermission)...[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: NoPermissionDialog(
-                      requiredPermission: PermissionCheckRequest(
-                        PermissionFeature.budgetManagement,
-                        PermissionAction.view,
                       ),
                     ),
-                  ),
-                ] else if (provider.headerListStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading)...[
-                  const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 100)),
-                ] else if (provider.headerListStatus == DataUiStatus.error)...[
-                  SliverFillRemaining(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(provider.headerListError ?? 'Failed to load Budget headers'),
-                      ),
-                    ),
-                  ),
-                ] else if (provider.selectedCompanyId == null)...[
-                  _noCompanySelectedView(),
-                ] else if (provider.headerListStatus == DataUiStatus.empty)...[
-                  _noItemsView(),
-                ] else if (provider.headerListStatus == DataUiStatus.initial)...[
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ] else...[
-                  _buildListView(displayedItems),
+                  ] else if (provider.selectedCompanyId == null) ...[
+                    _noCompanySelectedView(),
+                  ] else if (provider.headerListStatus ==
+                      DataUiStatus.empty) ...[
+                    _noItemsView(),
+                  ] else if (provider.headerListStatus ==
+                      DataUiStatus.initial) ...[
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ] else ...[
+                    _buildListView(displayedItems),
+                  ],
                 ],
-              ],
-            )
+              ),
+            ),
           );
         },
       ),
@@ -276,88 +293,118 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
   }
 
   Widget _buildListView(List<BudgetHeaderListItem> items) {
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: items.length,
-        itemBuilder: (context, index) {
-          final item = items[index];
-          return _BudgetListTile(
-            item: item,
-            onNavigate: () {
-              final provider = context.read<BudgetManagementProvider>();
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            final item = items[index];
+            return _BudgetListTile(
+              item: item,
+              onNavigate: () {
+                final provider = context.read<BudgetManagementProvider>();
 
-              if (provider.selectedCompanyId != null) {
-                Navigator.push(
+                if (provider.selectedCompanyId != null) {
+                  Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => BudgetItemsFromHeaderScreen(
-                      budgetHeaderPk: item.uuid,
-                      companyId: context.read<BudgetManagementProvider>().selectedCompanyId ?? '',
-                    ))
-                );
-              }
+                    MaterialPageRoute(
+                      builder: (context) => BudgetItemsFromHeaderScreen(
+                        budgetHeaderPk: item.uuid,
+                        companyId:
+                            context
+                                .read<BudgetManagementProvider>()
+                                .selectedCompanyId ??
+                            '',
+                      ),
+                    ),
+                  );
+                }
 
-              // AppRoutes.navigatorKey.currentState?.pushNamed(
-              //   AppRoutes.boqItems,
-              //   arguments: {
-              //     'boqHeaderId': item.id,
-              //     'boqHeaderCode': item.code,
-              //     'companyId': context.read<BoqManagementProvider>().selectedCompanyId ?? '',
-              //   },
-              // );
-            },
-            onView: () => _openFormModal(
-              context,
-              mode: BudgetHeaderFormMode.view,
-              existing: item
-            ),
-            onEdit: () => _openFormModal(
-              context,
-              mode: BudgetHeaderFormMode.edit,
-              existing: item
-            ),
-            onDelete: () {
-              showDialog(
-                context: context,
-                builder: (context) => DeleteDialog(
-                  title: 'Delete Budget Header',
-                  subtitle: 'Are you sure you want to delete this Budget header?',
-                  content: Text(
-                    item.title,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                // AppRoutes.navigatorKey.currentState?.pushNamed(
+                //   AppRoutes.boqItems,
+                //   arguments: {
+                //     'boqHeaderId': item.id,
+                //     'boqHeaderCode': item.code,
+                //     'companyId': context.read<BoqManagementProvider>().selectedCompanyId ?? '',
+                //   },
+                // );
+              },
+              onView: () => _openFormModal(
+                context,
+                mode: BudgetHeaderFormMode.view,
+                existing: item,
+              ),
+              onEdit: () => _openFormModal(
+                context,
+                mode: BudgetHeaderFormMode.edit,
+                existing: item,
+              ),
+              onDelete: () {
+                showDialog(
+                  context: context,
+                  builder: (context) => DeleteDialog(
+                    title: 'Delete Budget Header',
+                    subtitle:
+                        'Are you sure you want to delete this Budget header?',
+                    content: Text(
+                      item.title,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    isIrreversible: true,
+                    onDelete: () {
+                      context
+                          .read<BudgetManagementProvider>()
+                          .deleteBudgetHeader(id: item.uuid);
+                      if (!context.mounted) return;
+                      Navigator.pop(context);
+                    },
                   ),
-                  isIrreversible: true,
-                  onDelete: () {
-                    context.read<BudgetManagementProvider>().deleteBudgetHeader(id: item.uuid);
-                    if (!context.mounted) return;
-                    Navigator.pop(context);
-                  },
-                ),
-              );
-            },
-          );
-        },
-      )
+                );
+              },
+            );
+          },
+        ),
+        PagedListFooter(list: context.read<BudgetManagementProvider>().list),
+      ],
     );
   }
 
   Widget _buildFilters() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final filterWidth = constraints.maxWidth > 600 ? 300.0 : constraints.maxWidth;
+        final filterWidth = constraints.maxWidth > 600
+            ? 300.0
+            : constraints.maxWidth;
         return Consumer<BudgetManagementProvider>(
           builder: (context, provider, _) {
-            final companyValues = provider.filterCompanies.map((e) => e.companyName).where((e) => e.isNotEmpty).toList()..sort();
-            final projectValues = provider.filterProjects?.map((e) => '${e.projectName} (${e.projectCode})').toList();
-            final boqHeaderValues = provider.filterBoqHeaders?.map((e) => '${e.title} (${e.code})').toList();
-            final statusValues = provider.filterStatuses?.map((s) => s.capitalize()).toList();
+            final companyValues =
+                provider.filterCompanies
+                    .map((e) => e.companyName)
+                    .where((e) => e.isNotEmpty)
+                    .toList()
+                  ..sort();
+            final projectValues = provider.filterProjects
+                ?.map((e) => '${e.projectName} (${e.projectCode})')
+                .toList();
+            final boqHeaderValues = provider.filterBoqHeaders
+                ?.map((e) => '${e.title} (${e.code})')
+                .toList();
+            final statusValues = provider.filterStatuses
+                ?.map((s) => s.capitalize())
+                .toList();
 
-            final hasActiveFilters = provider.selectedProject != null ||
+            final hasActiveFilters =
+                provider.selectedProject != null ||
                 provider.selectedBoqHeader != null ||
                 provider.selectedStatus != null;
 
             return ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: constraints.maxHeight, maxWidth: filterWidth),
+              constraints: BoxConstraints(
+                maxHeight: constraints.maxHeight,
+                maxWidth: filterWidth,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -370,7 +417,8 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                             children: [
                               const Expanded(child: Text('Filters')),
                               IconButton(
-                                onPressed: () => Scaffold.of(context).closeEndDrawer(),
+                                onPressed: () =>
+                                    Scaffold.of(context).closeEndDrawer(),
                                 icon: const Icon(Icons.close),
                               ),
                             ],
@@ -383,15 +431,17 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                   if (provider.utilsStatus == DataUiStatus.error) ...[
                     OutlinedErrorCard(
                       title: 'Filter Data Error',
-                      message: provider.utilsError ?? 'Failed to load filter data',
+                      message:
+                          provider.utilsError ?? 'Failed to load filter data',
                       isExpanded: true,
                     ),
-                  ]
-                  else ...[
+                  ] else ...[
                     SearchableDropdown(
                       isDense: false,
                       searchController: _filterCompanyController,
-                      isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterCompanies.isEmpty,
+                      isLoading:
+                          provider.utilsStatus == DataUiStatus.loading &&
+                          provider.filterCompanies.isEmpty,
                       label: 'Company',
                       icon: Icons.apartment_rounded,
                       width: filterWidth,
@@ -404,8 +454,12 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                           provider.selectCompany(null);
                           return;
                         }
-                        final matches = provider.filterCompanies.where((c) => c.companyName == value).toList();
-                        provider.selectCompany(matches.isEmpty ? null : matches.firstOrNull?.id);
+                        final matches = provider.filterCompanies
+                            .where((c) => c.companyName == value)
+                            .toList();
+                        provider.selectCompany(
+                          matches.isEmpty ? null : matches.firstOrNull?.id,
+                        );
                       },
                     ),
 
@@ -415,7 +469,10 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                       isDense: false,
                       searchController: _filterProjectController,
                       enabled: provider.selectedCompanyId != null,
-                      isLoading: provider.utilsStatus == DataUiStatus.loading && (provider.filterProjects == null || provider.filterProjects!.isEmpty),
+                      isLoading:
+                          provider.utilsStatus == DataUiStatus.loading &&
+                          (provider.filterProjects == null ||
+                              provider.filterProjects!.isEmpty),
                       label: 'Project',
                       icon: Icons.folder_outlined,
                       width: filterWidth,
@@ -430,10 +487,18 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                           provider.selectProject(null);
                           return;
                         }
-                        final matches = provider.filterProjects?.where(
-                              (p) => '${p.projectName} (${p.projectCode})' == value,
-                        ).toList();
-                        provider.selectProject(matches == null || matches.isEmpty ? null : matches.firstOrNull?.projectCode);
+                        final matches = provider.filterProjects
+                            ?.where(
+                              (p) =>
+                                  '${p.projectName} (${p.projectCode})' ==
+                                  value,
+                            )
+                            .toList();
+                        provider.selectProject(
+                          matches == null || matches.isEmpty
+                              ? null
+                              : matches.firstOrNull?.projectCode,
+                        );
                       },
                     ),
 
@@ -443,7 +508,10 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                       isDense: false,
                       searchController: _filterBoqHeaderController,
                       enabled: provider.selectedProject != null,
-                      isLoading: provider.utilsStatus == DataUiStatus.loading && (provider.filterBoqHeaders == null || provider.filterBoqHeaders!.isEmpty),
+                      isLoading:
+                          provider.utilsStatus == DataUiStatus.loading &&
+                          (provider.filterBoqHeaders == null ||
+                              provider.filterBoqHeaders!.isEmpty),
                       label: 'BOQ Header',
                       icon: Icons.work_outline_rounded,
                       width: filterWidth,
@@ -458,14 +526,18 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                           provider.selectBoqHeader(null);
                           return;
                         }
-                        final matches = provider.filterBoqHeaders?.where(
-                              (p) => '${p.title} (${p.code})' == value,
-                        ).toList();
-                        provider.selectBoqHeader(matches == null || matches.isEmpty ? null : matches.firstOrNull?.code);
+                        final matches = provider.filterBoqHeaders
+                            ?.where((p) => '${p.title} (${p.code})' == value)
+                            .toList();
+                        provider.selectBoqHeader(
+                          matches == null || matches.isEmpty
+                              ? null
+                              : matches.firstOrNull?.code,
+                        );
                       },
                     ),
 
-                    const SizedBox(height: 12,),
+                    const SizedBox(height: 12),
 
                     SearchableDropdown(
                       isDense: false,
@@ -482,10 +554,12 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                           return;
                         }
                         final raw = provider.filterStatuses?.firstWhere(
-                              (s) => s.capitalize() == value,
+                          (s) => s.capitalize() == value,
                           orElse: () => '',
                         );
-                        provider.selectStatus(raw == null || raw.isEmpty ? null : raw);
+                        provider.selectStatus(
+                          raw == null || raw.isEmpty ? null : raw,
+                        );
                       },
                     ),
                   ],
@@ -503,9 +577,9 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                 ],
               ),
             );
-          }
+          },
         );
-      }
+      },
     );
   }
 
@@ -517,7 +591,9 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
           padding: const EdgeInsets.all(16),
           child: Text(
             'No Company Selected.\nSelect a company from filters to load BOQ headers.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
           ),
         ),
@@ -527,7 +603,8 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
 
   Widget _noItemsView() {
     final provider = context.read<BudgetManagementProvider>();
-    final isFiltered = _searchController.text.isNotEmpty ||
+    final isFiltered =
+        _searchController.text.isNotEmpty ||
         provider.selectedProjectId != null ||
         provider.selectedStatus != null;
 
@@ -539,11 +616,18 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(isFiltered ? Icons.search_off_rounded : Icons.description_outlined, size: 60),
+              Icon(
+                isFiltered
+                    ? Icons.search_off_rounded
+                    : Icons.description_outlined,
+                size: 60,
+              ),
               const SizedBox(height: 12),
               Text(
                 isFiltered ? 'No Results Found' : 'No BOQ Headers Found',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
@@ -579,7 +663,13 @@ class _BudgetListTile extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
-  const _BudgetListTile({required this.item, this.onNavigate, required this.onView, required this.onEdit, required this.onDelete});
+  const _BudgetListTile({
+    required this.item,
+    this.onNavigate,
+    required this.onView,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   Color _statusColor(String status) {
     return switch (status.toLowerCase()) {
@@ -601,19 +691,26 @@ class _BudgetListTile extends StatelessWidget {
       builder: (context) => Consumer<BudgetManagementProvider>(
         builder: (context, provider, _) {
           return AuditHistoryByIdModal(
-            fetchAuditHistory: () => provider.fetchHistoryById(id: id, force: true),
+            fetchAuditHistory: () =>
+                provider.fetchHistoryById(id: id, force: true),
             title: 'Budget History',
-            moduleHeaderWidget: _budgetHeaderHistoryHeader(context, provider.historyById?.moduleData),
+            moduleHeaderWidget: _budgetHeaderHistoryHeader(
+              context,
+              provider.historyById?.moduleData,
+            ),
             data: provider.historyById,
             status: provider.historyByIdStatus,
             error: provider.historyByIdError,
           );
-        }
+        },
       ),
     );
   }
 
-  Widget _budgetHeaderHistoryHeader(BuildContext context, BudgetHeaderHistoryByIdData? response) {
+  Widget _budgetHeaderHistoryHeader(
+    BuildContext context,
+    BudgetHeaderHistoryByIdData? response,
+  ) {
     Color statusColor(String? status) {
       return switch (status?.toLowerCase()) {
         'approved' => Colors.green,
@@ -631,30 +728,33 @@ class _BudgetListTile extends StatelessWidget {
       children: [
         RichText(
           text: TextSpan(
-              text: response?.title ?? '',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-              children: [
-                WidgetSpan(
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: GenericChip(
-                        label: response?.status ?? 'N/A',
-                        color: statusColor(response?.status)
-                    ),
+            text: response?.title ?? '',
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            children: [
+              WidgetSpan(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: GenericChip(
+                    label: response?.status ?? 'N/A',
+                    color: statusColor(response?.status),
                   ),
-                )
-              ]
+                ),
+              ),
+            ],
           ),
         ),
         TitleValueText(
           title: 'BOQ header: ',
           value: response?.boqHeaderCode ?? 'N/A',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
-        )
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+        ),
       ],
     );
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -680,15 +780,18 @@ class _BudgetListTile extends StatelessWidget {
                       SolidColorChip(
                         label: item.statusDisplay,
                         color: statusColor,
-                        labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        labelStyle: Theme.of(context).textTheme.labelLarge
+                            ?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
                       ),
 
                       Text(
                         item.title,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -696,7 +799,7 @@ class _BudgetListTile extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8,),
+              const SizedBox(width: 8),
 
               PopupMenuButton(
                 padding: EdgeInsets.zero,
@@ -705,47 +808,51 @@ class _BudgetListTile extends StatelessWidget {
 
                   if (provider.hasViewPermission) {
                     menuItems.add(
-                        PopupMenuItem(
-                          onTap: onView,
-                          child: const Text('View Details'),
-                        ));
+                      PopupMenuItem(
+                        onTap: onView,
+                        child: const Text('View Details'),
+                      ),
+                    );
                   }
 
                   if (provider.hasEditPermission) {
                     menuItems.add(
-                        PopupMenuItem(
-                          onTap: onEdit,
-                          child: const Text('Edit'),
-                        ));
+                      PopupMenuItem(onTap: onEdit, child: const Text('Edit')),
+                    );
                   }
 
                   if (provider.hasDeletePermission) {
                     menuItems.add(
-                        PopupMenuItem(
-                          onTap: onDelete,
-                          child: const Text('Delete'),
-                        ));
+                      PopupMenuItem(
+                        onTap: onDelete,
+                        child: const Text('Delete'),
+                      ),
+                    );
                   }
 
                   if (provider.hasAuditViewPermission) {
                     menuItems.add(
-                        PopupMenuItem(
-                          onTap: () => _openHistoryByIdModal(context, id: item.uuid),
-                          child: const Text('View Audit History'),
-                        ));
+                      PopupMenuItem(
+                        onTap: () =>
+                            _openHistoryByIdModal(context, id: item.uuid),
+                        child: const Text('View Audit History'),
+                      ),
+                    );
                   }
 
                   return menuItems;
                 },
               ),
-            ]
+            ],
           ),
           subtitle: Container(
             width: double.infinity,
             margin: const EdgeInsets.only(top: 8, right: 12),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: ShapeDecoration(
-              shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
               color: Colors.blueGrey.withAlpha(40),
             ),
             child: Wrap(
@@ -757,7 +864,7 @@ class _BudgetListTile extends StatelessWidget {
                   style: Theme.of(context).textTheme.labelLarge,
                   value: item.boqHeaderProjectCode,
                 ),
-                Text('|', style: Theme.of(context).textTheme.labelLarge,),
+                Text('|', style: Theme.of(context).textTheme.labelLarge),
                 TitleValueText(
                   title: 'Boq Header: ',
                   style: Theme.of(context).textTheme.labelLarge,
@@ -773,13 +880,17 @@ class _BudgetListTile extends StatelessWidget {
   }
 }
 
-enum BudgetHeaderFormMode { create, edit, view}
+enum BudgetHeaderFormMode { create, edit, view }
 
 class BudgetHeaderFormModal extends StatefulWidget {
   final BudgetHeaderFormMode mode;
   final BudgetHeaderListItem? existingItem;
 
-  const BudgetHeaderFormModal({super.key, required this.mode, this.existingItem});
+  const BudgetHeaderFormModal({
+    super.key,
+    required this.mode,
+    this.existingItem,
+  });
 
   @override
   State<BudgetHeaderFormModal> createState() => _BudgetHeaderFormModalState();
@@ -803,9 +914,10 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
     final provider = context.read<BudgetManagementProvider>();
     if (provider.filterProjectsForModal == null) {
       return projectCode;
-    }
-    else {
-      final project = provider.filterProjectsForModal?.where((e) => e.projectCode == projectCode).firstOrNull;
+    } else {
+      final project = provider.filterProjectsForModal
+          ?.where((e) => e.projectCode == projectCode)
+          .firstOrNull;
       if (project == null) {
         return projectCode;
       }
@@ -817,19 +929,22 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
     final provider = context.read<BudgetManagementProvider>();
     if (provider.filterBoqHeadersForModal == null) {
       return boqHeaderCode;
-    }
-    else {
-      final boqHeader = provider.filterBoqHeadersForModal?.where((e) => e.code == boqHeaderCode).firstOrNull;
+    } else {
+      final boqHeader = provider.filterBoqHeadersForModal
+          ?.where((e) => e.code == boqHeaderCode)
+          .firstOrNull;
       if (boqHeader == null) {
         return boqHeaderCode;
       }
       return "${boqHeader.code} (${boqHeader.code})";
     }
   }
-  
+
   int? _getBoqHeaderId(String boqHeaderMenuItem) {
     final provider = context.read<BudgetManagementProvider>();
-    final boqHeader = provider.filterBoqHeadersForModal?.where((e) => e.code == _resolveCode(boqHeaderMenuItem)).firstOrNull;
+    final boqHeader = provider.filterBoqHeadersForModal
+        ?.where((e) => e.code == _resolveCode(boqHeaderMenuItem))
+        .firstOrNull;
     return boqHeader?.id;
   }
 
@@ -874,17 +989,29 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
   bool get _canSubmit {
     final provider = context.read<BudgetManagementProvider>();
     if (_isCreate) {
-      log((provider.selectedProjectForModal != null).toString(), name: 'isProjectSelected');
-      log((provider.selectedBoqHeaderForModal != null).toString(), name: 'isBoqHeaderSelected');
-      log((provider.selectedBoqItemForModal != null).toString(), name: 'isBoqItemSelected');
-      log((_titleController.text.trim().isNotEmpty).toString(), name: 'isTitleNotEmpty');
+      log(
+        (provider.selectedProjectForModal != null).toString(),
+        name: 'isProjectSelected',
+      );
+      log(
+        (provider.selectedBoqHeaderForModal != null).toString(),
+        name: 'isBoqHeaderSelected',
+      );
+      log(
+        (provider.selectedBoqItemForModal != null).toString(),
+        name: 'isBoqItemSelected',
+      );
+      log(
+        (_titleController.text.trim().isNotEmpty).toString(),
+        name: 'isTitleNotEmpty',
+      );
 
       return
-        // _selectedCompany != null &&
-        provider.selectedProjectForModal != null &&
-            provider.selectedBoqHeaderForModal != null &&
-            provider.selectedBoqItemForModal != null &&
-            _titleController.text.trim().isNotEmpty;
+      // _selectedCompany != null &&
+      provider.selectedProjectForModal != null &&
+          provider.selectedBoqHeaderForModal != null &&
+          provider.selectedBoqItemForModal != null &&
+          _titleController.text.trim().isNotEmpty;
     }
     if (_isEdit) return _titleController.text.trim().isNotEmpty;
     return false;
@@ -896,7 +1023,10 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsetsGeometry.symmetric(
+          horizontal: 16,
+          vertical: 8,
+        ),
         child: Form(
           key: _formKey,
           child: CustomScrollView(
@@ -910,31 +1040,37 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 sliver: SliverList.list(
                   children: [
-                    if (_isView || _isEdit)...[
+                    if (_isView || _isEdit) ...[
                       ReadOnlyField(
                         label: 'Project',
-                        value: _resolveProjectMenuItem(widget.existingItem!.boqHeaderProjectCode),
+                        value: _resolveProjectMenuItem(
+                          widget.existingItem!.boqHeaderProjectCode,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       ReadOnlyField(
                         label: 'BOQ Header',
-                        value: _resolveBoqHeaderMenuItem(widget.existingItem!.boqHeaderCode),
+                        value: _resolveBoqHeaderMenuItem(
+                          widget.existingItem!.boqHeaderCode,
+                        ),
                       ),
 
-                      if (!_isEdit)...[
+                      if (!_isEdit) ...[
                         const SizedBox(height: 12),
                         ReadOnlyField(
                           label: 'Title',
                           value: widget.existingItem!.title,
                         ),
-                      ]
-                    ]
-                    else...[
+                      ],
+                    ] else ...[
                       SearchableDropdown(
                         isDense: false,
                         enabled: true,
                         isRequired: true,
-                        isLoading: provider.utilsStatusForModal == DataUiStatus.loading && provider.filterProjectsForModal == null,
+                        isLoading:
+                            provider.utilsStatusForModal ==
+                                DataUiStatus.loading &&
+                            provider.filterProjectsForModal == null,
                         label: 'Project',
                         icon: Icons.folder_outlined,
                         defaultValue: 'Select Project',
@@ -944,16 +1080,15 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
                         selectedValue: provider.selectedProjectForModal != null
                             ? "${provider.selectedProjectForModal!.projectName} (${provider.selectedProjectForModal!.projectCode})"
                             : null,
-                        validator: (value) => value == null ? 'This field is required' : null,
+                        validator: (value) =>
+                            value == null ? 'This field is required' : null,
                         onChanged: (value) {
                           if (value == null) {
                             provider.selectProjectForModal(null);
                             return;
                           }
-                          provider.selectProjectForModal(
-                            _resolveCode(value)
-                          );
-                        }
+                          provider.selectProjectForModal(_resolveCode(value));
+                        },
                       ),
                       const SizedBox(height: 12),
                       SearchableDropdown(
@@ -961,26 +1096,31 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
                         enabled: provider.selectedProjectForModal != null,
                         disabledHint: 'Select a project first',
                         isRequired: true,
-                        isLoading: provider.utilsStatusForModal == DataUiStatus.loading && provider.filterBoqHeadersForModal == null,
+                        isLoading:
+                            provider.utilsStatusForModal ==
+                                DataUiStatus.loading &&
+                            provider.filterBoqHeadersForModal == null,
                         label: 'BOQ Header',
                         icon: Icons.work_outline_rounded,
                         defaultValue: 'Select BOQ Header',
                         values: provider.filterBoqHeadersForModal?.map((e) {
                           return "${e.code} (${e.code})";
                         }).toList(),
-                        selectedValue: provider.selectedBoqHeaderForModal != null
+                        selectedValue:
+                            provider.selectedBoqHeaderForModal != null
                             ? "${provider.selectedBoqHeaderForModal!.code} (${provider.selectedBoqHeaderForModal!.code})"
                             : null,
-                        validator: (value) => value == null ? 'This field is required' : null,
+                        validator: (value) =>
+                            value == null ? 'This field is required' : null,
                         onChanged: (value) {
                           if (value == null) {
                             provider.selectBoqHeaderForModal(null);
                             return;
                           }
                           provider.selectBoqHeaderForModal(
-                            _getBoqHeaderId(value)
+                            _getBoqHeaderId(value),
                           );
-                        }
+                        },
                       ),
                       const SizedBox(height: 12),
                       SearchableDropdown(
@@ -988,7 +1128,10 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
                         enabled: provider.selectedBoqHeaderForModal != null,
                         disabledHint: 'Select a BOQ header first',
                         isRequired: true,
-                        isLoading: provider.utilsStatusForModal == DataUiStatus.loading && provider.filterBoqItemsForModal == null,
+                        isLoading:
+                            provider.utilsStatusForModal ==
+                                DataUiStatus.loading &&
+                            provider.filterBoqItemsForModal == null,
                         label: 'BOQ Item',
                         icon: Icons.work_outline_rounded,
                         defaultValue: 'Select BOQ Item',
@@ -996,26 +1139,28 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
                           return e.code;
                         }).toList(),
                         selectedValue: provider.selectedBoqItemForModal?.code,
-                        validator: (value) => value == null ? 'This field is required' : null,
+                        validator: (value) =>
+                            value == null ? 'This field is required' : null,
                         onChanged: (value) {
                           if (value == null) {
                             provider.selectBoqItemForModal(null);
                             return;
                           }
-                          final selectedBoqItem = provider.filterBoqItemsForModal?.where((e) {
-                            return e.code == value;
-                          }).firstOrNull;
+                          final selectedBoqItem = provider
+                              .filterBoqItemsForModal
+                              ?.where((e) {
+                                return e.code == value;
+                              })
+                              .firstOrNull;
 
                           if (selectedBoqItem == null) return;
 
-                          provider.selectBoqItemForModal(
-                            selectedBoqItem.id
-                          );
-                        }
+                          provider.selectBoqItemForModal(selectedBoqItem.id);
+                        },
                       ),
                     ],
 
-                    if (!_isView)...[
+                    if (!_isView) ...[
                       const SizedBox(height: 12),
                       CustomTextFormField(
                         autoValidateMode: AutovalidateMode.onUserInteraction,
@@ -1024,19 +1169,21 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
                         hint: 'e.g, Phase 1 Budget',
                         isRequired: true,
                         validator: (value) {
-                          return value == null || value.trim().isEmpty ? 'This field is required' : null;
+                          return value == null || value.trim().isEmpty
+                              ? 'This field is required'
+                              : null;
                         },
                         maxLines: 1,
                       ),
                       const SizedBox(height: 16),
                       InfoCard(
                         info: _isCreate
-                        ? 'The budgeting header code is auto-generated by the system.'
-                        : 'The budgeting header code is auto-generated by the system. Project and BOQ header cannot be changed after creation.',
+                            ? 'The budgeting header code is auto-generated by the system.'
+                            : 'The budgeting header code is auto-generated by the system. Project and BOQ header cannot be changed after creation.',
                       ),
 
                       const SizedBox(height: 12),
-                    ]
+                    ],
                   ],
                 ),
               ),
@@ -1048,16 +1195,22 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     ElevatedButton.icon(
-                      onPressed: _canSubmit ? () {
-                        if (!_formKey.currentState!.validate()) return;
-                        final payload = <String, dynamic>{
-                          if (_isCreate) 'boq_item_id': provider.selectedBoqItemForModal?.id,
-                          'title': _titleController.text.trim(),
-                        };
-                        Navigator.pop(context, payload);
-                      } : null,
+                      onPressed: _canSubmit
+                          ? () {
+                              if (!_formKey.currentState!.validate()) return;
+                              final payload = <String, dynamic>{
+                                if (_isCreate)
+                                  'boq_item_id':
+                                      provider.selectedBoqItemForModal?.id,
+                                'title': _titleController.text.trim(),
+                              };
+                              Navigator.pop(context, payload);
+                            }
+                          : null,
                       icon: const Icon(Icons.save_outlined),
-                      label: Text(_isEdit ? 'Save Changes' : 'Create Budget Header'),
+                      label: Text(
+                        _isEdit ? 'Save Changes' : 'Create Budget Header',
+                      ),
                     ),
                   ],
                 ),

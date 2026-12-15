@@ -82,6 +82,11 @@ class PagedList<T> {
   /// Why the last [loadMore] failed. It is not tried again until [retryMore].
   String? get moreError => _moreError;
 
+  /// Everything a page draws of the list, to compare: a page that rebuilds only
+  /// for the fields it selects must select this too, or new rows stay unseen.
+  Object get shown =>
+      (_status, _error, _items, _hasMore, _isLoadingMore, _moreError, _isSaving);
+
   /// True while the provider adds, changes or deletes a row. The list stays on
   /// screen meanwhile, under the thin progress line of `InfiniteScroll`.
   bool get isSaving => _isSaving;

@@ -14,7 +14,7 @@ import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
-import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
+import 'package:nexora/widgets/general/infinite_scroll.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
@@ -48,7 +48,6 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
-  final TextEditingController _jumpController = TextEditingController();
   Timer? _searchDebounce;
   bool _filtersExpanded = false;
 
@@ -59,10 +58,10 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<ProjectWorksProvider>().initialize(
-            projectCode: widget.projectCode,
-            companyId: widget.companyId,
-            context: context,
-          );
+        projectCode: widget.projectCode,
+        companyId: widget.companyId,
+        context: context,
+      );
     });
   }
 
@@ -70,7 +69,6 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
   void dispose() {
     _tabController.dispose();
     _searchController.dispose();
-    _jumpController.dispose();
     _searchDebounce?.cancel();
     super.dispose();
   }
@@ -113,7 +111,10 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
     );
   }
 
-  void _openHistoryByIdModal(BuildContext context, {required ProjectWorkListItem projectWork}) {
+  void _openHistoryByIdModal(
+    BuildContext context, {
+    required ProjectWorkListItem projectWork,
+  }) {
     showModalBottomSheet(
       context: context,
       useSafeArea: true,
@@ -122,14 +123,15 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       builder: (context) => Consumer<ProjectWorksProvider>(
         builder: (context, provider, child) {
           return AuditHistoryByIdModal(
-            fetchAuditHistory: () => provider.fetchHistoryById(id: projectWork.projectWorkId),
+            fetchAuditHistory: () =>
+                provider.fetchHistoryById(id: projectWork.projectWorkId),
             title: 'Project Work History',
             moduleHeaderWidget: _projectWorkHeader(projectWork),
             data: provider.historyById,
             status: provider.historyByIdStatus,
             error: provider.historyByIdError,
           );
-        }
+        },
       ),
     );
   }
@@ -146,10 +148,15 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
           children: [
             Text(
               response.projectWorkName,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
             if (response.projectWorkId.isNotEmpty)
-              GenericChip(label: response.projectWorkId, color: AppTheme.primaryColor),
+              GenericChip(
+                label: response.projectWorkId,
+                color: AppTheme.primaryColor,
+              ),
           ],
         ),
         if (response.projectName.isNotEmpty)
@@ -161,7 +168,10 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
     );
   }
 
-  Future<void> _openWorkFormModal(BuildContext context, {ProjectWorkListItem? existing}) async {
+  Future<void> _openWorkFormModal(
+    BuildContext context, {
+    ProjectWorkListItem? existing,
+  }) async {
     final provider = context.read<ProjectWorksProvider>();
     final projectCode = widget.projectCode;
 
@@ -233,7 +243,8 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
         existingDetail: detail,
         projectTypeId: detail.projectType.id,
         selectedCompanyId: detail.projectType.company.id,
-        fetchUtilsForCompanyAndLocation: provider.fetchUtilsForCompanyAndLocation,
+        fetchUtilsForCompanyAndLocation:
+            provider.fetchUtilsForCompanyAndLocation,
       ),
     );
 
@@ -245,14 +256,20 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
     );
   }
 
-  Future<void> _openCreateBoqHeaderModal(BuildContext context, String projectName, String projectCode, String projectWorkName, String projectWorkId) async {
+  Future<void> _openCreateBoqHeaderModal(
+    BuildContext context,
+    String projectName,
+    String projectCode,
+    String projectWorkName,
+    String projectWorkId,
+  ) async {
     final provider = context.read<ProjectWorksProvider>();
 
     final result = await showModalBottomSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-        requestFocus: false,
+      requestFocus: false,
       builder: (context) => BoqFormModal(
         mode: BoqFormMode.createFromWorkItem,
         selectedCompanyId: provider.companyId!,
@@ -261,7 +278,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
         fetchProjectsForCompany: (_) async => const [],
         fetchProjectWorksForProject: (_, __) async => const [],
         previewCode: provider.previewBoqHeaderCode,
-      )
+      ),
     );
 
     if (result == null || !context.mounted) return;
@@ -291,8 +308,14 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
                 tabs: const [
-                  TabHeader(title: 'Project Works', icon: Icons.work_outline_rounded),
-                  TabHeader(title: 'Statistics', icon: Icons.insert_chart_outlined_rounded),
+                  TabHeader(
+                    title: 'Project Works',
+                    icon: Icons.work_outline_rounded,
+                  ),
+                  TabHeader(
+                    title: 'Statistics',
+                    icon: Icons.insert_chart_outlined_rounded,
+                  ),
                 ],
               ),
             ),
@@ -306,7 +329,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                       return ProjectDetailsDialog(
                         onOpenEditModal: () => _openEditProjectModal(context),
                       );
-                    }
+                    },
                   );
                 },
                 icon: const Icon(Icons.info_outline_rounded),
@@ -331,54 +354,40 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
     final displayedWorks = provider.works;
 
     return Scaffold(
-      bottomNavigationBar: displayedWorks.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.worksStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: provider.worksStatus == DataUiStatus.loading
           ? null
-          : displayedWorks.isNotEmpty && provider.worksStatus == DataUiStatus.loaded
-              ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
-                  ? ExpandableFab(
-                      children: [
-                        if (provider.hasAuditViewModelPermission)
-                          ActionButton(
-                            onPressed: () => _openModelHistoryModal(context),
-                            icon: Icons.history_rounded,
-                            color: AppTheme.secondaryColor,
-                            tooltip: 'View Works History',
-                          ),
-                        if (provider.hasCreatePermission)
-                          ActionButton(
-                            onPressed: () => _openWorkFormModal(context),
-                            icon: Icons.add_rounded,
-                            color: AppTheme.primaryColor,
-                            tooltip: 'Create Project Work',
-                          ),
-                      ],
-                    )
-                  : null
-              : provider.hasCreatePermission
-                  ? FloatingActionButton(
-                      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-                      onPressed: () => _openWorkFormModal(context),
-                      tooltip: 'Create Project Work',
-                      child: const Icon(Icons.add_rounded),
-                    )
-                  : null,
+          : displayedWorks.isNotEmpty &&
+                provider.worksStatus == DataUiStatus.loaded
+          ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
+                ? ExpandableFab(
+                    children: [
+                      if (provider.hasAuditViewModelPermission)
+                        ActionButton(
+                          onPressed: () => _openModelHistoryModal(context),
+                          icon: Icons.history_rounded,
+                          color: AppTheme.secondaryColor,
+                          tooltip: 'View Works History',
+                        ),
+                      if (provider.hasCreatePermission)
+                        ActionButton(
+                          onPressed: () => _openWorkFormModal(context),
+                          icon: Icons.add_rounded,
+                          color: AppTheme.primaryColor,
+                          tooltip: 'Create Project Work',
+                        ),
+                    ],
+                  )
+                : null
+          : provider.hasCreatePermission
+          ? FloatingActionButton(
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              onPressed: () => _openWorkFormModal(context),
+              tooltip: 'Create Project Work',
+              child: const Icon(Icons.add_rounded),
+            )
+          : null,
       body: Column(
         children: [
           Padding(
@@ -398,7 +407,9 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                           icon: const Icon(Icons.close_rounded),
                         ),
                       IconButton(
-                        onPressed: () => setState(() => _filtersExpanded = !_filtersExpanded),
+                        onPressed: () => setState(
+                          () => _filtersExpanded = !_filtersExpanded,
+                        ),
                         icon: Badge(
                           isLabelVisible: provider.activeFilterCount > 0,
                           label: Text('${provider.activeFilterCount}'),
@@ -408,7 +419,9 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                                 : Icons.filter_alt_outlined,
                           ),
                         ),
-                        tooltip: _filtersExpanded ? 'Hide Filters' : 'Open Filters',
+                        tooltip: _filtersExpanded
+                            ? 'Hide Filters'
+                            : 'Open Filters',
                       ),
                     ],
                   ),
@@ -430,7 +443,9 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                             selectedValue: provider.selectedStatus != null
                                 ? _statusLabel(provider.selectedStatus!)
                                 : null,
-                            values: _statusOptions.map((s) => _statusLabel(s)).toList(),
+                            values: _statusOptions
+                                .map((s) => _statusLabel(s))
+                                .toList(),
                             onChanged: (value) {
                               if (value == null || value == 'All Statuses') {
                                 provider.selectStatus(null);
@@ -450,23 +465,32 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
             ),
           ),
           const SizedBox(height: 4),
-          Expanded(
-            child: _buildWorksList(provider, displayedWorks),
-          ),
+          Expanded(child: _buildWorksList(provider, displayedWorks)),
         ],
       ),
     );
   }
 
   static const List<String> _statusOptions = [
-    'pending', 'planned', 'in_progress', 'paused', 'delayed', 'cancelled', 'completed', 'closed',
+    'pending',
+    'planned',
+    'in_progress',
+    'paused',
+    'delayed',
+    'cancelled',
+    'completed',
+    'closed',
   ];
 
   String _statusLabel(String key) {
-    return key.replaceAll('_', ' ').split(' ').map((w) {
-      if (w.isEmpty) return w;
-      return '${w[0].toUpperCase()}${w.substring(1)}';
-    }).join(' ');
+    return key
+        .replaceAll('_', ' ')
+        .split(' ')
+        .map((w) {
+          if (w.isEmpty) return w;
+          return '${w[0].toUpperCase()}${w.substring(1)}';
+        })
+        .join(' ');
   }
 
   Widget _buildRefreshableState({required Widget child}) {
@@ -484,7 +508,10 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
     );
   }
 
-  Widget _buildWorksList(ProjectWorksProvider provider, List<ProjectWorkListItem> items) {
+  Widget _buildWorksList(
+    ProjectWorksProvider provider,
+    List<ProjectWorkListItem> items,
+  ) {
     if (provider.worksStatus == DataUiStatus.loading ||
         provider.worksStatus == DataUiStatus.initial) {
       return const GenericSkeletonLoader(itemCount: 6, itemHeight: 80);
@@ -526,7 +553,9 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
               const SizedBox(height: 12),
               Text(
                 isFiltered ? 'No Results Found' : 'No Project Works Found',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
@@ -553,51 +582,72 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
 
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: ListView.builder(
-        padding: const EdgeInsetsGeometry.only(bottom: 80),
-        physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: items.length,
-        itemBuilder: (context, index) {
-          final item = items[index];
-          return _WorkListTile(
-            item: item,
-            onViewBoqItems: provider.hasBoqItemsViewPermission && item.boqHeaderPk != null
-                ? () => AppRoutes.navigatorKey.currentState?.pushNamed(
-                  AppRoutes.boqItems,
-                  arguments: {
-                    'boqHeaderId': item.boqHeaderPk,
-                    'companyId': provider.companyId,
-                  },
-                ) : null,
-            onCreateBoq: provider.hasBoqHeaderCreatePermission
-                ? () => _openCreateBoqHeaderModal(context, item.projectName, item.projectCode, item.projectWorkName, item.projectWorkId) : null,
-            onEdit: provider.hasEditPermission
-                ? () => _openWorkFormModal(context, existing: item)
-                : null,
-            onDelete: provider.hasDeletePermission
-                ? () => showDialog(
-                      context: context,
-                      builder: (context) => DeleteDialog(
-                        title: 'Delete Project Work',
-                        subtitle: 'Are you sure you want to delete this work?',
-                        content: Text(
-                          '${item.projectWorkName} (${item.projectWorkId})',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        isIrreversible: true,
-                        onDelete: () {
-                          context.read<ProjectWorksProvider>().deleteWork(projectWorkId: item.projectWorkId);
-                          if (!context.mounted) return;
-                          Navigator.pop(context);
-                        },
-                      ),
-                    )
-                : null,
-            onAuditHistory: provider.hasAuditViewPermission
-                ? () => _openHistoryByIdModal(context, projectWork: item)
-                : null,
-          );
-        },
+      child: InfiniteScroll(
+        list: provider.list,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverList.builder(
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                return _WorkListTile(
+                  item: item,
+                  onViewBoqItems:
+                      provider.hasBoqItemsViewPermission &&
+                          item.boqHeaderPk != null
+                      ? () => AppRoutes.navigatorKey.currentState?.pushNamed(
+                          AppRoutes.boqItems,
+                          arguments: {
+                            'boqHeaderId': item.boqHeaderPk,
+                            'companyId': provider.companyId,
+                          },
+                        )
+                      : null,
+                  onCreateBoq: provider.hasBoqHeaderCreatePermission
+                      ? () => _openCreateBoqHeaderModal(
+                          context,
+                          item.projectName,
+                          item.projectCode,
+                          item.projectWorkName,
+                          item.projectWorkId,
+                        )
+                      : null,
+                  onEdit: provider.hasEditPermission
+                      ? () => _openWorkFormModal(context, existing: item)
+                      : null,
+                  onDelete: provider.hasDeletePermission
+                      ? () => showDialog(
+                          context: context,
+                          builder: (context) => DeleteDialog(
+                            title: 'Delete Project Work',
+                            subtitle:
+                                'Are you sure you want to delete this work?',
+                            content: Text(
+                              '${item.projectWorkName} (${item.projectWorkId})',
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            isIrreversible: true,
+                            onDelete: () {
+                              context.read<ProjectWorksProvider>().deleteWork(
+                                projectWorkId: item.projectWorkId,
+                              );
+                              if (!context.mounted) return;
+                              Navigator.pop(context);
+                            },
+                          ),
+                        )
+                      : null,
+                  onAuditHistory: provider.hasAuditViewPermission
+                      ? () => _openHistoryByIdModal(context, projectWork: item)
+                      : null,
+                );
+              },
+            ),
+            PagedListFooter(list: provider.list),
+          ],
+        ),
       ),
     );
   }
@@ -631,7 +681,8 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
     final total = stats.totalWorks;
     final breakdown = stats.statusBreakdown;
 
-    final totalCompletedOrClosed = (breakdown['completed'] ?? 0) + (breakdown['closed'] ?? 0);
+    final totalCompletedOrClosed =
+        (breakdown['completed'] ?? 0) + (breakdown['closed'] ?? 0);
     final overallRatio = total > 0 ? totalCompletedOrClosed / total : 0.0;
 
     return RefreshIndicator(
@@ -642,7 +693,9 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
         children: [
           Text(
             'Statistics',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
           ),
 
           const SizedBox(height: 16),
@@ -662,14 +715,34 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                 childAspectRatio: aspectRatio,
                 children: [
                   _statsKpiTile('Total', 'total', total),
-                  _statsKpiTile('Pending', 'pending', breakdown['pending'] ?? 0),
-                  _statsKpiTile('In Progress', 'in_progress', breakdown['in_progress'] ?? 0),
-                  _statsKpiTile('Delayed', 'delayed', breakdown['delayed'] ?? 0),
-                  _statsKpiTile('Completed', 'completed', breakdown['completed'] ?? 0),
-                  _statsKpiTile('Cancelled', 'cancelled', breakdown['cancelled'] ?? 0),
+                  _statsKpiTile(
+                    'Pending',
+                    'pending',
+                    breakdown['pending'] ?? 0,
+                  ),
+                  _statsKpiTile(
+                    'In Progress',
+                    'in_progress',
+                    breakdown['in_progress'] ?? 0,
+                  ),
+                  _statsKpiTile(
+                    'Delayed',
+                    'delayed',
+                    breakdown['delayed'] ?? 0,
+                  ),
+                  _statsKpiTile(
+                    'Completed',
+                    'completed',
+                    breakdown['completed'] ?? 0,
+                  ),
+                  _statsKpiTile(
+                    'Cancelled',
+                    'cancelled',
+                    breakdown['cancelled'] ?? 0,
+                  ),
                 ],
               );
-            }
+            },
           ),
 
           const SizedBox(height: 24),
@@ -689,7 +762,8 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                       Expanded(
                         child: Text(
                           _statusLabel(entry.key),
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                       ),
                       Text(
@@ -704,7 +778,9 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                     child: LinearProgressIndicator(
                       value: ratio,
                       minHeight: 8,
-                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      backgroundColor: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest,
                       color: color,
                     ),
                   ),
@@ -720,7 +796,9 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
               Expanded(
                 child: Text(
                   'Overall Completion',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
                 ),
               ),
               const SizedBox(width: 8),
@@ -736,7 +814,9 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
             child: LinearProgressIndicator(
               value: overallRatio,
               minHeight: 12,
-              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              backgroundColor: Theme.of(
+                context,
+              ).colorScheme.surfaceContainerHighest,
               color: Colors.green,
             ),
           ),
@@ -756,7 +836,6 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
               ),
             ],
           ),
-
         ],
       ),
     );
@@ -777,21 +856,18 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(
-              title,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            Text(title, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 4),
             Text(
               value.toString(),
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 color: _workStatusColor(statusKey),
-                fontWeight: FontWeight.bold
+                fontWeight: FontWeight.bold,
               ),
             ),
           ],
         ),
-      )
+      ),
     );
   }
 
@@ -814,14 +890,15 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
 class ProjectDetailsDialog extends StatelessWidget {
   final VoidCallback onOpenEditModal;
 
-  const ProjectDetailsDialog({super.key, required this.onOpenEditModal, });
+  const ProjectDetailsDialog({super.key, required this.onOpenEditModal});
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ProjectWorksProvider>();
 
     if (!provider.hasProjectViewPermission &&
-        provider.projectDetailStatus != DataUiStatus.loading && provider.projectDetailStatus != DataUiStatus.initial) {
+        provider.projectDetailStatus != DataUiStatus.loading &&
+        provider.projectDetailStatus != DataUiStatus.initial) {
       return NoPermissionDialog(
         requiredPermission: PermissionCheckRequest(
           PermissionFeature.project,
@@ -850,7 +927,7 @@ class ProjectDetailsDialog extends StatelessWidget {
                     child: Text(
                       'Project Details',
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.bold
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
@@ -862,65 +939,99 @@ class ProjectDetailsDialog extends StatelessWidget {
                   ),
 
                   IconButton(
-                      tooltip: 'Close',
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close_rounded)
-                  )
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
                 ],
               ),
 
               const SizedBox(height: 8),
 
               if (provider.projectDetailStatus == DataUiStatus.loading ||
-                  provider.projectDetailStatus == DataUiStatus.initial)...[
-                    const SizedBox(
-                      height: 200,
-                      child: Center(child: CircularProgressIndicator())
-                    ),
-              ]
-              else if (provider.projectDetailStatus == DataUiStatus.error)...[
+                  provider.projectDetailStatus == DataUiStatus.initial) ...[
+                const SizedBox(
+                  height: 200,
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+              ] else if (provider.projectDetailStatus ==
+                  DataUiStatus.error) ...[
                 SizedBox(
                   height: 200,
                   child: Center(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Text(provider.projectDetailError ?? 'Failed to load project details'),
+                      child: Text(
+                        provider.projectDetailError ??
+                            'Failed to load project details',
+                      ),
                     ),
                   ),
-                )
-              ]
-              else if (detail != null)...[
+                ),
+              ] else if (detail != null) ...[
                 GenericChip(
                   label: detail.projectCode,
                   color: AppTheme.secondaryColor.toMaterialColor.shade700,
                 ),
                 Text(
                   detail.projectName,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                 ),
 
                 const SizedBox(height: 6),
 
-                TitleValueText(title: 'Short Name:', value: detail.shortName ?? 'N/A',),
+                TitleValueText(
+                  title: 'Short Name:',
+                  value: detail.shortName ?? 'N/A',
+                ),
 
-                TitleValueText(title: 'Type:', value: detail.projectType.typeName,),
+                TitleValueText(
+                  title: 'Type:',
+                  value: detail.projectType.typeName,
+                ),
 
-                TitleValueText(title: 'Company:', value: detail.projectType.company.name,),
+                TitleValueText(
+                  title: 'Company:',
+                  value: detail.projectType.company.name,
+                ),
 
-                TitleValueText(title: 'Location:', value: detail.projectLocation?.locationName ?? 'N/A',),
+                TitleValueText(
+                  title: 'Location:',
+                  value: detail.projectLocation?.locationName ?? 'N/A',
+                ),
 
-                TitleValueText(title: 'Manager:', value: detail.manager?.employeeFullName ?? 'N/A',),
+                TitleValueText(
+                  title: 'Manager:',
+                  value: detail.manager?.employeeFullName ?? 'N/A',
+                ),
 
-                TitleValueText(title: 'Value:', value: detail.projectValue ?? 'N/A',),
+                TitleValueText(
+                  title: 'Value:',
+                  value: detail.projectValue ?? 'N/A',
+                ),
 
                 TitleValueText(
                   title: 'Created:',
-                  value: detail.createdAt != null ? _date(detail.createdAt!, 'dd MMM yyyy, hh:mm a', local: true) : 'N/A',
+                  value: detail.createdAt != null
+                      ? _date(
+                          detail.createdAt!,
+                          'dd MMM yyyy, hh:mm a',
+                          local: true,
+                        )
+                      : 'N/A',
                 ),
 
                 TitleValueText(
                   title: 'Updated:',
-                  value: detail.updatedAt != null ? _date(detail.updatedAt!, 'dd MMM yyyy, hh:mm a', local: true) : 'N/A',
+                  value: detail.updatedAt != null
+                      ? _date(
+                          detail.updatedAt!,
+                          'dd MMM yyyy, hh:mm a',
+                          local: true,
+                        )
+                      : 'N/A',
                 ),
 
                 if (provider.hasProjectUpdatePermission) ...[
@@ -945,7 +1056,6 @@ class ProjectDetailsDialog extends StatelessWidget {
     );
   }
 }
-
 
 // ─── Work List Tile ────────────────────────────────────────────────────────
 
@@ -1005,7 +1115,9 @@ class _WorkListTile extends StatelessWidget {
 
               Text(
                 item.projectWorkName,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -1016,12 +1128,15 @@ class _WorkListTile extends StatelessWidget {
 
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: ShapeDecoration(
                   shape: RoundedSuperellipseBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  color: Colors.blueGrey.withAlpha(40)
+                  color: Colors.blueGrey.withAlpha(40),
                 ),
                 child: Wrap(
                   crossAxisAlignment: WrapCrossAlignment.start,
@@ -1042,74 +1157,89 @@ class _WorkListTile extends StatelessWidget {
                 ),
               ),
 
-              if (item.isOverdue)...[
+              if (item.isOverdue) ...[
                 const SizedBox(height: 6),
-                const GenericChip(label: 'Overdue', color: AppTheme.dangerColor),
+                const GenericChip(
+                  label: 'Overdue',
+                  color: AppTheme.dangerColor,
+                ),
               ],
-
             ],
           ),
-          trailing: (onEdit != null || onDelete != null || onAuditHistory != null)
-            ? PopupMenuButton(
-                padding: EdgeInsets.zero,
-                itemBuilder: (context) {
-                  final menuItems = <PopupMenuEntry<dynamic>>[];
+          trailing:
+              (onEdit != null || onDelete != null || onAuditHistory != null)
+              ? PopupMenuButton(
+                  padding: EdgeInsets.zero,
+                  itemBuilder: (context) {
+                    final menuItems = <PopupMenuEntry<dynamic>>[];
 
-                  if (onViewBoqItems != null) {
-                    menuItems.add(
-                      PopupMenuItem(
-                        onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (!context.mounted) return;
-                          onViewBoqItems!();
-                        }),
-                        child: const Text('BOQ Items'),
-                      ));
-                  }
-                  else if (onCreateBoq != null) {
-                    menuItems.add(
-                      PopupMenuItem(
-                        onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (!context.mounted) return;
-                          onCreateBoq!();
-                        }),
-                        child: const Text('Create BOQ'),
-                      ));
-                  }
+                    if (onViewBoqItems != null) {
+                      menuItems.add(
+                        PopupMenuItem(
+                          onTap: () =>
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (!context.mounted) return;
+                                onViewBoqItems!();
+                              }),
+                          child: const Text('BOQ Items'),
+                        ),
+                      );
+                    } else if (onCreateBoq != null) {
+                      menuItems.add(
+                        PopupMenuItem(
+                          onTap: () =>
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (!context.mounted) return;
+                                onCreateBoq!();
+                              }),
+                          child: const Text('Create BOQ'),
+                        ),
+                      );
+                    }
 
-                  if (onEdit != null) {
-                    menuItems.add(PopupMenuItem(
-                      onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!context.mounted) return;
-                        onEdit!();
-                      }),
-                      child: const Text('Edit'),
-                    ));
-                  }
+                    if (onEdit != null) {
+                      menuItems.add(
+                        PopupMenuItem(
+                          onTap: () =>
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (!context.mounted) return;
+                                onEdit!();
+                              }),
+                          child: const Text('Edit'),
+                        ),
+                      );
+                    }
 
-                  if (onDelete != null) {
-                    menuItems.add(PopupMenuItem(
-                      onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!context.mounted) return;
-                        onDelete!();
-                      }),
-                      child: const Text('Delete'),
-                    ));
-                  }
+                    if (onDelete != null) {
+                      menuItems.add(
+                        PopupMenuItem(
+                          onTap: () =>
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (!context.mounted) return;
+                                onDelete!();
+                              }),
+                          child: const Text('Delete'),
+                        ),
+                      );
+                    }
 
-                  if (onAuditHistory != null) {
-                    menuItems.add(PopupMenuItem(
-                      onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!context.mounted) return;
-                        onAuditHistory!();
-                      }),
-                      child: const Text('View Audit History'),
-                    ));
-                  }
+                    if (onAuditHistory != null) {
+                      menuItems.add(
+                        PopupMenuItem(
+                          onTap: () =>
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (!context.mounted) return;
+                                onAuditHistory!();
+                              }),
+                          child: const Text('View Audit History'),
+                        ),
+                      );
+                    }
 
-                  return menuItems;
-                },
-              )
-            : null,
+                    return menuItems;
+                  },
+                )
+              : null,
         ),
       ),
     );
@@ -1150,7 +1280,8 @@ class _ProjectWorkFormModal extends StatefulWidget {
 class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _expectedDeliveryDateController = TextEditingController();
+  final TextEditingController _expectedDeliveryDateController =
+      TextEditingController();
   DateTime? _expectedDeliveryDate;
   String? _selectedStatus;
 
@@ -1161,9 +1292,13 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
     super.initState();
     if (widget.existing != null) {
       _nameController.text = widget.existing!.projectWorkName;
-      _expectedDeliveryDate = DateTime.tryParse(widget.existing!.expectedDeliveryDate ?? '');
+      _expectedDeliveryDate = DateTime.tryParse(
+        widget.existing!.expectedDeliveryDate ?? '',
+      );
       if (_expectedDeliveryDate != null) {
-        _expectedDeliveryDateController.text = DateFormat('dd-MM-yyyy').format(_expectedDeliveryDate!);
+        _expectedDeliveryDateController.text = DateFormat(
+          'dd-MM-yyyy',
+        ).format(_expectedDeliveryDate!);
       }
       _selectedStatus = widget.existing!.projectWorkStatus;
     }
@@ -1184,19 +1319,33 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
   }
 
   static const List<String> _statusOptions = [
-    'pending', 'planned', 'in_progress', 'paused', 'delayed', 'cancelled', 'completed', 'closed',
+    'pending',
+    'planned',
+    'in_progress',
+    'paused',
+    'delayed',
+    'cancelled',
+    'completed',
+    'closed',
   ];
 
-  String _statusLabel(String key) => key.replaceAll('_', ' ').split(' ').map((w) {
+  String _statusLabel(String key) => key
+      .replaceAll('_', ' ')
+      .split(' ')
+      .map((w) {
         if (w.isEmpty) return w;
         return '${w[0].toUpperCase()}${w.substring(1)}';
-      }).join(' ');
+      })
+      .join(' ');
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsetsGeometry.symmetric(
+          horizontal: 16,
+          vertical: 8,
+        ),
         child: Form(
           key: _formKey,
           child: CustomScrollView(
@@ -1204,12 +1353,17 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
               SliverToBoxAdapter(
                 child: Row(
                   children: [
-                    Icon(_isCreate ? Icons.add_circle_outline : Icons.edit_outlined),
+                    Icon(
+                      _isCreate
+                          ? Icons.add_circle_outline
+                          : Icons.edit_outlined,
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         _isCreate ? 'Create Project Work' : 'Edit Project Work',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                     ),
                     IconButton(
@@ -1256,7 +1410,9 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
                       hint: 'Enter work name',
                       onChanged: (_) => setState(() {}),
                       validator: (value) {
-                        if (value == null || value.trim().isEmpty) return 'This field is required';
+                        if (value == null || value.trim().isEmpty) {
+                          return 'This field is required';
+                        }
                         return null;
                       },
                     ),
@@ -1277,7 +1433,9 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
                         if (date != null) {
                           setState(() {
                             _expectedDeliveryDate = date;
-                            _expectedDeliveryDateController.text = dateFormat('dd-MM-yyyy').format(date);
+                            _expectedDeliveryDateController.text = dateFormat(
+                              'dd-MM-yyyy',
+                            ).format(date);
                           });
                         }
                       },
@@ -1290,8 +1448,12 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
                         label: 'Status',
                         isRequired: true,
                         icon: Icons.flag_outlined,
-                        defaultValue: _selectedStatus != null ? _statusLabel(_selectedStatus!) : 'Select Status',
-                        selectedValue: _selectedStatus != null ? _statusLabel(_selectedStatus!) : null,
+                        defaultValue: _selectedStatus != null
+                            ? _statusLabel(_selectedStatus!)
+                            : 'Select Status',
+                        selectedValue: _selectedStatus != null
+                            ? _statusLabel(_selectedStatus!)
+                            : null,
                         values: _statusOptions.map(_statusLabel).toList(),
                         onChanged: (value) {
                           if (value == null) return;
@@ -1299,7 +1461,9 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
                             (s) => _statusLabel(s) == value,
                             orElse: () => '',
                           );
-                          if (key.isNotEmpty) setState(() => _selectedStatus = key);
+                          if (key.isNotEmpty) {
+                            setState(() => _selectedStatus = key);
+                          }
                         },
                       ),
                     ],
@@ -1316,19 +1480,24 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
                       onPressed: !_canSubmit
                           ? null
                           : () {
-                              final ok = _formKey.currentState?.validate() ?? true;
+                              final ok =
+                                  _formKey.currentState?.validate() ?? true;
                               if (!ok) return;
                               final payload = <String, dynamic>{
-                                'project_work_name': _nameController.text.trim(),
+                                'project_work_name': _nameController.text
+                                    .trim(),
                               };
                               if (_isCreate) {
                                 payload['project'] = widget.projectCode;
                               }
                               if (_expectedDeliveryDate != null) {
-                                payload['expected_delivery_date'] = dateFormat('yyyy-MM-dd').format(_expectedDeliveryDate!);
+                                payload['expected_delivery_date'] = dateFormat(
+                                  'yyyy-MM-dd',
+                                ).format(_expectedDeliveryDate!);
                               }
                               if (!_isCreate && _selectedStatus != null) {
-                                payload['project_work_status'] = _selectedStatus;
+                                payload['project_work_status'] =
+                                    _selectedStatus;
                               }
 
                               Navigator.pop(context, payload);

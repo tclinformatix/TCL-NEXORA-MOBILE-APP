@@ -12,7 +12,7 @@ import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
-import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
+import 'package:nexora/widgets/general/infinite_scroll.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -41,7 +41,6 @@ class BoqManagementScreen extends StatefulWidget {
 }
 
 class _BoqManagementScreenState extends State<BoqManagementScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
 
@@ -121,14 +120,17 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
       builder: (context) => Consumer<BoqManagementProvider>(
         builder: (context, provider, _) {
           return AuditHistoryByIdModal(
-            fetchAuditHistory: () => provider.fetchHistoryById(id: id, force: true),
+            fetchAuditHistory: () =>
+                provider.fetchHistoryById(id: id, force: true),
             title: 'BOQ History',
-            moduleHeaderWidget: _boqHeaderHistoryHeader(provider.historyById?.moduleData),
+            moduleHeaderWidget: _boqHeaderHistoryHeader(
+              provider.historyById?.moduleData,
+            ),
             data: provider.historyById,
             status: provider.historyByIdStatus,
             error: provider.historyByIdError,
           );
-        }
+        },
       ),
     );
   }
@@ -145,7 +147,9 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
           children: [
             Text(
               response?.title ?? 'N/A',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
             if (response?.code != null && response!.code.isNotEmpty)
               GenericChip(label: response.code, color: AppTheme.primaryColor),
@@ -185,7 +189,6 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _searchDebounce?.cancel();
 
@@ -200,126 +203,132 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
     return AppShell(
       currentRoute: AppRoutes.boqManagement,
       endDrawer: _buildFilters(),
-      bottomNavBar: displayedItems.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: provider.listStatus == DataUiStatus.loading
           ? null
-          : displayedItems.isNotEmpty && provider.listStatus == DataUiStatus.loaded
-              ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
-                  ? ExpandableFab(
-                      children: [
-                        if (provider.hasAuditViewModelPermission)
-                          ActionButton(
-                            onPressed: () => _openModelHistoryModal(context),
-                            icon: Icons.history_rounded,
-                            color: AppTheme.secondaryColor,
-                            tooltip: 'View BOQ History',
-                          ),
-                        if (provider.hasCreatePermission)
-                          ActionButton(
-                            onPressed: () => _openFormModal(context, mode: BoqFormMode.create),
-                            icon: Icons.add_rounded,
-                            color: AppTheme.primaryColor,
-                            tooltip: 'Create BOQ Header',
-                          ),
-                      ],
-                    )
-                  : null
-              : provider.hasCreatePermission && provider.selectedCompanyId != null
-                  ? FloatingActionButton(
-                      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-                      onPressed: () => _openFormModal(context, mode: BoqFormMode.create),
-                      tooltip: 'Create BOQ Header',
-                      child: const Icon(Icons.add_rounded),
-                    )
-                  : null,
+          : displayedItems.isNotEmpty &&
+                provider.listStatus == DataUiStatus.loaded
+          ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
+                ? ExpandableFab(
+                    children: [
+                      if (provider.hasAuditViewModelPermission)
+                        ActionButton(
+                          onPressed: () => _openModelHistoryModal(context),
+                          icon: Icons.history_rounded,
+                          color: AppTheme.secondaryColor,
+                          tooltip: 'View BOQ History',
+                        ),
+                      if (provider.hasCreatePermission)
+                        ActionButton(
+                          onPressed: () =>
+                              _openFormModal(context, mode: BoqFormMode.create),
+                          icon: Icons.add_rounded,
+                          color: AppTheme.primaryColor,
+                          tooltip: 'Create BOQ Header',
+                        ),
+                    ],
+                  )
+                : null
+          : provider.hasCreatePermission && provider.selectedCompanyId != null
+          ? FloatingActionButton(
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              onPressed: () =>
+                  _openFormModal(context, mode: BoqFormMode.create),
+              tooltip: 'Create BOQ Header',
+              child: const Icon(Icons.add_rounded),
+            )
+          : null,
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: 'BOQ Management',
-                  subtitle: provider.selectedCompany?.companyName,
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: 'Search BOQ headers...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: 'BOQ Filters',
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: Badge(
-                            isLabelVisible: provider.activeFilterCount > 0,
-                            label: Text('${provider.activeFilterCount}'),
-                            child: const Icon(Icons.filter_alt_rounded),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: 'BOQ Management',
+                    subtitle: provider.selectedCompany?.companyName,
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          bottom: 8,
+                          top: 6,
+                        ),
+                        child: CustomTextFormField(
+                          controller: _searchController,
+                          hint: 'Search BOQ headers...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffix: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.close_rounded),
+                                )
+                              : null,
+                          suffixIcon: IconButton(
+                            tooltip: 'BOQ Filters',
+                            onPressed: () =>
+                                Scaffold.of(context).openEndDrawer(),
+                            icon: Badge(
+                              isLabelVisible: provider.activeFilterCount > 0,
+                              label: Text('${provider.activeFilterCount}'),
+                              child: const Icon(Icons.filter_alt_rounded),
+                            ),
+                          ),
+                          onChanged: (v) => _onSearchChanged(v ?? ''),
+                          maxLines: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  if (!provider.hasViewPermission) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: NoPermissionDialog(
+                        requiredPermission: PermissionCheckRequest(
+                          PermissionFeature.boqManagement,
+                          PermissionAction.view,
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.listStatus == DataUiStatus.loading ||
+                      provider.utilsStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 100,
+                      ),
+                    ),
+                  ] else if (provider.listStatus == DataUiStatus.error) ...[
+                    SliverFillRemaining(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            provider.listError ?? 'Failed to load BOQ headers',
                           ),
                         ),
-                        onChanged: (v) => _onSearchChanged(v ?? ''),
-                        maxLines: 1,
                       ),
                     ),
-                  ),
-                ),
-
-                if (!provider.hasViewPermission) ...[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: NoPermissionDialog(
-                      requiredPermission: PermissionCheckRequest(
-                        PermissionFeature.boqManagement,
-                        PermissionAction.view,
-                      ),
-                    ),
-                  ),
-                ] else if (provider.listStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 100)),
-                ] else if (provider.listStatus == DataUiStatus.error) ...[
-                  SliverFillRemaining(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(provider.listError ?? 'Failed to load BOQ headers'),
-                      ),
-                    ),
-                  ),
-                ] else if (provider.selectedCompanyId == null) ...[
-                  _noCompanySelectedView(),
-                ] else if (provider.listStatus == DataUiStatus.empty || displayedItems.isEmpty) ...[
-                  _noItemsView(),
-                ] else if (provider.listStatus == DataUiStatus.initial) ...[
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ] else ...[
-                  _buildListView(displayedItems),
+                  ] else if (provider.selectedCompanyId == null) ...[
+                    _noCompanySelectedView(),
+                  ] else if (provider.listStatus == DataUiStatus.empty ||
+                      displayedItems.isEmpty) ...[
+                    _noItemsView(),
+                  ] else if (provider.listStatus == DataUiStatus.initial) ...[
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ] else ...[
+                    _buildListView(displayedItems),
+                  ],
                 ],
-              ],
+              ),
             ),
           );
         },
@@ -335,7 +344,9 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
           padding: const EdgeInsets.all(16),
           child: Text(
             'No Company Selected.\nSelect a company from filters to load BOQ headers.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
           ),
         ),
@@ -345,7 +356,8 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
 
   Widget _noItemsView() {
     final provider = context.read<BoqManagementProvider>();
-    final isFiltered = _searchController.text.isNotEmpty ||
+    final isFiltered =
+        _searchController.text.isNotEmpty ||
         provider.selectedProjectCode != null ||
         provider.selectedProjectWorkId != null ||
         provider.selectedStatus != null;
@@ -358,11 +370,18 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(isFiltered ? Icons.search_off_rounded : Icons.description_outlined, size: 60),
+              Icon(
+                isFiltered
+                    ? Icons.search_off_rounded
+                    : Icons.description_outlined,
+                size: 60,
+              ),
               const SizedBox(height: 12),
               Text(
                 isFiltered ? 'No Results Found' : 'No BOQ Headers Found',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
@@ -376,7 +395,8 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
               if (!isFiltered && provider.hasCreatePermission) ...[
                 const SizedBox(height: 16),
                 ElevatedButton.icon(
-                  onPressed: () => _openFormModal(context, mode: BoqFormMode.create),
+                  onPressed: () =>
+                      _openFormModal(context, mode: BoqFormMode.create),
                   icon: const Icon(Icons.add),
                   label: const Text('Create BOQ Header'),
                 ),
@@ -389,67 +409,108 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
   }
 
   Widget _buildListView(List<BoqHeaderListItem> items) {
-    return SliverPadding(
-      padding: const EdgeInsetsGeometry.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: items.length,
-        itemBuilder: (context, index) {
-          final item = items[index];
-          return _BoqListTile(
-            item: item,
-            onNavigate: () => AppRoutes.navigatorKey.currentState?.pushNamed(
-              AppRoutes.boqItems,
-              arguments: {
-                'boqHeaderId': item.id,
-                'boqHeaderCode': item.code,
-                'companyId': context.read<BoqManagementProvider>().selectedCompanyId ?? '',
-              },
-            ),
-            onView: () => _openFormModal(context, mode: BoqFormMode.view, existing: item),
-            onEdit: () => _openFormModal(context, mode: BoqFormMode.edit, existing: item),
-            onDelete: () {
-              showDialog(
-                context: context,
-                builder: (context) => DeleteDialog(
-                  title: 'Delete BOQ Header',
-                  subtitle: 'Are you sure you want to delete this BOQ header?',
-                  content: Text(
-                    '${item.title} (${item.code})',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  isIrreversible: true,
-                  onDelete: () {
-                    context.read<BoqManagementProvider>().deleteBoqHeader(item.id);
-                    if (!context.mounted) return;
-                    Navigator.pop(context);
-                  },
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsetsGeometry.only(bottom: 0),
+          sliver: SliverList.builder(
+            itemCount: items.length,
+            itemBuilder: (context, index) {
+              final item = items[index];
+              return _BoqListTile(
+                item: item,
+                onNavigate: () =>
+                    AppRoutes.navigatorKey.currentState?.pushNamed(
+                      AppRoutes.boqItems,
+                      arguments: {
+                        'boqHeaderId': item.id,
+                        'boqHeaderCode': item.code,
+                        'companyId':
+                            context
+                                .read<BoqManagementProvider>()
+                                .selectedCompanyId ??
+                            '',
+                      },
+                    ),
+                onView: () => _openFormModal(
+                  context,
+                  mode: BoqFormMode.view,
+                  existing: item,
                 ),
+                onEdit: () => _openFormModal(
+                  context,
+                  mode: BoqFormMode.edit,
+                  existing: item,
+                ),
+                onDelete: () {
+                  showDialog(
+                    context: context,
+                    builder: (context) => DeleteDialog(
+                      title: 'Delete BOQ Header',
+                      subtitle:
+                          'Are you sure you want to delete this BOQ header?',
+                      content: Text(
+                        '${item.title} (${item.code})',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      isIrreversible: true,
+                      onDelete: () {
+                        context.read<BoqManagementProvider>().deleteBoqHeader(
+                          item.id,
+                        );
+                        if (!context.mounted) return;
+                        Navigator.pop(context);
+                      },
+                    ),
+                  );
+                },
+                onAuditHistory: () =>
+                    _openHistoryByIdModal(context, id: item.id.toString()),
               );
             },
-            onAuditHistory: () => _openHistoryByIdModal(context, id: item.id.toString()),
-          );
-        },
-      ),
+          ),
+        ),
+        PagedListFooter(list: context.read<BoqManagementProvider>().list),
+      ],
     );
   }
 
   Widget _buildFilters() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final filterWidth = constraints.maxWidth > 600 ? 300.0 : constraints.maxWidth;
+        final filterWidth = constraints.maxWidth > 600
+            ? 300.0
+            : constraints.maxWidth;
         return Consumer<BoqManagementProvider>(
           builder: (context, provider, _) {
-            final companyValues = provider.companies.map((e) => e.companyName).where((e) => e.isNotEmpty).toList()..sort();
-            final projectValues = provider.filterProjects.map((e) => '${e.projectName} (${e.projectCode})').toList();
-            final projectWorkValues = provider.filterProjectWorks.map((e) => '${e.projectWorkName} (${e.projectWorkId})').toList();
-            final statusValues = provider.statuses.map((s) => s.capitalize()).toList();
+            final companyValues =
+                provider.companies
+                    .map((e) => e.companyName)
+                    .where((e) => e.isNotEmpty)
+                    .toList()
+                  ..sort();
+            final projectValues = provider.filterProjects
+                .map((e) => '${e.projectName} (${e.projectCode})')
+                .toList();
+            final projectWorkValues = provider.filterProjectWorks
+                .map((e) => '${e.projectWorkName} (${e.projectWorkId})')
+                .toList();
+            final statusValues = provider.statuses
+                .map((s) => s.capitalize())
+                .toList();
 
-            final hasActiveFilters = provider.selectedProjectCode != null ||
+            final hasActiveFilters =
+                provider.selectedProjectCode != null ||
                 provider.selectedProjectWorkId != null ||
                 provider.selectedStatus != null;
 
             return ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: constraints.maxHeight, maxWidth: filterWidth),
+              constraints: BoxConstraints(
+                maxHeight: constraints.maxHeight,
+                maxWidth: filterWidth,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -462,7 +523,8 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                             children: [
                               const Expanded(child: Text('Filters')),
                               IconButton(
-                                onPressed: () => Scaffold.of(context).closeEndDrawer(),
+                                onPressed: () =>
+                                    Scaffold.of(context).closeEndDrawer(),
                                 icon: const Icon(Icons.close),
                               ),
                             ],
@@ -477,7 +539,8 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                   ] else if (provider.utilsStatus == DataUiStatus.error) ...[
                     OutlinedErrorCard(
                       title: 'Filter Data Error',
-                      message: provider.utilsError ?? 'Failed to load filter data',
+                      message:
+                          provider.utilsError ?? 'Failed to load filter data',
                       isExpanded: true,
                     ),
                   ] else if (provider.utilsStatus == DataUiStatus.loaded) ...[
@@ -491,8 +554,12 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                       values: companyValues,
                       onChanged: (value) {
                         if (value == null) return;
-                        final matches = provider.companies.where((c) => c.companyName == value).toList();
-                        provider.selectCompany(matches.isEmpty ? null : matches.first.id);
+                        final matches = provider.companies
+                            .where((c) => c.companyName == value)
+                            .toList();
+                        provider.selectCompany(
+                          matches.isEmpty ? null : matches.first.id,
+                        );
                       },
                     ),
 
@@ -514,10 +581,16 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                             provider.selectProject(null);
                             return;
                           }
-                          final matches = provider.filterProjects.where(
-                            (p) => '${p.projectName} (${p.projectCode})' == value,
-                          ).toList();
-                          provider.selectProject(matches.isEmpty ? null : matches.first.projectCode);
+                          final matches = provider.filterProjects
+                              .where(
+                                (p) =>
+                                    '${p.projectName} (${p.projectCode})' ==
+                                    value,
+                              )
+                              .toList();
+                          provider.selectProject(
+                            matches.isEmpty ? null : matches.first.projectCode,
+                          );
                         },
                       ),
 
@@ -539,10 +612,18 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                               provider.selectProjectWork(null);
                               return;
                             }
-                            final matches = provider.filterProjectWorks.where(
-                              (w) => '${w.projectWorkName} (${w.projectWorkId})' == value,
-                            ).toList();
-                            provider.selectProjectWork(matches.isEmpty ? null : matches.first.projectWorkId);
+                            final matches = provider.filterProjectWorks
+                                .where(
+                                  (w) =>
+                                      '${w.projectWorkName} (${w.projectWorkId})' ==
+                                      value,
+                                )
+                                .toList();
+                            provider.selectProjectWork(
+                              matches.isEmpty
+                                  ? null
+                                  : matches.first.projectWorkId,
+                            );
                           },
                         ),
                       ],
@@ -648,19 +729,23 @@ class _BoqListTile extends StatelessWidget {
                       children: [
                         GenericChip(
                           label: item.code,
-                          color: AppTheme.secondaryColor.toMaterialColor.shade700,
+                          color:
+                              AppTheme.secondaryColor.toMaterialColor.shade700,
                         ),
                         SolidColorChip(
                           label: item.statusDisplay,
                           color: statusColor,
-                          labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          labelStyle: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
                         ),
                         GenericChip(
                           label: 'v${item.version}',
-                          color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.white
+                              : Colors.black,
                         ),
                       ],
                     ),
@@ -669,7 +754,9 @@ class _BoqListTile extends StatelessWidget {
 
                     Text(
                       item.title,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ],
                 ),
@@ -681,43 +768,55 @@ class _BoqListTile extends StatelessWidget {
                   final menuItems = <PopupMenuEntry<dynamic>>[];
 
                   if (provider.hasViewPermission) {
-                    menuItems.add(PopupMenuItem(
-                      onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!context.mounted) return;
-                        onView();
-                      }),
-                      child: const Text('View Details'),
-                    ));
+                    menuItems.add(
+                      PopupMenuItem(
+                        onTap: () =>
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!context.mounted) return;
+                              onView();
+                            }),
+                        child: const Text('View Details'),
+                      ),
+                    );
                   }
 
                   if (provider.hasEditPermission) {
-                    menuItems.add(PopupMenuItem(
-                      onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!context.mounted) return;
-                        onEdit();
-                      }),
-                      child: const Text('Edit'),
-                    ));
+                    menuItems.add(
+                      PopupMenuItem(
+                        onTap: () =>
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!context.mounted) return;
+                              onEdit();
+                            }),
+                        child: const Text('Edit'),
+                      ),
+                    );
                   }
 
                   if (provider.hasAuditViewPermission) {
-                    menuItems.add(PopupMenuItem(
-                      onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!context.mounted) return;
-                        onAuditHistory();
-                      }),
-                      child: const Text('Audit History'),
-                    ));
+                    menuItems.add(
+                      PopupMenuItem(
+                        onTap: () =>
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!context.mounted) return;
+                              onAuditHistory();
+                            }),
+                        child: const Text('Audit History'),
+                      ),
+                    );
                   }
 
                   if (provider.hasDeletePermission) {
-                    menuItems.add(PopupMenuItem(
-                      onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!context.mounted) return;
-                        onDelete();
-                      }),
-                      child: const Text('Delete'),
-                    ));
+                    menuItems.add(
+                      PopupMenuItem(
+                        onTap: () =>
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!context.mounted) return;
+                              onDelete();
+                            }),
+                        child: const Text('Delete'),
+                      ),
+                    );
                   }
 
                   return menuItems;
@@ -733,9 +832,14 @@ class _BoqListTile extends StatelessWidget {
                 const SizedBox(height: 6),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: ShapeDecoration(
-                    shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+                    shape: RoundedSuperellipseBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                     color: Colors.blueGrey.withAlpha(40),
                   ),
                   child: Column(
@@ -780,9 +884,15 @@ class BoqFormModal extends StatefulWidget {
   final String? projectFromWorkItem;
   final String? projectWorkFromWorkItem;
   final Future<BoqHeaderDetail?> Function()? fetchDetail;
-  final Future<List<BoqUtilsProjectModel>> Function(String companyId) fetchProjectsForCompany;
-  final Future<List<BoqUtilsProjectWorkModel>> Function(String companyId, String projectCode) fetchProjectWorksForProject;
-  final Future<String?> Function({required Map<String, dynamic> data}) previewCode;
+  final Future<List<BoqUtilsProjectModel>> Function(String companyId)
+  fetchProjectsForCompany;
+  final Future<List<BoqUtilsProjectWorkModel>> Function(
+    String companyId,
+    String projectCode,
+  )
+  fetchProjectWorksForProject;
+  final Future<String?> Function({required Map<String, dynamic> data})
+  previewCode;
 
   const BoqFormModal({
     super.key,
@@ -842,7 +952,9 @@ class _BoqFormModalState extends State<BoqFormModal> {
       final provider = context.read<BoqManagementProvider>();
       // if (_isCreate) {
       if (widget.mode == BoqFormMode.create) {
-        _availableProjects = await provider.fetchProjectsForCompany(provider.selectedCompanyId!);
+        _availableProjects = await provider.fetchProjectsForCompany(
+          provider.selectedCompanyId!,
+        );
         if (!mounted) return;
         setState(() {
           _loadingProjects = false;
@@ -861,8 +973,6 @@ class _BoqFormModalState extends State<BoqFormModal> {
           _loadingDetail = false;
         });
       }
-
-
     });
 
     // if (_isCreate) {
@@ -925,7 +1035,10 @@ class _BoqFormModalState extends State<BoqFormModal> {
   //   });
   // }
 
-  Future<void> _onProjectChanged(BoqUtilsProjectModel? project, String companyId) async {
+  Future<void> _onProjectChanged(
+    BoqUtilsProjectModel? project,
+    String companyId,
+  ) async {
     if (project == null) return;
     setState(() {
       _selectedProject = project;
@@ -935,33 +1048,46 @@ class _BoqFormModalState extends State<BoqFormModal> {
     });
     //
     // if (_selectedCompany != null) {
-      final works = await widget.fetchProjectWorksForProject(companyId, project.projectCode);
-      if (!mounted) return;
-      setState(() {
-        _availableProjectWorks = works;
-        _loadingProjectWorks = false;
-      });
+    final works = await widget.fetchProjectWorksForProject(
+      companyId,
+      project.projectCode,
+    );
+    if (!mounted) return;
+    setState(() {
+      _availableProjectWorks = works;
+      _loadingProjectWorks = false;
+    });
     // }
   }
 
   Future<void> _fetchPreviewCode() async {
     if (widget.mode == BoqFormMode.createFromWorkItem) {
-      if (widget.projectFromWorkItem == null || widget.projectWorkFromWorkItem == null) return;
-    }
-    else if (_isCreate && (_selectedProject == null || _selectedProjectWork == null || _titleController.text.trim().isEmpty)) {
+      if (widget.projectFromWorkItem == null ||
+          widget.projectWorkFromWorkItem == null) {
+        return;
+      }
+    } else if (_isCreate &&
+        (_selectedProject == null ||
+            _selectedProjectWork == null ||
+            _titleController.text.trim().isEmpty)) {
       return;
     }
 
     setState(() => _loadingPreview = true);
-    final code = await widget.previewCode(data: {
-      'project': widget.mode == BoqFormMode.createFromWorkItem
-          ? widget.projectFromWorkItem?.split('(').last.replaceAll(')', '')
-          : _selectedProject!.projectCode,
-      'project_work': widget.mode == BoqFormMode.createFromWorkItem
-          ? widget.projectWorkFromWorkItem?.split('(').last.replaceAll(')', '')
-          : _selectedProjectWork!.projectWorkId,
-      'title': _titleController.text.trim(),
-    });
+    final code = await widget.previewCode(
+      data: {
+        'project': widget.mode == BoqFormMode.createFromWorkItem
+            ? widget.projectFromWorkItem?.split('(').last.replaceAll(')', '')
+            : _selectedProject!.projectCode,
+        'project_work': widget.mode == BoqFormMode.createFromWorkItem
+            ? widget.projectWorkFromWorkItem
+                  ?.split('(')
+                  .last
+                  .replaceAll(')', '')
+            : _selectedProjectWork!.projectWorkId,
+        'title': _titleController.text.trim(),
+      },
+    );
     if (!mounted) return;
     setState(() {
       _previewedCode = code;
@@ -986,12 +1112,14 @@ class _BoqFormModalState extends State<BoqFormModal> {
   bool get _canSubmit {
     if (_isCreate) {
       return
-          // _selectedCompany != null &&
-          _selectedProject != null &&
+      // _selectedCompany != null &&
+      _selectedProject != null &&
           _selectedProjectWork != null &&
           _titleController.text.trim().isNotEmpty;
     }
-    if (_isEdit || widget.mode == BoqFormMode.createFromWorkItem) return _titleController.text.trim().isNotEmpty;
+    if (_isEdit || widget.mode == BoqFormMode.createFromWorkItem) {
+      return _titleController.text.trim().isNotEmpty;
+    }
     return false;
   }
 
@@ -1014,7 +1142,10 @@ class _BoqFormModalState extends State<BoqFormModal> {
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsetsGeometry.symmetric(
+          horizontal: 16,
+          vertical: 8,
+        ),
         child: Form(
           key: _formKey,
           child: CustomScrollView(
@@ -1063,8 +1194,8 @@ class _BoqFormModalState extends State<BoqFormModal> {
                         values: const [],
                         onChanged: (_) {},
                       ),
-                    ]
-                    else if (widget.mode == BoqFormMode.createFromWorkItem)...[
+                    ] else if (widget.mode ==
+                        BoqFormMode.createFromWorkItem) ...[
                       SearchableDropdown(
                         isDense: false,
                         enabled: false,
@@ -1077,11 +1208,11 @@ class _BoqFormModalState extends State<BoqFormModal> {
                         values: const [],
                         onChanged: (_) {},
                       ),
-                    ]
-                    else ...[
+                    ] else ...[
                       SearchableDropdown(
                         isDense: false,
-                        autoValidateMode: AutovalidateMode.onUserInteractionIfError,
+                        autoValidateMode:
+                            AutovalidateMode.onUserInteractionIfError,
                         // enabled: _selectedCompany != null,
                         isLoading: _loadingProjects,
                         label: 'Project',
@@ -1091,8 +1222,12 @@ class _BoqFormModalState extends State<BoqFormModal> {
                         selectedValue: _selectedProject != null
                             ? '${_selectedProject!.projectName} (${_selectedProject!.projectCode})'
                             : null,
-                        values: _availableProjects.map((e) => '${e.projectName} (${e.projectCode})').toList(),
-                        validator: (value) => _selectedProject == null ? 'This field is required' : null,
+                        values: _availableProjects
+                            .map((e) => '${e.projectName} (${e.projectCode})')
+                            .toList(),
+                        validator: (value) => _selectedProject == null
+                            ? 'This field is required'
+                            : null,
                         onChanged: (value) {
                           if (value == null) {
                             setState(() {
@@ -1101,11 +1236,18 @@ class _BoqFormModalState extends State<BoqFormModal> {
                             });
                             return;
                           }
-                          final matches = _availableProjects.where(
-                            (p) => '${p.projectName} (${p.projectCode})' == value,
-                          ).toList();
+                          final matches = _availableProjects
+                              .where(
+                                (p) =>
+                                    '${p.projectName} (${p.projectCode})' ==
+                                    value,
+                              )
+                              .toList();
                           if (matches.isEmpty) return;
-                          _onProjectChanged(matches.first, widget.selectedCompanyId);
+                          _onProjectChanged(
+                            matches.first,
+                            widget.selectedCompanyId,
+                          );
                         },
                       ),
                     ],
@@ -1126,8 +1268,8 @@ class _BoqFormModalState extends State<BoqFormModal> {
                         values: const [],
                         onChanged: (_) {},
                       ),
-                    ]
-                    else if (widget.mode == BoqFormMode.createFromWorkItem)...[
+                    ] else if (widget.mode ==
+                        BoqFormMode.createFromWorkItem) ...[
                       SearchableDropdown(
                         isDense: false,
                         enabled: false,
@@ -1140,11 +1282,11 @@ class _BoqFormModalState extends State<BoqFormModal> {
                         values: const [],
                         onChanged: (_) {},
                       ),
-                    ]
-                    else ...[
+                    ] else ...[
                       SearchableDropdown(
                         isDense: false,
-                        autoValidateMode: AutovalidateMode.onUserInteractionIfError,
+                        autoValidateMode:
+                            AutovalidateMode.onUserInteractionIfError,
                         isLoading: _loadingProjectWorks,
                         enabled: _selectedProject != null,
                         disabledHint: 'Select a project first',
@@ -1155,16 +1297,27 @@ class _BoqFormModalState extends State<BoqFormModal> {
                         selectedValue: _selectedProjectWork != null
                             ? '${_selectedProjectWork!.projectWorkName} (${_selectedProjectWork!.projectWorkId})'
                             : null,
-                        values: _availableProjectWorks.map((e) => '${e.projectWorkName} (${e.projectWorkId})').toList(),
-                        validator: (value) => _selectedProjectWork == null ? 'This field is required' : null,
+                        values: _availableProjectWorks
+                            .map(
+                              (e) =>
+                                  '${e.projectWorkName} (${e.projectWorkId})',
+                            )
+                            .toList(),
+                        validator: (value) => _selectedProjectWork == null
+                            ? 'This field is required'
+                            : null,
                         onChanged: (value) {
                           if (value == null) {
                             setState(() => _selectedProjectWork = null);
                             return;
                           }
-                          final matches = _availableProjectWorks.where(
-                            (w) => '${w.projectWorkName} (${w.projectWorkId})' == value,
-                          ).toList();
+                          final matches = _availableProjectWorks
+                              .where(
+                                (w) =>
+                                    '${w.projectWorkName} (${w.projectWorkId})' ==
+                                    value,
+                              )
+                              .toList();
                           if (matches.isEmpty) return;
                           setState(() => _selectedProjectWork = matches.first);
                           _fetchPreviewCode();
@@ -1183,7 +1336,9 @@ class _BoqFormModalState extends State<BoqFormModal> {
                       hint: 'Enter BOQ header title',
                       onChanged: (_) => setState(() {}),
                       validator: (value) {
-                        if (value == null || value.trim().isEmpty) return 'This field is required';
+                        if (value == null || value.trim().isEmpty) {
+                          return 'This field is required';
+                        }
                         return null;
                       },
                     ),
@@ -1196,47 +1351,59 @@ class _BoqFormModalState extends State<BoqFormModal> {
                         label: 'Status',
                         icon: Icons.flag_outlined,
                         isRequired: true,
-                        defaultValue: _selectedStatus != null ? (_selectedStatus!).capitalize() : 'Select Status',
-                        selectedValue: _selectedStatus != null ? (_selectedStatus!).capitalize() : null,
-                        values: widget.statuses?.map((s) => (s).capitalize()).toList(),
-                        validator: (value) => _selectedStatus == null ? 'This field is required' : null,
+                        defaultValue: _selectedStatus != null
+                            ? (_selectedStatus!).capitalize()
+                            : 'Select Status',
+                        selectedValue: _selectedStatus != null
+                            ? (_selectedStatus!).capitalize()
+                            : null,
+                        values: widget.statuses
+                            ?.map((s) => (s).capitalize())
+                            .toList(),
+                        validator: (value) => _selectedStatus == null
+                            ? 'This field is required'
+                            : null,
                         onChanged: (value) {
                           if (value == null) return;
                           final raw = widget.statuses?.firstWhere(
                             (s) => (s).capitalize() == value,
                             orElse: () => '',
                           );
-                          setState(() => _selectedStatus = raw!.isEmpty ? null : raw);
+                          setState(
+                            () => _selectedStatus = raw!.isEmpty ? null : raw,
+                          );
                         },
                       ),
                     ],
 
                     // View: detail info
                     if (_isView) ...[
-                      if (widget.existingItem != null)...[
+                      if (widget.existingItem != null) ...[
                         const SizedBox(height: 30),
                         TitleValueText(
                           title: 'Status: ',
                           widgetValue: SolidColorChip(
                             label: widget.existingItem!.statusDisplay,
                             color: _statusColor(widget.existingItem!.status),
-                            labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            labelStyle: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
                           ),
                         ),
                       ],
                       const SizedBox(height: 12),
-                      if (_loadingDetail)...[
-                        const Center(child: CircularProgressIndicator())
-                      ]
-                      else if (_detail != null) ...[
+                      if (_loadingDetail) ...[
+                        const Center(child: CircularProgressIndicator()),
+                      ] else if (_detail != null) ...[
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(8),
                           decoration: ShapeDecoration(
-                            shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+                            shape: RoundedSuperellipseBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
                             color: Colors.blueGrey.withAlpha(40),
                           ),
                           child: Column(
@@ -1249,12 +1416,15 @@ class _BoqFormModalState extends State<BoqFormModal> {
                                   value: _detail!.project!.projectType,
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
-                                if (_detail!.project!.projectValue != null && _detail!.project!.projectValue != 'None') ...[
-
+                                if (_detail!.project!.projectValue != null &&
+                                    _detail!.project!.projectValue !=
+                                        'None') ...[
                                   TitleValueText(
                                     title: 'Project Value:',
                                     value: _detail!.project!.projectValue!,
-                                    style: Theme.of(context).textTheme.bodySmall,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
                                   ),
                                 ],
                               ],
@@ -1264,24 +1434,42 @@ class _BoqFormModalState extends State<BoqFormModal> {
                                   value: _detail!.projectWork!.statusDisplay,
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
-                                if (_detail!.projectWork!.expectedDeliveryDate != null) ...[
+                                if (_detail!
+                                        .projectWork!
+                                        .expectedDeliveryDate !=
+                                    null) ...[
                                   TitleValueText(
                                     title: 'Delivery Date:',
-                                    value: _date(_detail!.projectWork!.expectedDeliveryDate!, 'dd MMM yy, hh:mm a'),
-                                    style: Theme.of(context).textTheme.bodySmall,
+                                    value: _date(
+                                      _detail!
+                                          .projectWork!
+                                          .expectedDeliveryDate!,
+                                      'dd MMM yy, hh:mm a',
+                                    ),
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
                                   ),
                                 ],
                               ],
 
                               TitleValueText(
                                 title: 'Created:',
-                                value: _date(_detail!.createdAt, 'dd MMM yy, hh:mm a', local: true),
+                                value: _date(
+                                  _detail!.createdAt,
+                                  'dd MMM yy, hh:mm a',
+                                  local: true,
+                                ),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
 
                               TitleValueText(
                                 title: 'Updated:',
-                                value: _date(_detail!.updatedAt, 'dd MMM yy, hh:mm a', local: true),
+                                value: _date(
+                                  _detail!.updatedAt,
+                                  'dd MMM yy, hh:mm a',
+                                  local: true,
+                                ),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ],
@@ -1291,10 +1479,12 @@ class _BoqFormModalState extends State<BoqFormModal> {
                     ],
 
                     // Note & preview code (create)
-                    if (_isCreate || widget.mode == BoqFormMode.createFromWorkItem) ...[
+                    if (_isCreate ||
+                        widget.mode == BoqFormMode.createFromWorkItem) ...[
                       const SizedBox(height: 16),
                       const InfoCard(
-                        info: 'BOQ code is auto-generated by the system. Project and project work cannot be changed after creation.',
+                        info:
+                            'BOQ code is auto-generated by the system. Project and project work cannot be changed after creation.',
                       ),
                       const SizedBox(height: 16),
                       OutlinedButton(
@@ -1302,7 +1492,6 @@ class _BoqFormModalState extends State<BoqFormModal> {
                           if (_formKey.currentState?.validate() == true) {
                             _fetchPreviewCode();
                           }
-
                         },
                         child: const Text('Preview Code'),
                       ),
@@ -1313,15 +1502,21 @@ class _BoqFormModalState extends State<BoqFormModal> {
                         const SizedBox(height: 8),
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
                           decoration: ShapeDecoration(
-                            shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(10)),
+                            shape: RoundedSuperellipseBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                             color: Colors.blueGrey.withAlpha(40),
                           ),
                           child: TitleValueText(
                             title: 'Preview Code:',
                             value: _previewedCode!,
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],
@@ -1331,7 +1526,8 @@ class _BoqFormModalState extends State<BoqFormModal> {
                     if (_isEdit) ...[
                       const SizedBox(height: 16),
                       const InfoCard(
-                        info: 'BOQ code is auto-generated by the system. Project and project work cannot be changed after creation.',
+                        info:
+                            'BOQ code is auto-generated by the system. Project and project work cannot be changed after creation.',
                       ),
                     ],
                   ],
@@ -1349,20 +1545,38 @@ class _BoqFormModalState extends State<BoqFormModal> {
                         onPressed: !_canSubmit
                             ? null
                             : () {
-                                final ok = _formKey.currentState?.validate() ?? true;
+                                final ok =
+                                    _formKey.currentState?.validate() ?? true;
                                 if (!ok) return;
                                 final payload = <String, dynamic>{
-                                  if (_isCreate) 'project': _selectedProject!.projectCode,
-                                  if (widget.mode == BoqFormMode.createFromWorkItem) 'project': widget.projectFromWorkItem?.split('(').last.replaceAll(')', ''),
-                                  if (_isCreate) 'project_work': _selectedProjectWork!.projectWorkId,
-                                  if (widget.mode == BoqFormMode.createFromWorkItem) 'project_work': widget.projectWorkFromWorkItem?.split('(').last.replaceAll(')', ''),
+                                  if (_isCreate)
+                                    'project': _selectedProject!.projectCode,
+                                  if (widget.mode ==
+                                      BoqFormMode.createFromWorkItem)
+                                    'project': widget.projectFromWorkItem
+                                        ?.split('(')
+                                        .last
+                                        .replaceAll(')', ''),
+                                  if (_isCreate)
+                                    'project_work':
+                                        _selectedProjectWork!.projectWorkId,
+                                  if (widget.mode ==
+                                      BoqFormMode.createFromWorkItem)
+                                    'project_work': widget
+                                        .projectWorkFromWorkItem
+                                        ?.split('(')
+                                        .last
+                                        .replaceAll(')', ''),
                                   'title': _titleController.text.trim(),
-                                  if (_isEdit && _selectedStatus != null) 'status': _selectedStatus,
+                                  if (_isEdit && _selectedStatus != null)
+                                    'status': _selectedStatus,
                                 };
                                 Navigator.pop(context, payload);
                               },
                         icon: const Icon(Icons.save_outlined),
-                        label: Text(_isEdit ? 'Save Changes' : 'Create BOQ Header'),
+                        label: Text(
+                          _isEdit ? 'Save Changes' : 'Create BOQ Header',
+                        ),
                       ),
                     ],
                   ),

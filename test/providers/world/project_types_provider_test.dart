@@ -15,12 +15,7 @@ void main() {
     await w.attempt(() => p.handleSearch('a'));
     await w.attempt(() async => p.clearSearch());
     await w.attempt(() => p.fetchProjectTypes());
-    await w.attempt(() => p.goToFirstPage());
-    await w.attempt(() => p.goToPreviousPage());
-    await w.attempt(() => p.goToNextPage());
-    await w.attempt(() => p.goToLastPage());
-    await w.attempt(() => p.jumpToPage(1));
-    await w.attempt(() => p.changePageSize(1));
+    await w.attempt(() => p.list.loadMore());
     await w.attempt(() => p.fetchProjectTypeById(id: '1'));
     await w.attempt(() => p.createProjectType(data: const {}));
     await w.attempt(
