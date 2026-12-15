@@ -34,10 +34,20 @@ class OvertimeRecordDetailsScreen extends StatefulWidget {
 
 class _OvertimeRecordDetailsScreenState
     extends State<OvertimeRecordDetailsScreen> {
+  /// For the approve and reject dialog, which is still fading out when its
+  /// answer arrives: the page owns it rather than the dialog.
+  final _remarksController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+  }
+
+  @override
+  void dispose() {
+    _remarksController.dispose();
+    super.dispose();
   }
 
   Future<void> _refresh() async {
@@ -128,7 +138,7 @@ class _OvertimeRecordDetailsScreenState
   }
 
   void _confirmApproveOrReject(BuildContext context, {required bool approve}) {
-    final remarksController = TextEditingController();
+    _remarksController.clear();
     showDialog(
       context: context,
       builder: (dialogContext) => ActionConfirmationDialog(
@@ -140,7 +150,7 @@ class _OvertimeRecordDetailsScreenState
         subtitle:
             'Are you sure you want to ${approve ? "approve" : "reject"} this overtime record?',
         content: CustomTextFormField(
-          controller: remarksController,
+          controller: _remarksController,
           hint: 'Remarks (optional)',
           minLines: 2,
           maxLines: 4,
@@ -151,9 +161,9 @@ class _OvertimeRecordDetailsScreenState
           final success = await provider.approveOrReject(
             widget.recordId,
             status: approve ? 'APPROVED' : 'REJECTED',
-            remarks: remarksController.text.trim().isEmpty
+            remarks: _remarksController.text.trim().isEmpty
                 ? null
-                : remarksController.text.trim(),
+                : _remarksController.text.trim(),
           );
           if (!context.mounted) return;
           Navigator.pop(dialogContext);

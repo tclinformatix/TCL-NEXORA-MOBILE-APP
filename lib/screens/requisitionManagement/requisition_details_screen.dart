@@ -974,6 +974,23 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
   bool _loadingUtils = false;
 
   @override
+  void dispose() {
+    for (final controller in [
+      _quantityController,
+      _unitPriceController,
+      _remarksController,
+      _specificationController,
+      _projectWorkSearchController,
+      _boqHeaderSearchController,
+      _boqLineSearchController,
+      _itemSearchController,
+    ]) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
   void initState() {
     super.initState();
     if (widget.initialItem != null) {
@@ -997,7 +1014,7 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
         companyId: widget.companyId,
         projectCode: widget.projectCode,
       );
-      if (widget.initialItem != null) {
+      if (mounted && widget.initialItem != null) {
         await _onProjectWorkChanged(_selectedProjectWorkId);
       }
     } finally {

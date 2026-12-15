@@ -1215,6 +1215,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
         await widget.onCreate?.call(_buildCreatePayload());
       } else if (_isEditMode && _detail != null) {
         await widget.onUpdate?.call(_detail!.id, _buildUpdatePayload());
+        if (!mounted) return;
         setState(() => _isEditMode = false);
         await _reloadDetail();
       }

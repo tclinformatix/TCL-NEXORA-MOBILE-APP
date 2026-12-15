@@ -88,6 +88,7 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
           }
         } catch (_) {}
       }
+      if (!mounted) return;
 
       _hydrateInitialSelections(provider);
 

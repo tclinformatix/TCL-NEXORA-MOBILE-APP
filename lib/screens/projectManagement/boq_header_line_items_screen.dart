@@ -764,6 +764,12 @@ class _CreateBudgetHeaderModalState extends State<_CreateBudgetHeaderModal> {
   final TextEditingController _titleController = TextEditingController();
 
   @override
+  void dispose() {
+    _titleController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
@@ -1344,6 +1350,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
       }
       else {
         await provider.fetchUtilsForModal();
+        if (!mounted) return;
         setState(() {
           _loadingDetail = false;
         });

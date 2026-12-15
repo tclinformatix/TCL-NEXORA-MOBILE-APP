@@ -843,6 +843,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
       // if (_isCreate) {
       if (widget.mode == BoqFormMode.create) {
         _availableProjects = await provider.fetchProjectsForCompany(provider.selectedCompanyId!);
+        if (!mounted) return;
         setState(() {
           _loadingProjects = false;
         });

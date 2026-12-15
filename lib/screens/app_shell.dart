@@ -1294,6 +1294,7 @@ class _AboutAppDialogState extends State<AboutAppDialog> {
       isLoading = true;
     });
     PackageInfo packageInfo = await PackageInfo.fromPlatform();
+    if (!mounted) return;
     appName = packageInfo.appName;
     version = packageInfo.version;
     buildNumber = packageInfo.buildNumber;

@@ -789,6 +789,12 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
 
+  @override
+  void dispose() {
+    _titleController.dispose();
+    super.dispose();
+  }
+
   bool get _isCreate => widget.mode == BudgetHeaderFormMode.create;
   bool get _isEdit => widget.mode == BudgetHeaderFormMode.edit;
   bool get _isView => widget.mode == BudgetHeaderFormMode.view;
