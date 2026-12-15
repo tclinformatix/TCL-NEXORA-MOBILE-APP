@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -8,12 +9,12 @@ import '../../models/utils_paginated_list_model.dart';
 import '../../repositories/leaveManagementRepositories/leave_balance_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
 class LeaveBalanceProvider extends ChangeNotifier
     implements NavigationRestorable {
@@ -192,7 +193,7 @@ class LeaveBalanceProvider extends ChangeNotifier
     _filterEmployeesPage = result.employees ?? UtilsPaginatedList.initial();
     _utilsStatus = DataUiStatus.loaded;
     notifyListeners();
-    await fetchLeaveBalances(page: 1, force: true);
+    await fetchLeaveBalances();
   }
 
   Future<void> selectCompany(int? companyId) async {
@@ -205,8 +206,7 @@ class LeaveBalanceProvider extends ChangeNotifier
     _filterEmployeesPage = UtilsPaginatedList.initial();
     clearHistoryById();
     if (companyId == null) {
-      _balances = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
       return;
     }
@@ -231,21 +231,21 @@ class LeaveBalanceProvider extends ChangeNotifier
     if (year == _selectedYear) return;
     _selectedYear = year;
     notifyListeners();
-    await fetchLeaveBalances(page: 1, force: true);
+    await fetchLeaveBalances();
   }
 
   Future<void> selectLeavePolicy(int? leavePolicyId) async {
     if (leavePolicyId == _selectedLeavePolicyId) return;
     _selectedLeavePolicyId = leavePolicyId;
     notifyListeners();
-    await fetchLeaveBalances(page: 1, force: true);
+    await fetchLeaveBalances();
   }
 
   Future<void> selectEmployee(String? employeeId) async {
     if (employeeId == _selectedEmployeeId) return;
     _selectedEmployeeId = employeeId;
     notifyListeners();
-    await fetchLeaveBalances(page: 1, force: true);
+    await fetchLeaveBalances();
   }
 
   Future<void> searchFilterPolicies(String query) async {
@@ -325,8 +325,7 @@ class LeaveBalanceProvider extends ChangeNotifier
     _filterPoliciesPage = UtilsPaginatedList.initial();
     _filterEmployeesPage = UtilsPaginatedList.initial();
     if (_selectedCompanyId == null) {
-      _balances = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
       return;
     }
@@ -346,98 +345,54 @@ class LeaveBalanceProvider extends ChangeNotifier
     }
   }
 
-  DataUiStatus _listStatus = DataUiStatus.initial;
-  String? _listError;
-  List<LeaveBalanceListItemModel> _balances = const [];
+  late final list = PagedList<LeaveBalanceListItemModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load leave balances',
+  );
   String? _searchQuery;
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
-  int _listRequestSerial = 0;
+  DataUiStatus get listStatus => list.status;
+  String? get listError => list.error;
+  List<LeaveBalanceListItemModel> get balances => list.items;
 
-  DataUiStatus get listStatus => _listStatus;
-  String? get listError => _listError;
-  List<LeaveBalanceListItemModel> get balances => _balances;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchLeaveBalances({bool silent = false}) async {
+    if (_selectedCompanyId == null) return;
+    await list.refresh(silent: silent);
+  }
 
-  Future<void> fetchLeaveBalances({int? page, bool force = false}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchLeaveBalances(force: force, page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error)
-        await fetchLeaveBalances(force: force, page: 1);
-      return;
-    }
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
-    if (!force && _listStatus == DataUiStatus.loading) return;
-    final requestSerial = ++_listRequestSerial;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-    try {
-      final result = await _repository.fetchLeaveBalances(
-        companyId: companyId,
-        year: _selectedYear,
-        leavePolicyId: _selectedLeavePolicyId,
-        employeeId: _selectedEmployeeId,
-        page: page,
-        pageSize: _pageSize,
-        search: _searchQuery,
-      );
-      if (requestSerial != _listRequestSerial) return;
-      _balances = result.results;
-      _currentPage = result.currentPage;
-      _totalPages = result.totalPages;
-      _listStatus = _balances.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (error) {
-      if (requestSerial != _listRequestSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = error.message ?? 'Failed to load leave balances';
-    } catch (_) {
-      if (requestSerial != _listRequestSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-    } finally {
-      if (requestSerial == _listRequestSerial) notifyListeners();
-    }
+  Future<PageResult<LeaveBalanceListItemModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final result = await _repository.fetchLeaveBalances(
+      companyId: _selectedCompanyId!,
+      year: _selectedYear,
+      leavePolicyId: _selectedLeavePolicyId,
+      employeeId: _selectedEmployeeId,
+      page: page,
+      pageSize: pageSize,
+      search: _searchQuery,
+      cancelToken: cancel,
+    );
+    return (
+      items: result.results,
+      count: result.count,
+      totalPages: result.totalPages,
+    );
   }
 
   Future<void> handleSearch(String query) async {
     _searchQuery = query.trim().isEmpty ? null : query.trim();
-    await fetchLeaveBalances(page: 1, force: true);
+    await fetchLeaveBalances();
   }
 
   Future<void> clearSearch() async {
     _searchQuery = null;
-    await fetchLeaveBalances(page: 1, force: true);
-  }
-
-  Future<void> goToFirstPage() => fetchLeaveBalances(page: 1, force: true);
-  Future<void> goToPreviousPage() =>
-      fetchLeaveBalances(page: (_currentPage ?? 2) - 1, force: true);
-  Future<void> goToNextPage() =>
-      fetchLeaveBalances(page: (_currentPage ?? 0) + 1, force: true);
-  Future<void> goToLastPage() =>
-      fetchLeaveBalances(page: _totalPages, force: true);
-  Future<void> jumpToPage(int page) =>
-      fetchLeaveBalances(page: page, force: true);
-
-  Future<void> changePageSize(int value) async {
-    if (_pageSize == value) return;
-    _pageSize = value;
-    notifyListeners();
-    await fetchLeaveBalances(page: 1, force: true);
+    await fetchLeaveBalances();
   }
 
   Future<bool> createBalance(Map<String, dynamic> data) async {
@@ -447,7 +402,7 @@ class LeaveBalanceProvider extends ChangeNotifier
         'Leave balance created successfully',
         type: ToastType.success,
       );
-      await fetchLeaveBalances(force: true);
+      await fetchLeaveBalances();
       return true;
     } on ApiException catch (error) {
       CustomToast.showToast(
@@ -470,7 +425,7 @@ class LeaveBalanceProvider extends ChangeNotifier
         'Leave balance carried forward successfully',
         type: ToastType.success,
       );
-      await fetchLeaveBalances(force: true);
+      await fetchLeaveBalances(silent: true);
       return true;
     } on ApiException catch (error) {
       CustomToast.showToast(
@@ -499,7 +454,7 @@ class LeaveBalanceProvider extends ChangeNotifier
         'Leave balances carried forward successfully',
         type: ToastType.success,
       );
-      await fetchLeaveBalances(force: true);
+      await fetchLeaveBalances(silent: true);
       return true;
     } on ApiException catch (error) {
       CustomToast.showToast(
@@ -670,20 +625,9 @@ class LeaveBalanceProvider extends ChangeNotifier
   }
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'year': _selectedYear,
       'leavePolicy': _selectedLeavePolicyId,
@@ -699,12 +643,10 @@ class LeaveBalanceProvider extends ChangeNotifier
     _selectedLeavePolicyId = state['leavePolicy'] as int?;
     _selectedEmployeeId = state['employee'] as String?;
     _searchQuery = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   void resetDataAndState() {
-    _restoredPage = null;
     _permissionStatus = DataUiStatus.initial;
     _hasViewPermission = false;
     _hasCreatePermission = false;
@@ -723,15 +665,9 @@ class LeaveBalanceProvider extends ChangeNotifier
     _selectedYear = null;
     _selectedLeavePolicyId = null;
     _selectedEmployeeId = null;
-    _listStatus = DataUiStatus.initial;
-    _listError = null;
-    _balances = const [];
+    list.reset();
     _searchQuery = null;
-    _currentPage = null;
-    _totalPages = null;
-    _pageSize = PaginationUtils.defaultPageSize;
     // Invalidate any request that was still in flight when the screen reset.
-    _listRequestSerial++;
     _formPoliciesPage = UtilsPaginatedList.initial();
     _formEmployeesPage = UtilsPaginatedList.initial();
     _formOptionsLoading = false;

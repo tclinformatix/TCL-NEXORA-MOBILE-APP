@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/leaveManagement/my_encashment_request_models.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_exception.dart';
@@ -59,6 +60,7 @@ class MyEncashmentRequestRepository extends EncashmentRequestRepositoryBase {
     int? year,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final response = await apiService.get(
       endpoints.fetch,
@@ -70,6 +72,7 @@ class MyEncashmentRequestRepository extends EncashmentRequestRepositoryBase {
       },
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = apiService.safeDecode(response.data);
 

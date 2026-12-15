@@ -22,7 +22,7 @@ import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/selection_mode_widgets.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
@@ -47,7 +47,6 @@ class EmployeeLeaveManagementScreen extends StatefulWidget {
 
 class _EmployeeLeaveManagementScreenState
     extends State<EmployeeLeaveManagementScreen> {
-  final _jumpController = TextEditingController();
   final _searchController = TextEditingController();
   final _companySearchController = TextEditingController();
   final _locationSearchController = TextEditingController();
@@ -113,7 +112,6 @@ class _EmployeeLeaveManagementScreenState
     _locationSearchDebounce?.cancel();
     _employeeSearchDebounce?.cancel();
     _leavePolicySearchDebounce?.cancel();
-    _jumpController.dispose();
     _searchController.dispose();
     _companySearchController.dispose();
     _locationSearchController.dispose();
@@ -318,123 +316,111 @@ class _EmployeeLeaveManagementScreenState
     return AppShell(
       currentRoute: AppRoutes.employeeLeaveManagement,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.leaveRequests.isEmpty
-          ? null
-          : PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            ),
       floatingActionButton: isSelecting
           ? _buildBulkActionBar(provider)
           : _buildFab(provider),
       child: Builder(
         builder: (context) => RefreshIndicator(
           onRefresh: _refresh,
-          child: CustomScrollView(
-            slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                title: isSelecting
-                    ? '${provider.selectedCount} Selected'
-                    : 'Employee Leave Management',
-                subtitle: isSelecting ? null : provider.selectedCompany?.name,
-                appBarBottomWidget: PreferredSize(
-                  preferredSize: Size.fromHeight(
-                    kToolbarHeight + 6 + (isSelecting ? 28 : 0),
-                  ),
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.only(
-                          left: 16,
-                          right: 16,
-                          top: 6,
-                          bottom: isSelecting ? 4 : 8,
-                        ),
-                        child: CustomTextFormField(
-                          controller: _searchController,
-                          hint: 'Search leave requests...',
-                          prefixIcon: const Icon(Icons.search_rounded),
-                          suffix: _searchController.text.isEmpty
-                              ? null
-                              : IconButton(
-                                  tooltip: 'Clear search',
-                                  onPressed: _clearSearch,
-                                  icon: const Icon(Icons.close_rounded),
-                                ),
-                          suffixIcon: IconButton(
-                            tooltip: 'Employee Leave Filters',
-                            onPressed: () =>
-                                Scaffold.of(context).openEndDrawer(),
-                            icon: Badge(
-                              isLabelVisible: provider.activeFilterCount > 0,
-                              label: Text('${provider.activeFilterCount}'),
-                              child: const Icon(Icons.filter_alt_rounded),
-                            ),
+          child: InfiniteScroll(
+            list: provider.list,
+            child: CustomScrollView(
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: isSelecting
+                      ? '${provider.selectedCount} Selected'
+                      : 'Employee Leave Management',
+                  subtitle: isSelecting ? null : provider.selectedCompany?.name,
+                  appBarBottomWidget: PreferredSize(
+                    preferredSize: Size.fromHeight(
+                      kToolbarHeight + 6 + (isSelecting ? 28 : 0),
+                    ),
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.only(
+                            left: 16,
+                            right: 16,
+                            top: 6,
+                            bottom: isSelecting ? 4 : 8,
                           ),
-                          onChanged: (value) => _onSearchChanged(value ?? ''),
-                          maxLines: 1,
-                        ),
-                      ),
-                      if (isSelecting)
-                        SelectionModeBar(
-                          selectedCount: provider.selectedCount,
-                          selectableCount: provider.selectionBarSelectableCount,
-                          onToggleSelectAll: provider.toggleSelectAll,
-                          onCancel: provider.cancelSelectionMode,
-                        ),
-                    ],
-                  ),
-                ),
-                actions: isSelecting
-                    ? const []
-                    : [
-                        if (provider.hasExportPermission ||
-                            provider.hasBulkPermission)
-                          PopupMenuButton<_EmployeeLeaveMenuAction>(
-                            tooltip: 'More',
-                            onSelected: (action) =>
-                                _handleMenuAction(action, provider),
-                            itemBuilder: (context) => [
-                              if (provider.hasExportPermission)
-                                const PopupMenuItem(
-                                  value: _EmployeeLeaveMenuAction.exportSummary,
-                                  child: ListTile(
-                                    leading: Icon(
-                                      Icons.picture_as_pdf_outlined,
-                                    ),
-                                    title: Text('Export Summary'),
-                                    contentPadding: EdgeInsets.zero,
+                          child: CustomTextFormField(
+                            controller: _searchController,
+                            hint: 'Search leave requests...',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            suffix: _searchController.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Clear search',
+                                    onPressed: _clearSearch,
+                                    icon: const Icon(Icons.close_rounded),
                                   ),
-                                ),
-                              if (provider.hasBulkPermission)
-                                const PopupMenuItem(
-                                  value: _EmployeeLeaveMenuAction
-                                      .bulkApproveReject,
-                                  child: ListTile(
-                                    leading: Icon(Icons.rule_rounded),
-                                    title: Text('Bulk Approve/Reject'),
-                                    contentPadding: EdgeInsets.zero,
-                                  ),
-                                ),
-                            ],
+                            suffixIcon: IconButton(
+                              tooltip: 'Employee Leave Filters',
+                              onPressed: () =>
+                                  Scaffold.of(context).openEndDrawer(),
+                              icon: Badge(
+                                isLabelVisible: provider.activeFilterCount > 0,
+                                label: Text('${provider.activeFilterCount}'),
+                                child: const Icon(Icons.filter_alt_rounded),
+                              ),
+                            ),
+                            onChanged: (value) => _onSearchChanged(value ?? ''),
+                            maxLines: 1,
+                          ),
+                        ),
+                        if (isSelecting)
+                          SelectionModeBar(
+                            selectedCount: provider.selectedCount,
+                            selectableCount:
+                                provider.selectionBarSelectableCount,
+                            onToggleSelectAll: provider.toggleSelectAll,
+                            onCancel: provider.cancelSelectionMode,
                           ),
                       ],
-              ),
-              ..._buildBodySlivers(provider),
-            ],
+                    ),
+                  ),
+                  actions: isSelecting
+                      ? const []
+                      : [
+                          if (provider.hasExportPermission ||
+                              provider.hasBulkPermission)
+                            PopupMenuButton<_EmployeeLeaveMenuAction>(
+                              tooltip: 'More',
+                              onSelected: (action) =>
+                                  _handleMenuAction(action, provider),
+                              itemBuilder: (context) => [
+                                if (provider.hasExportPermission)
+                                  const PopupMenuItem(
+                                    value:
+                                        _EmployeeLeaveMenuAction.exportSummary,
+                                    child: ListTile(
+                                      leading: Icon(
+                                        Icons.picture_as_pdf_outlined,
+                                      ),
+                                      title: Text('Export Summary'),
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
+                                  ),
+                                if (provider.hasBulkPermission)
+                                  const PopupMenuItem(
+                                    value: _EmployeeLeaveMenuAction
+                                        .bulkApproveReject,
+                                    child: ListTile(
+                                      leading: Icon(Icons.rule_rounded),
+                                      title: Text('Bulk Approve/Reject'),
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                        ],
+                ),
+                ..._buildBodySlivers(provider),
+              ],
+            ),
           ),
         ),
       ),
@@ -566,29 +552,32 @@ class _EmployeeLeaveManagementScreenState
   }
 
   Widget _buildList(EmployeeLeaveManagementProvider provider) {
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 72),
-      sliver: SliverList.builder(
-        itemCount: provider.leaveRequests.length,
-        itemBuilder: (context, index) {
-          final request = provider.leaveRequests[index];
-          final isSelectionMode = provider.isSelectionMode;
-          return SelectableListItem(
-            isSelectionMode: isSelectionMode,
-            isSelected: provider.isSelected(request.id),
-            isSelectable: provider.isItemSelectable(request),
-            onTap: () => _openDetails(request.id),
-            onLongPress: () => provider.startSelectionMode(request),
-            onToggleSelected: () => provider.toggleItemSelection(request),
-            child: EmployeeLeaveRequestListCard(
-              request: request,
-              onViewHistory: !isSelectionMode && provider.hasAuditViewPermission
-                  ? () => _openHistoryById(request.id)
-                  : null,
-            ),
-          );
-        },
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: provider.leaveRequests.length,
+          itemBuilder: (context, index) {
+            final request = provider.leaveRequests[index];
+            final isSelectionMode = provider.isSelectionMode;
+            return SelectableListItem(
+              isSelectionMode: isSelectionMode,
+              isSelected: provider.isSelected(request.id),
+              isSelectable: provider.isItemSelectable(request),
+              onTap: () => _openDetails(request.id),
+              onLongPress: () => provider.startSelectionMode(request),
+              onToggleSelected: () => provider.toggleItemSelection(request),
+              child: EmployeeLeaveRequestListCard(
+                request: request,
+                onViewHistory:
+                    !isSelectionMode && provider.hasAuditViewPermission
+                    ? () => _openHistoryById(request.id)
+                    : null,
+              ),
+            );
+          },
+        ),
+        PagedListFooter(list: provider.list),
+      ],
     );
   }
 

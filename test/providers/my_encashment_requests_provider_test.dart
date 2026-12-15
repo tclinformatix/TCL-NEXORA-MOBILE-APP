@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:toastification/toastification.dart';
@@ -92,6 +93,7 @@ class _FakeRepository implements MyEncashmentRequestRepository {
     int? year,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     listCalls.add({
       'status': status,
@@ -137,14 +139,13 @@ void main() {
       expect(provider.encashable?.year, 2026);
       expect(provider.listStatus, DataUiStatus.loaded);
       expect(provider.items.single.id, 6);
-      expect(provider.totalPages, 3);
       // No year selected: the backend default applies to both requests.
       expect(repository.summaryYears, [null]);
       expect(repository.listCalls.single, {
         'status': null,
         'year': null,
         'page': 1,
-        'pageSize': 20,
+        'pageSize': 30,
       });
     },
   );
@@ -183,11 +184,10 @@ void main() {
     expect(repository.summaryYears.length, summaryCalls);
   });
 
-  test('resetFilters clears both filters but keeps the page size', () async {
+  test('resetFilters clears both filters', () async {
     await provider.fetchUtils();
     await provider.selectStatus('Draft');
     await provider.selectYear(2025);
-    await provider.changePageSize(50);
 
     await provider.resetFilters();
 
@@ -196,28 +196,19 @@ void main() {
       'status': null,
       'year': null,
       'page': 1,
-      'pageSize': 50,
+      'pageSize': 30,
     });
     expect(repository.summaryYears.last, isNull);
   });
 
-  test('pagination moves between pages and respects the bounds', () async {
+  test('the next page keeps the filters', () async {
     await provider.fetchUtils();
+    await provider.selectStatus('Draft');
 
-    await provider.goToNextPage();
+    await provider.list.loadMore();
+
     expect(repository.listCalls.last['page'], 2);
-
-    await provider.goToLastPage();
-    expect(repository.listCalls.last['page'], 3);
-    expect(provider.canGoNext, isFalse);
-
-    final callsBefore = repository.listCalls.length;
-    await provider.goToNextPage();
-    await provider.jumpToPage(9);
-    expect(repository.listCalls.length, callsBefore);
-
-    await provider.goToPreviousPage();
-    expect(repository.listCalls.last['page'], 2);
+    expect(repository.listCalls.last['status'], 'Draft');
   });
 
   // Creating toasts its outcome, which needs a mounted ToastificationWrapper.

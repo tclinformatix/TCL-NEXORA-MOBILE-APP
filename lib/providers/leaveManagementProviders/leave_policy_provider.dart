@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -7,12 +8,12 @@ import '../../models/permission_models.dart';
 import '../../repositories/leaveManagementRepositories/leave_policy_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
 class LeavePolicyProvider extends ChangeNotifier
     implements NavigationRestorable {
@@ -137,7 +138,7 @@ class LeavePolicyProvider extends ChangeNotifier
       }
       _utilsStatus = DataUiStatus.loaded;
       notifyListeners();
-      if (_selectedCompanyId != null) await fetchLeavePolicies(force: true);
+      if (_selectedCompanyId != null) await fetchLeavePolicies();
     } on ApiException catch (error) {
       _utilsStatus = DataUiStatus.error;
       _utilsError = error.message ?? 'Failed to load companies';
@@ -153,23 +154,21 @@ class LeavePolicyProvider extends ChangeNotifier
   Future<void> selectCompany(int? id) async {
     if (id == _selectedCompanyId) return;
     _selectedCompanyId = id;
-    _currentPage = null;
     clearHistoryById();
     notifyListeners();
     if (id == null) {
-      _policies = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
       return;
     }
-    await fetchLeavePolicies(force: true);
+    await fetchLeavePolicies();
   }
 
   Future<void> selectStatus(bool? value) async {
     if (value == _selectedStatus) return;
     _selectedStatus = value;
     notifyListeners();
-    await fetchLeavePolicies(force: true);
+    await fetchLeavePolicies();
   }
 
   Future<void> resetFilters() async {
@@ -177,94 +176,56 @@ class LeavePolicyProvider extends ChangeNotifier
     _selectedStatus = null;
     _searchQuery = null;
     notifyListeners();
-    if (_selectedCompanyId != null) await fetchLeavePolicies(force: true);
+    if (_selectedCompanyId != null) await fetchLeavePolicies();
   }
 
-  DataUiStatus _listStatus = DataUiStatus.initial;
-  String? _listError;
-  List<LeavePolicyListItemModel> _policies = const [];
+  late final list = PagedList<LeavePolicyListItemModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load leave policies',
+  );
   String? _searchQuery;
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
 
-  DataUiStatus get listStatus => _listStatus;
-  String? get listError => _listError;
-  List<LeavePolicyListItemModel> get policies => _policies;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  DataUiStatus get listStatus => list.status;
+  String? get listError => list.error;
+  List<LeavePolicyListItemModel> get policies => list.items;
 
-  Future<void> fetchLeavePolicies({int? page, bool force = false}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchLeavePolicies(force: force, page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error)
-        await fetchLeavePolicies(force: force, page: 1);
-      return;
-    }
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
-    if (!force && _listStatus == DataUiStatus.loading) return;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-    try {
-      final result = await _repository.fetchLeavePolicies(
-        companyId: companyId,
-        isActive: _selectedStatus,
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      _policies = result.results;
-      _currentPage = result.currentPage;
-      _totalPages = result.totalPages;
-      _listStatus = _policies.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (error) {
-      _listStatus = DataUiStatus.error;
-      _listError = error.message ?? 'Failed to load leave policies';
-    } catch (_) {
-      _listStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-    } finally {
-      notifyListeners();
-    }
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchLeavePolicies({bool silent = false}) async {
+    if (_selectedCompanyId == null) return;
+    await list.refresh(silent: silent);
+  }
+
+  Future<PageResult<LeavePolicyListItemModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final result = await _repository.fetchLeavePolicies(
+      companyId: _selectedCompanyId!,
+      isActive: _selectedStatus,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: result.results,
+      count: result.count,
+      totalPages: result.totalPages,
+    );
   }
 
   Future<void> handleSearch(String value) async {
     _searchQuery = value.trim().isEmpty ? null : value.trim();
-    await fetchLeavePolicies(force: true);
+    await fetchLeavePolicies();
   }
 
   Future<void> clearSearch() async {
     _searchQuery = null;
-    await fetchLeavePolicies(force: true);
-  }
-
-  Future<void> goToFirstPage() => fetchLeavePolicies(page: 1, force: true);
-  Future<void> goToPreviousPage() =>
-      fetchLeavePolicies(page: (_currentPage ?? 2) - 1, force: true);
-  Future<void> goToNextPage() =>
-      fetchLeavePolicies(page: (_currentPage ?? 0) + 1, force: true);
-  Future<void> goToLastPage() =>
-      fetchLeavePolicies(page: _totalPages, force: true);
-  Future<void> jumpToPage(int page) =>
-      fetchLeavePolicies(page: page, force: true);
-
-  Future<void> changePageSize(int value) async {
-    if (_pageSize == value) return;
-    _pageSize = value;
-    notifyListeners();
-    await fetchLeavePolicies(page: 1, force: true);
+    await fetchLeavePolicies();
   }
 
   Future<bool> createPolicy(Map<String, dynamic> data) async {
@@ -274,7 +235,7 @@ class LeavePolicyProvider extends ChangeNotifier
         'Leave policy created successfully',
         type: ToastType.success,
       );
-      await fetchLeavePolicies(force: true);
+      await fetchLeavePolicies();
       return true;
     } on ApiException catch (error) {
       CustomToast.showToast(
@@ -297,7 +258,7 @@ class LeavePolicyProvider extends ChangeNotifier
         'Leave policy deleted successfully',
         type: ToastType.success,
       );
-      await fetchLeavePolicies(force: true);
+      await fetchLeavePolicies(silent: true);
       return true;
     } on ApiException catch (error) {
       CustomToast.showToast(
@@ -361,20 +322,9 @@ class LeavePolicyProvider extends ChangeNotifier
   }
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'status': _selectedStatus,
       'search': _searchQuery,
@@ -386,12 +336,10 @@ class LeavePolicyProvider extends ChangeNotifier
     _selectedCompanyId = state['company'] as int?;
     _selectedStatus = state['status'] as bool?;
     _searchQuery = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   void resetDataAndState() {
-    _restoredPage = null;
     _permissionStatus = DataUiStatus.initial;
     _hasViewPermission = false;
     _hasCreatePermission = false;
@@ -403,13 +351,8 @@ class LeavePolicyProvider extends ChangeNotifier
     _companies = const [];
     _selectedCompanyId = null;
     _selectedStatus = null;
-    _listStatus = DataUiStatus.initial;
-    _listError = null;
-    _policies = const [];
+    list.reset();
     _searchQuery = null;
-    _currentPage = null;
-    _totalPages = null;
-    _pageSize = PaginationUtils.defaultPageSize;
     clearHistoryById();
     notifyListeners();
   }

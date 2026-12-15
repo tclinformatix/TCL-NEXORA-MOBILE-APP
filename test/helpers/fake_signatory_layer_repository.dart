@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:nexora/models/leaveManagement/signatory_layer_models.dart';
 import 'package:nexora/models/utils_paginated_list_model.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/signatory_layer_repository.dart';
@@ -83,6 +84,7 @@ class FakeSignatoryLayerRepository implements SignatoryLayerRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) {
     companyCalls++;
     return companies();
@@ -94,6 +96,7 @@ class FakeSignatoryLayerRepository implements SignatoryLayerRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) {
     locationCalls++;
     return locations();
@@ -107,6 +110,7 @@ class FakeSignatoryLayerRepository implements SignatoryLayerRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) => leaveTypes();
 
   @override
@@ -118,6 +122,7 @@ class FakeSignatoryLayerRepository implements SignatoryLayerRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) {
     layerCalls.add({
       'companyId': companyId,

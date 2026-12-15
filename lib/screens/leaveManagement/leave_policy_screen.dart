@@ -23,7 +23,7 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/leave_policy_form_modal.dart';
@@ -40,7 +40,6 @@ class LeavePolicyScreen extends StatefulWidget {
 class _LeavePolicyScreenState extends State<LeavePolicyScreen> {
   final _searchController = TextEditingController();
   final _companySearchController = TextEditingController();
-  final _jumpController = TextEditingController();
   Timer? _searchDebounce;
 
   @override
@@ -71,7 +70,6 @@ class _LeavePolicyScreenState extends State<LeavePolicyScreen> {
     _searchDebounce?.cancel();
     _searchController.dispose();
     _companySearchController.dispose();
-    _jumpController.dispose();
     super.dispose();
   }
 
@@ -182,66 +180,52 @@ class _LeavePolicyScreenState extends State<LeavePolicyScreen> {
     return AppShell(
       currentRoute: AppRoutes.leavePolicy,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.policies.isEmpty
-          ? null
-          : PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              onPageSizeChanged: provider.changePageSize,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            ),
       floatingActionButton: _buildFab(provider),
       child: Builder(
         builder: (context) => RefreshIndicator(
           onRefresh: _refresh,
-          child: CustomScrollView(
-            slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                title: 'Leave Policies',
-                subtitle: provider.selectedCompany?.name,
-                appBarBottomWidget: PreferredSize(
-                  preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-                    child: CustomTextFormField(
-                      controller: _searchController,
-                      hint: 'Search leave policies...',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffix: _searchController.text.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Clear search',
-                              onPressed: _clearSearch,
-                              icon: const Icon(Icons.close_rounded),
-                            ),
-                      suffixIcon: IconButton(
-                        tooltip: 'Leave Policy Filters',
-                        onPressed: () => Scaffold.of(context).openEndDrawer(),
-                        icon: Badge(
-                          isLabelVisible: provider.activeFilterCount > 0,
-                          label: Text('${provider.activeFilterCount}'),
-                          child: const Icon(Icons.filter_alt_rounded),
+          child: InfiniteScroll(
+            list: provider.list,
+            child: CustomScrollView(
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: 'Leave Policies',
+                  subtitle: provider.selectedCompany?.name,
+                  appBarBottomWidget: PreferredSize(
+                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                      child: CustomTextFormField(
+                        controller: _searchController,
+                        hint: 'Search leave policies...',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffix: _searchController.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Clear search',
+                                onPressed: _clearSearch,
+                                icon: const Icon(Icons.close_rounded),
+                              ),
+                        suffixIcon: IconButton(
+                          tooltip: 'Leave Policy Filters',
+                          onPressed: () => Scaffold.of(context).openEndDrawer(),
+                          icon: Badge(
+                            isLabelVisible: provider.activeFilterCount > 0,
+                            label: Text('${provider.activeFilterCount}'),
+                            child: const Icon(Icons.filter_alt_rounded),
+                          ),
                         ),
+                        onChanged: (value) =>
+                            _onSearchChanged(value?.trim() ?? ''),
                       ),
-                      onChanged: (value) =>
-                          _onSearchChanged(value?.trim() ?? ''),
                     ),
                   ),
                 ),
-              ),
-              ..._body(provider),
-            ],
+                ..._body(provider),
+              ],
+            ),
           ),
         ),
       ),
@@ -288,26 +272,28 @@ class _LeavePolicyScreenState extends State<LeavePolicyScreen> {
       return const [SliverToBoxAdapter(child: SizedBox.shrink())];
     }
     return [
-      SliverPadding(
-        padding: const EdgeInsets.only(bottom: 80),
-        sliver: SliverList.builder(
-          itemCount: provider.policies.length,
-          itemBuilder: (context, index) {
-            final policy = provider.policies[index];
-            return InkWell(
-              onTap: () => _openDetails(policy.id),
-              child: LeavePolicyListCard(
-                policy: policy,
-                onHistory: provider.hasAuditViewPermission
-                    ? () => _openHistory(policy)
-                    : null,
-                onDelete: provider.hasDeletePermission
-                    ? () => _confirmDelete(provider, policy)
-                    : null,
-              ),
-            );
-          },
-        ),
+      SliverMainAxisGroup(
+        slivers: [
+          SliverList.builder(
+            itemCount: provider.policies.length,
+            itemBuilder: (context, index) {
+              final policy = provider.policies[index];
+              return InkWell(
+                onTap: () => _openDetails(policy.id),
+                child: LeavePolicyListCard(
+                  policy: policy,
+                  onHistory: provider.hasAuditViewPermission
+                      ? () => _openHistory(policy)
+                      : null,
+                  onDelete: provider.hasDeletePermission
+                      ? () => _confirmDelete(provider, policy)
+                      : null,
+                ),
+              );
+            },
+          ),
+          PagedListFooter(list: provider.list),
+        ],
       ),
     ];
   }

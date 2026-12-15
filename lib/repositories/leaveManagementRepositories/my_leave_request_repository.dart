@@ -72,6 +72,7 @@ class MyLeaveRequestRepository {
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
     String? search,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       ApiEndpoints.myLeaveRequestFetch,
@@ -86,6 +87,7 @@ class MyLeaveRequestRepository {
       },
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
 

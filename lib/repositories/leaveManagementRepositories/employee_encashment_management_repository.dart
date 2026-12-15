@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/leaveManagement/employee_encashment_management_models.dart';
 import '../../models/leaveManagement/employee_leave_management_models.dart';
@@ -97,6 +98,7 @@ class EmployeeEncashmentManagementRepository
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
     String? search,
+    CancelToken? cancelToken,
   }) async {
     final response = await apiService.get(
       endpoints.fetch,
@@ -112,6 +114,7 @@ class EmployeeEncashmentManagementRepository
       },
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = apiService.safeDecode(response.data);
 

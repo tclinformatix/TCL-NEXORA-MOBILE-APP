@@ -323,16 +323,9 @@ void main() {
       await w.attempt(() => p.handleSearch('Rahim'));
       await w.attempt(p.clearSearch);
       await w.attempt(() => p.fetchLeaveRequests());
-      for (final go in [
-        p.goToNextPage,
-        p.goToLastPage,
-        p.goToPreviousPage,
-        p.goToFirstPage,
-      ]) {
+      for (final go in [p.list.loadMore]) {
         await w.attempt(go);
       }
-      await w.attempt(() => p.jumpToPage(2));
-      await w.attempt(() => p.changePageSize(50));
 
       p.startBulkSelection();
       p.toggleSelectAll();

@@ -68,7 +68,7 @@ class _LeaveBalanceDetailsScreenState extends State<LeaveBalanceDetailsScreen> {
         .read<LeaveBalanceDetailsProvider>()
         .updateBalance(widget.leaveBalanceId, result);
     if (!mounted || !success) return;
-    await context.read<LeaveBalanceProvider>().fetchLeaveBalances(force: true);
+    await context.read<LeaveBalanceProvider>().fetchLeaveBalances(silent: true);
   }
 
   // Future<void> _confirmCarryForward(LeaveBalanceDetailModel details) async {
@@ -379,7 +379,9 @@ class _LeaveBalanceDetailsScreenState extends State<LeaveBalanceDetailsScreen> {
                 confirmIcon: Icons.forward_rounded,
                 onConfirm: () async {
                   Navigator.pop(dialogContext);
-                  final success = await provider.carryForward(widget.leaveBalanceId);
+                  final success = await provider.carryForward(
+                    widget.leaveBalanceId,
+                  );
                   if (!context.mounted || !success) return;
                   await provider.fetchDetails(
                     widget.leaveBalanceId,

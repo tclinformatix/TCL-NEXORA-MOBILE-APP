@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/leaveManagement/employee_leave_management_models.dart';
 import 'package:nexora/models/leaveManagement/my_leave_request_models.dart';
@@ -58,6 +59,7 @@ class _FakeMyLeaveRequestRepository implements MyLeaveRequestRepository {
     int? page,
     int pageSize = 20,
     String? search,
+    CancelToken? cancelToken,
   }) async {
     listCalls.add({
       'leavePolicyId': leavePolicyId,
@@ -123,34 +125,28 @@ void main() {
     },
   );
 
-  test(
-    'filters, search and page size are all sent on the next fetch',
-    () async {
-      await provider.fetchUtils();
-      await provider.selectStatus('Approved');
-      await provider.selectStartDate('2026-09-01');
-      await provider.selectEndDate('2026-09-30');
-      await provider.handleSearch('fever');
-      await provider.changePageSize(50);
+  test('filters and search are all sent on the next fetch', () async {
+    await provider.fetchUtils();
+    await provider.selectStatus('Approved');
+    await provider.selectStartDate('2026-09-01');
+    await provider.selectEndDate('2026-09-30');
+    await provider.handleSearch('fever');
 
-      expect(repository.listCalls.last, {
-        'leavePolicyId': null,
-        'status': 'Approved',
-        'startDate': '2026-09-01',
-        'endDate': '2026-09-30',
-        'page': 1,
-        'pageSize': 50,
-        'search': 'fever',
-      });
-      expect(provider.hasActiveFilters, isTrue);
+    expect(repository.listCalls.last, {
+      'leavePolicyId': null,
+      'status': 'Approved',
+      'startDate': '2026-09-01',
+      'endDate': '2026-09-30',
+      'page': 1,
+      'pageSize': 30,
+      'search': 'fever',
+    });
+    expect(provider.hasActiveFilters, isTrue);
 
-      await provider.resetFilters();
+    await provider.resetFilters();
 
-      expect(provider.hasActiveFilters, isFalse);
-      expect(repository.listCalls.last['status'], isNull);
-      expect(repository.listCalls.last['search'], isNull);
-      // Reset keeps the user's chosen page size.
-      expect(repository.listCalls.last['pageSize'], 50);
-    },
-  );
+    expect(provider.hasActiveFilters, isFalse);
+    expect(repository.listCalls.last['status'], isNull);
+    expect(repository.listCalls.last['search'], isNull);
+  });
 }

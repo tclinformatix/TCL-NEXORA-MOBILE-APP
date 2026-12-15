@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -9,13 +10,13 @@ import '../../models/permission_models.dart';
 import '../../repositories/leaveManagementRepositories/employee_encashment_management_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import 'paged_option_list.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
 /// State for the Employee Encashment Management list screen: permissions, the
 /// Company / Employee / Status / Year filters, the search, the paginated list,
@@ -94,20 +95,18 @@ class EmployeeEncashmentManagementProvider extends ChangeNotifier
   // ── Status ────────────────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _createStatus = DataUiStatus.initial;
   DataUiStatus _historyStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
   String? _historyError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get createStatus => _createStatus;
   DataUiStatus get historyStatus => _historyStatus;
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get historyError => _historyError;
 
   // ── Filters ───────────────────────────────────────────────────────────────
@@ -166,21 +165,14 @@ class EmployeeEncashmentManagementProvider extends ChangeNotifier
 
   // ── List ──────────────────────────────────────────────────────────────────
 
-  List<MyEncashmentListItemModel> _items = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
-  int _listSerial = 0;
+  late final list = PagedList<MyEncashmentListItemModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load employee encashment requests',
+  );
 
-  List<MyEncashmentListItemModel> get items => _items;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  List<MyEncashmentListItemModel> get items => list.items;
 
   // ── Utils ─────────────────────────────────────────────────────────────────
 
@@ -232,7 +224,7 @@ class EmployeeEncashmentManagementProvider extends ChangeNotifier
     _filterEmployees.setPage(employees);
     _utilsStatus = DataUiStatus.loaded;
     notifyListeners();
-    await fetchRequests(page: 1);
+    await fetchRequests();
   }
 
   /// Runs [_loadCompanyScopedData] behind the utils skeleton.
@@ -260,8 +252,7 @@ class EmployeeEncashmentManagementProvider extends ChangeNotifier
     _selectedEmployeeId = null;
     _filterEmployees.reset();
     if (companyId == null) {
-      _items = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
       return;
     }
@@ -272,21 +263,21 @@ class EmployeeEncashmentManagementProvider extends ChangeNotifier
     if (employeeId == _selectedEmployeeId) return;
     _selectedEmployeeId = employeeId;
     notifyListeners();
-    await fetchRequests(page: 1);
+    await fetchRequests();
   }
 
   Future<void> selectStatus(String? status) async {
     if (status == _selectedStatus) return;
     _selectedStatus = status;
     notifyListeners();
-    await fetchRequests(page: 1);
+    await fetchRequests();
   }
 
   Future<void> selectYear(int? year) async {
     if (year == _selectedYear) return;
     _selectedYear = year;
     notifyListeners();
-    await fetchRequests(page: 1);
+    await fetchRequests();
   }
 
   /// Back to the first company with every other filter and the search cleared.
@@ -298,8 +289,7 @@ class EmployeeEncashmentManagementProvider extends ChangeNotifier
     _searchQuery = null;
     _filterEmployees.reset();
     if (_selectedCompanyId == null) {
-      _items = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
       return;
     }
@@ -348,87 +338,47 @@ class EmployeeEncashmentManagementProvider extends ChangeNotifier
   Future<void> handleSearch(String query) async {
     final trimmed = query.trim();
     _searchQuery = trimmed.isEmpty ? null : trimmed;
-    await fetchRequests(page: 1);
+    await fetchRequests();
   }
 
   Future<void> clearSearch() async {
     _searchQuery = null;
-    await fetchRequests(page: 1);
+    await fetchRequests();
   }
 
-  // ── List fetch + pagination ───────────────────────────────────────────────
+  // ── List fetch ────────────────────────────────────────────────────────────
 
-  Future<void> fetchRequests({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchRequests(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchRequests(page: 1);
-      return;
-    }
-    final serial = ++_listSerial;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-    try {
-      final result = await _repository.fetchRequests(
-        companyId: _selectedCompanyId,
-        employeeId: _selectedEmployeeId,
-        status: _selectedStatus,
-        year: _selectedYear,
-        page: page,
-        pageSize: _pageSize,
-        search: _searchQuery,
-      );
-      if (serial != _listSerial) return;
-      _items = result.results;
-      _currentPage = result.currentPage;
-      _totalPages = result.totalPages;
-      _listStatus = result.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (error) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError =
-          error.message ?? 'Failed to load employee encashment requests';
-    } catch (_) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-    }
-    notifyListeners();
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchRequests({bool silent = false}) async {
+    await list.refresh(silent: silent);
+  }
+
+  Future<PageResult<MyEncashmentListItemModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final result = await _repository.fetchRequests(
+      companyId: _selectedCompanyId,
+      employeeId: _selectedEmployeeId,
+      status: _selectedStatus,
+      year: _selectedYear,
+      page: page,
+      pageSize: pageSize,
+      search: _searchQuery,
+      cancelToken: cancel,
+    );
+    return (
+      items: result.results,
+      count: result.count,
+      totalPages: result.totalPages,
+    );
   }
 
   /// Re-syncs the current list page after the details screen changed a request
   /// (the two providers share no state).
-  Future<void> refreshAfterChange() => fetchRequests(page: _currentPage);
-
-  Future<void> goToFirstPage() async => fetchRequests(page: 1);
-
-  Future<void> goToPreviousPage() async {
-    if (canGoPrevious) await fetchRequests(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (canGoNext) await fetchRequests(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_totalPages != null) await fetchRequests(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchRequests(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchRequests(page: 1);
-  }
+  Future<void> refreshAfterChange() => fetchRequests(silent: true);
 
   // ── Create form ───────────────────────────────────────────────────────────
   //
@@ -524,7 +474,7 @@ class EmployeeEncashmentManagementProvider extends ChangeNotifier
         type: ToastType.success,
       );
       notifyListeners();
-      await fetchRequests(page: 1);
+      await fetchRequests();
       return created.id;
     } on ApiException catch (error) {
       _createStatus = DataUiStatus.error;
@@ -579,20 +529,9 @@ class EmployeeEncashmentManagementProvider extends ChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'employee': _selectedEmployeeId,
       'status': _selectedStatus,
@@ -608,14 +547,12 @@ class EmployeeEncashmentManagementProvider extends ChangeNotifier
     _selectedStatus = state['status'] as String?;
     _selectedYear = state['year'] as int?;
     _searchQuery = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
     _hasViewPermission = false;
     _hasCreatePermission = false;
     _hasAuditViewPermission = false;
@@ -623,10 +560,8 @@ class EmployeeEncashmentManagementProvider extends ChangeNotifier
     _permissionStatus = DataUiStatus.initial;
 
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _historyStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
     _historyError = null;
 
     _companies = const [];
@@ -638,10 +573,7 @@ class EmployeeEncashmentManagementProvider extends ChangeNotifier
     _searchQuery = null;
     _filterEmployees.reset();
 
-    _items = const [];
-    _currentPage = null;
-    _totalPages = null;
-    _listSerial = 0;
+    list.reset();
 
     _historyById = null;
     resetFormState();

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/leaveManagement/leave_policy_models.dart';
 import '../../services/api_service.dart';
@@ -40,6 +41,7 @@ class LeavePolicyRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       ApiEndpoints.leavePolicyFetch,
@@ -52,6 +54,7 @@ class LeavePolicyRepository {
       },
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (_isSuccess(response.statusCode)) {

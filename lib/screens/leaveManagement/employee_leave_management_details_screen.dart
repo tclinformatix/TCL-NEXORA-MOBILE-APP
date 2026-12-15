@@ -77,7 +77,9 @@ class _EmployeeLeaveManagementDetailsScreenState
       newDocuments: result.newDocuments,
     );
     if (!context.mounted || !success) return;
-    await context.read<EmployeeLeaveManagementProvider>().fetchLeaveRequests();
+    await context.read<EmployeeLeaveManagementProvider>().fetchLeaveRequests(
+      silent: true,
+    );
   }
 
   Future<void> _confirmCancel(
@@ -101,7 +103,9 @@ class _EmployeeLeaveManagementDetailsScreenState
     final provider = context.read<EmployeeLeaveManagementDetailsProvider>();
     final success = await provider.cancelLeaveRequest(widget.leaveRequestId);
     if (!context.mounted || !success) return;
-    await context.read<EmployeeLeaveManagementProvider>().fetchLeaveRequests();
+    await context.read<EmployeeLeaveManagementProvider>().fetchLeaveRequests(
+      silent: true,
+    );
   }
 
   /// A decision can finish the whole chain, so the request's own status - and
@@ -113,7 +117,9 @@ class _EmployeeLeaveManagementDetailsScreenState
       force: true,
     );
     if (!mounted) return;
-    await context.read<EmployeeLeaveManagementProvider>().fetchLeaveRequests();
+    await context.read<EmployeeLeaveManagementProvider>().fetchLeaveRequests(
+      silent: true,
+    );
   }
 
   void _openHistory(BuildContext context) {
