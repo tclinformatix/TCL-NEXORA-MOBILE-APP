@@ -1,5 +1,4 @@
-# Store uploads, run by .github/workflows. The secrets each lane needs are
-# listed in docs/RELEASING.md.
+# Store uploads, run by .github/workflows. Each lane reads its secrets from ENV.
 BUNDLE_IDS = { 'prod' => 'com.tclinformatix.nexora', 'staging' => 'com.tclinformatix.nexora.staging' }.freeze
 
 platform :android do
