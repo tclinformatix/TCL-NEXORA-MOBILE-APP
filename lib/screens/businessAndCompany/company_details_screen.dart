@@ -1,7 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:nexora/utils/open_external.dart';
 
 import '../../models/businessCompany/company_models.dart';
 import '../../models/permission_models.dart';
@@ -135,7 +135,7 @@ class _CompanyDetailsViewState extends State<_CompanyDetailsView> {
   }
 
   Future<void> _launch(Uri uri) async {
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    await openExternal(uri);
   }
 
   Future<void> _openWebsite(String url) async {

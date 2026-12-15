@@ -17,6 +17,7 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/loaders/skeleton/app_shell_drawer_skeleton_loader.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/utils/open_external.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/feature_models.dart';
 import '../providers/authProviders/auth_provider.dart';
@@ -1294,11 +1295,8 @@ class _AboutAppDialogState extends State<AboutAppDialog> {
     });
   }
 
-  Future<void> _launchUrl(Uri url) async {
-    if (!await launchUrl(url)) {
-      throw Exception('Could not launch $url');
-    }
-  }
+  Future<void> _launchUrl(Uri url) =>
+      openExternal(url, mode: LaunchMode.platformDefault);
 
   @override
   void initState() {

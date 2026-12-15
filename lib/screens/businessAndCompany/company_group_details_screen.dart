@@ -1,7 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:nexora/utils/open_external.dart';
 
 import '../../models/businessCompany/company_group_models.dart';
 import '../../models/permission_models.dart';
@@ -146,7 +146,7 @@ class _CompanyGroupDetailsScreenState extends State<CompanyGroupDetailsScreen> {
   Future<void> _openWebsite(String url) async {
     final uri = Uri.tryParse(normalizeWebsite(url));
     if (uri == null) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    await openExternal(uri);
   }
 
   void _previewImage(String title, String url) {

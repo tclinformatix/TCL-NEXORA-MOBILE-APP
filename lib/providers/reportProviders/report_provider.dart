@@ -15,6 +15,21 @@ import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 
 class ReportProvider extends ChangeNotifier {
+  // Downloads and PDFs finish after the page may have closed; by then the
+  // provider is disposed and must not notify.
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   final ReportCatalogueRepository _repository;
   final ReportCatalogueItem reportDefinition;
   final String permissionFeature;

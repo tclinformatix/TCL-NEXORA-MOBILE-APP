@@ -20,6 +20,21 @@ import 'my_loan_actions_mixin.dart';
 /// `loan-management`, which they do not hold — and the amortization table.
 /// A failure in one leaves the others usable.
 class MyLoanDetailsProvider extends ChangeNotifier with MyLoanActionsMixin {
+  // Downloads and PDFs finish after the page may have closed; by then the
+  // provider is disposed and must not notify.
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   final MyLoanRepository _repository;
 
   MyLoanDetailsProvider({required MyLoanRepository repository})

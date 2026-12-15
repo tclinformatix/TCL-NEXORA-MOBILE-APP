@@ -18,6 +18,21 @@ import 'employee_provider_mixins.dart';
 /// The scope lists are the company's paged, server-searched ones; an empty scope
 /// means "all", exactly as the backend reads it.
 class EmployeeExportProvider extends ChangeNotifier {
+  // A download can finish after the page has closed; by then the provider is
+  // disposed and must not notify.
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   final EmployeeRepository _repository;
   final int companyId;
 
