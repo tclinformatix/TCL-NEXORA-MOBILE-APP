@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -8,12 +9,12 @@ import '../../repositories/permissionRepositories/role_management_repository.dar
 import '../../routes/navigation_restorable.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
+import '../common/paged_list.dart';
 
 /// The role list: search, status and type filters, pagination, create, edit,
 /// delete, per-record history and picking roles for a bulk grant / revoke. What
@@ -119,31 +120,25 @@ class RoleManagementProvider extends ChangeNotifier
 
   // ── List data and filters ─────────────────────────────────────────────────
 
-  DataUiStatus _listStatus = DataUiStatus.initial;
-  String? _listError;
-  List<RoleModel> _roles = const [];
+  late final list = PagedList<RoleModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load roles',
+  );
   RoleSummary? _summary;
-  int _totalCount = 0;
   int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
   String? _searchQuery;
   String? _statusFilter;
   String? _typeFilter;
 
-  /// Only the latest list request may land.
-  int _listToken = 0;
-
-  DataUiStatus get listStatus => _listStatus;
-  String? get listError => _listError;
-  List<RoleModel> get roles => _roles;
+  DataUiStatus get listStatus => list.status;
+  String? get listError => list.error;
+  List<RoleModel> get roles => list.items;
 
   /// Describes every role, whatever the filter. Null before the first answer.
   RoleSummary? get summary => _summary;
-  int get totalCount => _totalCount;
   int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
   String? get statusFilter => _statusFilter;
   String? get typeFilter => _typeFilter;
 
@@ -152,48 +147,12 @@ class RoleManagementProvider extends ChangeNotifier
   bool get hasActiveFilters => activeFilterCount > 0 || _searchQuery != null;
 
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchRoles(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchRoles(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchRoles(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchRoles(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchRoles(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchRoles(page: 1);
-  }
 
   Future<void> handleSearch(String query) async {
     final next = query.trim().isEmpty ? null : query.trim();
     if (next == _searchQuery) return;
     _searchQuery = next;
-    await fetchRoles(page: 1);
+    await fetchRoles();
   }
 
   Future<void> clearSearch() => handleSearch('');
@@ -207,7 +166,7 @@ class RoleManagementProvider extends ChangeNotifier
     _statusFilter = status;
     _typeFilter = type;
     notifyListeners();
-    await fetchRoles(page: 1);
+    await fetchRoles();
   }
 
   Future<void> resetFilters() async {
@@ -215,53 +174,50 @@ class RoleManagementProvider extends ChangeNotifier
     _typeFilter = null;
     _searchQuery = null;
     notifyListeners();
-    await fetchRoles(page: 1);
+    await fetchRoles();
   }
 
-  Future<void> fetchRoles({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    final requested = page ?? restoredPage ?? 1;
-
-    final token = ++_listToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchRoles(
-        page: requested,
-        pageSize: _pageSize,
-        search: _searchQuery,
-        status: _statusFilter,
-        type: _typeFilter,
-      );
-      if (token != _listToken) return;
-      _roles = response.results;
-      _summary = response.summary;
-      _totalCount = response.count;
-      _currentPage = response.page;
-      _totalPages = response.totalPages;
-      // A role that is no longer on screen can't stay picked.
-      selectedIds.retainAll(_roles.map((r) => r.id).toSet());
-      _listStatus = _roles.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load roles';
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = _networkError;
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchRoles({bool silent = false}) async {
+    await list.refresh(silent: silent);
+    // A role that is no longer listed can't stay picked. Still loading when a
+    // newer read took over: that one does it.
+    if (list.status != DataUiStatus.loading) {
+      selectedIds.retainAll(selectableIds.toSet());
+      notifyListeners();
     }
-    notifyListeners();
   }
 
-  /// Re-fetches the current page (the server clamps one that emptied).
-  Future<void> refreshList() => fetchRoles(page: _currentPage ?? 1);
+  Future<PageResult<RoleModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchRoles(
+      page: page,
+      pageSize: pageSize,
+      search: _searchQuery,
+      status: _statusFilter,
+      type: _typeFilter,
+      cancelToken: cancel,
+    );
+    if (!cancel.isCancelled) {
+      _summary = response.summary;
+    }
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
+  }
+
+  /// Reads the loaded rows again and keeps the place on screen.
+  Future<void> refreshList() => fetchRoles(silent: true);
 
   // ── Selection ─────────────────────────────────────────────────────────────
 
-  List<int> get selectableIds => [for (final role in _roles) role.id];
+  List<int> get selectableIds => [for (final role in list.items) role.id];
 
   // ── Create / update / delete ──────────────────────────────────────────────
 
@@ -274,7 +230,7 @@ class RoleManagementProvider extends ChangeNotifier
         'Role created. Now choose what it can do.',
         type: ToastType.success,
       );
-      await fetchRoles(page: 1);
+      await fetchRoles();
       return role;
     } on ApiException catch (e) {
       CustomToast.showToast(
@@ -305,7 +261,7 @@ class RoleManagementProvider extends ChangeNotifier
       return false;
     }
     // Edited from the details page before any list was loaded: nothing to redo.
-    if (_listStatus != DataUiStatus.initial) await refreshList();
+    if (list.status != DataUiStatus.initial) await refreshList();
     return true;
   }
 
@@ -339,7 +295,7 @@ class RoleManagementProvider extends ChangeNotifier
     }
     selectedIds.remove(id);
     // Before the first load there is no page to refresh.
-    if (_listStatus != DataUiStatus.initial) await refreshList();
+    if (list.status != DataUiStatus.initial) await refreshList();
     return true;
   }
 
@@ -382,17 +338,8 @@ class RoleManagementProvider extends ChangeNotifier
 
   // ── Back navigation and reset ─────────────────────────────────────────────
 
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() => {
-    'page': _currentPage ?? _restoredPage,
     'status': _statusFilter,
     'type': _typeFilter,
     'search': _searchQuery,
@@ -400,7 +347,6 @@ class RoleManagementProvider extends ChangeNotifier
 
   @override
   void restoreNavigationState(Map<String, Object?> state) {
-    _restoredPage = state['page'] as int?;
     _statusFilter = state['status'] as String?;
     _typeFilter = state['type'] as String?;
     _searchQuery = state['search'] as String?;
@@ -408,21 +354,14 @@ class RoleManagementProvider extends ChangeNotifier
   }
 
   void resetDataAndState() {
-    _listToken++;
     _permissionStatus = DataUiStatus.initial;
     _granted.clear();
-    _listStatus = DataUiStatus.initial;
-    _listError = null;
-    _roles = const [];
+    list.reset();
     _summary = null;
-    _totalCount = 0;
     _currentPage = null;
-    _totalPages = null;
-    _pageSize = PaginationUtils.defaultPageSize;
     _searchQuery = null;
     _statusFilter = null;
     _typeFilter = null;
-    _restoredPage = null;
     _historyStatus = DataUiStatus.initial;
     _historyError = null;
     _history = null;

@@ -126,19 +126,18 @@ void main() {
       expect(provider.activeFilterCount, 1);
     });
 
-    test('pages, and nobody off screen stays picked', () {
+    test('lists everyone, and nobody filtered out stays picked', () async {
       repo.people = [for (var i = 0; i < 45; i++) person('P$i', 'Person $i')];
-      return provider.fetchDirectory().then((_) {
-        expect(provider.totalPages, 3);
-        provider.enterSelectionMode('P0');
-        provider.goToLastPage();
-        expect(provider.employees, hasLength(5));
-        expect(provider.selectedCount, 0);
+      await provider.fetchDirectory();
+      expect(provider.filtered, hasLength(45));
+      expect(provider.selectableIds, hasLength(45));
 
-        provider.changePageSize(50);
-        expect(provider.currentPage, 1);
-        expect(provider.employees, hasLength(45));
-      });
+      provider
+        ..enterSelectionMode('P0')
+        ..toggleSelection('P7')
+        ..handleSearch('Person 7');
+      expect(provider.filtered.single.id, 'P7');
+      expect(provider.selectedIds, {'P7'});
     });
 
     test('a failed first load is an error', () async {

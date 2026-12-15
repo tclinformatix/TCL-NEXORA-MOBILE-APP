@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -6,10 +7,10 @@ import '../../models/permission_models.dart';
 import '../../repositories/permissionRepositories/role_management_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../common/paged_list.dart';
 
 /// Who changed access recently, across the whole permission module: search,
 /// an action filter, a "changed by" filter and pagination.
@@ -121,105 +122,58 @@ class RoleAccessLogProvider extends ChangeNotifier {
 
   // ── List ──────────────────────────────────────────────────────────────────
 
-  DataUiStatus _listStatus = DataUiStatus.initial;
-  String? _listError;
-  List<AuditHistoryEntry> _entries = const [];
-  int _count = 0;
+  late final list = PagedList<AuditHistoryEntry>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id ?? item,
+    notify: notifyListeners,
+    failure: 'Failed to load the access log',
+  );
   int? _currentPage;
-  int _pageSize = PaginationUtils.defaultPageSize;
 
-  /// Only the latest list request may land.
-  int _listToken = 0;
-
-  DataUiStatus get listStatus => _listStatus;
-  String? get listError => _listError;
-  List<AuditHistoryEntry> get entries => _entries;
-  int get totalCount => _count;
+  DataUiStatus get listStatus => list.status;
+  String? get listError => list.error;
+  List<AuditHistoryEntry> get entries => list.items;
   int? get currentPage => _currentPage;
-  int get totalPages => _count == 0 ? 1 : (_count / _pageSize).ceil();
-  int get pageSize => _pageSize;
 
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext => _currentPage != null && _currentPage! < totalPages;
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchEntries(page: 1);
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchEntries({bool silent = false}) async {
+    await list.refresh(silent: silent);
   }
 
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchEntries(page: _currentPage! - 1);
+  Future<PageResult<AuditHistoryEntry>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final result = await _repository.fetchAccessLog(
+      page: page,
+      pageSize: pageSize,
+      action: _action,
+      actor: _actor,
+      search: _search,
+      cancelToken: cancel,
+    );
+    // The answer names no page count, and may hold fewer rows than asked for.
+    final more = (page - 1) * pageSize + result.results.length < result.count;
+    return (
+      items: result.results,
+      count: result.count,
+      totalPages: more ? page + 1 : page,
+    );
   }
 
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchEntries(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == totalPages) return;
-    await fetchEntries(page: totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (page < 1 || page > totalPages) return;
-    await fetchEntries(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchEntries();
-  }
-
-  Future<void> fetchEntries({int page = 1}) async {
-    final token = ++_listToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final result = await _repository.fetchAccessLog(
-        page: page,
-        pageSize: _pageSize,
-        action: _action,
-        actor: _actor,
-        search: _search,
-      );
-      if (token != _listToken) return;
-      _entries = result.results;
-      _count = result.count;
-      _currentPage = page;
-      _listStatus = _entries.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load the access log';
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = _networkError;
-    }
-    notifyListeners();
-  }
-
-  Future<void> refreshList() => fetchEntries(page: _currentPage ?? 1);
+  /// Reads the loaded rows again and keeps the place on screen.
+  Future<void> refreshList() => fetchEntries(silent: true);
 
   void resetDataAndState() {
-    _listToken++;
     _permissionStatus = DataUiStatus.initial;
     _hasViewPermission = false;
     _action = null;
     _actor = null;
     _search = null;
-    _listStatus = DataUiStatus.initial;
-    _listError = null;
-    _entries = const [];
-    _count = 0;
+    list.reset();
     _currentPage = null;
-    _pageSize = PaginationUtils.defaultPageSize;
     notifyListeners();
   }
 }

@@ -69,12 +69,14 @@ abstract class PermissionRepository {
     String endpoint,
     String fallbackMessage, {
     Map<String, dynamic>? queryParams,
+    CancelToken? cancelToken,
   }) async {
     final response = await apiService.get(
       endpoint,
       queryParams: queryParams,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     return decode(response, fallbackMessage);
   }
@@ -144,6 +146,7 @@ abstract class PermissionRepository {
   Future<BulkOperationPage> fetchOperations({
     int page = 1,
     int pageSize = 10,
+    CancelToken? cancelToken,
   }) async {
     final decoded = await getJson(
       ApiEndpoints.permissionBulkOperationFetch,
@@ -153,6 +156,7 @@ abstract class PermissionRepository {
         'page': page,
         'page_size': pageSize,
       },
+      cancelToken: cancelToken,
     );
     return BulkOperationPage.fromJson(asMap(decoded));
   }

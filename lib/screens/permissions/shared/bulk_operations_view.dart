@@ -9,7 +9,7 @@ import '../../../utils/common_primitives.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/custom_sliver_app_bar.dart';
 import '../../../widgets/general/no_permission.dart';
-import '../../../widgets/general/pagination_navigation_widget.dart';
+import '../../../widgets/general/infinite_scroll.dart';
 import '../../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../app_shell.dart';
 import '../utils/role_utils.dart';
@@ -44,8 +44,6 @@ class BulkOperationsView<P extends BulkOperationsProvider>
 
 class _BulkOperationsViewState<P extends BulkOperationsProvider>
     extends State<BulkOperationsView<P>> {
-  final TextEditingController _jumpController = TextEditingController();
-
   @override
   void initState() {
     super.initState();
@@ -63,7 +61,6 @@ class _BulkOperationsViewState<P extends BulkOperationsProvider>
 
   @override
   void dispose() {
-    _jumpController.dispose();
     super.dispose();
   }
 
@@ -146,42 +143,29 @@ class _BulkOperationsViewState<P extends BulkOperationsProvider>
 
     return AppShell(
       currentRoute: widget.currentRoute,
-      bottomNavBar: provider.operations.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       child: RefreshIndicator(
         onRefresh: _refresh,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            CustomSliverAppBar(
-              floating: true,
-              pinned: true,
-              leading: IconButton(
-                tooltip: widget.backTooltip,
-                onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
-                icon: const Icon(Icons.arrow_back_ios_new_rounded),
+        child: InfiniteScroll(
+          list: provider.list,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              CustomSliverAppBar(
+                floating: true,
+                pinned: true,
+                leading: IconButton(
+                  tooltip: widget.backTooltip,
+                  onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                ),
+                title: widget.title,
+                subtitle:
+                    widget.subtitle ??
+                    'Bulk grant and revoke on ${widget.noun}s',
               ),
-              title: widget.title,
-              subtitle:
-                  widget.subtitle ?? 'Bulk grant and revoke on ${widget.noun}s',
-            ),
-            ..._body(provider),
-          ],
+              ..._body(provider),
+            ],
+          ),
         ),
       ),
     );
@@ -228,25 +212,30 @@ class _BulkOperationsViewState<P extends BulkOperationsProvider>
         ),
       ],
       DataUiStatus.loaded => [
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          sliver: SliverList.builder(
-            itemCount: provider.operations.length,
-            itemBuilder: (context, index) {
-              final operation = provider.operations[index];
-              return _OperationCard(
-                operation: operation,
-                noun: _nounOf(operation),
-                undoing: provider.undoingId == operation.id,
-                onUndo:
-                    operation.canUndo &&
-                        provider.canUndo(operation.permissionKind)
-                    ? () => _undo(operation)
-                    : null,
-                busy: provider.undoingId != null,
-              );
-            },
-          ),
+        SliverMainAxisGroup(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              sliver: SliverList.builder(
+                itemCount: provider.operations.length,
+                itemBuilder: (context, index) {
+                  final operation = provider.operations[index];
+                  return _OperationCard(
+                    operation: operation,
+                    noun: _nounOf(operation),
+                    undoing: provider.undoingId == operation.id,
+                    onUndo:
+                        operation.canUndo &&
+                            provider.canUndo(operation.permissionKind)
+                        ? () => _undo(operation)
+                        : null,
+                    busy: provider.undoingId != null,
+                  );
+                },
+              ),
+            ),
+            PagedListFooter(list: provider.list),
+          ],
         ),
       ],
     };

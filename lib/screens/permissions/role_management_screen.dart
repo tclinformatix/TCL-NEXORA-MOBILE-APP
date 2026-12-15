@@ -23,7 +23,7 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/selection_mode_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
@@ -46,7 +46,6 @@ class RoleManagementScreen extends StatefulWidget {
 }
 
 class _RoleManagementScreenState extends State<RoleManagementScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
 
@@ -73,7 +72,6 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _searchDebounce?.cancel();
     super.dispose();
@@ -245,109 +243,95 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
     return AppShell(
       currentRoute: AppRoutes.roleManagement,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.roles.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: selecting
           ? _buildBulkBar(provider)
           : _buildFab(provider),
       child: Builder(
         builder: (context) => RefreshIndicator(
           onRefresh: _refresh,
-          child: CustomScrollView(
-            key: const PageStorageKey('role_management_list'),
-            slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                title: selecting
-                    ? '${provider.selectedCount} Selected'
-                    : 'Role Management',
-                actions: selecting ? const [] : _appBarActions(provider),
-                appBarBottomWidget: PreferredSize(
-                  preferredSize: Size.fromHeight(
-                    kToolbarHeight + 6 + (selecting ? 40 : 0),
-                  ),
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-                        child: CustomTextFormField(
-                          controller: _searchController,
-                          hint: 'Search by name or description...',
-                          prefixIcon: const Icon(Icons.search_rounded),
-                          suffix: _searchController.text.isNotEmpty
-                              ? IconButton(
-                                  onPressed: _clearSearch,
-                                  icon: const Icon(Icons.close_rounded),
-                                )
-                              : null,
-                          suffixIcon: IconButton(
-                            tooltip: 'Role Filters',
-                            onPressed: () =>
-                                Scaffold.of(context).openEndDrawer(),
-                            icon: Badge(
-                              isLabelVisible: provider.activeFilterCount > 0,
-                              label: Text('${provider.activeFilterCount}'),
-                              child: const Icon(Icons.filter_alt_rounded),
+          child: InfiniteScroll(
+            list: provider.list,
+            child: CustomScrollView(
+              key: const PageStorageKey('role_management_list'),
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: selecting
+                      ? '${provider.selectedCount} Selected'
+                      : 'Role Management',
+                  actions: selecting ? const [] : _appBarActions(provider),
+                  appBarBottomWidget: PreferredSize(
+                    preferredSize: Size.fromHeight(
+                      kToolbarHeight + 6 + (selecting ? 40 : 0),
+                    ),
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                          child: CustomTextFormField(
+                            controller: _searchController,
+                            hint: 'Search by name or description...',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            suffix: _searchController.text.isNotEmpty
+                                ? IconButton(
+                                    onPressed: _clearSearch,
+                                    icon: const Icon(Icons.close_rounded),
+                                  )
+                                : null,
+                            suffixIcon: IconButton(
+                              tooltip: 'Role Filters',
+                              onPressed: () =>
+                                  Scaffold.of(context).openEndDrawer(),
+                              icon: Badge(
+                                isLabelVisible: provider.activeFilterCount > 0,
+                                label: Text('${provider.activeFilterCount}'),
+                                child: const Icon(Icons.filter_alt_rounded),
+                              ),
+                            ),
+                            onChanged: (v) => _onSearchChanged(v ?? ''),
+                            maxLines: 1,
+                          ),
+                        ),
+                        if (selecting)
+                          SizedBox(
+                            height: 40,
+                            child: SelectionModeBar(
+                              selectedCount: provider.selectedCount,
+                              selectableCount: provider.selectableIds.length,
+                              onToggleSelectAll: () =>
+                                  provider.selectedCount >=
+                                      provider.selectableIds.length
+                                  ? provider.deselectAll()
+                                  : provider.selectAll(provider.selectableIds),
+                              onCancel: provider.exitSelectionMode,
                             ),
                           ),
-                          onChanged: (v) => _onSearchChanged(v ?? ''),
-                          maxLines: 1,
-                        ),
-                      ),
-                      if (selecting)
-                        SizedBox(
-                          height: 40,
-                          child: SelectionModeBar(
-                            selectedCount: provider.selectedCount,
-                            selectableCount: provider.selectableIds.length,
-                            onToggleSelectAll: () =>
-                                provider.selectedCount >=
-                                    provider.selectableIds.length
-                                ? provider.deselectAll()
-                                : provider.selectAll(provider.selectableIds),
-                            onCancel: provider.exitSelectionMode,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              if (checking)
-                const SliverFillRemaining(
-                  child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
-                )
-              else if (!provider.hasViewPermission)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: NoPermissionDialog(
-                    requiredPermission: PermissionCheckRequest(
-                      PermissionFeature.roleManagement,
-                      PermissionAction.view,
+                      ],
                     ),
                   ),
-                )
-              else ...[
-                if (provider.summary != null)
-                  SliverToBoxAdapter(child: _buildSummary(provider)),
-                ..._listSlivers(provider),
+                ),
+                if (checking)
+                  const SliverFillRemaining(
+                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
+                  )
+                else if (!provider.hasViewPermission)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: NoPermissionDialog(
+                      requiredPermission: PermissionCheckRequest(
+                        PermissionFeature.roleManagement,
+                        PermissionAction.view,
+                      ),
+                    ),
+                  )
+                else ...[
+                  if (provider.summary != null)
+                    SliverToBoxAdapter(child: _buildSummary(provider)),
+                  ..._listSlivers(provider),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -398,33 +382,35 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
         final selecting = provider.isSelectionMode;
         final bulk = provider.hasBulkAccessPermission;
         return [
-          SliverPadding(
-            padding: const EdgeInsets.only(bottom: 80),
-            sliver: SliverList.builder(
-              itemCount: provider.roles.length,
-              itemBuilder: (context, index) {
-                final role = provider.roles[index];
-                return SelectableListItem(
-                  isSelectionMode: selecting,
-                  isSelected: provider.isSelected(role.id),
-                  onTap: () => _openDetails(role.id),
-                  onLongPress: bulk
-                      ? () => provider.enterSelectionMode(role.id)
-                      : null,
-                  onToggleSelected: () => provider.toggleSelection(role.id),
-                  child: RoleListCard(
-                    role: role,
-                    menu: selecting ? const [] : _cardMenu(provider, role),
-                    onMembers: selecting || role.usersCount == 0
-                        ? null
-                        : () => _openDetails(
-                            role.id,
-                            tab: RoleDetailsTab.members,
-                          ),
-                  ),
-                );
-              },
-            ),
+          SliverMainAxisGroup(
+            slivers: [
+              SliverList.builder(
+                itemCount: provider.roles.length,
+                itemBuilder: (context, index) {
+                  final role = provider.roles[index];
+                  return SelectableListItem(
+                    isSelectionMode: selecting,
+                    isSelected: provider.isSelected(role.id),
+                    onTap: () => _openDetails(role.id),
+                    onLongPress: bulk
+                        ? () => provider.enterSelectionMode(role.id)
+                        : null,
+                    onToggleSelected: () => provider.toggleSelection(role.id),
+                    child: RoleListCard(
+                      role: role,
+                      menu: selecting ? const [] : _cardMenu(provider, role),
+                      onMembers: selecting || role.usersCount == 0
+                          ? null
+                          : () => _openDetails(
+                              role.id,
+                              tab: RoleDetailsTab.members,
+                            ),
+                    ),
+                  );
+                },
+              ),
+              PagedListFooter(list: provider.list),
+            ],
           ),
         ];
     }
@@ -438,7 +424,10 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
     if (!role.isSystemRole && provider.hasUpdatePermission)
       PopupMenuItem(
         onTap: () => _edit(role),
-        child: const PermissionMenuRow(icon: Icons.edit_outlined, label: 'Edit'),
+        child: const PermissionMenuRow(
+          icon: Icons.edit_outlined,
+          label: 'Edit',
+        ),
       ),
     if (provider.hasAuditViewPermission)
       PopupMenuItem(
@@ -734,7 +723,7 @@ class RoleListCard extends StatelessWidget {
           left: 12,
           top: menu.isEmpty ? 10 : 0,
           right: menu.isEmpty ? 12 : 0,
-          bottom: 10
+          bottom: 10,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -746,9 +735,7 @@ class RoleListCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Padding(
-                    padding: EdgeInsets.only(
-                      top: menu.isEmpty ? 0 : 10,
-                    ),
+                    padding: EdgeInsets.only(top: menu.isEmpty ? 0 : 10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: 2,
@@ -773,16 +760,15 @@ class RoleListCard extends StatelessWidget {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-
                       ],
                     ),
                   ),
                 ),
-                if (menu.isNotEmpty)...[
+                if (menu.isNotEmpty) ...[
                   PopupMenuButton<void>(
                     tooltip: 'Role actions',
                     itemBuilder: (_) => menu,
-                  )
+                  ),
                 ],
               ],
             ),
@@ -816,7 +802,10 @@ class RoleListCard extends StatelessWidget {
                           color: Colors.transparent,
                           shape: RoundedSuperellipseBorder(
                             borderRadius: BorderRadius.circular(16),
-                            side: const BorderSide(color: Colors.teal, width: 0.7),
+                            side: const BorderSide(
+                              color: Colors.teal,
+                              width: 0.7,
+                            ),
                           ),
                           child: InkWell(
                             onTap: onMembers,
@@ -827,7 +816,10 @@ class RoleListCard extends StatelessWidget {
                             hoverColor: Colors.teal.withAlpha(50),
                             splashColor: Colors.teal.withAlpha(50),
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
                               child: Row(
                                 spacing: 8,
                                 mainAxisSize: MainAxisSize.min,
@@ -835,17 +827,19 @@ class RoleListCard extends StatelessWidget {
                                   Text(
                                     counted(role.usersCount, 'member'),
                                     style: TextStyle(
-                                        fontSize: Theme.of(
-                                          context,
-                                        ).textTheme.labelLarge?.fontSize,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.teal
+                                      fontSize: Theme.of(
+                                        context,
+                                      ).textTheme.labelLarge?.fontSize,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.teal,
                                     ),
                                   ),
                                   Icon(
                                     Icons.open_in_new_rounded,
                                     color: Colors.teal,
-                                    size: Theme.of(context).textTheme.bodySmall?.fontSize,
+                                    size: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall?.fontSize,
                                   ),
                                 ],
                               ),

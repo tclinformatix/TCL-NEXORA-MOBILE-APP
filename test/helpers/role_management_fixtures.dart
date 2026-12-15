@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/permissions/permission_matrix_models.dart';
@@ -208,6 +209,7 @@ class FakeRoleRepository extends Fake implements RoleManagementRepository {
     String? search,
     String? status,
     String? type,
+    CancelToken? cancelToken,
   }) async {
     listQueries.add({
       'page': page,
@@ -364,6 +366,7 @@ class FakeRoleRepository extends Fake implements RoleManagementRepository {
   Future<BulkOperationPage> fetchOperations({
     int page = 1,
     int pageSize = 10,
+    CancelToken? cancelToken,
   }) async {
     calls.add('operations $page $pageSize');
     _read();
@@ -387,6 +390,7 @@ class FakeRoleRepository extends Fake implements RoleManagementRepository {
     String? action,
     String? actor,
     String? search,
+    CancelToken? cancelToken,
   }) async {
     logQueries.add({
       'page': page,

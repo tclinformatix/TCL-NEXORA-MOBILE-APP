@@ -42,7 +42,7 @@ void main() {
 
       expect(repo.listQueries.last, {
         'page': 1,
-        'pageSize': 20,
+        'pageSize': 30,
         'search': 'fin',
         'status': 'active',
         'type': 'system',
@@ -79,11 +79,9 @@ void main() {
       expect(provider.selectedIds, {1});
     });
 
-    test('filters and the page come back after navigation', () async {
+    test('filters come back after navigation', () async {
       final provider = RoleManagementProvider(repository: repo);
-      await provider.fetchRoles(page: 3);
       await provider.selectType('custom');
-      await provider.fetchRoles(page: 3);
       final state = provider.captureNavigationState()!;
 
       provider
@@ -91,7 +89,7 @@ void main() {
         ..restoreNavigationState(state);
       await provider.fetchRoles();
 
-      expect(repo.listQueries.last['page'], 3);
+      expect(repo.listQueries.last['page'], 1);
       expect(repo.listQueries.last['type'], 'custom');
     });
 
@@ -272,19 +270,18 @@ void main() {
   });
 
   group('operations log', () {
-    test('pages by the total the server reports', () async {
+    test('loads more until it has the total the server reports', () async {
       repo.operationCount = 45;
       final provider = RoleBulkOperationsProvider(repository: repo);
 
       await provider.fetchOperations();
-      expect(provider.totalPages, 3);
-      await provider.goToLastPage();
-      expect(repo.calls.last, 'operations 3 20');
-      expect(provider.canGoNext, isFalse);
+      expect(provider.list.hasMore, isTrue);
+      await provider.list.loadMore();
+      expect(repo.calls.last, 'operations 2 30');
 
-      await provider.changePageSize(50);
-      expect(repo.calls.last, 'operations 1 50');
-      expect(provider.totalPages, 1);
+      repo.operationCount = 1;
+      await provider.fetchOperations();
+      expect(provider.list.hasMore, isFalse);
     });
 
     testWidgets('an undo that would discard later work asks first', (
@@ -309,7 +306,7 @@ void main() {
       final second = await provider.undo(7, force: true);
       expect(second.undone, isTrue);
       // The undo is the newest operation, so the first page is read again.
-      expect(repo.calls.last, 'operations 1 20');
+      expect(repo.calls.last, 'operations 1 30');
       await _settleToasts(tester);
     });
   });
@@ -318,7 +315,9 @@ void main() {
     test('filters and search start from page one', () async {
       repo.logCount = 45;
       final provider = RoleAccessLogProvider(repository: repo);
-      await provider.fetchEntries(page: 3);
+      await provider.fetchEntries();
+      await provider.list.loadMore();
+      expect(repo.logQueries.last['page'], 2);
 
       await provider.selectAction('REVOKE');
       await provider.setActor('  Admin ');
@@ -326,13 +325,12 @@ void main() {
 
       expect(repo.logQueries.last, {
         'page': 1,
-        'pageSize': 20,
+        'pageSize': 30,
         'action': 'REVOKE',
         'actor': 'Admin',
         'search': 'payroll',
       });
       expect(provider.activeFilterCount, 2);
-      expect(provider.totalPages, 3);
 
       await provider.resetFilters();
       expect(repo.logQueries.last['action'], isNull);

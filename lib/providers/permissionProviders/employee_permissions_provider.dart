@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -12,7 +10,6 @@ import '../../repositories/permissionRepositories/employee_permission_repository
 import '../../routes/navigation_restorable.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
@@ -127,8 +124,9 @@ class EmployeePermissionsProvider extends ChangeNotifier
       final directory = await _repository.fetchDirectory();
       if (token != _listToken) return;
       _directory = directory;
+      _filtered = null;
       _loadStatus = DataUiStatus.loaded;
-      _clampPage();
+      _pruneSelection();
     } on ApiException catch (e) {
       if (token != _listToken) return;
       _fail(e.message ?? 'Failed to load employees');
@@ -189,7 +187,13 @@ class EmployeePermissionsProvider extends ChangeNotifier
   List<DirectoryOption> get locations => _inCompany(_directory.locations);
   List<DirectoryOption> get departments => _inCompany(_directory.departments);
 
-  List<DirectoryEmployee> get filtered {
+  List<DirectoryEmployee>? _filtered;
+
+  /// Everyone the search and filters let through. The directory comes whole, so
+  /// there are no further pages to ask for.
+  List<DirectoryEmployee> get filtered => _filtered ??= _filter();
+
+  List<DirectoryEmployee> _filter() {
     final term = _search.toLowerCase();
     return [
       for (final e in _directory.employees)
@@ -213,10 +217,9 @@ class EmployeePermissionsProvider extends ChangeNotifier
       _directory.employees.where((e) => e.roleNames.isNotEmpty).length;
   int get withoutRoleCount => totalCount - withRoleCount;
 
-  /// After a change of what is listed: back to the first page, and nobody off
-  /// screen stays picked.
+  /// After a change of what is listed: nobody filtered out stays picked.
   void _filtersChanged() {
-    _currentPage = 1;
+    _filtered = null;
     _pruneSelection();
     notifyListeners();
   }
@@ -264,47 +267,9 @@ class EmployeePermissionsProvider extends ChangeNotifier
     _filtersChanged();
   }
 
-  // ── Pages ─────────────────────────────────────────────────────────────────
-
-  int _currentPage = 1;
-  int _pageSize = PaginationUtils.defaultPageSize;
-
-  int get currentPage => _currentPage;
-  int get pageSize => _pageSize;
-  int get totalPages => math.max(1, (filtered.length / _pageSize).ceil());
-  bool get canGoPrevious => _currentPage > 1;
-  bool get canGoNext => _currentPage < totalPages;
-
-  /// The rows of the current page.
-  List<DirectoryEmployee> get employees =>
-      filtered.skip((_currentPage - 1) * _pageSize).take(_pageSize).toList();
-
-  void _clampPage() {
-    _currentPage = _currentPage.clamp(1, totalPages);
-    _pruneSelection();
-  }
-
-  void jumpToPage(int page) {
-    if (page < 1 || page > totalPages || page == _currentPage) return;
-    _currentPage = page;
-    _pruneSelection();
-    notifyListeners();
-  }
-
-  void goToFirstPage() => jumpToPage(1);
-  void goToPreviousPage() => jumpToPage(_currentPage - 1);
-  void goToNextPage() => jumpToPage(_currentPage + 1);
-  void goToLastPage() => jumpToPage(totalPages);
-
-  void changePageSize(int size) {
-    if (size == _pageSize) return;
-    _pageSize = size;
-    _filtersChanged();
-  }
-
   // ── Selection ─────────────────────────────────────────────────────────────
 
-  List<String> get selectableIds => [for (final e in employees) e.id];
+  List<String> get selectableIds => [for (final e in filtered) e.id];
 
   void _pruneSelection() => selectedIds.retainAll(selectableIds.toSet());
 
@@ -387,7 +352,6 @@ class EmployeePermissionsProvider extends ChangeNotifier
 
   @override
   Map<String, Object?>? captureNavigationState() => {
-    'page': _currentPage,
     'search': _search,
     'company': _companyId,
     'location': _locationId,
@@ -395,15 +359,14 @@ class EmployeePermissionsProvider extends ChangeNotifier
     'roles': _roleFilter,
   };
 
-  /// The page is clamped once the directory arrives.
   @override
   void restoreNavigationState(Map<String, Object?> state) {
-    _currentPage = state['page'] as int? ?? 1;
     _search = state['search'] as String? ?? '';
     _companyId = state['company'] as int?;
     _locationId = state['location'] as int?;
     _departmentId = state['department'] as int?;
     _roleFilter = state['roles'] as String?;
+    _filtered = null;
     notifyListeners();
   }
 
@@ -414,13 +377,12 @@ class EmployeePermissionsProvider extends ChangeNotifier
     _loadStatus = DataUiStatus.initial;
     _listError = null;
     _directory = const PermissionDirectory();
+    _filtered = null;
     _search = '';
     _companyId = null;
     _locationId = null;
     _departmentId = null;
     _roleFilter = null;
-    _currentPage = 1;
-    _pageSize = PaginationUtils.defaultPageSize;
     _historyStatus = DataUiStatus.initial;
     _historyError = null;
     _history = null;
