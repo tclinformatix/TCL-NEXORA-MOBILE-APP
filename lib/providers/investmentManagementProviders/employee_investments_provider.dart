@@ -121,14 +121,14 @@ class EmployeeInvestmentsProvider extends InvestmentsProviderBase
     _selectedEmployeeId = null;
     _filterEmployees.reset();
     notifyListeners();
-    await Future.wait([loadScopeFilterOptions(), fetchInvestments(page: 1)]);
+    await Future.wait([loadScopeFilterOptions(), fetchInvestments()]);
   }
 
   Future<void> selectEmployee(String? id) async {
     if (id == _selectedEmployeeId) return;
     _selectedEmployeeId = id;
     notifyListeners();
-    await fetchInvestments(page: 1);
+    await fetchInvestments();
   }
 
   Future<void> searchFilterEmployees(String query) async {
