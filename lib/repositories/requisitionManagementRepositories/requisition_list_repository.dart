@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:dio/dio.dart' show Response;
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/requisitionManagement/requisition_list_models.dart';
@@ -57,10 +58,9 @@ class RequisitionListRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
-    final params = <String, dynamic>{
-      'page_size': pageSize,
-    };
+    final params = <String, dynamic>{'page_size': pageSize};
     if (company != null) params['company'] = company;
     if (project != null) params['project'] = project;
     if (status != null) params['status'] = status;
@@ -81,6 +81,7 @@ class RequisitionListRepository {
       queryParams: params,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (response.statusCode != null &&
@@ -278,10 +279,7 @@ class RequisitionListRepository {
       path: ApiEndpoints.requisitionExportPdf,
       queryParameters: {'requisition_id': requisitionId},
     ).toString();
-    return _apiService.absoluteUrl(
-      backend: backend,
-      endpoint: endpoint,
-    );
+    return _apiService.absoluteUrl(backend: backend, endpoint: endpoint);
   }
 
   String buildRequisitionExportExcelUrl({required String requisitionId}) {
@@ -289,10 +287,7 @@ class RequisitionListRepository {
       path: ApiEndpoints.requisitionExportExcel,
       queryParameters: {'requisition_id': requisitionId},
     ).toString();
-    return _apiService.absoluteUrl(
-      backend: backend,
-      endpoint: endpoint,
-    );
+    return _apiService.absoluteUrl(backend: backend, endpoint: endpoint);
   }
 
   Future<AuditHistoryByIdResponse<RequisitionHistoryByIdData>>

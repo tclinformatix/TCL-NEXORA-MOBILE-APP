@@ -1,5 +1,6 @@
 import 'dart:developer';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/models/audit_history_models.dart';
@@ -16,6 +17,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 
 String _isoNow() => DateFormat("yyyy-MM-dd'T'HH:mm:ss").format(DateTime.now());
 
@@ -107,21 +109,19 @@ class ApprovedRequisitionListProvider extends ChangeNotifier
   // ── Statuses ──────────────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   // ── Errors ────────────────────────────────────────────────────────────────
 
   String? _utilsError;
-  String? _listError;
   String? _historyByIdError;
 
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get historyByIdError => _historyByIdError;
 
   // ── Utils data ────────────────────────────────────────────────────────────
@@ -171,24 +171,17 @@ class ApprovedRequisitionListProvider extends ChangeNotifier
 
   // ── List data ─────────────────────────────────────────────────────────────
 
-  List<RequisitionListItemModel> _requisitions = const [];
-  List<RequisitionListItemModel> get requisitions => _requisitions;
+  late final list = PagedList<RequisitionListItemModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load requisitions',
+  );
+  String? _searchQuery;
+  List<RequisitionListItemModel> get requisitions => list.items;
 
   RequisitionStatisticsModel? _statistics;
   RequisitionStatisticsModel? get statistics => _statistics;
-
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = 20;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
 
   // ── History ───────────────────────────────────────────────────────────────
 
@@ -303,134 +296,73 @@ class ApprovedRequisitionListProvider extends ChangeNotifier
   // ── Search ────────────────────────────────────────────────────────────────
 
   Future<void> handleSearch(String query) async {
-    if (query.isEmpty) {
-      await fetchRequisitions();
-      return;
-    }
-    await fetchRequisitions(searchQuery: query);
+    _searchQuery = query.trim().isEmpty ? null : query.trim();
+    await fetchRequisitions();
   }
 
-  void clearSearch() {
-    fetchRequisitions();
-  }
-
-  // ── Pagination ────────────────────────────────────────────────────────────
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchRequisitions(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchRequisitions(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchRequisitions(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchRequisitions(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchRequisitions(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchRequisitions(page: 1);
-  }
+  void clearSearch() => handleSearch('');
 
   // ── Fetch ─────────────────────────────────────────────────────────────────
 
-  Future<void> fetchRequisitions({String? searchQuery, int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchRequisitions(searchQuery: searchQuery, page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error)
-        await fetchRequisitions(searchQuery: searchQuery, page: 1);
-      return;
-    }
-    if (_listStatus == DataUiStatus.loading) return;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchRequisitions({bool silent = false}) async {
+    await list.refresh(silent: silent);
+  }
 
-    try {
-      final response = await _repository.fetchRequisitions(
-        company: _selectedCompanyId,
-        project: _selectedProjectCode,
-        status: 'Approved',
-        priority: _selectedPriority,
-        raisedForPo: _selectedRaisedForPo,
-        approvalDateFrom: _approvalDateFrom,
-        approvalDateTo: _approvalDateTo,
-        search: searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      _requisitions = response.results;
+  Future<PageResult<RequisitionListItemModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchRequisitions(
+      company: _selectedCompanyId,
+      project: _selectedProjectCode,
+      status: 'Approved',
+      priority: _selectedPriority,
+      raisedForPo: _selectedRaisedForPo,
+      approvalDateFrom: _approvalDateFrom,
+      approvalDateTo: _approvalDateTo,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    if (!cancel.isCancelled) {
       _statistics = response.statistics;
-      _currentPage = response.pagination.currentPage;
-      _totalPages = response.pagination.totalPages;
-      _listStatus = response.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(
-        e.message ?? 'Failed to load requisitions',
-        name: 'ApprovedRequisitionListProvider.fetchRequisitions.ApiException',
-      );
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load requisitions';
-      notifyListeners();
-    } catch (e) {
-      log(
-        e.toString(),
-        name: 'ApprovedRequisitionListProvider.fetchRequisitions.Exception',
-      );
-      _listStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
     }
+    return (
+      items: response.results,
+      count: response.pagination.totalCount,
+      totalPages: response.pagination.totalPages,
+    );
   }
 
   Future<void> deleteRequisition(String id) async {
-    _listStatus = DataUiStatus.loading;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
       final message = await _repository.deleteRequisition(id);
       CustomToast.showToast(message, type: ToastType.success);
-      _listStatus = DataUiStatus.loaded;
-      await fetchRequisitions();
+      list.isSaving = false;
+      await fetchRequisitions(silent: true);
     } on ApiException catch (e) {
       log(
         e.message ?? 'Failed to delete requisition',
         name: 'RequisitionListProvider.deleteRequisition',
       );
-      _listStatus = DataUiStatus.loaded;
+      list.isSaving = false;
       CustomToast.showToast(
         e.message ?? 'Failed to delete requisition',
         type: ToastType.error,
       );
-      notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'RequisitionListProvider.deleteRequisition');
-      _listStatus = DataUiStatus.loaded;
+      list.isSaving = false;
       CustomToast.showToast(
         'Network error. Please check your connection and try again.',
         type: ToastType.error,
       );
-      notifyListeners();
     }
   }
 
@@ -482,20 +414,9 @@ class ApprovedRequisitionListProvider extends ChangeNotifier
   }
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'project': _selectedProjectCode,
       'priority': _selectedPriority,
@@ -509,18 +430,13 @@ class ApprovedRequisitionListProvider extends ChangeNotifier
     _selectedProjectCode = state['project'] as String?;
     _selectedPriority = state['priority'] as String?;
     _selectedRaisedForPo = state['raisedForPo'] as bool?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   void resetDataAndState() {
-    _restoredPage = null;
-    _requisitions = const [];
+    list.reset();
+    _searchQuery = null;
     _statistics = null;
-    _listStatus = DataUiStatus.initial;
-    _listError = null;
-    _currentPage = null;
-    _totalPages = null;
     _selectedCompanyId = null;
     _selectedProjectCode = null;
     _selectedPriority = null;

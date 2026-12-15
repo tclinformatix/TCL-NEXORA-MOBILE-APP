@@ -30,7 +30,7 @@ import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
@@ -52,7 +52,6 @@ class RequisitionListScreen extends StatefulWidget {
 }
 
 class _RequisitionListScreenState extends State<RequisitionListScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
 
   final TextEditingController _filterProjectSearchController =
@@ -95,7 +94,6 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _filterProjectSearchController.dispose();
     _filterCreatedBySearchController.dispose();
@@ -171,23 +169,6 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
     return AppShell(
       currentRoute: AppRoutes.requisitionList,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.requisitions.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: provider.listStatus == DataUiStatus.loading
           ? null
           : provider.requisitions.isNotEmpty &&
@@ -226,108 +207,115 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: 'Requisition List',
-                  subtitle: provider.selectedCompany?.companyName,
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        bottom: 8,
-                        top: 6,
-                      ),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: 'Search requisitions...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: 'Requisition Filters',
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: Badge(
-                            isLabelVisible: provider.activeFilterCount > 0,
-                            label: Text('${provider.activeFilterCount}'),
-                            child: const Icon(Icons.filter_alt_rounded),
-                          ),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: 'Requisition List',
+                    subtitle: provider.selectedCompany?.companyName,
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          bottom: 8,
+                          top: 6,
                         ),
-                        onChanged: (v) => _onSearchChanged(v ?? ''),
-                        maxLines: 1,
-                      ),
-                    ),
-                  ),
-                  actions: provider.statistics != null
-                      ? [
-                          IconButton(
-                            tooltip: 'View Analytics',
-                            onPressed: () {
-                              showModalBottomSheet(
-                                context: context,
-                                useSafeArea: true,
-                                requestFocus: false,
-                                enableDrag: false,
-                                scrollControlDisabledMaxHeightRatio: 0.6,
-                                builder: (context) =>
-                                    const RequisitionAnalyticsModal(
-                                      analyticsContext:
-                                          RequisitionAnalyticsContext.list,
-                                    ),
-                              );
-                            },
-                            icon: const Icon(
-                              Icons.insert_chart_outlined_rounded,
+                        child: CustomTextFormField(
+                          controller: _searchController,
+                          hint: 'Search requisitions...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffix: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.close_rounded),
+                                )
+                              : null,
+                          suffixIcon: IconButton(
+                            tooltip: 'Requisition Filters',
+                            onPressed: () =>
+                                Scaffold.of(context).openEndDrawer(),
+                            icon: Badge(
+                              isLabelVisible: provider.activeFilterCount > 0,
+                              label: Text('${provider.activeFilterCount}'),
+                              child: const Icon(Icons.filter_alt_rounded),
                             ),
                           ),
-                        ]
-                      : null,
-                ),
-
-                if (!provider.hasViewPermission) ...[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: NoPermissionDialog(
-                      requiredPermission: PermissionCheckRequest(
-                        PermissionFeature.requisitionList,
-                        PermissionAction.view,
-                      ),
-                    ),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.loading ||
-                    provider.listStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 130),
-                  ),
-                ] else if (provider.listStatus == DataUiStatus.error) ...[
-                  SliverFillRemaining(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          provider.listError ?? 'Failed to load requisitions',
+                          onChanged: (v) => _onSearchChanged(v ?? ''),
+                          maxLines: 1,
                         ),
                       ),
                     ),
+                    actions: provider.statistics != null
+                        ? [
+                            IconButton(
+                              tooltip: 'View Analytics',
+                              onPressed: () {
+                                showModalBottomSheet(
+                                  context: context,
+                                  useSafeArea: true,
+                                  requestFocus: false,
+                                  enableDrag: false,
+                                  scrollControlDisabledMaxHeightRatio: 0.6,
+                                  builder: (context) =>
+                                      const RequisitionAnalyticsModal(
+                                        analyticsContext:
+                                            RequisitionAnalyticsContext.list,
+                                      ),
+                                );
+                              },
+                              icon: const Icon(
+                                Icons.insert_chart_outlined_rounded,
+                              ),
+                            ),
+                          ]
+                        : null,
                   ),
-                ] else if (provider.listStatus == DataUiStatus.empty) ...[
-                  _noItemsView(),
-                ] else if (provider.selectedCompany == null) ...[
-                  _noCompanySelectedView(),
-                ] else if (provider.listStatus == DataUiStatus.initial) ...[
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ] else ...[
-                  _buildListView(provider.requisitions, provider),
+
+                  if (!provider.hasViewPermission) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: NoPermissionDialog(
+                        requiredPermission: PermissionCheckRequest(
+                          PermissionFeature.requisitionList,
+                          PermissionAction.view,
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.loading ||
+                      provider.listStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 130,
+                      ),
+                    ),
+                  ] else if (provider.listStatus == DataUiStatus.error) ...[
+                    SliverFillRemaining(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            provider.listError ?? 'Failed to load requisitions',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                    _noItemsView(),
+                  ] else if (provider.selectedCompany == null) ...[
+                    _noCompanySelectedView(),
+                  ] else if (provider.listStatus == DataUiStatus.initial) ...[
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ] else ...[
+                    _buildListView(provider.requisitions, provider),
+                  ],
                 ],
-              ],
+              ),
             ),
           );
         },
@@ -339,20 +327,23 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
     List<RequisitionListItemModel> items,
     RequisitionListProvider provider,
   ) {
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: items.length,
-        itemBuilder: (context, index) => RequisitionListCard(
-          item: items[index],
-          hasAuditViewPermission: provider.hasAuditViewPermission,
-          hasDeletePermission: provider.hasDeletePermission,
-          hasRaiseForPoPermission: provider.hasRaiseRequisitionForPoPermission,
-          openAuditHistoryModal: _openHistoryModal,
-          deleteItem: () => provider.deleteRequisition(items[index].id),
-          onPoRaised: () => provider.fetchRequisitions(),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: items.length,
+          itemBuilder: (context, index) => RequisitionListCard(
+            item: items[index],
+            hasAuditViewPermission: provider.hasAuditViewPermission,
+            hasDeletePermission: provider.hasDeletePermission,
+            hasRaiseForPoPermission:
+                provider.hasRaiseRequisitionForPoPermission,
+            openAuditHistoryModal: _openHistoryModal,
+            deleteItem: () => provider.deleteRequisition(items[index].id),
+            onPoRaised: () => provider.fetchRequisitions(),
+          ),
         ),
-      ),
+        PagedListFooter(list: context.read<RequisitionListProvider>().list),
+      ],
     );
   }
 
@@ -650,7 +641,9 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                                     _filterDateFromController.text = formatted;
                                   });
                                   if (context.mounted) {
-                                    unawaited(provider.selectDateFrom(formatted));
+                                    unawaited(
+                                      provider.selectDateFrom(formatted),
+                                    );
                                   }
                                 }
                               },

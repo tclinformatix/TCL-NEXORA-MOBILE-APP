@@ -198,7 +198,9 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
     final provider = context.read<RequisitionDetailsProvider>();
     await provider.deleteRequisition(details.id);
     if (!mounted || provider.actionStatus != DataUiStatus.loaded) return;
-    await context.read<RequisitionListProvider>().fetchRequisitions();
+    await context.read<RequisitionListProvider>().fetchRequisitions(
+      silent: true,
+    );
     if (!mounted) return;
     AppRoutes.navigatorKey.currentState?.pop();
   }
@@ -219,13 +221,17 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
     final details = provider.requisitionDetails;
     if (details == null) return;
 
-    Widget exportButton({required String title, required IconData icon, required Function()? onPressed}) {
+    Widget exportButton({
+      required String title,
+      required IconData icon,
+      required Function()? onPressed,
+    }) {
       return Container(
         decoration: ShapeDecoration(
           shape: RoundedSuperellipseBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          color: Colors.blueGrey.withAlpha(60)
+          color: Colors.blueGrey.withAlpha(60),
         ),
         child: InkWell(
           onTap: onPressed,
@@ -236,12 +242,9 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
-                Icon(icon, size: 32,),
+                Icon(icon, size: 32),
                 const SizedBox(height: 8),
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                Text(title, style: Theme.of(context).textTheme.bodySmall),
               ],
             ),
           ),
@@ -268,7 +271,7 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
               Row(
                 spacing: 12,
                 children: [
-                  if (provider.hasExportPermission)...[
+                  if (provider.hasExportPermission) ...[
                     Expanded(
                       child: exportButton(
                         title: 'PDF',
@@ -281,7 +284,7 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
                     ),
                   ],
 
-                  if (provider.hasExcelExportPermission)...[
+                  if (provider.hasExcelExportPermission) ...[
                     Expanded(
                       child: exportButton(
                         title: 'Excel',
@@ -366,10 +369,7 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
                         title: "Requisition Details",
                         icon: Icons.info_outline_rounded,
                       ),
-                      TabHeader(
-                        title: "Line Items",
-                        icon: Icons.list_rounded,
-                      ),
+                      TabHeader(title: "Line Items", icon: Icons.list_rounded),
                     ],
                   ),
                 ),
