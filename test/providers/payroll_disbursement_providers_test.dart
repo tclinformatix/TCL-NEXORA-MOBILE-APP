@@ -471,6 +471,46 @@ void main() {
       expect(provider.allMatchingSelected, isTrue);
     });
 
+    test('as many ticks as matches is not everyone matching', () async {
+      final one = {'E001', 'E002', 'E003', 'E004', 'E005'};
+      final two = {'E011', 'E012', 'E013', 'E014', 'E015'};
+      final repo = FakePayrollDisbursementRepository()
+        ..groupMembers = {1: one, 2: two};
+      final provider = await _openRun(repo);
+      await provider.setToPayGroup(1);
+      provider.beginSelection();
+      await provider.toggleSelectAllMatching();
+      expect(provider.allMatchingSelected, isTrue);
+
+      await provider.setToPayGroup(2);
+      expect(provider.selectedCount, provider.toPay.count);
+      expect(provider.allMatchingSelected, isFalse);
+
+      // Adds the second group; the first keeps its ticks.
+      await provider.toggleSelectAllMatching();
+      expect(provider.selectedIds, {...one, ...two});
+      expect(provider.selectedRows, hasLength(10));
+      expect(provider.allMatchingSelected, isTrue);
+    });
+
+    test('everyone matching covers the rows not loaded yet', () async {
+      final repo = FakePayrollDisbursementRepository(people: 40);
+      final provider = await _openRun(repo);
+      expect(provider.toPay.items.length, lessThan(40));
+      provider.beginSelection();
+      provider.toPay.items.forEach(provider.toggleRow);
+      expect(provider.allMatchingSelected, isFalse);
+
+      await provider.toggleSelectAllMatching();
+      expect(provider.selectedCount, 40);
+      expect(provider.allMatchingSelected, isTrue);
+
+      // Somebody who is not on the loaded page.
+      provider.toggleRow(repo.records.last);
+      expect(provider.selectedCount, 39);
+      expect(provider.allMatchingSelected, isFalse);
+    });
+
     test('select all ticks nobody when the filter changes meanwhile', () async {
       final repo = FakePayrollDisbursementRepository()
         ..groupMembers = {

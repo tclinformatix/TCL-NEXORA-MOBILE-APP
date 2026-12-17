@@ -239,6 +239,7 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
     _paidEnd = '';
     _paidLocationId = null;
     _selectedRows.clear();
+    _selectedAll = null;
     resetSelectionMode();
     resetErpPickers();
     _disbursing = false;
@@ -540,6 +541,10 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
   final Map<String, PayrollDisbursementRecord> _selectedRows = {};
   bool _selectingAll = false;
 
+  /// What the last "Select all" covered: its filters, how many people matched
+  /// them and who was ticked.
+  ({Object filters, int total, Set<String> ids})? _selectedAll;
+
   /// Everyone ticked, across pages and filters.
   List<PayrollDisbursementRecord> get selectedRows =>
       _selectedRows.values.toList(growable: false);
@@ -549,9 +554,21 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
   double get selectedOutstanding =>
       _selectedRows.values.fold(0, (sum, r) => sum + r.outstanding);
 
-  /// Every person the current filter matches is ticked.
-  bool get allMatchingSelected =>
-      toPay.count > 0 && selectedCount >= toPay.count;
+  /// Every person the current filter matches is ticked. The ticks are kept
+  /// across filters, so as many ticks as matches does not prove it: either the
+  /// whole list is loaded, or a "Select all" under this filter covered it.
+  bool get allMatchingSelected {
+    if (toPay.status != DataUiStatus.loaded) return false;
+    if (!toPay.items.every((r) => !r.isPayable || isSelected(r.employeeId))) {
+      return false;
+    }
+    if (toPay.items.length >= toPay.count) return hasSelection;
+    final all = _selectedAll;
+    return all != null &&
+        all.filters == _toPayFilters &&
+        all.total >= toPay.count &&
+        selectedIds.containsAll(all.ids);
+  }
 
   bool get canSelect => canPay || canHold;
 
@@ -575,11 +592,13 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
 
   void endSelection() {
     _selectedRows.clear();
+    _selectedAll = null;
     exitSelectionMode();
   }
 
   void clearSelection() {
     _selectedRows.clear();
+    _selectedAll = null;
     deselectAll();
   }
 
@@ -613,7 +632,8 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
       (_runId, _toPayState, _toPayLocationId, _toPayGroupId, _toPaySearch);
 
   /// Ticks everyone the current filter and search match, whatever page they
-  /// are on, or clears them when they are all ticked already.
+  /// are on, beside those ticked under other filters. When they are all ticked
+  /// already, clears every tick.
   Future<void> toggleSelectAllMatching() async {
     if (allMatchingSelected) {
       clearSelection();
@@ -639,14 +659,17 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
         notifyListeners();
         return;
       }
-      _selectedRows
-        ..clear()
-        ..addEntries(
-          everyone.records
-              .where((r) => r.isPayable)
-              .map((r) => MapEntry(r.employeeId, r)),
-        );
-      selectAll(_selectedRows.keys);
+      final matching = {
+        for (final r in everyone.records)
+          if (r.isPayable) r.employeeId: r,
+      };
+      _selectedRows.addAll(matching);
+      _selectedAll = (
+        filters: asked,
+        total: everyone.records.length,
+        ids: matching.keys.toSet(),
+      );
+      selectAll(_selectedRows.keys.toList());
     } on ApiException catch (e) {
       CustomToast.showToast(
         e.message ?? 'Could not select everyone',

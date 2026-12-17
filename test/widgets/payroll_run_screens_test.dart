@@ -22,6 +22,7 @@ import 'package:nexora/screens/payroll/payroll_run_details_screen.dart';
 import 'package:nexora/screens/payroll/payroll_run_screen.dart';
 import 'package:nexora/screens/payroll/utils/payroll_run_widgets.dart';
 import 'package:nexora/utils/permission_registry.dart';
+import 'package:nexora/widgets/charts/app_charts.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
@@ -236,6 +237,39 @@ void main() {
       );
       expect(find.text('Employees: 40', findRichText: true), findsOneWidget);
       expect(repo.listQueries.single['company_id'], 7);
+    });
+
+    testWidgets('a tap on the progress bar opens the run', (tester) async {
+      var opened = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PayrollRunListCard(
+              run: PayrollRunListItem.fromJson(
+                payrollRunListJson(
+                  id: 2,
+                  name: 'February Payroll',
+                  status: 'APPROVED',
+                  disbursement: {
+                    'net_total': '900000.00',
+                    'paid_total': '450000.00',
+                    'held_amount': '0.00',
+                    'partial_count': 1,
+                    'held_count': 0,
+                  },
+                ),
+              ),
+              onTap: () => opened++,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tapAt(tester.getCenter(find.byType(AppStackedBarChart)));
+      await tester.pumpAndSettle();
+
+      expect(opened, 1);
     });
 
     testWidgets('the cards keep clear of the screen edges', (tester) async {

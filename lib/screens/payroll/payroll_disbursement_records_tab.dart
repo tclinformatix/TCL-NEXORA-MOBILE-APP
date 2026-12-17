@@ -262,6 +262,7 @@ class _PayrollToPayTabState extends State<PayrollToPayTab>
                   child: SelectionModeBar(
                     selectedCount: provider.selectedCount,
                     selectableCount: list.count,
+                    allSelected: provider.allMatchingSelected,
                     onToggleSelectAll: provider.toggleSelectAllMatching,
                     onCancel: provider.endSelection,
                   ),

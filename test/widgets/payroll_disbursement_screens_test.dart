@@ -18,6 +18,7 @@ import 'package:nexora/screens/payroll/payroll_disbursement_screen.dart';
 import 'package:nexora/screens/payroll/utils/payroll_disbursement_cards.dart';
 import 'package:nexora/screens/payroll/payroll_run_overview_tab.dart'
     show PayrollEmergencyBanner;
+import 'package:nexora/widgets/charts/app_charts.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/infinite_scroll.dart';
@@ -157,6 +158,28 @@ void main() {
       expect(find.text('May 2026 Payroll'), findsOneWidget);
       expect(find.text('April 2026 Payroll'), findsOneWidget);
       expect(find.text('Still to pay'), findsNWidgets(2));
+    });
+
+    testWidgets('a tap on the progress bar opens the run', (tester) async {
+      _tallPhone(tester);
+      var opened = 0;
+      await tester.pumpWidget(
+        _app(
+          repo: FakePayrollDisbursementRepository(),
+          home: Scaffold(
+            body: PayrollRunCard(
+              run: PayrollDisbursementRun.fromJson(disbursementRunJson()),
+              onTap: () => opened++,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tapAt(tester.getCenter(find.byType(AppStackedBarChart)));
+      await tester.pumpAndSettle();
+
+      expect(opened, 1);
     });
 
     testWidgets('the KPI tiles are a sheet behind the overview icon', (

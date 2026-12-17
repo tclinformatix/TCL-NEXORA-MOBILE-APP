@@ -65,15 +65,20 @@ class PayrollProgressSummary extends StatelessWidget {
       spacing: 2,
       children: [
         [paidTotal, heldAmount, remaining].where((e) => e > 0).isNotEmpty
-            ? AppStackedBarChart(
-                fallbackColor: Colors.grey,
-                height: compact ? 20 : 34,
-                barHeight: compact ? 10 : 16,
-                showLegend: !compact,
-                forceEmpty: false,
-                // emptyLabel: 'Nothing to pay',
-                valueFormatter: (v) => payrollMoney(v),
-                data: data,
+            // On a list card a tap on the bar must open the card: the chart
+            // would keep it for its tooltip.
+            ? IgnorePointer(
+                ignoring: compact,
+                child: AppStackedBarChart(
+                  fallbackColor: Colors.grey,
+                  height: compact ? 20 : 34,
+                  barHeight: compact ? 10 : 16,
+                  showLegend: !compact,
+                  forceEmpty: false,
+                  // emptyLabel: 'Nothing to pay',
+                  valueFormatter: (v) => payrollMoney(v),
+                  data: data,
+                ),
               )
             : Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
