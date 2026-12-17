@@ -456,6 +456,36 @@ void main() {
       expect(provider.selectedCount, lessThan(25));
     });
 
+    test('select all ticks nobody outside the payroll group filter', () async {
+      final repo = FakePayrollDisbursementRepository()
+        ..groupMembers = {
+          7: {'E002', 'E005'},
+        };
+      final provider = await _openRun(repo);
+      await provider.setToPayGroup(7);
+      provider.beginSelection();
+
+      await provider.toggleSelectAllMatching();
+
+      expect(provider.selectedRows.map((r) => r.employeeId), ['E002', 'E005']);
+      expect(provider.allMatchingSelected, isTrue);
+    });
+
+    test('select all ticks nobody when the filter changes meanwhile', () async {
+      final repo = FakePayrollDisbursementRepository()
+        ..groupMembers = {
+          7: {'E002', 'E005'},
+        };
+      final provider = await _openRun(repo);
+      provider.beginSelection();
+
+      final selecting = provider.toggleSelectAllMatching();
+      await Future.wait([provider.setToPayGroup(7), selecting]);
+
+      expect(provider.selectedCount, 0);
+      expect(provider.selectingAll, isFalse);
+    });
+
     testWidgets(
       'a disbursement pays the batch, clears the ticks and refreshes',
       (tester) async {

@@ -608,6 +608,10 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
     }
   }
 
+  /// Everything that narrows the To Pay list, to tell whether it changed.
+  (int?, String, int?, int?, String) get _toPayFilters =>
+      (_runId, _toPayState, _toPayLocationId, _toPayGroupId, _toPaySearch);
+
   /// Ticks everyone the current filter and search match, whatever page they
   /// are on, or clears them when they are all ticked already.
   Future<void> toggleSelectAllMatching() async {
@@ -619,13 +623,22 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
     if (runId == null || _selectingAll) return;
     _selectingAll = true;
     notifyListeners();
+    final asked = _toPayFilters;
     try {
       final everyone = await _repository.fetchRecords(
         runId,
         state: _toPayState,
         locationId: _toPayLocationId,
+        payrollGroupId: _toPayGroupId,
         search: _toPaySearch,
       );
+      // The filter moved on while this was loading: these are no longer the
+      // people on screen, so ticking them would pay the wrong ones.
+      if (asked != _toPayFilters) {
+        _selectingAll = false;
+        notifyListeners();
+        return;
+      }
       _selectedRows
         ..clear()
         ..addEntries(

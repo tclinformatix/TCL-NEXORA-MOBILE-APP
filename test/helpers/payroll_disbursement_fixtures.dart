@@ -363,6 +363,9 @@ class FakePayrollDisbursementRepository extends Fake
   /// The company's active payroll groups (the records filter).
   List<PayrollGroupOption> payrollGroups = const [];
 
+  /// Who is in each payroll group; a group not listed here filters nothing.
+  Map<int, Set<String>> groupMembers = const {};
+
   @override
   Future<List<PayrollGroupOption>> fetchPayrollGroups(int companyId) async =>
       payrollGroups;
@@ -392,6 +395,7 @@ class FakePayrollDisbursementRepository extends Fake
       for (final r in records)
         if (_inState(r, state) &&
             (locationId == null || r.locationId == locationId) &&
+            (groupMembers[payrollGroupId]?.contains(r.employeeId) ?? true) &&
             (needle.isEmpty ||
                 r.employeeFullName.toLowerCase().contains(needle) ||
                 r.employeeId.toLowerCase().contains(needle) ||
