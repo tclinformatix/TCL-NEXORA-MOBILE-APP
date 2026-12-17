@@ -35,11 +35,7 @@ class TemplateEditorView extends StatefulWidget {
 class _TemplateEditorViewState extends State<TemplateEditorView> {
   /// The sheet's three resting heights, as a fraction of the screen under the
   /// app bar: peeking (just the tabs), the default split, and tall.
-  ///
-  /// The peek is scaled by the pixel ratio (tuned at 2.875) so the tab strip
-  /// keeps roughly the same physical height on denser or coarser screens.
-  double get _peekSize =>
-      0.15 * (MediaQuery.devicePixelRatioOf(context) / 2.875);
+  static const double _peekSize = 0.15;
   static const double _defaultSize = 0.45;
   static const double _expandedSize = 0.85;
 

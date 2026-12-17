@@ -20,8 +20,7 @@ Finder _tab(String label) => find.descendant(
   matching: find.textContaining(label),
 );
 
-/// The analytics tiles size themselves by the screen's pixel ratio, so the view
-/// is given a phone's.
+/// Opens the insights screen on a tall phone-width view.
 Future<EmployeeFakes> _openInsights(
   WidgetTester tester, {
   Set<String> denied = const {},
@@ -29,14 +28,6 @@ Future<EmployeeFakes> _openInsights(
   tester.view.physicalSize = const Size(420 * 2.875, 4000 * 2.875);
   tester.view.devicePixelRatio = 2.875;
   addTearDown(tester.view.reset);
-  // The KPI tiles overflow by a few pixels under the test font, as they do
-  // wherever they are used.
-  final original = FlutterError.onError;
-  FlutterError.onError = (details) {
-    if (details.exceptionAsString().contains('overflowed')) return;
-    original?.call(details);
-  };
-  addTearDown(() => FlutterError.onError = original);
   final fakes = EmployeeFakes();
   await tester.pumpWidget(
     employeeApp(fakes, home: const HierarchyInsightsScreen(), denied: denied),

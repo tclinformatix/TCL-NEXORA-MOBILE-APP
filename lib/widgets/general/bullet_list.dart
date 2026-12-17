@@ -11,7 +11,6 @@ class BulletList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final displaySizeRatio = 2.875 / MediaQuery.devicePixelRatioOf(context);
     final fontSizeRatio = 16 / MediaQuery.textScalerOf(context).scale(
       Theme.of(context).textTheme.bodyMedium!.fontSize!,
     );
@@ -19,7 +18,7 @@ class BulletList extends StatelessWidget {
       fontSize: fontSize,
       color: color,
     );
-    final bulletSize = resolvedTextStyle!.apply(fontSizeFactor: 0.5).fontSize! * displaySizeRatio * (1/fontSizeRatio);
+    final bulletSize = resolvedTextStyle!.apply(fontSizeFactor: 0.5).fontSize! * (1/fontSizeRatio);
     return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: items.map((e) => Padding(

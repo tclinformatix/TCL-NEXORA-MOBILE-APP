@@ -121,17 +121,31 @@ class _HierarchyInsightsScreenState extends State<HierarchyInsightsScreen>
 
   // ── Build ─────────────────────────────────────────────────────────────────
 
+  /// The height of a switch label, which grows with the user's text size.
+  /// Rounded up: a fraction of a pixel too little is an overflow.
+  static double _labelHeight(BuildContext context) {
+    final painter = TextPainter(
+      text: TextSpan(text: 'Integrity', style: _SegmentLabel.style(context)),
+      textScaler: MediaQuery.textScalerOf(context),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final height = painter.height.ceilToDouble();
+    painter.dispose();
+    return height;
+  }
+
+  /// What the switch adds around its label: the label's own padding (4 + 4)
+  /// and the control's (2 + 2).
+  static const double _switchPadding = 12;
+
+  /// A [TabHeader] and the indicator under it.
+  static const double _tabBarHeight = 42;
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<HierarchyInsightsProvider>();
     final integrity = _mode == _Mode.integrity;
-    final displaySizeRatio = 2.875 / MediaQuery.devicePixelRatioOf(context);
-    final fontSizeRatio =
-        16 /
-        MediaQuery.textScalerOf(
-          context,
-        ).scale(Theme.of(context).textTheme.bodyMedium!.fontSize!);
-    final spacingMultiplier = 1 / (displaySizeRatio * fontSizeRatio);
+    final switchHeight = _labelHeight(context) + _switchPadding;
 
     return AppShell(
       currentRoute: AppRoutes.employeeHierarchy,
@@ -168,8 +182,8 @@ class _HierarchyInsightsScreenState extends State<HierarchyInsightsScreen>
                   ? PreferredSize(
                       preferredSize: Size.fromHeight(
                         integrity
-                            ? kToolbarHeight + (29 * spacingMultiplier)
-                            : (kToolbarHeight * spacingMultiplier) - 9,
+                            ? switchHeight + 8 + _tabBarHeight
+                            : switchHeight + 12,
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -466,15 +480,17 @@ class _SegmentLabel extends StatelessWidget {
 
   const _SegmentLabel(this.label);
 
+  static TextStyle? style(BuildContext context) => Theme.of(
+    context,
+  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600);
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Text(
         label,
-        style: Theme.of(
-          context,
-        ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+        style: style(context),
       ),
     );
   }

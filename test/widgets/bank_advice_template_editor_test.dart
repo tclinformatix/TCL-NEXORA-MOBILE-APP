@@ -25,7 +25,6 @@ Future<FakeBankAdviceRepository> _open(
   BankAdviceTemplateModel? template,
   bool canSave = true,
 }) async {
-  // The sheet's peek height is scaled by the pixel ratio (tuned at 2.875).
   tester.view.physicalSize = const Size(420, 2400) * _pixelRatio;
   tester.view.devicePixelRatio = _pixelRatio;
   addTearDown(tester.view.reset);

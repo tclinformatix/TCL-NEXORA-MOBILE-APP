@@ -21,8 +21,6 @@ Future<FakeMyAdvanceRepository> _open(
   WidgetTester tester, {
   FakeMyAdvanceRepository? repository,
   Set<String> denied = const {},
-  // `KpiGrid` sizes its tiles from the pixel ratio (2.875 is its baseline), so
-  // the totals sheet is only laid out as on a phone at a phone's ratio.
   double pixelRatio = 1,
 }) async {
   tester.view.physicalSize = Size(420 * pixelRatio, 2400 * pixelRatio);
