@@ -15,6 +15,7 @@ import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/infinite_scroll.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -67,7 +68,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
   }) async {
     final provider = context.read<BoqManagementProvider>();
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -99,7 +100,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -112,7 +113,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
   }
 
   void _openHistoryByIdModal(BuildContext context, {required String id}) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

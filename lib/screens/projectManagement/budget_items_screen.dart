@@ -22,6 +22,7 @@ import 'package:nexora/widgets/general/infinite_scroll.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/projectManagement/budget/budget_items_models.dart';
@@ -79,7 +80,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
   }) async {
     final provider = context.read<BudgetItemsProvider>();
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -98,7 +99,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -296,7 +297,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                               ),
                             ),
                             onAuditHistory: (context, line) =>
-                                showModalBottomSheet(
+                                showAppSheet(
                                   context: context,
                                   useSafeArea: true,
                                   isScrollControlled: true,
