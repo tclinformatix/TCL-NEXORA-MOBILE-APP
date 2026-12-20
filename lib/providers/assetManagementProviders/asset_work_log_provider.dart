@@ -61,18 +61,23 @@ class AssetWorkLogListProvider extends AssetLogListProvider<WorkLogRow> {
       totals = WorkTotals.fromJson(page.raw);
 
   @override
+  Object idOf(WorkLogRow row) => row.id;
+
+  @override
   Future<AssetPage<WorkLogRow>> fetchPage({
     required String companyId,
     required Map<String, String> filters,
     String? search,
     required int page,
     required int pageSize,
+    required CancelToken cancel,
   }) => repository.fetchWorkLogs(
     companyId: companyId,
     filters: filters,
     search: search,
     page: page,
     pageSize: pageSize,
+    cancelToken: cancel,
   );
 
   @override

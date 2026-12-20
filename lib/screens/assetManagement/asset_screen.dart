@@ -22,7 +22,7 @@ import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/asset_form_modals.dart';
@@ -56,7 +56,6 @@ class _ListPageState extends State<_ListPage> {
   late final AssetListProvider _provider = context.read<AssetListProvider>();
 
   final _searchController = TextEditingController();
-  final _jumpController = TextEditingController();
   Timer? _searchDebounce;
 
   late final _categorySearch = DebouncedSearchController(
@@ -106,7 +105,6 @@ class _ListPageState extends State<_ListPage> {
   void dispose() {
     _searchDebounce?.cancel();
     _searchController.dispose();
-    _jumpController.dispose();
     for (final controller in _pickers.values) {
       controller.dispose();
     }
@@ -148,13 +146,13 @@ class _ListPageState extends State<_ListPage> {
   Future<void> _open(String id) async {
     await openAsset(id);
     // It may have been changed or deleted there.
-    if (mounted) await _provider.fetch();
+    if (mounted) await _provider.fetch(silent: true);
   }
 
   Future<void> _create() async {
     final id = await showAssetCreate(context, companyId: _provider.companyId!);
     if (id == null || !mounted) return;
-    await _provider.fetch(page: 1);
+    await _provider.fetch();
     if (mounted && id.isNotEmpty) await _open(id);
   }
 
@@ -180,28 +178,10 @@ class _ListPageState extends State<_ListPage> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AssetListProvider>();
-    final showList = provider.rows.isNotEmpty;
 
     return AppShell(
       currentRoute: AppRoutes.asset,
       endDrawer: _filters(),
-      bottomNavBar: showList
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage,
-              totalPages: provider.totalPages,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: () => provider.jumpToPage(provider.currentPage - 1),
-              onNext: () => provider.jumpToPage(provider.currentPage + 1),
-              onFirst: () => provider.jumpToPage(1),
-              onLast: () => provider.jumpToPage(provider.totalPages),
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: provider.utilsStatus != DataUiStatus.loaded
           ? null
           : assetFab([
@@ -227,46 +207,49 @@ class _ListPageState extends State<_ListPage> {
       child: Builder(
         builder: (context) => RefreshIndicator(
           onRefresh: _load,
-          child: CustomScrollView(
-            key: const PageStorageKey('assets'),
-            slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                title: 'Assets',
-                subtitle: provider.company?.companyName,
-                appBarBottomWidget: PreferredSize(
-                  preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-                    child: CustomTextFormField(
-                      controller: _searchController,
-                      hint: 'Search assets...',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffix: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              tooltip: 'Clear search',
-                              onPressed: _clearSearch,
-                              icon: const Icon(Icons.close_rounded),
-                            )
-                          : null,
-                      suffixIcon: IconButton(
-                        tooltip: 'Filters',
-                        onPressed: () => Scaffold.of(context).openEndDrawer(),
-                        icon: Badge(
-                          isLabelVisible: provider.activeFilterCount > 0,
-                          label: Text('${provider.activeFilterCount}'),
-                          child: const Icon(Icons.filter_alt_rounded),
+          child: InfiniteScroll(
+            list: provider.list,
+            child: CustomScrollView(
+              key: const PageStorageKey('assets'),
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: 'Assets',
+                  subtitle: provider.company?.companyName,
+                  appBarBottomWidget: PreferredSize(
+                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                      child: CustomTextFormField(
+                        controller: _searchController,
+                        hint: 'Search assets...',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffix: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                tooltip: 'Clear search',
+                                onPressed: _clearSearch,
+                                icon: const Icon(Icons.close_rounded),
+                              )
+                            : null,
+                        suffixIcon: IconButton(
+                          tooltip: 'Filters',
+                          onPressed: () => Scaffold.of(context).openEndDrawer(),
+                          icon: Badge(
+                            isLabelVisible: provider.activeFilterCount > 0,
+                            label: Text('${provider.activeFilterCount}'),
+                            child: const Icon(Icons.filter_alt_rounded),
+                          ),
                         ),
+                        onChanged: (v) => _onSearchChanged(v ?? ''),
+                        maxLines: 1,
                       ),
-                      onChanged: (v) => _onSearchChanged(v ?? ''),
-                      maxLines: 1,
                     ),
                   ),
                 ),
-              ),
-              ..._body(provider),
-            ],
+                ..._body(provider),
+              ],
+            ),
           ),
         ),
       ),
@@ -459,7 +442,7 @@ class _ListPageState extends State<_ListPage> {
       ],
       _ => [
         SliverPadding(
-          padding: const EdgeInsets.only(top: 4, bottom: 72),
+          padding: const EdgeInsets.only(top: 4),
           sliver: SliverList.builder(
             itemCount: provider.rows.length,
             itemBuilder: (context, index) {
@@ -468,6 +451,7 @@ class _ListPageState extends State<_ListPage> {
             },
           ),
         ),
+        PagedListFooter(list: provider.list),
       ],
     };
   }

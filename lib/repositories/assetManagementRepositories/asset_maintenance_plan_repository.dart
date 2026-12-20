@@ -14,6 +14,7 @@ class AssetMaintenancePlanRepository extends AssetApiRepository {
     String? search,
     int? page,
     int? pageSize,
+    CancelToken? cancelToken,
   }) async => AssetPage.fromJson(
     await getJson(ApiEndpoints.assetMaintenancePlanFetch, {
       'company_id': companyId,
@@ -21,7 +22,7 @@ class AssetMaintenancePlanRepository extends AssetApiRepository {
       'search': ?search,
       'page': ?page,
       'page_size': ?pageSize,
-    }),
+    }, cancelToken),
     MaintenancePlanRow.fromJson,
   );
 

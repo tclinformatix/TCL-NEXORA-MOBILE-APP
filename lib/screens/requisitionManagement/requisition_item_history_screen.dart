@@ -10,7 +10,7 @@ import '../../utils/common_primitives.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_bottom_sheet.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'details/requisition_details_common.dart';
 import 'utils/requisition_widgets.dart';
@@ -50,8 +50,6 @@ class _ItemHistoryView extends StatefulWidget {
 }
 
 class _ItemHistoryViewState extends State<_ItemHistoryView> {
-  final _jumpController = TextEditingController();
-
   RequisitionItemHistoryProvider get _provider =>
       context.read<RequisitionItemHistoryProvider>();
 
@@ -61,12 +59,6 @@ class _ItemHistoryViewState extends State<_ItemHistoryView> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _provider.load();
     });
-  }
-
-  @override
-  void dispose() {
-    _jumpController.dispose();
-    super.dispose();
   }
 
   void _openFilters() {
@@ -159,70 +151,54 @@ class _ItemHistoryViewState extends State<_ItemHistoryView> {
   Widget build(BuildContext context) {
     final provider = context.watch<RequisitionItemHistoryProvider>();
     return Scaffold(
-      bottomNavigationBar: provider.rows.isEmpty
-          ? null
-          : SafeArea(
-              child: PaginationNavigationWidget(
-                currentPage: provider.currentPage,
-                totalPages: provider.totalPages,
-                pageSize: provider.pageSize,
-                onPageSizeChanged: provider.changePageSize,
-                canGoPrevious: provider.currentPage > 1,
-                canGoNext: provider.currentPage < provider.totalPages,
-                onPrevious: () => provider.goToPage(provider.currentPage - 1),
-                onNext: () => provider.goToPage(provider.currentPage + 1),
-                onFirst: () => provider.goToPage(1),
-                onLast: () => provider.goToPage(provider.totalPages),
-                jumpToPage: provider.goToPage,
-                isLoading: provider.listStatus == DataUiStatus.loading,
-                jumpController: _jumpController,
-              ),
-            ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: provider.load,
-          child: CustomScrollView(
-            slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                leading: IconButton(
-                  tooltip: 'Back',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                ),
-                title: 'Item History',
-                subtitle: widget.itemName,
-                actions: [
-                  IconButton(
-                    tooltip: 'History Filters',
-                    onPressed: _openFilters,
-                    icon: Badge(
-                      isLabelVisible: provider.activeFilterCount > 0,
-                      label: Text('${provider.activeFilterCount}'),
-                      child: const Icon(Icons.filter_alt_rounded),
+          child: InfiniteScroll(
+            list: provider.list,
+            child: CustomScrollView(
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  leading: IconButton(
+                    tooltip: 'Back',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                  ),
+                  title: 'Item History',
+                  subtitle: widget.itemName,
+                  actions: [
+                    IconButton(
+                      tooltip: 'History Filters',
+                      onPressed: _openFilters,
+                      icon: Badge(
+                        isLabelVisible: provider.activeFilterCount > 0,
+                        label: Text('${provider.activeFilterCount}'),
+                        child: const Icon(Icons.filter_alt_rounded),
+                      ),
                     ),
-                  ),
-                  PopupMenuButton<bool>(
-                    tooltip: 'Export History',
-                    enabled: !provider.isExporting,
-                    icon: provider.isExporting
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.file_download_outlined),
-                    onSelected: (excel) => provider.export(excel: excel),
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: false, child: Text('Export PDF')),
-                      PopupMenuItem(value: true, child: Text('Export Excel')),
-                    ],
-                  ),
-                ],
-              ),
-              SliverToBoxAdapter(child: _summary(provider)),
-              ..._rows(provider),
-            ],
+                    PopupMenuButton<bool>(
+                      tooltip: 'Export History',
+                      enabled: !provider.isExporting,
+                      icon: provider.isExporting
+                          ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.file_download_outlined),
+                      onSelected: (excel) => provider.export(excel: excel),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: false, child: Text('Export PDF')),
+                        PopupMenuItem(value: true, child: Text('Export Excel')),
+                      ],
+                    ),
+                  ],
+                ),
+                SliverToBoxAdapter(child: _summary(provider)),
+                ..._rows(provider),
+              ],
+            ),
           ),
         ),
       ),
@@ -340,6 +316,7 @@ class _ItemHistoryViewState extends State<_ItemHistoryView> {
             itemBuilder: (context, index) => _row(provider.rows[index]),
           ),
         ),
+        PagedListFooter(list: provider.list, bottomPadding: 16),
       ],
     };
   }

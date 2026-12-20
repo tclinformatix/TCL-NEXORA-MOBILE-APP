@@ -8,16 +8,15 @@ import '../../../providers/requisitionManagementProviders/requisition_list_provi
 /// it changed something.
 Future<bool> applyToRequisition(
   BuildContext context,
-  Future<bool> Function() action, {
-  bool afterDelete = false,
-}) async {
+  Future<bool> Function() action,
+) async {
   // Read before awaiting: the tab that asked may be gone by then.
   final list = context.read<RequisitionListProvider>();
   final approved = context.read<ApprovedRequisitionListProvider>();
   final done = await action();
   if (done) {
-    list.refreshList(afterDelete: afterDelete);
-    approved.refreshList(afterDelete: afterDelete);
+    list.refreshList();
+    approved.refreshList();
   }
   return done;
 }

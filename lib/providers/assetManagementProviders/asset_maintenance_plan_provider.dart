@@ -34,18 +34,23 @@ class AssetMaintenancePlanListProvider
   Future<void> loadOptions() => options.assets.load();
 
   @override
+  Object idOf(MaintenancePlanRow row) => row.id;
+
+  @override
   Future<AssetPage<MaintenancePlanRow>> fetchPage({
     required String companyId,
     required Map<String, String> filters,
     String? search,
     required int page,
     required int pageSize,
+    required CancelToken cancel,
   }) => repository.fetchMaintenancePlans(
     companyId: companyId,
     filters: filters,
     search: search,
     page: page,
     pageSize: pageSize,
+    cancelToken: cancel,
   );
 
   @override

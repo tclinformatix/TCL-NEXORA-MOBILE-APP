@@ -16,13 +16,14 @@ class AssetRepository extends AssetApiRepository {
     String? search,
     int? page,
     int? pageSize,
+    CancelToken? cancelToken,
   }) async => AssetPage.fromJson(
     await getJson(ApiEndpoints.assetFetch(companyId), {
       ...filters,
       'search': ?search,
       'page': ?page,
       'page_size': ?pageSize,
-    }),
+    }, cancelToken),
     AssetRow.fromJson,
   );
 

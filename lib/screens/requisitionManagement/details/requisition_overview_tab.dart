@@ -136,11 +136,7 @@ class _RequisitionOverviewTabState extends State<RequisitionOverviewTab> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    final deleted = await applyToRequisition(
-      context,
-      provider.delete,
-      afterDelete: true,
-    );
+    final deleted = await applyToRequisition(context, provider.delete);
     if (deleted) navigator.pop();
   }
 

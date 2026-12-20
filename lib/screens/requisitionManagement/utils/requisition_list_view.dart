@@ -25,7 +25,7 @@ import '../../../widgets/filters/feature_filter_drawer.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/custom_sliver_app_bar.dart';
 import '../../../widgets/general/no_permission.dart';
-import '../../../widgets/general/pagination_navigation_widget.dart';
+import '../../../widgets/general/infinite_scroll.dart';
 import '../../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../app_shell.dart';
 import '../modals/requisition_action_modals.dart';
@@ -44,7 +44,6 @@ class RequisitionListView<P extends RequisitionListProvider>
 
 class _RequisitionListViewState<P extends RequisitionListProvider>
     extends State<RequisitionListView<P>> {
-  final _jumpController = TextEditingController();
   final _searchController = TextEditingController();
   late final DebouncedSearchController _projectSearch;
   late final DebouncedSearchController _creatorSearch;
@@ -96,13 +95,12 @@ class _RequisitionListViewState<P extends RequisitionListProvider>
     if (!mounted || !provider.hasViewPermission) return;
     await provider.fetchUtils(force: force);
     if (!mounted) return;
-    await provider.fetchRequisitions(page: force ? provider.currentPage : null);
+    await provider.fetchRequisitions(silent: force);
   }
 
   @override
   void dispose() {
     _searchDebounce?.cancel();
-    _jumpController.dispose();
     _searchController.dispose();
     _projectSearch.dispose();
     _creatorSearch.dispose();
@@ -252,77 +250,63 @@ class _RequisitionListViewState<P extends RequisitionListProvider>
           ? AppRoutes.approvedRequisitionList
           : AppRoutes.requisitionList,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.requisitions.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: _buildFab(provider),
       child: Builder(
         builder: (context) => RefreshIndicator(
           onRefresh: () => _load(provider, force: true),
-          child: CustomScrollView(
-            key: PageStorageKey(
-              _isApproved ? 'approved_requisitions' : 'requisition_list',
-            ),
-            slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                title: title,
-                subtitle: provider.company?.companyName,
-                actions: [
-                  if (provider.hasViewPermission)
-                    IconButton(
-                      tooltip: 'Requisition Analytics',
-                      onPressed: _openAnalytics,
-                      icon: const Icon(Icons.analytics_outlined),
-                    ),
-                ],
-                appBarBottomWidget: PreferredSize(
-                  preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-                    child: CustomTextFormField(
-                      controller: _searchController,
-                      hint: 'Search by number, description, project...',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffix: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              tooltip: 'Clear search',
-                              onPressed: _clearSearch,
-                              icon: const Icon(Icons.close_rounded),
-                            )
-                          : null,
-                      suffixIcon: IconButton(
-                        tooltip: 'Requisition Filters',
-                        onPressed: () => Scaffold.of(context).openEndDrawer(),
-                        icon: Badge(
-                          isLabelVisible: provider.activeFilterCount > 0,
-                          label: Text('${provider.activeFilterCount}'),
-                          child: const Icon(Icons.filter_alt_rounded),
-                        ),
+          child: InfiniteScroll(
+            list: provider.list,
+            child: CustomScrollView(
+              key: PageStorageKey(
+                _isApproved ? 'approved_requisitions' : 'requisition_list',
+              ),
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: title,
+                  subtitle: provider.company?.companyName,
+                  actions: [
+                    if (provider.hasViewPermission)
+                      IconButton(
+                        tooltip: 'Requisition Analytics',
+                        onPressed: _openAnalytics,
+                        icon: const Icon(Icons.analytics_outlined),
                       ),
-                      onChanged: (v) => _onSearchChanged(v ?? ''),
-                      maxLines: 1,
+                  ],
+                  appBarBottomWidget: PreferredSize(
+                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                      child: CustomTextFormField(
+                        controller: _searchController,
+                        hint: 'Search by number, description, project...',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffix: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                tooltip: 'Clear search',
+                                onPressed: _clearSearch,
+                                icon: const Icon(Icons.close_rounded),
+                              )
+                            : null,
+                        suffixIcon: IconButton(
+                          tooltip: 'Requisition Filters',
+                          onPressed: () => Scaffold.of(context).openEndDrawer(),
+                          icon: Badge(
+                            isLabelVisible: provider.activeFilterCount > 0,
+                            label: Text('${provider.activeFilterCount}'),
+                            child: const Icon(Icons.filter_alt_rounded),
+                          ),
+                        ),
+                        onChanged: (v) => _onSearchChanged(v ?? ''),
+                        maxLines: 1,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              ..._buildBody(provider),
-            ],
+                ..._buildBody(provider),
+              ],
+            ),
           ),
         ),
       ),
@@ -371,7 +355,7 @@ class _RequisitionListViewState<P extends RequisitionListProvider>
       ],
       _ => [
         SliverPadding(
-          padding: const EdgeInsets.only(top: 4, bottom: 72),
+          padding: const EdgeInsets.only(top: 4),
           sliver: SliverList.builder(
             itemCount: provider.requisitions.length,
             itemBuilder: (context, index) {
@@ -384,6 +368,7 @@ class _RequisitionListViewState<P extends RequisitionListProvider>
             },
           ),
         ),
+        PagedListFooter(list: provider.list),
       ],
     };
   }

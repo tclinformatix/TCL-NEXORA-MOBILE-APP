@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/requisitionManagement/daily_site_models.dart';
 import '../../models/requisitionManagement/requisition_models.dart';
@@ -30,15 +31,19 @@ class RequisitionRepository {
     );
   }
 
-  Future<dynamic> _get(String endpoint, [Map<String, dynamic>? params]) async =>
-      _decode(
-        await _apiService.get(
-          endpoint,
-          queryParams: params,
-          requiresAuth: true,
-          backend: backend,
-        ),
-      );
+  Future<dynamic> _get(
+    String endpoint, [
+    Map<String, dynamic>? params,
+    CancelToken? cancelToken,
+  ]) async => _decode(
+    await _apiService.get(
+      endpoint,
+      queryParams: params,
+      requiresAuth: true,
+      backend: backend,
+      cancelToken: cancelToken,
+    ),
+  );
 
   Future<dynamic> _post(String endpoint, [Map<String, dynamic>? data]) async =>
       _decode(
@@ -183,6 +188,7 @@ class RequisitionRepository {
     String? search,
     int? page,
     required int pageSize,
+    CancelToken? cancelToken,
   }) async => RequisitionListResponse.fromJson(
     _map(
       await _get(ApiEndpoints.requisitionsFetch, {
@@ -198,7 +204,7 @@ class RequisitionRepository {
         'approval_date_to': ?approvalDateTo,
         'search': ?search,
         'page': ?page,
-      }),
+      }, cancelToken),
     ),
   );
 
@@ -558,13 +564,14 @@ class RequisitionRepository {
     Map<String, String> filters, {
     int page = 1,
     required int pageSize,
+    CancelToken? cancelToken,
   }) async => RequisitionItemHistoryPage.fromJson(
     _map(
       await _get(ApiEndpoints.requisitionItemHistory, {
         ...filters,
         'page': page,
         'page_size': pageSize,
-      }),
+      }, cancelToken),
     ),
   );
 

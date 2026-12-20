@@ -14,6 +14,7 @@ class AssetFuelLogRepository extends AssetApiRepository {
     String? search,
     int? page,
     int? pageSize,
+    CancelToken? cancelToken,
   }) async => AssetPage.fromJson(
     await getJson(ApiEndpoints.assetFuelLogFetch, {
       'company_id': companyId,
@@ -21,7 +22,7 @@ class AssetFuelLogRepository extends AssetApiRepository {
       'search': ?search,
       'page': ?page,
       'page_size': ?pageSize,
-    }),
+    }, cancelToken),
     FuelLogRow.fromJson,
   );
 

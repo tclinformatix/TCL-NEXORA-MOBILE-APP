@@ -47,18 +47,23 @@ class AssetFuelLogListProvider extends AssetLogListProvider<FuelLogRow> {
       totals = FuelTotals.fromJson(page.raw);
 
   @override
+  Object idOf(FuelLogRow row) => row.id;
+
+  @override
   Future<AssetPage<FuelLogRow>> fetchPage({
     required String companyId,
     required Map<String, String> filters,
     String? search,
     required int page,
     required int pageSize,
+    required CancelToken cancel,
   }) => repository.fetchFuelLogs(
     companyId: companyId,
     filters: filters,
     search: search,
     page: page,
     pageSize: pageSize,
+    cancelToken: cancel,
   );
 
   @override

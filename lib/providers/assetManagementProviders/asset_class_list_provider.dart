@@ -5,9 +5,9 @@ import '../../repositories/assetManagementRepositories/asset_setup_repository.da
 import '../../routes/navigation_restorable.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
+import '../common/paged_list.dart';
 import 'asset_setup_provider.dart';
 
 /// The category list or the sub category list, as [kind] says.
@@ -99,90 +99,72 @@ class AssetClassListProvider extends AssetCompanyProvider
     categoryOptions.reset();
     notifyListeners();
     await loadCompanyOptions();
-    await fetch(page: 1);
+    await fetch();
   }
 
   Future<void> selectCategory(String? id) {
     categoryId = id;
-    return fetch(page: 1);
+    return fetch();
   }
 
   Future<void> search(String query) async {
     final next = query.trim().isEmpty ? null : query.trim();
     if (next == searchQuery) return;
     searchQuery = next;
-    await fetch(page: 1);
+    await fetch();
   }
 
   Future<void> resetFilters() {
     categoryId = null;
     searchQuery = null;
-    return fetch(page: 1);
+    return fetch();
   }
 
   // ── List ──────────────────────────────────────────────────────────────────
 
-  DataUiStatus listStatus = DataUiStatus.initial;
-  String? listError;
-  List<AssetClassRow> rows = const [];
-  int currentPage = 1;
-  int totalPages = 1;
-  int pageSize = PaginationUtils.defaultPageSize;
-  int? _restoredPage;
+  late final list = PagedList<AssetClassRow>(
+    fetch: _fetchPage,
+    idOf: (row) => row.id,
+    notify: notifyListeners,
+    failure: 'Failed to load ${kind.plural.toLowerCase()}',
+  );
 
-  /// Only the latest list request may land.
-  int _token = 0;
+  DataUiStatus get listStatus => list.status;
+  String? get listError => list.error;
+  List<AssetClassRow> get rows => list.items;
 
-  bool get canGoPrevious => currentPage > 1;
-  bool get canGoNext => currentPage < totalPages;
-
-  Future<void> jumpToPage(int page) async {
-    if (page < 1 || page > totalPages) return;
-    await fetch(page: page);
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetch({bool silent = false}) async {
+    if (companyId == null) return;
+    await list.refresh(silent: silent);
   }
 
-  Future<void> changePageSize(int size) async {
-    if (size == pageSize) return;
-    pageSize = size;
-    await fetch(page: 1);
+  Future<PageResult<AssetClassRow>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final result = await repository.fetchClasses(
+      kind,
+      companyId: companyId!,
+      categoryId: categoryId,
+      search: searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: result.results,
+      count: result.count,
+      totalPages: result.totalPages,
+    );
   }
 
-  Future<void> fetch({int? page}) async {
-    final company = companyId;
-    if (company == null) return;
-    final restored = _restoredPage;
-    _restoredPage = null;
-    final wanted = page ?? restored ?? currentPage;
-    final token = ++_token;
-    listStatus = DataUiStatus.loading;
-    listError = null;
-    notifyListeners();
-
-    try {
-      final result = await repository.fetchClasses(
-        kind,
-        companyId: company,
-        categoryId: categoryId,
-        search: searchQuery,
-        page: wanted,
-        pageSize: pageSize,
-      );
-      if (token != _token) return;
-      rows = result.results;
-      currentPage = result.currentPage;
-      totalPages = result.totalPages < 1 ? 1 : result.totalPages;
-      listStatus = rows.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-    } catch (e) {
-      if (token != _token) return;
-      // The page asked for may no longer exist.
-      if (wanted > 1) return fetch(page: 1);
-      listStatus = DataUiStatus.error;
-      listError = assetErrorText(
-        e,
-        'Failed to load ${kind.plural.toLowerCase()}',
-      );
-    }
-    notifyListeners();
+  @override
+  void dispose() {
+    list.reset();
+    super.dispose();
   }
 
   // ── Writes ────────────────────────────────────────────────────────────────
@@ -197,7 +179,7 @@ class AssetClassListProvider extends AssetCompanyProvider
       done: '${kind.label} created',
       failed: 'Failed to create the ${kind.label.toLowerCase()}',
     );
-    if (saved) await fetch(page: 1);
+    if (saved) await fetch(silent: true);
     return saved;
   }
 
@@ -207,7 +189,7 @@ class AssetClassListProvider extends AssetCompanyProvider
       done: '${kind.label} updated',
       failed: 'Failed to update the ${kind.label.toLowerCase()}',
     );
-    if (saved) await fetch();
+    if (saved) await fetch(silent: true);
     return saved;
   }
 
@@ -217,7 +199,7 @@ class AssetClassListProvider extends AssetCompanyProvider
       done: '${kind.label} deleted',
       failed: 'Failed to delete the ${kind.label.toLowerCase()}',
     );
-    if (deleted) await fetch();
+    if (deleted) await fetch(silent: true);
     return deleted;
   }
 
@@ -228,7 +210,6 @@ class AssetClassListProvider extends AssetCompanyProvider
     'company': companyId,
     'category': categoryId,
     'search': searchQuery,
-    'page': currentPage,
   };
 
   @override
@@ -236,6 +217,5 @@ class AssetClassListProvider extends AssetCompanyProvider
     companyId = state['company'] as String?;
     categoryId = state['category'] as String?;
     searchQuery = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
   }
 }

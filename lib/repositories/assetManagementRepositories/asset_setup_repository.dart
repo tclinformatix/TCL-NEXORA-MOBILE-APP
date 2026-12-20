@@ -44,6 +44,7 @@ class AssetSetupRepository extends AssetApiRepository {
     String? search,
     int? page,
     int? pageSize,
+    CancelToken? cancelToken,
   }) async {
     final decoded = await getJson(
       kind.isCategory
@@ -56,6 +57,7 @@ class AssetSetupRepository extends AssetApiRepository {
         'page': ?page,
         'page_size': ?pageSize,
       },
+      cancelToken,
     );
     return AssetPage.fromJson(decoded, AssetClassRow.fromJson);
   }

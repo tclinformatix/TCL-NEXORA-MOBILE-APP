@@ -15,13 +15,13 @@ import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/custom_sliver_app_bar.dart';
 import '../../../widgets/general/expandable_fab.dart';
 import '../../../widgets/general/no_permission.dart';
-import '../../../widgets/general/pagination_navigation_widget.dart';
+import '../../../widgets/general/infinite_scroll.dart';
 import '../../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../app_shell.dart';
 import 'asset_setup_widgets.dart';
 
 /// The page around an [AssetPagedListProvider]: app bar with search, filter
-/// drawer, the cards, and the pagination bar.
+/// drawer, and the cards, which load more as the list scrolls.
 class AssetPagedListView<T, P extends AssetPagedListProvider<T>>
     extends StatefulWidget {
   final String route;
@@ -75,7 +75,6 @@ class _AssetPagedListViewState<T, P extends AssetPagedListProvider<T>>
   late final P _provider = context.read<P>();
 
   final _searchController = TextEditingController();
-  final _jumpController = TextEditingController();
   Timer? _searchDebounce;
 
   @override
@@ -101,7 +100,6 @@ class _AssetPagedListViewState<T, P extends AssetPagedListProvider<T>>
   void dispose() {
     _searchDebounce?.cancel();
     _searchController.dispose();
-    _jumpController.dispose();
     super.dispose();
   }
 
@@ -142,69 +140,55 @@ class _AssetPagedListViewState<T, P extends AssetPagedListProvider<T>>
     return AppShell(
       currentRoute: widget.route,
       endDrawer: _drawer(),
-      bottomNavBar: provider.rows.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage,
-              totalPages: provider.totalPages,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: () => provider.jumpToPage(provider.currentPage - 1),
-              onNext: () => provider.jumpToPage(provider.currentPage + 1),
-              onFirst: () => provider.jumpToPage(1),
-              onLast: () => provider.jumpToPage(provider.totalPages),
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: provider.utilsStatus != DataUiStatus.loaded
           ? null
           : assetFab(widget.actions(provider)),
       child: Builder(
         builder: (context) => RefreshIndicator(
           onRefresh: _load,
-          child: CustomScrollView(
-            key: PageStorageKey(widget.route),
-            slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                title: widget.title,
-                subtitle: provider.company?.companyName,
-                appBarBottomWidget: PreferredSize(
-                  preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-                    child: CustomTextFormField(
-                      controller: _searchController,
-                      hint: widget.searchHint,
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffix: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              tooltip: 'Clear search',
-                              onPressed: _clearSearch,
-                              icon: const Icon(Icons.close_rounded),
-                            )
-                          : null,
-                      suffixIcon: IconButton(
-                        tooltip: 'Filters',
-                        onPressed: () => Scaffold.of(context).openEndDrawer(),
-                        icon: Badge(
-                          isLabelVisible: provider.activeFilterCount > 0,
-                          label: Text('${provider.activeFilterCount}'),
-                          child: const Icon(Icons.filter_alt_rounded),
+          child: InfiniteScroll(
+            list: provider.list,
+            child: CustomScrollView(
+              key: PageStorageKey(widget.route),
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: widget.title,
+                  subtitle: provider.company?.companyName,
+                  appBarBottomWidget: PreferredSize(
+                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                      child: CustomTextFormField(
+                        controller: _searchController,
+                        hint: widget.searchHint,
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffix: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                tooltip: 'Clear search',
+                                onPressed: _clearSearch,
+                                icon: const Icon(Icons.close_rounded),
+                              )
+                            : null,
+                        suffixIcon: IconButton(
+                          tooltip: 'Filters',
+                          onPressed: () => Scaffold.of(context).openEndDrawer(),
+                          icon: Badge(
+                            isLabelVisible: provider.activeFilterCount > 0,
+                            label: Text('${provider.activeFilterCount}'),
+                            child: const Icon(Icons.filter_alt_rounded),
+                          ),
                         ),
+                        onChanged: (v) => _onSearchChanged(v ?? ''),
+                        maxLines: 1,
                       ),
-                      onChanged: (v) => _onSearchChanged(v ?? ''),
-                      maxLines: 1,
                     ),
                   ),
                 ),
-              ),
-              ..._body(provider),
-            ],
+                ..._body(provider),
+              ],
+            ),
           ),
         ),
       ),
@@ -305,13 +289,14 @@ class _AssetPagedListViewState<T, P extends AssetPagedListProvider<T>>
         if (widget.header?.call(provider) case final header?)
           SliverToBoxAdapter(child: header),
         SliverPadding(
-          padding: const EdgeInsets.only(top: 4, bottom: 72),
+          padding: const EdgeInsets.only(top: 4),
           sliver: SliverList.builder(
             itemCount: provider.rows.length,
             itemBuilder: (context, index) =>
                 widget.card(provider, provider.rows[index]),
           ),
         ),
+        PagedListFooter(list: provider.list),
       ],
     };
   }

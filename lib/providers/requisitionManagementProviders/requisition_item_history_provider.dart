@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/foundation.dart';
 
@@ -7,6 +8,7 @@ import '../../services/download_manager.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
+import '../common/paged_list.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Every requisition line that asked for one item in one project, with totals
@@ -85,23 +87,19 @@ class RequisitionItemHistoryProvider extends SafeChangeNotifier {
   RequisitionItemHistorySummary? _summary;
   int _summaryToken = 0;
 
-  DataUiStatus _status = DataUiStatus.initial;
-  String? _error;
-  List<RequisitionItemHistoryRow> _rows = const [];
-  int _page = 1;
-  int _totalPages = 1;
-  int _pageSize = 10;
-  int _listToken = 0;
+  late final list = PagedList<RequisitionItemHistoryRow>(
+    fetch: _fetchPage,
+    idOf: (row) => row.lineId,
+    notify: _notify,
+    failure: 'Failed to load the history',
+  );
 
   DataUiStatus get summaryStatus => _summaryStatus;
   String? get summaryError => _summaryError;
   RequisitionItemHistorySummary? get summary => _summary;
-  DataUiStatus get listStatus => _status;
-  String? get listError => _error;
-  List<RequisitionItemHistoryRow> get rows => _rows;
-  int get currentPage => _page;
-  int get totalPages => _totalPages;
-  int get pageSize => _pageSize;
+  DataUiStatus get listStatus => list.status;
+  String? get listError => list.error;
+  List<RequisitionItemHistoryRow> get rows => list.items;
 
   Future<void> load() => Future.wait([fetchSummary(), fetchRows()]);
 
@@ -123,39 +121,24 @@ class RequisitionItemHistoryProvider extends SafeChangeNotifier {
     _notify();
   }
 
-  Future<void> fetchRows({int page = 1}) async {
-    final token = ++_listToken;
-    _status = DataUiStatus.loading;
-    _notify();
-    try {
-      final result = await repository.fetchItemHistory(
-        params,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (token != _listToken) return;
-      _rows = result.results;
-      _page = result.currentPage;
-      _totalPages = result.totalPages;
-      _status = _rows.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-      _error = null;
-    } catch (e) {
-      if (token != _listToken) return;
-      _rows = const [];
-      _status = DataUiStatus.error;
-      _error = _message(e, 'Failed to load the history');
-    }
-    _notify();
-  }
+  Future<void> fetchRows() => list.refresh();
 
-  Future<void> goToPage(int page) async {
-    if (page < 1 || page > _totalPages || page == _page) return;
-    await fetchRows(page: page);
-  }
-
-  Future<void> changePageSize(int size) {
-    _pageSize = size;
-    return fetchRows();
+  Future<PageResult<RequisitionItemHistoryRow>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final result = await repository.fetchItemHistory(
+      params,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: result.results,
+      count: result.results.length,
+      totalPages: result.totalPages,
+    );
   }
 
   // ── Export ────────────────────────────────────────────────────────────────
@@ -199,6 +182,7 @@ class RequisitionItemHistoryProvider extends SafeChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    list.reset();
     super.dispose();
   }
 }

@@ -32,18 +32,23 @@ class AssetMeterReadingListProvider
   Future<void> loadOptions() => options.assets.load();
 
   @override
+  Object idOf(MeterReadingRow row) => row.id;
+
+  @override
   Future<AssetPage<MeterReadingRow>> fetchPage({
     required String companyId,
     required Map<String, String> filters,
     String? search,
     required int page,
     required int pageSize,
+    required CancelToken cancel,
   }) => repository.fetchMeterReadings(
     companyId: companyId,
     filters: filters,
     search: search,
     page: page,
     pageSize: pageSize,
+    cancelToken: cancel,
   );
 
   @override

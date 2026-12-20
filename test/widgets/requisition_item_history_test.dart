@@ -137,13 +137,13 @@ void main() {
     expect(find.text('No requisitions match these filters.'), findsOneWidget);
   });
 
-  testWidgets('pages through the rows', (tester) async {
+  testWidgets('reads the next page as the rows run short of the screen', (
+    tester,
+  ) async {
     final api = FakeRequisitionApi()..totalPages = 3;
     await openRequisitionPage(tester, api, _screen);
 
-    await tap(tester, find.byTooltip('Go to next page'));
-
-    expect(_rowsQuery(api)['page'], 2);
+    expect(_rowsQuery(api)['page'], greaterThanOrEqualTo(2));
   });
 
   for (final (label, kind, extension) in [

@@ -35,8 +35,8 @@ Future<void> _paged<T>(ProviderWorld w, AssetPagedListProvider<T> p) async {
   await w.attempt(() => p.search('a'));
   await w.attempt(p.resetFilters);
   await w.attempt(p.fetch);
-  await w.attempt(() => p.jumpToPage(2));
-  await w.attempt(() => p.changePageSize(50));
+  await w.attempt(p.list.loadMore);
+  await w.attempt(p.list.retryMore);
   p.restoreNavigationState(p.captureNavigationState() ?? const {});
   p.dispose();
 }
@@ -52,8 +52,8 @@ void main() {
     await w.attempt(() => p.search('a'));
     await w.attempt(p.resetFilters);
     await w.attempt(p.fetch);
-    await w.attempt(() => p.jumpToPage(2));
-    await w.attempt(() => p.changePageSize(50));
+    await w.attempt(p.list.loadMore);
+    await w.attempt(p.list.retryMore);
     await w.attempt(() => p.delete('1'));
     p.restoreNavigationState(p.captureNavigationState() ?? const {});
     p.dispose();
@@ -78,8 +78,8 @@ void main() {
       await w.attempt(() => p.search('a'));
       await w.attempt(p.resetFilters);
       await w.attempt(p.fetch);
-      await w.attempt(() => p.jumpToPage(2));
-      await w.attempt(() => p.changePageSize(50));
+      await w.attempt(p.list.loadMore);
+      await w.attempt(p.list.retryMore);
       await w.attempt(() => p.create(const {}));
       await w.attempt(() => p.update('1', const {}));
       await w.attempt(() => p.delete('1'));
@@ -89,9 +89,7 @@ void main() {
   }
 
   providerTest('assignment list answers every call', (w, backend) async {
-    final p = AssetAssignmentListProvider(
-      w.read<AssetAssignmentRepository>(),
-    );
+    final p = AssetAssignmentListProvider(w.read<AssetAssignmentRepository>());
     await w.attempt(() => p.remove('1'));
     await _paged(w, p);
   });

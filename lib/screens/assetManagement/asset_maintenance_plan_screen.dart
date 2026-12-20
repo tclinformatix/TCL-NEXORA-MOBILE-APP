@@ -59,7 +59,7 @@ class _ListPageState extends State<_ListPage> {
   Future<void> _open(String id) async {
     await openAssetMaintenancePlan(id);
     // It may have been changed or deleted there.
-    if (mounted) await _provider.fetch();
+    if (mounted) await _provider.fetch(silent: true);
   }
 
   Future<void> _create() async {
@@ -68,7 +68,7 @@ class _ListPageState extends State<_ListPage> {
       companyId: _provider.companyId!,
     );
     if (id == null || !mounted) return;
-    await _provider.fetch(page: 1);
+    await _provider.fetch();
     if (mounted && id.isNotEmpty) await _open(id);
   }
 

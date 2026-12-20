@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart' show CancelToken;
+
 import '../../models/assetManagement/asset_setup_models.dart';
 import '../../models/audit_history_models.dart';
 import '../../models/requisitionManagement/requisition_utils_models.dart';
@@ -5,11 +7,16 @@ import '../../models/utils_paginated_list_model.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_exception.dart';
 
+export 'package:dio/dio.dart' show CancelToken;
+
 /// One page of a list.
 class AssetPage<T> {
   final List<T> results;
   final int currentPage;
   final int totalPages;
+
+  /// How many rows the server has in all.
+  final int count;
 
   /// The whole response, for what a list sends besides its rows, such as
   /// totals.
@@ -19,6 +26,7 @@ class AssetPage<T> {
     required this.results,
     this.currentPage = 1,
     this.totalPages = 1,
+    this.count = 0,
     this.raw = const {},
   });
 
@@ -28,6 +36,7 @@ class AssetPage<T> {
     T Function(Map<String, dynamic>) parse,
   ) => AssetPage(
     results: UtilsPaginatedList.fromJson(json, parse).results,
+    count: UtilsPaginatedList.fromJson(json, parse).count,
     currentPage: json['current_page'] as int? ?? 1,
     totalPages: json['total_pages'] as int? ?? 1,
     raw: json,
@@ -63,6 +72,7 @@ abstract class AssetApiRepository {
   Future<Map<String, dynamic>> getJson(
     String endpoint, [
     Map<String, dynamic>? params,
+    CancelToken? cancelToken,
   ]) async => _map(
     _decode(
       await _apiService.get(
@@ -70,6 +80,7 @@ abstract class AssetApiRepository {
         queryParams: params,
         requiresAuth: true,
         backend: backend,
+        cancelToken: cancelToken,
       ),
     ),
   );

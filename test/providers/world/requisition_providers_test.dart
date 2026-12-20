@@ -34,12 +34,8 @@ Future<void> _list(ProviderWorld w, RequisitionListProvider p) async {
   await w.attempt(() => p.selectApprovalDateTo('2026-12-31'));
   await w.attempt(p.resetFilters);
   await w.attempt(() => p.handleSearch('a'));
-  await w.attempt(p.goToFirstPage);
-  await w.attempt(p.goToPreviousPage);
-  await w.attempt(p.goToNextPage);
-  await w.attempt(p.goToLastPage);
-  await w.attempt(() => p.jumpToPage(2));
-  await w.attempt(() => p.changePageSize(50));
+  await w.attempt(p.list.loadMore);
+  await w.attempt(p.list.retryMore);
   await w.attempt(p.fetchRequisitions);
   await w.attempt(() => p.createRequisition(const {}));
   await w.attempt(() => p.deleteRequisition('1'));
@@ -115,8 +111,8 @@ void main() {
     await w.attempt(p.load);
     await w.attempt(() => p.selectProjectWork('1'));
     await w.attempt(() => p.selectBudgetItem('1'));
-    await w.attempt(() => p.goToPage(2));
-    await w.attempt(() => p.changePageSize(50));
+    await w.attempt(p.list.loadMore);
+    await w.attempt(p.list.retryMore);
     p.dispose();
   });
 

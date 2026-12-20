@@ -127,12 +127,16 @@ class AssetRequestListProvider extends AssetPagedListProvider<AssetRequestRow> {
   }
 
   @override
+  Object idOf(AssetRequestRow row) => row.id;
+
+  @override
   Future<AssetPage<AssetRequestRow>> fetchPage({
     required String companyId,
     required Map<String, String> filters,
     String? search,
     required int page,
     required int pageSize,
+    required CancelToken cancel,
   }) => repository.fetchRequests(
     scope,
     companyId: companyId,
@@ -140,6 +144,7 @@ class AssetRequestListProvider extends AssetPagedListProvider<AssetRequestRow> {
     search: search,
     page: page,
     pageSize: pageSize,
+    cancelToken: cancel,
   );
 
   Future<bool> delete(String id) async {
@@ -148,7 +153,7 @@ class AssetRequestListProvider extends AssetPagedListProvider<AssetRequestRow> {
       done: 'Asset request deleted',
       failed: 'Failed to delete the asset request',
     );
-    if (deleted) await fetch();
+    if (deleted) await fetch(silent: true);
     return deleted;
   }
 }

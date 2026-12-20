@@ -41,6 +41,7 @@ class AssetRequestRepository extends AssetApiRepository {
     String? search,
     int? page,
     int? pageSize,
+    CancelToken? cancelToken,
   }) async => AssetPage.fromJson(
     await getJson(ApiEndpoints.assetRequestList(scope.baseUrl), {
       'company_id': companyId,
@@ -48,7 +49,7 @@ class AssetRequestRepository extends AssetApiRepository {
       'search': ?search,
       'page': ?page,
       'page_size': ?pageSize,
-    }),
+    }, cancelToken),
     AssetRequestRow.fromJson,
   );
 

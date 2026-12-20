@@ -78,18 +78,23 @@ class AssetAssignmentListProvider
   ]);
 
   @override
+  Object idOf(AssetAssignmentRow row) => row.id;
+
+  @override
   Future<AssetPage<AssetAssignmentRow>> fetchPage({
     required String companyId,
     required Map<String, String> filters,
     String? search,
     required int page,
     required int pageSize,
+    required CancelToken cancel,
   }) => repository.fetchAssignments(
     companyId: companyId,
     filters: filters,
     search: search,
     page: page,
     pageSize: pageSize,
+    cancelToken: cancel,
   );
 
   Future<bool> remove(String id) async {
@@ -98,7 +103,7 @@ class AssetAssignmentListProvider
       done: 'Assignment removed',
       failed: 'Failed to remove the assignment',
     );
-    if (removed) await fetch();
+    if (removed) await fetch(silent: true);
     return removed;
   }
 }

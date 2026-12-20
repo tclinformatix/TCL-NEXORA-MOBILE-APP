@@ -68,7 +68,7 @@ abstract class AssetLogListProvider<T> extends AssetPagedListProvider<T> {
       done: '${_sentence(noun)} deleted',
       failed: 'Failed to delete the $noun',
     );
-    if (deleted) await fetch();
+    if (deleted) await fetch(silent: true);
     return deleted;
   }
 }

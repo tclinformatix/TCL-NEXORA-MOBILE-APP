@@ -257,45 +257,41 @@ void main() {
       expect(_lastQuery(api)['date_to'], today);
     });
 
-    test('brings its filters and page back after back navigation', () async {
-      final api = FakeRequisitionApi()..totalPages = 3;
+    test('brings its filters back after back navigation', () async {
+      final api = FakeRequisitionApi();
       final repository = RequisitionRepository(apiService: api);
       final left = RequisitionListProvider(repository: repository);
       await left.selectProject('RMP');
       await left.selectPriority('HIGH');
       await left.handleSearch('cement');
-      await left.goToNextPage();
 
       final returned = RequisitionListProvider(repository: repository)
         ..restoreNavigationState(left.captureNavigationState()!);
       await returned.fetchRequisitions();
 
-      expect(_lastQuery(api), {
-        'page_size': returned.pageSize,
-        'project': 'RMP',
-        'priority': 'HIGH',
-        'search': 'cement',
-        'page': 2,
-      });
+      expect(_lastQuery(api), containsPair('project', 'RMP'));
+      expect(_lastQuery(api), containsPair('priority', 'HIGH'));
+      expect(_lastQuery(api), containsPair('search', 'cement'));
+      expect(_lastQuery(api), containsPair('page', 1));
     });
 
-    test('keeps to the pages there are', () async {
+    test('reads on to the pages there are and stops at the last', () async {
       final api = FakeRequisitionApi()..totalPages = 3;
       final provider = RequisitionListProvider(
         repository: RequisitionRepository(apiService: api),
       );
       await provider.fetchRequisitions();
-
-      await provider.goToPreviousPage();
-      await provider.jumpToPage(9);
-      expect(api.calls, hasLength(1));
-
-      await provider.goToLastPage();
-      expect(_lastQuery(api)['page'], 3);
-      await provider.goToFirstPage();
       expect(_lastQuery(api)['page'], 1);
-      await provider.changePageSize(50);
-      expect(_lastQuery(api)['page_size'], 50);
+
+      await provider.list.loadMore();
+      expect(_lastQuery(api)['page'], 2);
+      await provider.list.loadMore();
+      expect(_lastQuery(api)['page'], 3);
+
+      final calls = api.calls.length;
+      await provider.list.loadMore();
+      expect(api.calls, hasLength(calls));
+      expect(provider.list.hasMore, isFalse);
     });
 
     testWidgets('shows why a delete was refused', (tester) async {
@@ -316,13 +312,15 @@ void main() {
       await settleToasts(tester);
     });
 
-    testWidgets('pages through the results', (tester) async {
+    testWidgets('reads the next page as the list is scrolled', (tester) async {
       final api = FakeRequisitionApi()..totalPages = 3;
       await openRequisitionPage(tester, api, _list);
 
-      await tap(tester, find.byTooltip('Go to next page'));
-
-      expect(_lastQuery(api)['page'], 2);
+      // A page too short to fill the screen brings the next one by itself.
+      expect(
+        api.callsTo(ApiEndpoints.requisitionsFetch).map((c) => c.query['page']),
+        containsAllInOrder([1, 2]),
+      );
     });
 
     testWidgets('the create form loads its pickers', (tester) async {
