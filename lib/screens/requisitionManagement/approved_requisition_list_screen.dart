@@ -12,6 +12,7 @@ import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/general/custom_time_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -160,7 +161,7 @@ class _ApprovedRequisitionListScreenState
     final initDate = initial ?? now;
     final lastDate = preventFuture ? now : DateTime(2100);
 
-    final pickedDate = await showDatePicker(
+    final pickedDate = await showAppDatePicker(
       context: context,
       initialDate: initDate,
       firstDate: DateTime(2000),
