@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/utils/input_formatting.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/investmentManagement/investment_models.dart';
 import '../../../providers/investmentManagementProviders/investment_employee_source.dart';
@@ -210,7 +211,7 @@ class _InvestmentFormModalState extends State<InvestmentFormModal> {
 
   Future<void> _pickInvestmentDate() async {
     final today = DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _investmentDate ?? today,
       firstDate: DateTime(2000),
@@ -234,7 +235,7 @@ class _InvestmentFormModalState extends State<InvestmentFormModal> {
     final investment = _investmentDate;
     if (investment == null) return;
     final earliest = investment.add(const Duration(days: 1));
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _maturityDate ?? earliest,
       firstDate: earliest,

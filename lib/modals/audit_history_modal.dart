@@ -6,6 +6,7 @@ import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../models/audit_history_models.dart';
 import '../services/api_service.dart';
@@ -494,7 +495,7 @@ class _EndpointAuditHistoryModalState extends State<_EndpointAuditHistoryModal> 
                     isDense: true,
                     suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
                     onTap: () async {
-                      final picked = await showDatePicker(
+                      final picked = await showAppDatePicker(
                         context: dialogContext,
                         initialDate: _startDate ?? DateTime.now(),
                         firstDate: DateTime(2000),
@@ -515,7 +516,7 @@ class _EndpointAuditHistoryModalState extends State<_EndpointAuditHistoryModal> 
                     isDense: true,
                     suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
                     onTap: () async {
-                      final picked = await showDatePicker(
+                      final picked = await showAppDatePicker(
                         context: dialogContext,
                         initialDate: _endDate ?? DateTime.now(),
                         firstDate: DateTime(2000),

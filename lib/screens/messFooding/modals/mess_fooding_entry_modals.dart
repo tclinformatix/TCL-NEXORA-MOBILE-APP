@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/messFooding/mess_fooding_common_models.dart';
 import '../../../models/messFooding/mess_fooding_entry_models.dart';
@@ -120,7 +121,7 @@ Future<DateTime?> _pickEntryDate(
 }) {
   final first = entryContext.payPeriod?.startDate ?? DateTime(2000);
   final last = entryContext.payPeriod?.endDate ?? DateTime(2100);
-  return showDatePicker(
+  return showAppDatePicker(
     context: context,
     initialDate: messFoodingClampDate(current ?? DateTime.now(), first, last),
     firstDate: first,
