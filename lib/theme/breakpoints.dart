@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 /// The Material 3 window size classes, by the width of the window in logical
@@ -41,6 +43,26 @@ const double kDialogMaxWidth = 720;
 /// The width range of a confirmation dialog.
 const double kConfirmDialogMinWidth = 320;
 const double kConfirmDialogMaxWidth = 560;
+
+/// The constraints of a dialog [width] wide at most, in a window of
+/// [windowWidth]. With [fill], the dialog takes that whole width when the
+/// window has room (forms and boxed content); otherwise it is at least
+/// [kConfirmDialogMinWidth] and grows with its content. On a phone both come
+/// down to the window less a 24-pixel margin each side.
+BoxConstraints dialogConstraints(
+  double windowWidth, {
+  double width = kConfirmDialogMaxWidth,
+  bool fill = false,
+  double? maxHeight,
+}) {
+  final room = math.max(0.0, windowWidth - 48);
+  final max = math.min(width, room);
+  return BoxConstraints(
+    minWidth: fill ? max : math.min(kConfirmDialogMinWidth, max),
+    maxWidth: max,
+    maxHeight: maxHeight ?? double.infinity,
+  );
+}
 
 extension WindowClassContext on BuildContext {
   /// The size class of the window this widget is laid out in. Rebuilds only

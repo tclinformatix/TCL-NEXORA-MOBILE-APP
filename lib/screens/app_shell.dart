@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDialogAction;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -214,34 +215,35 @@ class _AppShellState extends State<AppShell> {
     if (confirmLeave != null && !await confirmLeave()) return;
     if (!mounted) return;
     if (AppNavigation.goBack()) return;
-    final textButtonStyle = TextButton.styleFrom(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-    );
-    showDialog(
+    if (!PlatformCapabilities.current.quits) return;
+    showAdaptiveDialog<void>(
       context: context,
       builder: (context) {
-        return AlertDialog(
+        final cupertino = switch (Theme.of(context).platform) {
+          TargetPlatform.iOS || TargetPlatform.macOS => true,
+          _ => false,
+        };
+        Widget action(String label, VoidCallback onPressed) => cupertino
+            ? CupertinoDialogAction(onPressed: onPressed, child: Text(label))
+            : TextButton(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                ),
+                onPressed: onPressed,
+                child: Text(label),
+              );
+        return AlertDialog.adaptive(
           title: const Text('Are you sure you want to exit?'),
           actions: [
-            TextButton(
-              style: textButtonStyle,
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              child: const Text('No'),
-            ),
-            TextButton(
-              style: textButtonStyle,
-              onPressed: () {
-                Navigator.pop(context);
-                if (PlatformCapabilities.current.minimize) {
-                  FlutterAppMinimizerPlus.minimizeApp();
-                } else {
-                  SystemNavigator.pop();
-                }
-              },
-              child: const Text('Yes'),
-            ),
+            action('No', () => Navigator.pop(context)),
+            action('Yes', () {
+              Navigator.pop(context);
+              if (PlatformCapabilities.current.minimize) {
+                FlutterAppMinimizerPlus.minimizeApp();
+              } else {
+                SystemNavigator.pop();
+              }
+            }),
           ],
         );
       },

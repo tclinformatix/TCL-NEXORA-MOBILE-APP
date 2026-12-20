@@ -8,14 +8,15 @@ void main() {
       if (c.minimize) 'minimize',
       if (c.progressNotifications) 'progress',
       if (c.updatesItself) 'update',
+      if (c.quits) 'quit',
     ].join(' ');
 
-    expect(can(PlatformCapabilities.of('android')), 'push minimize progress');
+    expect(can(PlatformCapabilities.of('android')), 'push minimize progress quit');
     expect(can(PlatformCapabilities.of('ios')), 'push');
-    expect(can(PlatformCapabilities.of('macos')), 'push');
-    expect(can(PlatformCapabilities.of('windows')), 'update');
-    expect(can(PlatformCapabilities.of('linux')), 'update');
-    expect(can(PlatformCapabilities.of('linux', snap: true)), '');
+    expect(can(PlatformCapabilities.of('macos')), 'push quit');
+    expect(can(PlatformCapabilities.of('windows')), 'update quit');
+    expect(can(PlatformCapabilities.of('linux')), 'update quit');
+    expect(can(PlatformCapabilities.of('linux', snap: true)), 'quit');
     expect(can(PlatformCapabilities.of('android', web: true)), '');
   });
 }

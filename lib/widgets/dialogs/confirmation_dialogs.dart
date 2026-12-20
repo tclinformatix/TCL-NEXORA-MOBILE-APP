@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_theme.dart';
+import '../../theme/breakpoints.dart';
 
 class DeleteDialog extends StatelessWidget {
   final String title;
@@ -21,6 +22,11 @@ class DeleteDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      constraints: dialogConstraints(
+        MediaQuery.sizeOf(context).width,
+        fill: content != null,
+        maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+      ),
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       icon: const Icon(Icons.warning_amber_rounded, size: 48),
       iconColor: AppTheme.dangerColor,
@@ -114,10 +120,10 @@ class ActionConfirmationDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      constraints: BoxConstraints(
+      constraints: dialogConstraints(
+        MediaQuery.sizeOf(context).width,
+        fill: content != null || formKey != null,
         maxHeight: MediaQuery.sizeOf(context).height * 0.9,
-        maxWidth: MediaQuery.sizeOf(context).width * 0.95,
-        minWidth: MediaQuery.sizeOf(context).width * 0.65,
       ),
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       // icon: const Icon(Icons.check_circle_outline_rounded, size: 48),

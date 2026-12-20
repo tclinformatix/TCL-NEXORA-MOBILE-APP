@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
+
+import '../../theme/breakpoints.dart';
 
 /// Leading inset before the checkbox in both [SelectionModeBar] and
 /// [SelectableListItem], so the "Select All" checkbox and every row's own
@@ -196,7 +200,7 @@ class BulkActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: MediaQuery.sizeOf(context).width - 36,
+      width: math.min(MediaQuery.sizeOf(context).width - 36, kConfirmDialogMaxWidth),
       child: Row(
         spacing: 12,
         children: [for (final action in actions) Expanded(child: action)],

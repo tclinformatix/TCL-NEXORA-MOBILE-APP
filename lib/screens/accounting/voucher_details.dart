@@ -10,6 +10,7 @@ import 'package:nexora/widgets/general/details_app_bar_actions.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/theme/app_theme.dart';
+import 'package:nexora/theme/breakpoints.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/widgets/sections/signatory_details_section.dart';
 import 'package:provider/provider.dart';
@@ -889,7 +890,11 @@ class _VoucherDetailsState extends State<VoucherDetails> {
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        constraints: BoxConstraints(minWidth: MediaQuery.sizeOf(context).width * 0.8),
+        constraints: dialogConstraints(
+          MediaQuery.sizeOf(context).width,
+          width: kDialogMaxWidth,
+          fill: true,
+        ),
         shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
         contentPadding: const EdgeInsets.all(16),
         actionsPadding: const EdgeInsets.all(16),
