@@ -46,4 +46,31 @@ void main() {
       containsAllInOrder(['Employee List', 'Add Employee']),
     );
   });
+
+  test('one feature sent under two names is listed once', () {
+    final group = _group('employees', 'Employees', {
+      'employee': 'Employee',
+      'employee-list': 'Employee List',
+      'add-employee': 'Add Employee',
+    });
+
+    expect(group.children!, hasLength(2));
+    expect(
+      group.children!.where((child) => child.label == 'Employee List'),
+      hasLength(1),
+    );
+  });
+
+  test('of two names for one feature the permitted one is kept', () {
+    final group = PrimaryFeatureModel.fromJsonWithKey('employees', {
+      'has_permission': true,
+      'children': [
+        {'name': 'employee', 'has_permission': false},
+        {'name': 'employee-list', 'has_permission': true},
+      ],
+    });
+
+    expect(group.children!.single.name, 'employee-list');
+    expect(group.children!.single.hasPermission, isTrue);
+  });
 }

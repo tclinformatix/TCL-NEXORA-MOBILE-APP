@@ -288,7 +288,7 @@ Advances) already keeps its filters and needs nothing.
   that is loaded in full (companies, statuses) need nothing.
 - **Validate on load.** A restored company or option that no longer exists must fall back to the default
   once the utils load (most `fetchUtils` already re-select the first company when the chosen one is not in
-  the list); the employee list also drops a page that no longer exists and retries page one.
+  the list).
 - **Several lists under one route** (tabs in one screen, the holidays and overtime pages) give each list its
   own `slot: 'name'` in `bindRestorable`; each gets back only its own snapshot.
 - **Shared list screens** wrapped by an "employee" management screen (resignations, working-location
@@ -296,14 +296,11 @@ Advances) already keeps its filters and needs nothing.
   dropdowns' controllers; the subclass provider overrides capture/restore and extends `super`'s map.
 - **Not worth it for** screens pushed on top of a hub (tax / hierarchy / report sub-views: back pops to the
   hub, which is never rebuilt), forms, calculators, details pages and the signatory-layer wizard.
-- **Page number:** every paged list restores it. The snapshot carries `'page': currentPage ?? _restoredPage`;
-  `restoreNavigationState` stores it in `_restoredPage`; and the provider's list fetch
-  (`fetchX({int? page})`) starts with `final restoredPage = _takeRestoredPage();` and, when called with no
-  page, fetches the saved one first (once; every later fetch is an ordinary first page) and falls back to
-  page one if that fails (the data shrank). `resetDataAndState()` clears an unused `_restoredPage`. A list
-  that is not paged by a `fetchX(page:)` (payroll run / disbursement cards, bank advice) restores filters
-  only. Known edge: if the restored company no longer exists the provider falls back to its default company
-  and the saved page may land on a different list (the page-one fallback only covers a page that is gone).
+- **No page number.** A list scrolls, so there is no page to restore: the snapshot holds the filters and search
+  only, with no `'page'` key, and the restored provider's first `fetchX()` reads the list from the start.
+  `resetDataAndState()` calls `list.reset()`. A list with nothing to restore (payroll run / disbursement cards,
+  bank advice) restores filters only. Known edge: if the restored company no longer exists the provider falls
+  back to its default company and shows that company's rows.
 - **Screens that reset a personal portfolio** (My Loans, My Advances) call `resetState()` on entry, like
   every other list, so the last visit's or last user's data is never shown while the new load runs.
 - **Tests:** `test/providers/navigation_restorable_providers_test.dart` (capture → reset → restore →
@@ -341,6 +338,11 @@ What each field gives you, and what it defaults to:
   link only when it says `web:`. `record:` names the details page a link to one record opens (`stringId: true`
   for ERP UUIDs; its own `web:` when the record's name differs from the page's). `listArguments:` pre-fills a
   list from the link's query (My Early Payouts).
+- **Other names the server uses** = `aliases: ['employee']`. The server may send a feature under a different key than
+  its slug (`employee` for Employee List, whose slug stays `employee-list` for older servers); the catalog answers to
+  all of them (`answersTo`). If a server sends **both** names, `PrimaryFeatureModel.fromJsonWithKey` lists the feature once
+  (the permitted one wins) — two drawer rows resolving to one route would share a `GlobalKey` and fail with "Duplicate
+  keys found".
 - **Hidden** = `listed: false` on a feature or group: the app can open it (`resolveRoute` answers) but the
   drawer and the finder do not show it. The ERP groups are hidden this way until they are shown.
 - **Drawer section** = the group's `section:` (`DrawerSection.hrm` default, `.erp`, `.system`).
@@ -706,7 +708,7 @@ period report is a smaller `AppBarChart` example.
 | `TimelineEntry` | Timeline row with an optional expandable body and connector. Pass `nodeChild` for a number, icon, or short text inside the circular node; it is padded and scaled down to stay inside the node. |
 | `LeavePolicyApprovalWorkflow` (`lib/widgets/sections/`) | Shared responsive approval-hierarchy editor/viewer used by Leave Policy forms and details. It renders optional line-manager/department-lead stages, signatory-skip rules, the mandatory final-sanction stage, and a live flow preview. Omit callbacks for read-only details mode. |
 | `PayrollBreakdownView` (`lib/widgets/sections/`) + `PayrollBreakdownModel` (`lib/models/payroll_breakdown_models.dart`) | The approved payroll snapshot (`payroll_breakdown` in a payroll-record-backed response): an Earnings & Additions / Deductions & Recoveries ledger (side by side from 640px wide, stacked below), payment-status chip, settlement strip ending in net payable, plus "Outstanding Brought Forward" (only when non-empty) and "Outstanding Deductions (Carried Forward)" cards. Mirrors the web `PayrollBreakdownView`; the model's getters take each figure from its section first and fall back to `totals`. Pass `breakdown: null` for the "no snapshot" card and `requestedAmount` to add a "Requested Early Payout" figure; `projected: true` swaps the payment status for an "Estimate" chip (the advance forms' projected payslip). Earned-basis payrolls (`totals.salary_basis == 'EARNED'`) start from "Earned Salary" and list the unpaid days in brackets, as the web does. |
-| `PaginationNavigationWidget` | The `bottomNavigationBar` for every main paginated list — first/previous/next/last navigation, a page-size selector, and a compact current/total-page display that expands into the jump-to-page field. Pass the provider's `currentPage`, `totalPages`, `pageSize`, navigation callbacks, `onPageSizeChanged`, and a `jumpController`. |
+| `InfiniteScroll` / `PagedListFooter` | (`infinite_scroll.dart`) How every main list scrolls; they replace the removed `PaginationNavigationWidget` page bar. Wrap the list's `CustomScrollView` in `InfiniteScroll(list: provider.list, child: …)` where the provider is watched, and end its slivers with `PagedListFooter(list: provider.list)`: a spinner while the next page is read, a Retry when that failed, "All N loaded" at the end. `InfiniteScroll` reads the next page when the user is within two screens of the end **and again whenever the list changes**, so a page too short to fill the screen brings the next by itself; it draws a thin progress line while `list.isSaving`. The footer clears a FAB with 88px of bottom padding (`bottomPadding:`); `loadedCount:` is for lists whose items are not one row each. See [Main-list pagination](#main-list-pagination). |
 | `ExpandableFab` + `ActionButton` | Multi-action FAB (edit/delete/history/etc.) — pass 2+ `ActionButton`s as `children`. For exactly one available action, use a plain `FloatingActionButton` instead (see any `_buildFab` in the codebase for the "1 action → plain FAB, 2+ → ExpandableFab" branch). **Don't pass `distance`**: it follows the number of buttons (`ExpandableFab.distanceFor`: 1 → 50, 2 → 55, 3 → 70, 4 → 95, 5+ → 120), and a given value overrides it. The steps are sized for the 44px `ActionButton` (padding 10): changing its size means revisiting them. Six or more buttons would overlap at 120; no menu shows more than four today. |
 | `selection_mode_widgets.dart` (`SelectionModeBar`, `SelectableListItem`, `BulkActionBar`) | The UI half of the [selection-mode bulk-action pattern](#list-screen-with-selection-mode-bulk-actions) — pairs with the `SelectionModeMixin` provider mixin ([§9](#9-provider-patterns)). `SelectableListItem` wraps a list card to add its checkbox/long-press/tap-to-toggle from the *outside*, so the card itself never needs to know selection mode exists. |
 | `NoPermissionDialog` | See [§3](#3-permissions). |
@@ -768,7 +770,7 @@ Shape (see `workshifts_screen.dart` / `attendance_settings_screen.dart` / `requi
   two dropdowns** — `EntityFilterDropdown` keys its remembered selection on that controller.
 - `initState`'s post-frame callback: `provider.resetDataAndState()` → `checkActionPermissions(forceRefresh: true)`
   → bail if `!hasViewPermission` → `fetchUtils()`.
-- `build()`: `AppShell(currentRoute:, endDrawer: _buildFilters(), bottomNavBar: <PaginationNavigationWidget if non-empty>, floatingActionButton: _buildFab(), child: RefreshIndicator(child: CustomScrollView(slivers: [CustomSliverAppBar(...), ...status-driven sliver...])))`.
+- `build()`: `AppShell(currentRoute:, endDrawer: _buildFilters(), floatingActionButton: _buildFab(), child: RefreshIndicator(child: InfiniteScroll(list: provider.list, child: CustomScrollView(slivers: [CustomSliverAppBar(...), ...status-driven sliver..., PagedListFooter(list: provider.list)]))))`. The rows' `SliverPadding` is `top: 4` only: the footer carries the room for the FAB. There is no `bottomNavBar` and no page-jump controller.
 - The status-driven sliver is an `if/else if` chain over provider status fields, roughly in this
   order: `!hasViewPermission` → `NoPermissionDialog`; `utilsStatus == loading` → skeleton;
   `utilsStatus == error` → error text; (feature-specific: `selectedCompany == null` → prompt);
@@ -832,7 +834,7 @@ a required filter was cleared is discarded;
 therefore it and its filter button remain available even when the catalogue declares no other
 filters. Treat company as this implicit page-level filter and suppress any duplicate catalogue
 definition keyed as `company`/`company_id` or sourced from `companies`. Changing company clears
-search and all report-specific filters, returns pagination to page one, and reloads both
+search and all report-specific filters, reads the rows again from the start, and reloads both
 company-scoped utils and preview data. Resetting filters does not change the selected company. PDF
 view and Excel download belong in the report app-bar overflow menu, use
 `.../reports/<slug>/pdf/` and `.../reports/<slug>/excel/`, pass the same filters, and are gated by
@@ -874,7 +876,7 @@ both breakdowns and record tables. It honors API column order, `fmt`, `align`, `
 `share_column`, and `totals`; supports `__group__` rows with `__meta__` and `__subtotal__` rows;
 computes serial offsets, shares, and requested sums; formats null/text/date/datetime/int/number/
 currency/percentage/boolean values; and provides horizontal scrolling for wide reports. Preview
-pagination uses the app's `PaginationNavigationWidget`; on-screen repeat headers are unnecessary in
+rows load as the table scrolls (the report provider holds a `rows` `PagedList`; the header shows the server's full total); on-screen repeat headers are unnecessary in
 one continuous table, while the API's `repeat_header` remains available for document exporters.
 
 `LeaveReportScreen` is the feature wrapper and obtains the current `company_id` from
@@ -957,24 +959,69 @@ elsewhere, on purpose:
 
 #### Main-list pagination
 
-- Use `PaginationNavigationWidget` and the options in `PaginationUtils.pageSizeOptions`
-  (`5`, `10`, `20`, `50`, `100`, `500`, `1000`, `2000`; the three large ones since 2026-11-30, web
-  `2459f60f1`); new provider/repository code should use
-  `PaginationUtils.defaultPageSize` rather than repeating the default value. The widget `assert`s the
-  size it is given is one of these, so a new option goes in **both** `pagination_utils.dart` and
-  `pagination_navigation_widget.dart`.
-- **The server caps the size, and the two backends differ.** HRM allows 2000 (`96dd0f7e`); ERP still
-  caps at 100 (500 on one requisition paginator), so on an ERP-backed list (accounting, asset, project,
-  requisition screens) picking 500+ returns at most the cap. Paging still works; the page is just shorter.
-- Main-list repositories accept `page` and `pageSize`, and always send `page_size` with the request.
-  Keep paginated utils/dropdown "Load More" handling separate — it follows the `next` URL/query-param
+Every main list **scrolls**: there is no page bar, page-size selector or jump field. The page-number bar
+(`PaginationNavigationWidget`, `PaginationUtils.pageSizeOptions`, the provider's `currentPage` / `totalPages` /
+`pageSize` / `changePageSize` / `jumpToPage` / `goTo…Page`) was removed in the `farhan` merge (2026-12-20), and
+the asset and requisition lists were ported the same day. A list is a `PagedList<T>`
+(`lib/providers/common/paged_list.dart`) held by its provider and shown with `InfiniteScroll` +
+`PagedListFooter` (`lib/widgets/general/infinite_scroll.dart`, see [General widgets](#general--libwidgetsgeneral)).
+
+```dart
+// Provider
+late final list = PagedList<Row>(
+  fetch: _fetchPage,
+  idOf: (row) => row.id,                 // drops a row that came twice because the pages shifted
+  notify: notifyListeners,
+  failure: 'Failed to load rows',        // said when the server refuses without a reason
+);
+List<Row> get rows => list.items;
+DataUiStatus get listStatus => list.status;   // thin getters: the screen's status chain is unchanged
+Future<void> fetchRows({bool silent = false}) => list.refresh(silent: silent);
+
+Future<PageResult<Row>> _fetchPage(int page, int pageSize, CancelToken cancel) async {
+  final r = await repository.fetchRows(
+    search: _searchQuery, page: page, pageSize: pageSize, cancelToken: cancel);
+  return (items: r.results, count: r.count, totalPages: r.totalPages);
+}
+```
+
+- **What `PagedList` owns:** `items`, `status` (the first page's; later pages leave it `loaded`), `error`,
+  `count` (the server's total), `hasMore`, `isLoadingMore`, `moreError`, `isSaving`. The page size is
+  `PagedList.defaultPageSize` (30). The provider has no page fields of its own; a screen that needs the total
+  reads `list.count`. Where an endpoint gives no total (requisitions) the provider passes the loaded length.
+- **`refresh()` vs `refresh(silent: true)`.** A first load, a search and a filter change call `list.refresh()`: it
+  clears the rows and shows the skeleton. After an edit, a delete, or a change made on a details page, call
+  `refresh(silent: true)`: it keeps the rows and the scroll position and swaps in the new ones when they arrive
+  (it asks for page 1 sized to the rows already loaded, up to 2000; if the server caps an answer lower it carries on
+  after the last full page that came). So a delete no longer steps back a page, and `refreshList()` on a list
+  provider is silent. `loadMore()` is called by `InfiniteScroll`; `retryMore()` by the footer's Retry.
+- **Stale answers and cancelling.** A new `refresh()` cancels the request still in flight (the `CancelToken` is
+  passed to `fetch`), and an answer that arrives after a `reset()` is dropped, so no `_listToken` of your own.
+  Call `list.reset()` from `resetDataAndState()` and `dispose()`.
+- **Repositories take the token.** Every list method accepts an optional `CancelToken? cancelToken` and passes it
+  to `ApiService.get(..., cancelToken:)`. A fake `ApiService` in a test must accept `cancelToken` on
+  get/post/put/patch/delete.
+- **Saving.** Set `list.isSaving = true` for the length of an add / change / delete (then `false`) and the list
+  stays on screen under `InfiniteScroll`'s progress line instead of blanking.
+- **Screen.** Keep the `RefreshIndicator` outside, put `InfiniteScroll(list: provider.list, child: CustomScrollView(…))`
+  inside it, end the slivers with `PagedListFooter(list: provider.list)`, and drop `bottomNavBar`, the page
+  `jumpController` and the pagination imports. A tab hosting a list has its own `InfiniteScroll` (the footer belongs
+  to the tab that shows the list). After returning from a details page call `fetch…(silent: true)`.
+- **Several lists in one provider** (a details page's tabs, the step-by-step list, the analytics integrity sections)
+  are one `PagedList` each; `PagedList<Object?>` is what `InfiniteScroll` and the footer take, so a getter can hand out
+  "the list of the step on screen".
+- **The server caps the size, and the two backends differ.** HRM allows 2000 (`96dd0f7e`); ERP still caps at 100
+  (500 on one requisition paginator). With the default of 30 this only shows in a silent refresh of a long list,
+  which `PagedList` handles by continuing from the last full page that came.
+- Main-list repositories accept `page` and `pageSize`, and always send `page_size` with the request. Keep
+  paginated utils/dropdown "Load More" handling separate (`PagedOptionList`) — it follows the `next` URL/query-param
   convention in [§5](#5-the-utils--filter-convention).
-- The provider owns and exposes `pageSize`, passes it to every list fetch, and implements
-  `changePageSize(int value)` by updating the value and fetching page 1. Page navigation, search,
-  filters, refreshes, and post-mutation reloads must retain the selected page size.
-- Paginated response models parse `count`, `total_pages`, `current_page`, `page_size`, `next`,
-  `previous`, and `results`. The screen passes `pageSize` and `onPageSizeChanged` alongside the
-  existing page-navigation callbacks.
+- Paginated response models parse `count`, `total_pages`, `current_page`, `page_size`, `next`, `previous`, and
+  `results`.
+- **Testing.** There is no "next page" button to tap. A page too short to fill the screen loads the next one by
+  itself, so a widget test asserts the page-2 request (`api.callsTo(endpoint).map((c) => c.query['page'])`); a
+  provider test calls `provider.list.loadMore()` and checks it stops at the last page. A page golden shows the
+  footer ("All N loaded") where the bar was.
 
 ### List screen with selection mode (bulk actions)
 
@@ -987,7 +1034,7 @@ export, …), so it's built as reusable pieces rather than a one-off — the fir
 study for the concrete wiring alongside this general shape.
 
 - **State**: `SelectionModeMixin<T>` (`lib/providers/selection_mode_mixin.dart`), mixed into the
-  feature's existing list provider (`class XProvider extends ChangeNotifier with
+  feature's existing list provider (`class XProvider extends SafeChangeNotifier with
   SelectionModeMixin<int> { ... }` — `T` is the selected items' id type). It owns `isSelectionMode`,
   `selectedIds`/`selectedCount`/`isSelected(id)`, and `enterSelectionMode([initialId])` /
   `exitSelectionMode()` / `toggleSelection(id)` / `selectAll(ids)` / `deselectAll()` /
@@ -1037,7 +1084,7 @@ study for the concrete wiring alongside this general shape.
 When a paginated list is one of several tabs on a bigger screen — not a standalone routed screen — see
 the [Overtime case study](#overtime). The shape above still applies (own `resetDataAndState()` →
 `checkActionPermissions` → `fetchUtils()` in `initState`, own status-driven sliver chain, own FAB, own
-`PaginationNavigationWidget`, each tab as its own nested `Scaffold` per
+`InfiniteScroll` + `PagedListFooter`, each tab as its own nested `Scaffold` per
 [Details screen (with tabs)](#details-screen-with-tabs)) with **one difference: filters use a modal
 bottom sheet, not an end drawer.**
 
@@ -1084,9 +1131,10 @@ For a feature whose main list endpoint has **several mandatory scope params** (e
 sequence of paginated lists — one per param — each step's pick feeding the next, ending on the real list.
 Reference: `signatory_layers_screen.dart` + `SignatoryLayersProvider`.
 
-- **One provider, one shared status/pagination/search state.** Only one step is ever on screen, so a single
-  `listStatus`/`currentPage`/`totalPages`/`searchQuery` (plus one item list per step and the selected item of
-  each step) is enough. `enum XStep { … }` names the steps. `_enterStep(step)` resets search/page/filters,
+- **One provider, one `PagedList` per step, one shared search.** Only one step is ever on screen, so the provider
+  keeps a `PagedList` per step (`companiesList`, `locationsList`, …), hands out the one on screen as `list`
+  (`_lists[_step.index]`) and a single `searchQuery`, and the screen scrolls it with `InfiniteScroll`. Add the selected
+  item of each step. `enum XStep { … }` names the steps. `_enterStep(step)` resets search/page/filters,
   clears the lists from that step on, sets `listStatus = loading` **synchronously** (so the screen never
   renders the new step with the previous step's status), then fetches.
 - **Guard against out-of-order responses** with a `_fetchToken` incremented per fetch and re-checked after
@@ -1114,7 +1162,7 @@ permission/data-driven *dynamic* tabs instead of a fixed set):
   if tabs are dynamic), permission-status gate (see [§3](#3-permissions)), then
   `Scaffold(body: NestedScrollView(headerSliverBuilder: [CustomSliverAppBar(..., appBarBottomWidget: TabBar(...))], body: TabBarView(children: [...])))`.
 - Each tab is its **own** `Scaffold` (its own `floatingActionButton`/`bottomNavigationBar`) nested
-  inside the `TabBarView` — this is the standard, working pattern for per-tab FABs/pagination bars in
+  inside the `TabBarView` — this is the standard, working pattern for per-tab FABs and bottom bars in
   this codebase, not a hack.
 - **A tab with a fixed search field or controls above its list can't sit under that `NestedScrollView`:**
   it has no overlap handling, so the body (search field and all) scrolls under the pinned header, and a
@@ -1127,7 +1175,7 @@ permission/data-driven *dynamic* tabs instead of a fixed set):
 - "Details" tab: read-only `InfoCard`/`InfoRow` sections + a FAB for Edit/Delete/Audit History (each
   gated on its own permission). Edit reuses the list screen's create/update form modal.
 - A paginated related-list tab (e.g. "Assigned Employees"): identical shape to a list screen's body —
-  search field, `PaginationNavigationWidget`, skeleton/error/empty states, `SliverList.builder`.
+  search field, skeleton/error/empty states, `SliverList.builder`, `PagedListFooter` (inside its own `InfiniteScroll`).
 - After a mutating action (edit/delete) on the details screen, also refresh the **list** provider
   (`context.read<XProvider>().fetchX()`) so the list isn't stale if the user navigates back — the two
   providers don't share state, so this has to be explicit.
@@ -1465,7 +1513,7 @@ Test: `test/widgets/required_password_change_test.dart`.
   extracting a shared mixin is the logical next step.
 - **Selection mode (bulk actions):** unlike the above, this *is* a shared mixin —
   `SelectionModeMixin<T>` (`lib/providers/selection_mode_mixin.dart`). Mix it into a list provider
-  (`class XProvider extends ChangeNotifier with SelectionModeMixin<int> { ... }`) rather than
+  (`class XProvider extends SafeChangeNotifier with SelectionModeMixin<int> { ... }`) rather than
   hand-rolling `isSelectionMode`/`selectedIds` state again. See
   [§7 → List screen with selection mode](#list-screen-with-selection-mode-bulk-actions) for the full
   pattern including its UI half, and the Salary Advance Management case study for a worked example.
@@ -1474,6 +1522,11 @@ Test: `test/widgets/required_password_change_test.dart`.
   abstract repository getter — `SalaryAdvanceErpPickersMixin` is the reference — and the shared widget
   takes the mixin type as a parameter and listens to it. Prefer that to copying the block into the
   second provider, and to a base class (these providers already mix in `SelectionModeMixin`).
+- **Main-list state:** `PagedList<T>` (`lib/providers/common/paged_list.dart`) bundles the rows, status, total, the
+  next-page read, its error and Retry, stale-answer dropping and request cancelling of one server-paginated list. A
+  provider holds one per list and passes its own `notifyListeners`; the screen shows it with `InfiniteScroll` and
+  `PagedListFooter`. Reuse it before hand-rolling `_page` / `_totalPages` / `_pageSize` or a fetch token — see
+  [Main-list pagination](#main-list-pagination). It is the main-list counterpart of the dropdown `PagedOptionList` below.
 - **Paginated utils dropdown state:** `PagedOptionList<T>`
   (`lib/providers/leaveManagementProviders/paged_option_list.dart`) bundles one paginated `utils` list with
   its server-side search text, "Load More" flag and stale-response handling (a search/page that lands after a
@@ -1851,6 +1904,10 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
   (`RequisitionLineFormProvider`); the item cannot be changed once added. A unit price of zero is
   refused on create but accepted on update. Each line can be raised for a purchase order only once.
 - `RequisitionDetailsProvider` is created by its route, so sheets are handed the instance.
+- **Both lists and the item history scroll.** `RequisitionListProvider` (and `ApprovedRequisitionListProvider`, which only
+  fixes the status) and `RequisitionItemHistoryProvider` each hold a `PagedList`. The list's KPI `statistics` arrive
+  with every page and describe the whole filtered set. The API gives no total, so `count` is the loaded length.
+  `refreshList()` after a change on the details page is silent: the list keeps its rows and place, with no step back a page.
 - **The details page is five tabs** (Overview, Line Items, Purchase Orders, Material Issues, Stock
   Transfers) under `PermissionTabsView`. Each linked list is its own `RequisitionSection<T>`, so one
   failing stays in its tab. Tabs are not kept alive (two would put two FABs with one hero tag on
@@ -1926,7 +1983,8 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
 - My and All are one list and one details page; `AssetRequestScope` (in
   `asset_request_repository.dart`) holds what differs: permission, routes, utils endpoint.
 - A new paged list with search and a filter drawer: extend `AssetPagedListProvider` and build it with
-  `AssetPagedListView`. A details page that is one column of cards: `AssetRecordPage`.
+  `AssetPagedListView`. The provider holds a `PagedList` (`list`); a subclass implements `fetchPage(…, required CancelToken cancel)`
+  (pass it to the repository) and `idOf(row)`, and the view is an `InfiniteScroll` over the cards with no page bar. A details page that is one column of cards: `AssetRecordPage`.
 - The requester writes, submits and resubmits (the server's `can_*` flags plus the permission), and
   sees the signatories read-only. Approving happens on the All page (`SignatoryTaskType.assetrequest`).
 - An approved request is "Waiting for Stock" until an asset is assigned. Removing an assignment posts
@@ -4120,9 +4178,9 @@ audit-view-model); sidebar entry existed. Backend: `HRM-API/employee/` (`employe
   all draw from `HierarchyGraphMixin` (graph, focus, direction, depth, orientation, collapsed branches).
 - **Analytics & Integrity**: the only thing either depends on is the company, so the app-bar filter is company only.
   `CupertinoSlidingSegmentedControl` in `appBarBottomWidget` (Analytics / Integrity); with Integrity a `TabBar` is added under it and the
-  body is a `TabBarView` of one paginated list per problem (each tab its own `Scaffold` + `PaginationNavigationWidget`) plus Loops. The
-  endpoint answers **every** section in each response, each at its own `<key>_page` and all `issue_page_size` long, so paging one section
-  re-asks with every section's current page and a page size change puts all back on page 1.
+  body is a `TabBarView` of one scrolling `PagedList` per problem (each tab its own `Scaffold` + `InfiniteScroll`) plus Loops. The
+  endpoint answers **every** section in each response, each at its own `<key>_page` and all `issue_page_size` long, so reading on in one section
+  re-asks with every section's current page, and a refresh puts all back on page 1.
 - **The chart's layout** (`utils/org_chart_layout.dart`, pure Dart, no package): longest-path layering, dummy cards for lines that skip a
   row, barycentre ordering, least-squares placement with minimum gaps. The web's lines overlap because each is a "smooth step" whose
   horizontal run is half way between the rows, so lines of different managers lie on one another. Here the lines of one manager share a
@@ -4744,7 +4802,7 @@ record / network / update / delete / history), `company_relationship_screen.dart
   snapping (an `Expansible` would need a discrete trigger; the tab animation tracks the finger). The discrete `_tab` (the half-way point)
   still drives the app bar action, the end drawer, pagination and `setViewMode`. The list tab's
   filter is the search field's suffix icon (company / type / validity drawer); the hierarchy tab has a **filter icon button in the app bar**
-  whose end drawer holds only the **Root Company** dropdown. Pagination is the list tab's (`bottomNavBar` is null on the other).
+  whose end drawer holds only the **Root Company** dropdown. Scrolling (`InfiniteScroll`) is the list tab's.
   The provider's `viewMode` is "the tab showing": only that tab's data is fetched, the other is marked stale (`_listStale` /
   `_hierarchyStale`) and fetched when its tab opens. States before the feature can be used (permission, utils, no company) have no tabs.
 - **Refresh is one `RefreshIndicator` around the whole `NestedScrollView`** — *not* one per tab: a pull-down on a tab is taken by the header's
@@ -4928,9 +4986,10 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
 (a fake repository holding a run of people that pages, filters and pays), `test/{models,providers,widgets}/payroll_disbursement_*` and
 `payroll_batch_controller_test.dart`.
 
-- **`PayrollPagedList<T>`** (`payroll_paged_list.dart`) is the state of one server-paginated list (rows, status, search, page, a stale-response
-  token) that a provider holds one of per list and drives with its own `notifyListeners` — the run page has four, the queue one. It is the
-  paged counterpart of `PagedOptionList` and the thing to reuse before hand-rolling `_page` / `_totalPages` / `_pageSize` again.
+- **`PagedList<T>`** (`lib/providers/common/paged_list.dart`; see [Main-list pagination](#main-list-pagination)) is the state of one
+  server-paginated list (rows, status, total, the next-page read, stale-answer and cancel handling) that a provider holds
+  one of per list and drives with its own `notifyListeners`. It replaced the payroll-only `PayrollPagedList`. It is the
+  paged counterpart of `PagedOptionList`; reuse it before hand-rolling `_page` / `_totalPages` / `_pageSize` again.
 - **One shared run-page provider, so guard it.** `PayrollDisbursementDetailsProvider` is app-wide, so what it holds belongs to the *previous* run
   until the new page resets it. The screen calls `resetDataAndState()` then `startRun(id)` (which sets the id before the permission check, so a
   tab built early already knows its run) and renders a spinner while `provider.runId != widget.runId`. It then loads the run, the advices and
@@ -5620,7 +5679,7 @@ from the web's `permissions/role-management/` pages and `permissions/components/
   has history (the usual `AuditHistoryByIdModal`), edit and delete. No refresh button: each tab pulls to refresh. Grant
   all is green, revoke all red.
 - **Bulk Operations and Access Change Log are screens**, pushed from the list's app bar menu and shaped like list screens
-  (`AppShell`, back arrow, `PaginationNavigationWidget`, own permission check). The log has search, and its action
+  (`AppShell`, back arrow, `InfiniteScroll`, own permission check). The log has search, and its action
   dropdown and "Changed By" field are in the end drawer. The operations endpoint has no search or filters.
 - **Field changes outside audit history** use `AuditHistoryChangesTable` (`widgets/general/audit_history_timeline_list.dart`).
 - **Route-scoped providers** (details, matrix, members, scope) are created by the screen; the repository and the three

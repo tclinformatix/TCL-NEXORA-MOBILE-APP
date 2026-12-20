@@ -20,23 +20,37 @@ class PrimaryFeatureModel {
     required this.children,
   });
 
-
-
-  factory PrimaryFeatureModel.fromJsonWithKey(String key, Map<String, dynamic> json) {
+  factory PrimaryFeatureModel.fromJsonWithKey(
+    String key,
+    Map<String, dynamic> json,
+  ) {
     final group = FeatureRegistry.listedGroup(key);
     List<SecondaryFeatureModel> children = [];
     if (json['children'] != null && json['children'] is List) {
       final known = {
-        for (final feature in group == null ? const <FeatureSpec>[] : FeatureRegistry.listedFeatures(group))
+        for (final feature
+            in group == null
+                ? const <FeatureSpec>[]
+                : FeatureRegistry.listedFeatures(group))
           feature.slug,
-        for (final feature in group == null ? const <FeatureSpec>[] : FeatureRegistry.listedFeatures(group))
+        for (final feature
+            in group == null
+                ? const <FeatureSpec>[]
+                : FeatureRegistry.listedFeatures(group))
           ...feature.aliases,
       };
-      children = (json['children'] as List<dynamic>).where((e) {
-        return known.contains(e['name']);
-      }).map((e) {
-        return SecondaryFeatureModel.fromJson(e as Map<String, dynamic>, key);
-      }).toList();
+      children = (json['children'] as List<dynamic>)
+          .where((e) {
+            return known.contains(e['name']);
+          })
+          .map((e) {
+            return SecondaryFeatureModel.fromJson(
+              e as Map<String, dynamic>,
+              key,
+            );
+          })
+          .toList();
+      children = _onePerFeature(children, key);
       children.sort((a, b) => a.priority.compareTo(b.priority));
     }
     return PrimaryFeatureModel(
@@ -44,11 +58,44 @@ class PrimaryFeatureModel {
       priority: FeatureRegistry.groupPriority(key),
       icon: group?.icon ?? Icons.grid_view_outlined,
       id: json['id'] as int?,
-      label: _featureLabel(group?.label, group?.useLocalLabel ?? false, json['label']),
+      label: _featureLabel(
+        group?.label,
+        group?.useLocalLabel ?? false,
+        json['label'],
+      ),
       hasPermission: json['has_permission'] as bool?,
       children: children,
     );
   }
+}
+
+/// A server may send one feature under two names (`employee` and the older
+/// `employee-list`). Both open the same page, so only one is listed: the one
+/// the user may open, else the first.
+List<SecondaryFeatureModel> _onePerFeature(
+  List<SecondaryFeatureModel> children,
+  String groupKey,
+) {
+  final group = FeatureRegistry.listedGroup(groupKey);
+  if (group == null) return children;
+  final features = FeatureRegistry.listedFeatures(group);
+  final byFeature = <int, SecondaryFeatureModel>{};
+  for (final child in children) {
+    final index = features.indexWhere((f) => f.answersTo(child.name));
+    final kept = byFeature[index];
+    if (kept == null ||
+        (kept.hasPermission != true && child.hasPermission == true)) {
+      byFeature[index] = child;
+    }
+  }
+  return [
+    for (final child in children)
+      if (identical(
+        byFeature[features.indexWhere((f) => f.answersTo(child.name))],
+        child,
+      ))
+        child,
+  ];
 }
 
 class SecondaryFeatureModel {
@@ -68,18 +115,31 @@ class SecondaryFeatureModel {
     this.route,
   });
 
-  factory SecondaryFeatureModel.fromJson(Map<String, dynamic> json, String groupKey) {
+  factory SecondaryFeatureModel.fromJson(
+    Map<String, dynamic> json,
+    String groupKey,
+  ) {
     final group = FeatureRegistry.listedGroup(groupKey);
-    final features = group == null ? const <FeatureSpec>[] : FeatureRegistry.listedFeatures(group);
-    final index = features.indexWhere((feature) => feature.answersTo(json['name'] as String?));
+    final features = group == null
+        ? const <FeatureSpec>[]
+        : FeatureRegistry.listedFeatures(group);
+    final index = features.indexWhere(
+      (feature) => feature.answersTo(json['name'] as String?),
+    );
     final feature = index < 0 ? null : features[index];
 
     return SecondaryFeatureModel(
       id: json['id'] as int?,
-      priority: features.isEmpty ? 1 : (index < 0 ? features.length : index) + 1,
+      priority: features.isEmpty
+          ? 1
+          : (index < 0 ? features.length : index) + 1,
       name: json['name'] as String?,
       hasPermission: json['has_permission'] as bool?,
-      label: _featureLabel(feature?.label, feature?.useLocalLabel ?? false, json['label']),
+      label: _featureLabel(
+        feature?.label,
+        feature?.useLocalLabel ?? false,
+        json['label'],
+      ),
     );
   }
 }
