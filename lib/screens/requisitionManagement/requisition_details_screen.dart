@@ -21,6 +21,7 @@ import '../../models/requisitionManagement/requisition_list_models.dart';
 import '../../routes/app_routes.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../utils/color_utils.dart';
 import '../../widgets/filters/searchable_dropdown.dart';
@@ -75,7 +76,7 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
   }
 
   void _openAuditHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -134,7 +135,7 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
     final provider = context.read<RequisitionDetailsProvider>();
     final listProvider = context.read<RequisitionListProvider>();
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -175,7 +176,7 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
         .requisitionDetails;
     if (details == null) return;
 
-    await showModalBottomSheet(
+    await showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -252,7 +253,7 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
       );
     }
 
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       showDragHandle: true,
@@ -717,7 +718,7 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
   }
 
   _openLineAuditHistoryModal(BuildContext context, String lineId) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

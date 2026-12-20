@@ -11,6 +11,7 @@ import 'package:nexora/screens/requisitionManagement/requisition_list_screen.dar
 import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/general/custom_time_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -137,7 +138,7 @@ class _ApprovedRequisitionListScreenState
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -265,7 +266,7 @@ class _ApprovedRequisitionListScreenState
                             IconButton(
                               tooltip: 'View Analytics',
                               onPressed: () {
-                                showModalBottomSheet(
+                                showAppSheet(
                                   context: context,
                                   useSafeArea: true,
                                   requestFocus: false,
@@ -335,7 +336,7 @@ class _ApprovedRequisitionListScreenState
   }
 
   void _openHistoryModal(BuildContext context, String id) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
