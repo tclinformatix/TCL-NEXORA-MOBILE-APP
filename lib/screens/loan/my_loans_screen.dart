@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/loan/my_loan_models.dart';
 import '../../models/permission_models.dart';
@@ -86,7 +87,7 @@ class _MyLoansScreenState extends State<MyLoansScreen>
       );
       return;
     }
-    final payload = await showModalBottomSheet<Map<String, dynamic>>(
+    final payload = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -106,7 +107,7 @@ class _MyLoansScreenState extends State<MyLoansScreen>
     // The portfolio row is a summary, so the full record is fetched first.
     final details = await provider.fetchForEdit(entry.id);
     if (details == null || !mounted) return;
-    final payload = await showModalBottomSheet<Map<String, dynamic>>(
+    final payload = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -178,7 +179,7 @@ class _MyLoansScreenState extends State<MyLoansScreen>
                   tooltip: 'Summary',
                   icon: const Icon(Icons.dashboard_rounded),
                   onPressed: () {
-                    showModalBottomSheet(
+                    showAppSheet(
                       context: context,
                       showDragHandle: true,
                       isScrollControlled: true,

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/loan/loan_repayment_models.dart';
 import '../../models/permission_models.dart';
@@ -42,7 +43,7 @@ class _LoanRepaymentsScreenState extends State<LoanRepaymentsScreen> {
   }
 
   void _openDetails(LoanRepayment r) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       showDragHandle: true,

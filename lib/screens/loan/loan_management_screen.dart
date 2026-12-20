@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -191,7 +192,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -205,7 +206,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
   }
 
   void _openHistoryByIdModal(BuildContext context, int id) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -238,7 +239,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
     final companyId = provider.selectedCompanyId;
     if (companyId == null) return;
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -274,7 +275,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
   ) {
     final companyId = provider.selectedCompanyId;
     if (companyId == null || provider.selectedPayPeriodId == null) return;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -329,7 +330,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
   ) {
     final companyId = provider.selectedCompanyId;
     if (companyId == null) return;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -357,7 +358,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
     final companyId = provider.selectedCompanyId;
     if (companyId == null || !provider.hasSelection) return;
 
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

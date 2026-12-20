@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/loan/loan_calculator_models.dart';
 import '../../../models/loan/loan_management_models.dart';
@@ -171,7 +172,7 @@ class _LoanEligibilityTabState extends State<LoanEligibilityTab>
       installments: result.totalInstallments ?? _tenure ?? 1,
     );
 
-    final payload = await showModalBottomSheet<Map<String, dynamic>>(
+    final payload = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

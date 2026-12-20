@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/loan/loan_details_models.dart';
 import '../../models/permission_models.dart';
@@ -103,7 +104,7 @@ class _MyLoanDetailsViewState extends State<_MyLoanDetailsView> {
       );
       return;
     }
-    final payload = await showModalBottomSheet<Map<String, dynamic>>(
+    final payload = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
