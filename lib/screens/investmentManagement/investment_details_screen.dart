@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/investmentManagement/investment_models.dart';
 import '../../models/permission_models.dart';
@@ -131,7 +132,7 @@ class _InvestmentDetailsScreenState extends State<InvestmentDetailsScreen> {
   Future<void> _openEditModal(InvestmentDetailModel details) async {
     final types = await _provider.loadInvestmentTypes();
     if (types == null || !mounted) return;
-    final result = await showModalBottomSheet<InvestmentFormData>(
+    final result = await showAppSheet<InvestmentFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../providers/applicationTemplateProviders/template_editor_base.dart';
 import '../../../theme/app_theme.dart';
@@ -110,7 +111,7 @@ class _TemplateEditorSheetState extends State<TemplateEditorSheet> {
       );
       return;
     }
-    final type = await showModalBottomSheet<String>(
+    final type = await showAppSheet<String>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

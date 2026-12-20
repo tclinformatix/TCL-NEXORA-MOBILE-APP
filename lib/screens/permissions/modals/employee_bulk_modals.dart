@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/permissions/employee_access_models.dart';
 import '../../../models/permissions/role_access_models.dart';
@@ -25,7 +26,7 @@ Future<bool> showEmployeeBulkAccessModal(
   required bool canGrant,
   required bool canRevoke,
 }) async =>
-    await showModalBottomSheet<bool>(
+    await showAppSheet<bool>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -141,7 +142,7 @@ Future<bool> showEmployeeRoleAssignModal(
   required Future<List<RoleModel>> Function() loadRoles,
   required RoleAssignSubmit submit,
 }) async =>
-    await showModalBottomSheet<bool>(
+    await showAppSheet<bool>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

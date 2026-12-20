@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/permissions/permission_matrix_models.dart';
 import '../../../providers/permissionProviders/permission_grid_provider.dart';
@@ -161,7 +162,7 @@ class _PermissionGridTabState<P extends PermissionGridProvider>
 
   /// Grants or clears one action across every listed feature.
   void _openColumnSheet(P matrix) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

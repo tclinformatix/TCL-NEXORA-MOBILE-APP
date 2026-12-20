@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../providers/attendanceProviders/my_regularization_request_provider.dart';
 import '../../../providers/dashboardProviders/workspace_provider.dart';
@@ -29,7 +30,7 @@ Future<void> openLeaveRequestForm(
     );
     return;
   }
-  final result = await showModalBottomSheet<MyLeaveRequestFormResult>(
+  final result = await showAppSheet<MyLeaveRequestFormResult>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
@@ -65,7 +66,7 @@ Future<void> openRegularizationForm(
     return;
   }
   requests.resetCreateAttendance();
-  final payload = await showModalBottomSheet<Map<String, dynamic>>(
+  final payload = await showAppSheet<Map<String, dynamic>>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,

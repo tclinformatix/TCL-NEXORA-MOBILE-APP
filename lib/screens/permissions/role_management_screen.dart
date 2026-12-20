@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/permissions/role_access_models.dart';
@@ -155,7 +156,7 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
 
   void _openHistory(RoleModel role) {
     final provider = context.read<RoleManagementProvider>();
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -180,7 +181,7 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
   }
 
   void _openModelHistory() {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

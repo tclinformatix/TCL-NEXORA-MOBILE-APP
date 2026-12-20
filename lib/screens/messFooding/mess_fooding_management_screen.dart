@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/messFooding/mess_fooding_common_models.dart';
 import '../../models/messFooding/mess_fooding_header_models.dart';
@@ -174,7 +175,7 @@ class _MessFoodingManagementScreenState
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -191,7 +192,7 @@ class _MessFoodingManagementScreenState
     BuildContext context,
     MessFoodingHeaderModel header,
   ) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -223,7 +224,7 @@ class _MessFoodingManagementScreenState
   ) async {
     final company = provider.selectedCompany;
     if (company == null) return;
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -259,7 +260,7 @@ class _MessFoodingManagementScreenState
       );
       return;
     }
-    final confirmed = await showModalBottomSheet<bool>(
+    final confirmed = await showAppSheet<bool>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/messFooding/mess_fooding_entry_models.dart';
 import '../../models/messFooding/mess_fooding_header_models.dart';
@@ -47,7 +48,7 @@ class MessFoodingDisbursementsTab extends StatelessWidget {
       idOf: (item) => item.id,
       onChanged: onChanged,
       openForm: (context, initial) =>
-          showModalBottomSheet<Map<String, dynamic>>(
+          showAppSheet<Map<String, dynamic>>(
             context: context,
             useSafeArea: true,
             isScrollControlled: true,

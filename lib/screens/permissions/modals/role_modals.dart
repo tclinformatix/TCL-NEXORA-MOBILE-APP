@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/permissions/role_models.dart';
 import '../../../theme/app_theme.dart';
@@ -13,7 +14,7 @@ import '../utils/role_utils.dart';
 Future<RoleFormData?> showRoleFormModal(
   BuildContext context, {
   RoleModel? initial,
-}) => showModalBottomSheet<RoleFormData>(
+}) => showAppSheet<RoleFormData>(
   context: context,
   useSafeArea: true,
   isScrollControlled: true,
@@ -130,7 +131,7 @@ Future<bool> showRoleDeleteModal(
   required RoleModel role,
   required Future<RoleDeleteImpact> Function() loadImpact,
 }) async =>
-    await showModalBottomSheet<bool>(
+    await showAppSheet<bool>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
