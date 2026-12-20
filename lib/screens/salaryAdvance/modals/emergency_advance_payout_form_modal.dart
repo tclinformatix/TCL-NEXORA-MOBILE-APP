@@ -1,3 +1,4 @@
+import 'package:nexora/theme/readable_accent.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -517,7 +518,7 @@ class _CreateFormState extends State<_CreateForm> {
           GenericChip(
             label:
                 'Resolves through ${emergencyAdvanceRouteLabel(route).toLowerCase()}',
-            color: emergencyAdvanceRouteColor(route),
+            color: readableAccent(context, emergencyAdvanceRouteColor(route)),
           ),
       ],
     );

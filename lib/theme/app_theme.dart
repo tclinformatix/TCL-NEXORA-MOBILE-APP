@@ -584,10 +584,11 @@ class AppTheme {
     chipTheme: defaultChipTheme,
     badgeTheme: defaultBadgeTheme,
 
+    // The dark theme's pale cursor was all but invisible on white fields.
     textSelectionTheme: TextSelectionThemeData(
-      cursorColor: primaryForegroundColorDark,
-      selectionColor: primaryForegroundColorDark.withAlpha(120),
-      selectionHandleColor: primaryForegroundColorDark,
+      cursorColor: primaryColor,
+      selectionColor: primaryColor.withAlpha(70),
+      selectionHandleColor: primaryColor,
     ),
     inputDecorationTheme: lightInputDecorationTheme,
     dropdownMenuTheme: DropdownMenuThemeData(

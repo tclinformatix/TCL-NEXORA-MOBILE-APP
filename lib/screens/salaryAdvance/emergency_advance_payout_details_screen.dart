@@ -1,3 +1,4 @@
+import 'package:nexora/theme/readable_accent.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -501,7 +502,7 @@ class _EmergencyAdvancePayoutDetailsScreenState
     final route = resolution.route;
     return InfoCardDetailed(
       icon: emergencyAdvanceRouteIcon(route),
-      color: emergencyAdvanceRouteColor(route),
+      color: readableAccent(context, emergencyAdvanceRouteColor(route)),
       title: 'Resolution',
       subtitle: route == null
           ? 'Not started'
@@ -1010,7 +1011,10 @@ class _NextStepPanel extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final resolution = details.resolution;
     final action = resolution.nextAction;
-    final color = emergencyAdvanceNextActionColor(action.key);
+    final color = readableAccent(
+      context,
+      emergencyAdvanceNextActionColor(action.key),
+    );
     final payroll = resolution.payroll;
     final advance = resolution.advance;
     final guidance = resolution.blockedReason ?? action.hint;

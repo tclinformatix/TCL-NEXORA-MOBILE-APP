@@ -11,7 +11,7 @@ const double kMaxFontScaleFactor = 2.0;
 
 /// The Provider that controls the app theme and text scale.
 ///
-/// The default theme is [ThemeMode.dark], and the default font size mode is
+/// The default theme follows the device ([ThemeMode.system]), and the default font size mode is
 /// [FontSizeMode.system].
 class ThemeProvider extends ChangeNotifier {
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
@@ -69,8 +69,9 @@ class ThemeProvider extends ChangeNotifier {
     final storedThemeMode = await _read(_themeModeKey);
     _themeMode = switch (storedThemeMode) {
       "dark" => ThemeMode.dark,
-      "system" => ThemeMode.system,
-      _ => ThemeMode.light,
+      "light" => ThemeMode.light,
+      // Nothing chosen yet: follow the device.
+      _ => ThemeMode.system,
     };
 
     final storedFontSizeMode = await _read(_fontSizeModeKey);

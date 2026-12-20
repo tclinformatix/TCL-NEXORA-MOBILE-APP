@@ -1,3 +1,4 @@
+import 'package:nexora/theme/readable_accent.dart';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -93,7 +94,10 @@ class EmergencyAdvanceNextActionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = emergencyAdvanceNextActionColor(action.key);
+    final color = readableAccent(
+      context,
+      emergencyAdvanceNextActionColor(action.key),
+    );
     final textTheme = Theme.of(context).textTheme;
     final chip = Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
