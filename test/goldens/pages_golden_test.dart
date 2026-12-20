@@ -4,6 +4,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,8 @@ import '../helpers/app_harness.dart';
 import '../helpers/fake_server.dart';
 import '../helpers/route_arguments.dart';
 import '../helpers/sample_backend.dart';
+import '../helpers/temp_folders.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 const _sizes = {
   'phone': Size(390, 844),
@@ -70,6 +73,15 @@ const _pages = [
 ];
 
 void main() {
+  // The sidebar on the wide sizes draws the company logo through the image
+  // cache, which keeps its files in path_provider's folders.
+  late Directory folders;
+  setUpAll(() {
+    folders = Directory.systemTemp.createTempSync('goldens');
+    PathProviderPlatform.instance = TempFolders(folders.path);
+  });
+  tearDownAll(() => folders.deleteSync(recursive: true));
+
   for (final name in _pages) {
     final file = name.replaceAll('/', '_').replaceFirst(RegExp('^_'), '');
     for (final dark in [false, true]) {

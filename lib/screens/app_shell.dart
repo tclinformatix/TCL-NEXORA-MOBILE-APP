@@ -28,34 +28,12 @@ import '../services/notification_service.dart';
 import '../services/platform_capabilities.dart';
 import '../utils/common_primitives.dart';
 import '../widgets/loaders/image_spinner.dart';
+import '../theme/breakpoints.dart';
+import 'shell/app_nav_rail.dart';
+import 'shell/app_shell_scope.dart';
+import 'shell/nav_destinations.dart';
+import 'shell/shell_nav_state.dart';
 import '../utils/decode_size.dart';
-
-const _hrmSectionKeys = {
-  'dashboards',
-  'business-company',
-  'core-hr',
-  'employees',
-  'attendance',
-  'leave-management',
-  'payroll',
-  'salary',
-  'salary-appraisal',
-  'salary-advance',
-  'investment-management',
-  'loan'
-};
-
-const _erpSectionKeys = {
-  'accounting',
-  'project-management',
-  'requisition-management',
-  'asset-management',
-  'erp-signatory',
-};
-
-const _systemSectionKeys = {
-  'permissions',
-};
 
 /// Horizontal offset (from the drawer's left edge) at which a primary
 /// item's leading icon is centered. Child items align their left guide
@@ -137,8 +115,142 @@ class _AppShellState extends State<AppShell> {
     confirmLeave: widget.confirmLeave,
   );
 
+  /// Opens a destination picked in the sidebar or rail. Picking the current
+  /// screen does nothing.
+  Future<void> _navigateTo(NavChild destination) async {
+    if (destination.route == widget.currentRoute) return;
+    final confirmLeave = widget.confirmLeave;
+    if (confirmLeave != null && !await confirmLeave()) return;
+    AppNavigation.switchTo(destination.route, args: destination.args);
+  }
+
+  /// The whole menu, sliding over the page from the rail on a tablet.
+  void _openMenuOverlay() {
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Close navigation menu',
+      barrierColor: Colors.black54,
+      transitionDuration: const Duration(milliseconds: 200),
+      pageBuilder: (_, _, _) => Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: _buildDrawer(),
+      ),
+      transitionBuilder: (_, animation, _, child) => SlideTransition(
+        position: Tween(begin: const Offset(-1, 0), end: Offset.zero).animate(
+          CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+        ),
+        child: child,
+      ),
+    );
+  }
+
+  /// The menu beside the page on a wide window: the sidebar on a large one
+  /// unless folded, the rail otherwise.
+  Widget _buildNavPanel(BuildContext context, WindowClass windowClass) {
+    final shellState = ShellNavState.instance;
+    final large = windowClass == WindowClass.large;
+    if (large && !shellState.collapsed) {
+      return AppDrawer(
+        currentRoute: widget.currentRoute,
+        confirmLeave: widget.confirmLeave,
+        embedded: true,
+        onCollapse: () => shellState.setCollapsed(true),
+      );
+    }
+    return AppNavRail(
+      currentRoute: widget.currentRoute,
+      groups: buildNavDestinations(
+        context.read<PermissionsProvider>().features,
+      ),
+      onNavigate: _navigateTo,
+      onExpand: large
+          ? () => shellState.setCollapsed(false)
+          : _openMenuOverlay,
+      expandTooltip: large ? 'Expand menu' : 'Open navigation menu',
+    );
+  }
+
+  /// [body] beside the menu on a wide window, centred within
+  /// [kContentMaxWidth] on a very wide one.
+  Widget _withNavPanel(BuildContext context, Widget body) {
+    final windowClass = context.windowClass;
+    if (windowClass == WindowClass.compact) return body;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildNavPanel(context, windowClass),
+        const VerticalDivider(width: 1),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final spare = constraints.maxWidth - kContentMaxWidth;
+              if (spare <= 0) return body;
+              return Padding(
+                padding: EdgeInsets.symmetric(horizontal: spare / 2),
+                child: body,
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// What system back does on a top-level screen: closes an open drawer,
+  /// asks before leaving unsaved changes, retraces the navigation history,
+  /// and only when that is used up offers to exit.
+  Future<void> _handleBack() async {
+    final scaffold = _scaffoldKey.currentState;
+    if (scaffold != null && scaffold.isDrawerOpen) {
+      scaffold.closeDrawer();
+      return;
+    }
+    if (scaffold != null && scaffold.isEndDrawerOpen) {
+      scaffold.closeEndDrawer();
+      return;
+    }
+    final confirmLeave = widget.confirmLeave;
+    if (confirmLeave != null && !await confirmLeave()) return;
+    if (!mounted) return;
+    if (AppNavigation.goBack()) return;
+    final textButtonStyle = TextButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    );
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Are you sure you want to exit?'),
+          actions: [
+            TextButton(
+              style: textButtonStyle,
+              onPressed: () {
+                Navigator.pop(context);
+              },
+              child: const Text('No'),
+            ),
+            TextButton(
+              style: textButtonStyle,
+              onPressed: () {
+                Navigator.pop(context);
+                if (PlatformCapabilities.current.minimize) {
+                  FlutterAppMinimizerPlus.minimizeApp();
+                } else {
+                  SystemNavigator.pop();
+                }
+              },
+              child: const Text('Yes'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   void initState() {
+    unawaited(ShellNavState.instance.ensureLoaded());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final authProvider = context.read<AuthProvider>();
       final permissionsProvider = context.read<PermissionsProvider>();
@@ -180,57 +292,19 @@ class _AppShellState extends State<AppShell> {
       canPop: !isTopLevel,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
-        // Back dismisses an open drawer first (a PopScope that blocks the pop
-        // also bypasses the drawer's own back handling).
-        final scaffold = _scaffoldKey.currentState;
-        if (scaffold != null && scaffold.isDrawerOpen) {
-          scaffold.closeDrawer();
-          return;
-        }
-        if (scaffold != null && scaffold.isEndDrawerOpen) {
-          scaffold.closeEndDrawer();
-          return;
-        }
-        final confirmLeave = widget.confirmLeave;
-        if (confirmLeave != null && !await confirmLeave()) return;
-        if (!context.mounted) return;
-        if (AppNavigation.goBack()) return;
-        final textButtonStyle = TextButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        );
-        showDialog(
-          context: context,
-          builder: (context) {
-            return AlertDialog(
-              title: const Text('Are you sure you want to exit?'),
-              actions: [
-                TextButton(
-                  style: textButtonStyle,
-                  onPressed: () {
-                    Navigator.pop(context);
-                  },
-                  child: const Text('No'),
-                ),
-                TextButton(
-                  style: textButtonStyle,
-                  onPressed: () {
-                    Navigator.pop(context);
-                    if (PlatformCapabilities.current.minimize) {
-                      FlutterAppMinimizerPlus.minimizeApp();
-                    } else {
-                      SystemNavigator.pop();
-                    }
-                  },
-                  child: const Text('Yes'),
-                ),
-              ],
-            );
-          },
-        );
-
+        await _handleBack();
       },
-      child: LayoutBuilder(
-        builder: (context, constraints) {
+      child: AppShellScope(
+        showBack: isTopLevel &&
+            !context.isCompact &&
+            AppNavigation.canGoBack,
+        onBack: _handleBack,
+        child: ListenableBuilder(
+        listenable: ShellNavState.instance,
+        builder: (context, _) {
+          // The drawer, and with it the implied menu button, is the phone's;
+          // a wider window has the menu beside the page.
+          final drawer = context.isCompact ? _buildDrawer() : null;
           if (permissionsProvider.featureDataUiStatus == DataUiStatus.error) {
             return Scaffold(
               key: _scaffoldKey,
@@ -245,8 +319,8 @@ class _AppShellState extends State<AppShell> {
                 }
               },
               appBar: AppBar(),
-              drawer: _buildDrawer(),
-              body: RefreshIndicator(
+              drawer: drawer,
+              body: _withNavPanel(context, RefreshIndicator(
                 onRefresh: () async {
                   final authProvider = context.read<AuthProvider>();
                   final userId = authProvider.currentUser?.username;
@@ -282,7 +356,7 @@ class _AppShellState extends State<AppShell> {
                     ),
                   ),
                 ),
-              ),
+              )),
             );
           }
           else if (permissionsProvider.featureDataUiStatus == DataUiStatus.initial || permissionsProvider.featureDataUiStatus == DataUiStatus.loading) {
@@ -298,7 +372,7 @@ class _AppShellState extends State<AppShell> {
                   FocusManager.instance.primaryFocus?.unfocus();
                 }
               },
-              body: Center(
+              body: _withNavPanel(context, Center(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
@@ -322,7 +396,7 @@ class _AppShellState extends State<AppShell> {
                     ],
                   ),
                 ),
-              ),
+              )),
             );
           }
           else if (permissionsProvider.featureDataUiStatus == DataUiStatus.loaded) {
@@ -351,18 +425,14 @@ class _AppShellState extends State<AppShell> {
               //   actionsIconTheme: Theme.of(context).iconTheme.copyWith(size: 24),
               //   actions: actions,
               // ),
-              drawer: _buildDrawer(),
+              drawer: drawer,
               endDrawer: _buildEndDrawer(context),
               floatingActionButton: widget.floatingActionButton,
-              body: SafeArea(
-                top: !widget.extendBehindStatusBar,
-                child: Row(
-                  children: [
-                    // if (isWide) _buildRail(context),
-                    Expanded(
-                        child: widget.child
-                    ),
-                  ],
+              body: _withNavPanel(
+                context,
+                SafeArea(
+                  top: !widget.extendBehindStatusBar,
+                  child: widget.child,
                 ),
               ),
               bottomNavigationBar: widget.bottomNavBar != null ? Padding(
@@ -376,7 +446,7 @@ class _AppShellState extends State<AppShell> {
           else {
             return Scaffold(
               key: _scaffoldKey,
-              drawer: _buildDrawer(),
+              drawer: drawer,
               onDrawerChanged: (isOpened) {
                 if (isOpened) {
                   FocusManager.instance.primaryFocus?.unfocus();
@@ -387,15 +457,16 @@ class _AppShellState extends State<AppShell> {
                   FocusManager.instance.primaryFocus?.unfocus();
                 }
               },
-              body: Center(
+              body: _withNavPanel(context, Center(
                 child: Text(
                   permissionsProvider.featurePermissionsErrorMessage ?? 'Failed to load permissions',
                 ),
-              ),
+              )),
             );
           }
 
         },
+        ),
       ),
     );
   }
@@ -412,12 +483,14 @@ class _PrimaryDrawerExpansionTile extends StatefulWidget {
     required this.label,
     required this.initiallyExpanded,
     required this.children,
+    this.onExpansionChanged,
   });
 
   final IconData icon;
   final String label;
   final bool initiallyExpanded;
   final List<Widget> children;
+  final ValueChanged<bool>? onExpansionChanged;
 
   @override
   State<_PrimaryDrawerExpansionTile> createState() =>
@@ -435,7 +508,11 @@ class _PrimaryDrawerExpansionTileState
     if (widget.initiallyExpanded) {
       _controller.expand();
     }
+    _controller.addListener(_reportExpansion);
   }
+
+  void _reportExpansion() =>
+      widget.onExpansionChanged?.call(_controller.isExpanded);
 
   @override
   void dispose() {
@@ -620,12 +697,29 @@ class _AccountMenuOverlayState extends State<_AccountMenuOverlay>
 }
 
 class AppDrawer extends StatefulWidget {
+  /// Width of the permanent sidebar on a large window.
+  static const double sidebarWidth = 280;
+
   final String currentRoute;
 
   /// See [AppShell.confirmLeave].
   final Future<bool> Function()? confirmLeave;
 
-  const AppDrawer({super.key, required this.currentRoute, this.confirmLeave});
+  /// Shown as the permanent sidebar beside the page instead of in a drawer:
+  /// it keeps its scroll and open groups across screens ([ShellNavState]),
+  /// and picking the current screen does nothing.
+  final bool embedded;
+
+  /// Folds the sidebar to a rail; offered only when [embedded].
+  final VoidCallback? onCollapse;
+
+  const AppDrawer({
+    super.key,
+    required this.currentRoute,
+    this.confirmLeave,
+    this.embedded = false,
+    this.onCollapse,
+  });
 
   @override
   State<AppDrawer> createState() => _AppDrawerState();
@@ -646,7 +740,8 @@ class _AppDrawerState extends State<AppDrawer> {
     Object? args,
   }) async {
     if (route == widget.currentRoute) {
-      Navigator.pop(context);
+      // The sidebar is no route: there is nothing to close.
+      if (!widget.embedded) Navigator.pop(context);
       return;
     }
     final confirmLeave = widget.confirmLeave;
@@ -698,11 +793,27 @@ class _AppDrawerState extends State<AppDrawer> {
   GlobalKey _keyForRoute(String route) =>
       _routeItemKeys.putIfAbsent(route, () => GlobalKey());
 
+  late final ScrollController _scroll = ScrollController(
+    initialScrollOffset: widget.embedded
+        ? ShellNavState.instance.sidebarOffset
+        : 0,
+  );
+
   void _scrollToCurrentItem() {
     if (!mounted) return;
     final itemContext = _routeItemKeys[widget.currentRoute]?.currentContext;
-    if (itemContext != null) {
+    if (itemContext == null) return;
+    if (!widget.embedded) {
       Scrollable.ensureVisible(itemContext, alignment: 0.5);
+      return;
+    }
+    // The sidebar stays where it was left, moving only if the current item
+    // is out of view.
+    for (final policy in const [
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    ]) {
+      Scrollable.ensureVisible(itemContext, alignmentPolicy: policy);
     }
   }
 
@@ -769,59 +880,34 @@ class _AppDrawerState extends State<AppDrawer> {
   ) {
     final items = <Widget>[];
     String? lastSection;
+    final shellState = ShellNavState.instance;
 
-    String sectionOf(String key) {
-      if (_hrmSectionKeys.contains(key)) return 'HRM';
-      if (_erpSectionKeys.contains(key)) return 'ERP';
-      if (_systemSectionKeys.contains(key)) return 'System';
-      return 'HRM';
-    }
-
-    for (final primary in features) {
-      if (primary.hasPermission != true) continue;
-      if (primary.children == null) continue;
-      if (primary.children!.where((c) => c.hasPermission == true)
-          .toList(growable: false).isEmpty) {
-        continue;
+    for (final group in buildNavDestinations(features)) {
+      if (group.section != lastSection) {
+        items.add(_buildSectionHeader(context, group.section));
+        lastSection = group.section;
       }
-
-      final groupKey = primary.key ?? '';
-      final section = sectionOf(groupKey);
-
-      if (section != lastSection) {
-        items.add(_buildSectionHeader(context, section));
-        lastSection = section;
-      }
-
-      final children = primary.children ?? const <SecondaryFeatureModel>[];
-      final routes = children.map((c) => AppRoutes.resolveRoute(groupKey, c.name ?? '')).toList();
 
       items.add(_PrimaryDrawerExpansionTile(
-        key: ValueKey('${primary.key}_${features.length}'),
-        icon: primary.icon,
-        label: primary.label ?? groupKey,
-        initiallyExpanded: routes.contains(currentRoute),
-        children: children.map((childFeature) {
-          if (childFeature.hasPermission != true) return const SizedBox.shrink();
-          final route = AppRoutes.resolveRoute(groupKey, childFeature.name ?? '');
-          final selected = currentRoute == route;
-          return _DrawerChildTile(
-            key: _keyForRoute(route),
-            label: childFeature.label ?? (childFeature.name ?? 'Feature'),
-            selected: selected,
-            onTap: () {
-              // An unrouted feature opens the not-found screen, which reads
-              // its title from the arguments.
-              _navigate(
-                context,
-                route,
-                args: AppRoutes.isUnknownRoute(route)
-                    ? {'title': childFeature.label}
-                    : null,
-              );
-            },
-          );
-        }).toList(),
+        key: ValueKey('${group.key}_${features.length}'),
+        icon: group.icon,
+        label: group.label,
+        initiallyExpanded: group.contains(currentRoute) ||
+            (widget.embedded && shellState.expandedGroups.contains(group.key)),
+        onExpansionChanged: widget.embedded
+            ? (open) => open
+                ? shellState.expandedGroups.add(group.key)
+                : shellState.expandedGroups.remove(group.key)
+            : null,
+        children: [
+          for (final child in group.children)
+            _DrawerChildTile(
+              key: _keyForRoute(child.route),
+              label: child.label,
+              selected: currentRoute == child.route,
+              onTap: () => _navigate(context, child.route, args: child.args),
+            ),
+        ],
       ));
     }
 
@@ -947,6 +1033,12 @@ class _AppDrawerState extends State<AppDrawer> {
                   ),
             ),
           ),
+          if (widget.onCollapse != null)
+            IconButton(
+              tooltip: 'Collapse menu',
+              onPressed: widget.onCollapse,
+              icon: const Icon(Icons.menu_open_rounded),
+            ),
         ],
       ),
     );
@@ -1228,6 +1320,10 @@ class _AppDrawerState extends State<AppDrawer> {
   void dispose() {
     _accountMenuEntry?.remove();
     _accountMenuEntry = null;
+    if (widget.embedded && _scroll.hasClients) {
+      ShellNavState.instance.sidebarOffset = _scroll.offset;
+    }
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -1239,15 +1335,8 @@ class _AppDrawerState extends State<AppDrawer> {
     final currentRoute = widget.currentRoute;
     final features = permissionsProvider.features;
 
-    return Drawer(
-      width: (MediaQuery.sizeOf(context).width * 0.75)
-          .clamp(250.0, 380.0)
-          .toDouble(),
-      child: _DrawerBackdrop(
-        // The drawer lies over whatever the screen did to the status bar.
-        child: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: AppTheme.statusBarStyle(Theme.of(context).brightness),
-          child: SafeArea(
+    final content = SafeArea(
+            right: !widget.embedded,
             child: Column(
               children: [
                 _buildBrandingHeader(context, commonProperties),
@@ -1255,6 +1344,7 @@ class _AppDrawerState extends State<AppDrawer> {
                 const Divider(height: 1),
                 Expanded(
                   child: SingleChildScrollView(
+                    controller: _scroll,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -1292,7 +1382,24 @@ class _AppDrawerState extends State<AppDrawer> {
                 ),
               ],
             ),
-          ),
+          );
+
+    if (widget.embedded) {
+      final theme = Theme.of(context);
+      return Material(
+        color: theme.drawerTheme.backgroundColor ?? theme.colorScheme.surface,
+        child: SizedBox(width: AppDrawer.sidebarWidth, child: content),
+      );
+    }
+    return Drawer(
+      width: (MediaQuery.sizeOf(context).width * 0.75)
+          .clamp(250.0, 380.0)
+          .toDouble(),
+      child: _DrawerBackdrop(
+        // The drawer lies over whatever the screen did to the status bar.
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: AppTheme.statusBarStyle(Theme.of(context).brightness),
+          child: content,
         ),
       ),
     );

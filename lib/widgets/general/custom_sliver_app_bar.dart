@@ -1,5 +1,6 @@
 import 'package:flutter_auto_size_text/flutter_auto_size_text.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/screens/shell/app_shell_scope.dart';
 
 class CustomSliverAppBar extends StatelessWidget {
   final Widget? leading;
@@ -31,6 +32,14 @@ class CustomSliverAppBar extends StatelessWidget {
     this.backgroundColor,
     this.isTitleCollapsible = true,
   });
+
+  /// A top-level screen on a wide window has no drawer button; when there is
+  /// somewhere to go back to it leads with the shell's back instead.
+  Widget? _shellBack(BuildContext context) {
+    final scope = AppShellScope.maybeOf(context);
+    if (scope == null || !scope.showBack) return null;
+    return BackButton(onPressed: scope.onBack);
+  }
 
   bool isTextMultiLine(BuildContext context, {required String text, required TextStyle textStyle, required double maxWidth}) {
     final textPainter = TextPainter(
@@ -94,7 +103,7 @@ class CustomSliverAppBar extends StatelessWidget {
           floating: floating ?? true,
           pinned: pinned ?? false,
           snap: snap ?? true,
-          leading: leading,
+          leading: leading ?? _shellBack(context),
           title: Container(
             padding: actions != null && actions!.isNotEmpty
                 ? EdgeInsets.zero

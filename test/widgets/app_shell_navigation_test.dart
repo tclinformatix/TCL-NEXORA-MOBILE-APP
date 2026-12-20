@@ -9,7 +9,13 @@ import 'package:nexora/routes/app_navigation.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/routes/navigation_history.dart';
 import 'package:nexora/screens/app_shell.dart';
+import 'package:nexora/screens/shell/app_nav_rail.dart';
+import 'package:nexora/screens/shell/nav_destinations.dart';
+import 'package:nexora/screens/shell/shell_nav_state.dart';
+import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../helpers/form_factors.dart';
 
 import '../helpers/my_advance_fixtures.dart'
     show FakeAuthProvider, FakePermissionsProvider;
@@ -62,7 +68,12 @@ Future<void> _pumpApp(
   WidgetTester tester, {
   Map<String, WidgetBuilder> extra = const {},
   PermissionsProvider? permissions,
+  Size size = const Size(390, 844),
 }) async {
+  // A phone unless a test says otherwise: only a compact window has a drawer.
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.reset);
   AppNavigation.routeTableOverride = {
     ...extra,
     _dash: (_) => _shell(_dash, 'Dashboard'),
@@ -101,9 +112,11 @@ Future<void> _back(WidgetTester tester) async {
 }
 
 void main() {
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
   tearDown(() {
     AppNavigation.routeTableOverride = null;
     AppNavigation.history = NavigationHistory(maxEntries: 50);
+    ShellNavState.instance.resetForTest();
   });
 
   for (final withFeatures in [false, true]) {
@@ -286,4 +299,207 @@ void main() {
     await _back(tester);
     expect(find.text('Are you sure you want to exit?'), findsOneWidget);
   });
+
+  group('wide windows', () {
+    final roleRoute = AppRoutes.resolveRoute('permissions', 'role-management');
+    final extra = <String, WidgetBuilder>{
+      roleRoute: (_) => _shell(roleRoute, 'Roles page'),
+      AppRoutes.settings: (_) => _shell(AppRoutes.settings, 'Settings page'),
+    };
+
+    Future<void> pump(WidgetTester tester, Size size) => _pumpApp(
+      tester,
+      size: size,
+      extra: extra,
+      permissions: _MixedFeatureProvider(),
+    );
+
+    bool hasDrawer(WidgetTester tester) =>
+        tester.state<ScaffoldState>(find.byType(Scaffold).first).hasDrawer;
+
+    testWidgets('a phone has the drawer and nothing beside the page', (
+      tester,
+    ) async {
+      await pump(tester, FormFactor.phone.size);
+      expect(hasDrawer(tester), isTrue);
+      expect(find.byType(AppNavRail), findsNothing);
+      expect(find.byType(AppDrawer), findsNothing);
+    });
+
+    for (final factor in [FormFactor.tablet, FormFactor.narrowDesktop]) {
+      testWidgets('${factor.name}: a rail, no drawer; a group opens a flyout '
+          'whose screen opens at once', (tester) async {
+        await pump(tester, factor.size);
+        expect(hasDrawer(tester), isFalse);
+        expect(find.byType(AppNavRail), findsOneWidget);
+
+        await tester.tap(find.descendant(
+          of: find.byType(AppNavRail),
+          matching: find.text('Permissions'),
+        ));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Role Management'));
+        // No fade beside a permanent menu.
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('Roles page'), findsOneWidget);
+        expect(find.text('Dashboard'), findsNothing);
+      });
+    }
+
+    testWidgets('tablet: the rail menu button opens the whole menu over the '
+        'page, and the current screen just closes it', (tester) async {
+      await pump(tester, FormFactor.tablet.size);
+      await tester.tap(find.byTooltip('Open navigation menu'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Drawer), findsOneWidget);
+
+      AppNavigation.switchTo(AppRoutes.settings);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Open navigation menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(Drawer), findsNothing);
+      expect(find.text('Settings page'), findsOneWidget);
+    });
+
+    testWidgets('desktop: a sidebar that folds to a rail and back, '
+        'remembered', (tester) async {
+      await pump(tester, FormFactor.desktop.size);
+      expect(hasDrawer(tester), isFalse);
+      expect(find.byType(AppDrawer), findsOneWidget);
+      expect(find.byType(Drawer), findsNothing);
+
+      await tester.tap(find.byTooltip('Collapse menu'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppDrawer), findsNothing);
+      expect(find.byType(AppNavRail), findsOneWidget);
+      expect(
+        await const FlutterSecureStorage().read(key: ShellNavState.storageKey),
+        'true',
+      );
+
+      await tester.tap(find.byTooltip('Expand menu'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppDrawer), findsOneWidget);
+    });
+
+    testWidgets('desktop: picking the current screen in the sidebar leaves '
+        'it in place', (tester) async {
+      await pump(tester, FormFactor.desktop.size);
+      AppNavigation.switchTo(AppRoutes.settings);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Settings page'), findsOneWidget);
+      expect(AppNavigation.history.length, 2);
+    });
+
+    testWidgets('desktop: the sidebar keeps its open groups across screens', (
+      tester,
+    ) async {
+      await pump(tester, FormFactor.desktop.size);
+      await tester.tap(find.text('Employees'));
+      await tester.pumpAndSettle();
+      expect(find.text('Employee List'), findsOneWidget);
+      AppNavigation.switchTo(AppRoutes.settings);
+      await tester.pumpAndSettle();
+      expect(find.text('Employee List'), findsOneWidget);
+    });
+
+    testWidgets('the rail and the drawer list the same permitted screens', (
+      tester,
+    ) async {
+      final groups = buildNavDestinations(_MixedFeatureProvider().features);
+      expect(groups.map((g) => g.key), ['employees', 'permissions']);
+      expect(groups.first.children.map((c) => c.label), ['Employee List']);
+
+      await pump(tester, FormFactor.phone.size);
+      tester.state<ScaffoldState>(find.byType(Scaffold).first).openDrawer();
+      await tester.pumpAndSettle();
+      expect(find.text('Payroll'), findsNothing);
+      expect(find.text('Employees'), findsOneWidget);
+    });
+
+    testWidgets('desktop: a top-level screen with history leads with a back '
+        'arrow that runs the shell back', (tester) async {
+      await pump(tester, FormFactor.desktop.size);
+      AppNavigation.routeTableOverride![_b] = (_) => const AppShell(
+        currentRoute: _b,
+        child: CustomScrollView(
+          slivers: [CustomSliverAppBar(title: 'Screen B title')],
+        ),
+      );
+      AppNavigation.switchTo(_b);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Dashboard'), findsOneWidget);
+    });
+
+    testWidgets('phone: no back arrow on a top-level screen', (tester) async {
+      await pump(tester, FormFactor.phone.size);
+      AppNavigation.routeTableOverride![_b] = (_) => const AppShell(
+        currentRoute: _b,
+        child: CustomScrollView(
+          slivers: [CustomSliverAppBar(title: 'Screen B title')],
+        ),
+      );
+      AppNavigation.switchTo(_b);
+      await tester.pumpAndSettle();
+      expect(find.byType(BackButton), findsNothing);
+      expect(find.byType(DrawerButton), findsOneWidget);
+    });
+  });
+}
+
+/// Two permitted groups, one screen in Employees withheld, and a Payroll group
+/// with no permitted screen at all.
+class _MixedFeatureProvider extends FakePermissionsProvider {
+  @override
+  List<PrimaryFeatureModel> get features => [
+    PrimaryFeatureModel(
+      id: 10,
+      key: 'employees',
+      priority: 1,
+      icon: Icons.people_outline,
+      label: 'Employees',
+      hasPermission: true,
+      children: [
+        SecondaryFeatureModel(
+          id: 11,
+          priority: 1,
+          name: 'employee-list',
+          label: 'Employee List',
+          hasPermission: true,
+        ),
+        SecondaryFeatureModel(
+          id: 12,
+          priority: 2,
+          name: 'employee-transfer',
+          label: 'Transfers',
+          hasPermission: false,
+        ),
+      ],
+    ),
+    PrimaryFeatureModel(
+      id: 20,
+      key: 'payroll',
+      priority: 2,
+      icon: Icons.payments_outlined,
+      label: 'Payroll',
+      hasPermission: true,
+      children: [
+        SecondaryFeatureModel(
+          id: 21,
+          priority: 1,
+          name: 'payroll-run',
+          label: 'Payroll Run',
+          hasPermission: false,
+        ),
+      ],
+    ),
+    ..._PermissionsFeatureProvider().features,
+  ];
 }

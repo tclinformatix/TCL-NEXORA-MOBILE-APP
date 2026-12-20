@@ -136,12 +136,14 @@ class WorkspaceTopBar extends StatelessWidget {
         child: Row(
           spacing: 4,
           children: [
-            IconButton(
-              tooltip: 'Open navigation menu',
-              color: Colors.white,
-              onPressed: () => Scaffold.of(context).openDrawer(),
-              icon: const Icon(Icons.menu_rounded),
-            ),
+            // A wide window has the menu beside the page, and no drawer.
+            if (Scaffold.maybeOf(context)?.hasDrawer ?? true)
+              IconButton(
+                tooltip: 'Open navigation menu',
+                color: Colors.white,
+                onPressed: () => Scaffold.of(context).openDrawer(),
+                icon: const Icon(Icons.menu_rounded),
+              ),
             Expanded(
               child: ValueListenableBuilder<bool>(
                 valueListenable: collapsed,
