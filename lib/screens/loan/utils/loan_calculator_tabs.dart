@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/loan/loan_calculator_models.dart';
 import '../../../providers/loanProviders/loan_calculator_provider.dart';
@@ -237,7 +238,7 @@ class _LoanScheduleTabState extends State<LoanScheduleTab>
   }
 
   Future<void> _pickStartDate() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _startDate,
       firstDate: DateTime(2000),
