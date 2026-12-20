@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/leaveManagement/employee_leave_management_models.dart';
 import '../../models/permission_models.dart';
@@ -132,7 +133,7 @@ class _MyLeaveRequestsListTabState extends State<MyLeaveRequestsListTab> {
   }
 
   Future<void> _openCreateModal(MyLeaveRequestsProvider provider) async {
-    final result = await showModalBottomSheet<MyLeaveRequestFormResult>(
+    final result = await showAppSheet<MyLeaveRequestFormResult>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

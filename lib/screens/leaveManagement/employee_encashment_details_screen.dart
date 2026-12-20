@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/leaveManagement/my_encashment_request_models.dart';
 import '../../modals/audit_history_by_id_modal.dart';
@@ -60,7 +61,7 @@ class _EmployeeEncashmentDetailsScreenState
     MyEncashmentDetailModel details,
   ) async {
     final provider = context.read<EmployeeEncashmentDetailsProvider>();
-    final result = await showModalBottomSheet<EmployeeEncashmentFormResult>(
+    final result = await showAppSheet<EmployeeEncashmentFormResult>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -97,7 +98,7 @@ class _EmployeeEncashmentDetailsScreenState
   }
 
   void _openHistory(BuildContext context) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

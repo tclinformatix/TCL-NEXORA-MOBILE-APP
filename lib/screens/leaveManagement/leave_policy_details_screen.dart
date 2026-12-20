@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/leaveManagement/leave_policy_models.dart';
 import '../../models/permission_models.dart';
@@ -60,7 +61,7 @@ class _LeavePolicyDetailsScreenState extends State<LeavePolicyDetailsScreen> {
         ),
       );
     }
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -99,7 +100,7 @@ class _LeavePolicyDetailsScreenState extends State<LeavePolicyDetailsScreen> {
   }
 
   void _openHistory(LeavePolicyDetailModel details) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

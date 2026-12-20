@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/leaveManagement/my_encashment_request_models.dart';
 import '../../providers/leaveManagementProviders/my_encashment_request_details_provider.dart';
@@ -56,7 +57,7 @@ class _MyEncashmentRequestDetailsScreenState
     MyEncashmentDetailModel details,
   ) async {
     final provider = context.read<MyEncashmentRequestDetailsProvider>();
-    final result = await showModalBottomSheet<MyEncashmentFormResult>(
+    final result = await showAppSheet<MyEncashmentFormResult>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

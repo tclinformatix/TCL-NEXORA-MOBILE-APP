@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/leaveManagement/employee_leave_management_models.dart';
 import '../../models/permission_models.dart';
@@ -136,7 +137,7 @@ class _EmployeeEncashmentManagementScreenState
   }
 
   void _openModelHistory() {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -150,7 +151,7 @@ class _EmployeeEncashmentManagementScreenState
   }
 
   void _openHistoryById(int requestId) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -179,7 +180,7 @@ class _EmployeeEncashmentManagementScreenState
     EmployeeEncashmentManagementProvider provider,
   ) async {
     provider.resetFormState();
-    final result = await showModalBottomSheet<EmployeeEncashmentFormResult>(
+    final result = await showAppSheet<EmployeeEncashmentFormResult>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

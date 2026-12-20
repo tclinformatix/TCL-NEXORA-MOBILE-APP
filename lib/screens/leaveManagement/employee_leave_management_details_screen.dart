@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/leaveManagement/employee_leave_management_models.dart';
 import '../../models/permission_models.dart';
@@ -55,7 +56,7 @@ class _EmployeeLeaveManagementDetailsScreenState
     EmployeeLeaveRequestDetailModel details,
   ) async {
     final provider = context.read<EmployeeLeaveManagementDetailsProvider>();
-    final result = await showModalBottomSheet<EmployeeLeaveFormResult>(
+    final result = await showAppSheet<EmployeeLeaveFormResult>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -124,7 +125,7 @@ class _EmployeeLeaveManagementDetailsScreenState
 
   void _openHistory(BuildContext context) {
     final provider = context.read<EmployeeLeaveManagementDetailsProvider>();
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
