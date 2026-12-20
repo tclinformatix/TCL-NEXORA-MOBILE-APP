@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../providers/salaryAdvanceProviders/employee_early_payout_details_provider.dart';
@@ -21,7 +22,7 @@ class EmployeeEarlyPayoutDetailsScreen extends StatelessWidget {
   const EmployeeEarlyPayoutDetailsScreen({super.key, required this.requestId});
 
   void _openHistory(BuildContext context) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

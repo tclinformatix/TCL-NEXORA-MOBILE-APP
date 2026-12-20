@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/salaryAdvance/employee_early_payout_models.dart';
 import '../../modals/audit_history_by_id_modal.dart';
@@ -73,7 +74,7 @@ class _EmployeeEarlyPayoutsScreenState
   }
 
   void _openModelHistory() {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -87,7 +88,7 @@ class _EmployeeEarlyPayoutsScreenState
   }
 
   void _openHistoryById(MyEarlyPayoutListItemModel request) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

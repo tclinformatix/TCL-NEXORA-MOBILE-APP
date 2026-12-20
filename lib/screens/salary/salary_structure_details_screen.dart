@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/permission_models.dart';
@@ -86,7 +87,7 @@ class _SalaryStructureDetailsScreenState
 
   Future<void> _openEdit(SalaryStructureDetailModel details) async {
     final provider = context.read<SalaryStructureDetailsProvider>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -145,7 +146,7 @@ class _SalaryStructureDetailsScreenState
   }
 
   void _openHistory(SalaryStructureDetailModel details) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -169,7 +170,7 @@ class _SalaryStructureDetailsScreenState
   }
 
   void _openBreakdown(SalaryStructureDetailModel details) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -184,7 +185,7 @@ class _SalaryStructureDetailsScreenState
   }
 
   void _openValidate(SalaryStructureDetailModel details) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -199,7 +200,7 @@ class _SalaryStructureDetailsScreenState
   void _openCompare(SalaryStructureDetailModel details) {
     final companyId = details.company?.id;
     if (companyId == null) return;
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

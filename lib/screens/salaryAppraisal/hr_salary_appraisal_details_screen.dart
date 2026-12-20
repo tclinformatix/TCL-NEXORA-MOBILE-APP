@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../providers/salaryAppraisalProviders/salary_appraisal_details_providers.dart';
 import '../../providers/salaryAppraisalProviders/salary_appraisal_list_providers.dart';
@@ -62,7 +63,7 @@ class _HrSalaryAppraisalDetailsScreenState
   ) async {
     final provider = context.read<HrSalaryAppraisalDetailsProvider>();
     final repository = context.read<HrSalaryAppraisalRepository>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

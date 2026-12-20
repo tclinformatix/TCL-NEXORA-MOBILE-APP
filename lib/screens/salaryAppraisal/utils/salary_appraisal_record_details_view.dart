@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../modals/audit_history_by_id_modal.dart';
 import '../../../models/permission_models.dart';
@@ -27,7 +28,7 @@ import 'salary_increment_utils.dart';
 void showSalaryAppraisalRecordHistory<
   P extends SalaryAppraisalDetailsProviderBase
 >(BuildContext context, {required int recordId, required String title}) {
-  showModalBottomSheet<void>(
+  showAppSheet<void>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,

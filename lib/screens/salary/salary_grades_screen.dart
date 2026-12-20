@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/salary/salary_grade_models.dart';
@@ -128,7 +129,7 @@ class _SalaryGradesScreenState extends State<SalaryGradesScreen> {
   // ── Sheets and dialogs ────────────────────────────────────────────────────
 
   void _openDetailsModal(BuildContext context, SalaryGradeModel grade) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -138,7 +139,7 @@ class _SalaryGradesScreenState extends State<SalaryGradesScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -152,7 +153,7 @@ class _SalaryGradesScreenState extends State<SalaryGradesScreen> {
   }
 
   void _openHistoryByIdModal(BuildContext context, SalaryGradeModel grade) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -184,7 +185,7 @@ class _SalaryGradesScreenState extends State<SalaryGradesScreen> {
     BuildContext context,
     SalaryGradeProvider provider,
   ) async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -204,7 +205,7 @@ class _SalaryGradesScreenState extends State<SalaryGradesScreen> {
     SalaryGradeProvider provider,
     SalaryGradeModel grade,
   ) async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

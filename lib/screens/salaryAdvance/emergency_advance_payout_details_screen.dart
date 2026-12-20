@@ -1,6 +1,7 @@
 import 'package:nexora/theme/readable_accent.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/payroll/payroll_disbursement_models.dart'
     show PayrollDisbursementRecord;
@@ -137,7 +138,7 @@ class _EmergencyAdvancePayoutDetailsScreenState
 
   Future<void> _openEditModal(EmergencyAdvancePayoutDetail details) async {
     final listProvider = context.read<EmergencyAdvancePayoutsProvider>();
-    final result = await showModalBottomSheet<EmergencyAdvanceEditResult>(
+    final result = await showAppSheet<EmergencyAdvanceEditResult>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -193,7 +194,7 @@ class _EmergencyAdvancePayoutDetailsScreenState
   }
 
   void _openHistory(EmergencyAdvancePayoutDetail details) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -242,7 +243,7 @@ class _EmergencyAdvancePayoutDetailsScreenState
     final payroll = details.resolution.payroll;
     final provider = _provider;
     final listProvider = context.read<EmergencyAdvancePayoutsProvider>();
-    final paid = await showModalBottomSheet<bool>(
+    final paid = await showAppSheet<bool>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -273,7 +274,7 @@ class _EmergencyAdvancePayoutDetailsScreenState
   Future<void> _startAdvance(EmergencyAdvancePayoutDetail details) async {
     final provider = _provider;
     final listProvider = context.read<EmergencyAdvancePayoutsProvider>();
-    final raised = await showModalBottomSheet<bool>(
+    final raised = await showAppSheet<bool>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -310,7 +311,7 @@ class _EmergencyAdvancePayoutDetailsScreenState
     final provider = _provider;
     final listProvider = context.read<EmergencyAdvancePayoutsProvider>();
     var disbursed = false;
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

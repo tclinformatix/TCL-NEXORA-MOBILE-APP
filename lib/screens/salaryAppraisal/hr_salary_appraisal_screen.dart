@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../providers/salaryAppraisalProviders/salary_appraisal_list_providers.dart';
 import '../../repositories/salaryAppraisalRepositories/salary_appraisal_record_repository.dart';
@@ -67,7 +68,7 @@ class HrSalaryAppraisalScreen extends StatelessWidget {
     HrSalaryAppraisalProvider provider,
   ) async {
     final repository = context.read<HrSalaryAppraisalRepository>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

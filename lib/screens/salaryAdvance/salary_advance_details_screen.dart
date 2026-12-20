@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/payroll/payroll_disbursement_models.dart'
     show PayrollDisbursementRecord;
@@ -141,7 +142,7 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
       await _refresh();
       return;
     }
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -220,7 +221,7 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
       );
       return;
     }
-    final paid = await showModalBottomSheet<bool>(
+    final paid = await showAppSheet<bool>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -257,7 +258,7 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
       );
       return;
     }
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -297,7 +298,7 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
 
   void _openHistory() {
     final provider = context.read<SalaryAdvanceDetailsProvider>();
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

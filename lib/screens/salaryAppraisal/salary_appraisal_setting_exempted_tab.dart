@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/salaryAppraisal/salary_appraisal_models.dart';
 import '../../providers/salaryAppraisalProviders/salary_appraisal_setting_details_provider.dart';
@@ -70,7 +71,7 @@ class _SalaryAppraisalSettingExemptedTabState
     final companyId = details?.company?.id;
     if (details == null || companyId == null) return;
 
-    final codes = await showModalBottomSheet<List<String>>(
+    final codes = await showAppSheet<List<String>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

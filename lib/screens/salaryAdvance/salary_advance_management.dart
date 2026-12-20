@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/salaryAdvance/salary_advance_management_models.dart';
@@ -179,7 +180,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -193,7 +194,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
   }
 
   void _openHistoryByIdModal(BuildContext context, int id) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -226,7 +227,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
     final companyId = provider.selectedCompanyId;
     if (companyId == null) return;
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -267,7 +268,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
   ) {
     final companyId = provider.selectedCompanyId;
     if (companyId == null || provider.selectedPayPeriodId == null) return;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -321,7 +322,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
   ) {
     final companyId = provider.selectedCompanyId;
     if (companyId == null) return;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -349,7 +350,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
     final companyId = provider.selectedCompanyId;
     if (companyId == null || !provider.hasSelection) return;
 
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

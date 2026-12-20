@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -89,7 +90,7 @@ class _EmergencyAdvancePayoutsScreenState
     final provider = _provider;
     final companyId = provider.selectedCompanyId;
     if (companyId == null) return;
-    final result = await showModalBottomSheet<EmergencyAdvanceBulkResult>(
+    final result = await showAppSheet<EmergencyAdvanceBulkResult>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -239,7 +240,7 @@ class _EmergencyAdvancePayoutsScreenState
 
   Future<void> _openCreateModal() async {
     final provider = _provider;
-    final result = await showModalBottomSheet<EmergencyAdvanceCreateResult>(
+    final result = await showAppSheet<EmergencyAdvanceCreateResult>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -268,7 +269,7 @@ class _EmergencyAdvancePayoutsScreenState
   }
 
   Future<void> _openSummary() async {
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -278,7 +279,7 @@ class _EmergencyAdvancePayoutsScreenState
   }
 
   void _openModelHistory() {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -292,7 +293,7 @@ class _EmergencyAdvancePayoutsScreenState
   }
 
   void _openHistoryById(EmergencyAdvancePayoutListItem item) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

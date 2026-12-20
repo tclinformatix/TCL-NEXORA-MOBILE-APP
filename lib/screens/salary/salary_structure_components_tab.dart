@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/salary/salary_allowance_type_models.dart';
 import '../../models/salary/salary_deduction_type_models.dart';
@@ -30,7 +31,7 @@ class SalaryStructureComponentsTab extends StatelessWidget {
   }) async {
     final companyId = details.company?.id;
     if (companyId == null) return;
-    final ids = await showModalBottomSheet<List<int>>(
+    final ids = await showAppSheet<List<int>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

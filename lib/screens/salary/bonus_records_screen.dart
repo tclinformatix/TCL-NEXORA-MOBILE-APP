@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/salary/bonus_record_models.dart';
@@ -193,7 +194,7 @@ class _BonusRecordsScreenState extends State<BonusRecordsScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -207,7 +208,7 @@ class _BonusRecordsScreenState extends State<BonusRecordsScreen> {
   }
 
   void _openHistoryByIdModal(BuildContext context, BonusRecordModel record) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -239,7 +240,7 @@ class _BonusRecordsScreenState extends State<BonusRecordsScreen> {
   ) async {
     final companyId = provider.selectedCompanyId;
     if (companyId == null) return;
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -257,7 +258,7 @@ class _BonusRecordsScreenState extends State<BonusRecordsScreen> {
     String action,
   ) async {
     if (!provider.hasSelection) return;
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

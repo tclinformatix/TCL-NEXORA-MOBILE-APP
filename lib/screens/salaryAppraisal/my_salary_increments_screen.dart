@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/salary/salary_type_common_models.dart';
@@ -85,7 +86,7 @@ class _MySalaryIncrementsScreenState extends State<MySalaryIncrementsScreen> {
 
   Future<void> _openCreateModal(MySalaryIncrementsProvider provider) async {
     final repository = context.read<MySalaryIncrementRepository>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
