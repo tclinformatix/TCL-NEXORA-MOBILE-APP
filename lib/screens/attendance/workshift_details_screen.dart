@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/attendance/workshifts_models.dart';
@@ -183,7 +184,7 @@ class _WorkshiftDetailsTabState extends State<_WorkshiftDetailsTab> {
   ) async {
     final provider = context.read<WorkshiftDetailsProvider>();
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -232,7 +233,7 @@ class _WorkshiftDetailsTabState extends State<_WorkshiftDetailsTab> {
   void _openHistoryModal(BuildContext context) {
     final provider = context.read<WorkshiftDetailsProvider>();
     provider.fetchHistoryById(widget.workshiftId, force: true);
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

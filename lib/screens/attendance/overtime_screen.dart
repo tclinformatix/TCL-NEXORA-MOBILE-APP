@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/attendance/overtime_models.dart';
 import '../../models/permission_models.dart';
@@ -213,7 +214,7 @@ class _OvertimeTypeTabState extends State<OvertimeTypeTab> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -227,7 +228,7 @@ class _OvertimeTypeTabState extends State<OvertimeTypeTab> {
   }
 
   void _openHistoryByIdModal(BuildContext context, int id) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -260,7 +261,7 @@ class _OvertimeTypeTabState extends State<OvertimeTypeTab> {
     final companyId = provider.selectedCompanyId;
     if (companyId == null) return;
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -281,7 +282,7 @@ class _OvertimeTypeTabState extends State<OvertimeTypeTab> {
     required OvertimeTypeModalMode mode,
   }) async {
     final provider = context.read<OvertimeTypeProvider>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

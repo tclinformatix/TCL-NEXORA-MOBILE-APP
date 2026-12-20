@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/attendance/holiday_models.dart';
 import '../../models/permission_models.dart';
@@ -250,7 +251,7 @@ class _CompanyHolidayTabState extends State<CompanyHolidayTab> {
   Future<void> _create(CompanyHolidayProvider provider) async {
     final companyId = provider.selectedCompanyId;
     if (companyId == null) return;
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -267,7 +268,7 @@ class _CompanyHolidayTabState extends State<CompanyHolidayTab> {
   ) async {
     final details = await provider.fetchDetailsForEdit(item.id);
     if (!mounted || details == null) return;
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -304,7 +305,7 @@ class _CompanyHolidayTabState extends State<CompanyHolidayTab> {
   }
 
   void _history(CompanyHolidayProvider provider, int id) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -328,7 +329,7 @@ class _CompanyHolidayTabState extends State<CompanyHolidayTab> {
   }
 
   void _modelHistory() {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -644,7 +645,7 @@ class _EmployeeSpecificHolidayTabState
 
   Future<void> _openForm({EmployeeSpecificHolidayModel? item}) async {
     final provider = context.read<EmployeeSpecificHolidayProvider>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -664,7 +665,7 @@ class _EmployeeSpecificHolidayTabState
 
   Future<void> _openBulk() async {
     final provider = context.read<EmployeeSpecificHolidayProvider>();
-    await showModalBottomSheet<bool>(
+    await showAppSheet<bool>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -698,7 +699,7 @@ class _EmployeeSpecificHolidayTabState
   }
 
   void _history(int id) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -722,7 +723,7 @@ class _EmployeeSpecificHolidayTabState
   }
 
   void _modelHistory() {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/attendance/holiday_models.dart';
 import '../../models/permission_models.dart';
@@ -49,7 +50,7 @@ class _CompanyHolidayDetailsScreenState
 
   Future<void> _edit(CompanyHolidayDetailModel details) async {
     final provider = context.read<CompanyHolidayDetailsProvider>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -92,7 +93,7 @@ class _CompanyHolidayDetailsScreenState
   }
 
   void _history() {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

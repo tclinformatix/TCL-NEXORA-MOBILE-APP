@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/attendance/attendance_records_models.dart';
 import '../../../providers/attendanceProviders/employee_report_source.dart';
@@ -63,7 +64,7 @@ class _EmployeeReportTypeModalState extends State<EmployeeReportTypeModal> {
       );
       return;
     }
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

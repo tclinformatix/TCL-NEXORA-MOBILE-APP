@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexora/services/api_service.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/attendance/attendance_settings_models.dart';
 import '../../models/permission_models.dart';
@@ -77,7 +78,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     final company = provider.selectedCompany;
     if (company == null) return;
 
-    final result = await showModalBottomSheet<AttendanceSettingsModel>(
+    final result = await showAppSheet<AttendanceSettingsModel>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -103,7 +104,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     final settings = provider.settings;
     if (company == null || settings == null) return;
 
-    final result = await showModalBottomSheet<AttendanceSettingsModel>(
+    final result = await showAppSheet<AttendanceSettingsModel>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -156,7 +157,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     final settings = provider.settings;
     if (settings == null) return;
 
-    final result = await showModalBottomSheet<_LocationPunchWindowResult>(
+    final result = await showAppSheet<_LocationPunchWindowResult>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -206,7 +207,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     BuildContext context,
     AttendanceSettingsProvider provider,
   ) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -220,7 +221,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
   }
 
   void _openHistoryByIdModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
