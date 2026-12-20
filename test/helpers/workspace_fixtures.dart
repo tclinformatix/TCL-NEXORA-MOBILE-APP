@@ -1,3 +1,4 @@
+import 'package:nexora/app/app_scroll_behavior.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/dashboards/approval_center_models.dart';
@@ -605,6 +606,7 @@ class WorkspaceHarness {
       child: ToastificationWrapper(
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
+          scrollBehavior: const AppScrollBehavior(),
           theme: theme,
           navigatorKey: AppRoutes.navigatorKey,
           routes: routes,

@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -66,6 +67,35 @@ Future<void> expireToasts(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'on a desktop every tab opens and scrolls with its scrollbar',
+    (tester) async {
+      await open(tester, size: const Size(1440, 900));
+      for (final tab in ['Attendance', 'Pay', 'Leave', 'Team', 'Overview']) {
+        await openTab(tester, tab);
+        await tester.drag(
+          find.byType(TabBarView),
+          const Offset(0, -300),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+        await tester.drag(
+          find.byType(TabBarView),
+          const Offset(0, 300),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+      }
+      expect(tester.takeException(), isNull);
+      expect(find.byType(Scrollbar), findsWidgets);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.linux,
+      TargetPlatform.windows,
+      TargetPlatform.macOS,
+    }),
+  );
+
   group('landing', () {
     testWidgets('greets, shows today and loads only the overview', (
       tester,

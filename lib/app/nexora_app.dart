@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/app/app_scroll_behavior.dart';
 import 'package:nexora/widgets/general/live_sync.dart';
 import 'package:nexora/widgets/general/push_sync.dart';
 import 'package:nexora/widgets/general/update_notice.dart';
@@ -21,6 +22,7 @@ class MyApp extends StatelessWidget {
         child: ToastificationWrapper(
           child: MaterialApp(
             title: 'Nexora',
+            scrollBehavior: const AppScrollBehavior(),
             debugShowCheckedModeBanner: false,
             navigatorKey: AppRoutes.navigatorKey,
             navigatorObservers: [ClearFocusObserver()],
