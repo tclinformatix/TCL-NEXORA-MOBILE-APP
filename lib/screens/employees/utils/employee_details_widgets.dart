@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../modals/audit_history_by_id_modal.dart';
 import '../../../modals/audit_history_modal.dart';
@@ -318,7 +319,7 @@ void showEmployeeRecordHistory(
   required String recordId,
   required String holder,
 }) {
-  showModalBottomSheet<void>(
+  showAppSheet<void>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
@@ -347,7 +348,7 @@ void showEmployeeModelHistory(
   BuildContext context,
   EmployeeSubsection subsection,
 ) {
-  showModalBottomSheet<void>(
+  showAppSheet<void>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,

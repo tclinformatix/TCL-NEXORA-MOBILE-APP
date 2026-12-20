@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/employee/working_location_transfer_models.dart';
 import '../../models/permission_models.dart';
@@ -182,7 +183,7 @@ class _WorkingLocationTransfersListScreenState
   }
 
   Future<void> _openCreateModal() async {
-    final result = await showModalBottomSheet<WorkingLocationTransferFormData>(
+    final result = await showAppSheet<WorkingLocationTransferFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

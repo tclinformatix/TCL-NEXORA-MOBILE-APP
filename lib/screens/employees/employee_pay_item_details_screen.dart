@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/employee/employee_common_models.dart';
@@ -78,7 +79,7 @@ class _EmployeePayItemDetailsScreenState<
 
   Future<void> _openEdit(EmployeePayItemDetail details) async {
     final provider = context.read<P>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -110,7 +111,7 @@ class _EmployeePayItemDetailsScreenState<
   }
 
   void _openHistory(EmployeePayItemDetail details) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

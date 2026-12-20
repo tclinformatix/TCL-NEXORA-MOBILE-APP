@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/working_location_transfer_models.dart';
@@ -106,7 +107,7 @@ class _WorkingLocationTransferDetailsScreenState
     final companyId =
         widget.companyId ?? await _provider.loadFallbackCompanyId();
     if (companyId == null || !mounted) return;
-    final result = await showModalBottomSheet<WorkingLocationTransferFormData>(
+    final result = await showAppSheet<WorkingLocationTransferFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
