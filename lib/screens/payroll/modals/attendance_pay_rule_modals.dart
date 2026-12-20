@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/payroll/attendance_pay_rule_models.dart';
 import '../../../models/payroll/payroll_settings_models.dart';
@@ -523,7 +524,7 @@ class _AttendancePayRuleFormModalState
 
   Future<void> _pickDate({required bool isFrom}) async {
     final current = (isFrom ? _effectiveFrom : _effectiveTo) ?? DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: current,
       firstDate: DateTime(2000),

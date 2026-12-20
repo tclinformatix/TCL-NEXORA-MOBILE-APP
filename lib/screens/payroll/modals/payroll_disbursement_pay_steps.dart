@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/payroll/payroll_disbursement_models.dart';
 import '../../../models/salaryAdvance/salary_advance_management_models.dart';
@@ -21,7 +22,7 @@ Future<DateTime?> _pickDate(
   DateTime? lastDate,
 }) {
   final last = lastDate ?? DateTime(2100);
-  return showDatePicker(
+  return showAppDatePicker(
     context: context,
     initialDate: initial.isAfter(last) ? last : initial,
     firstDate: DateTime(2000),

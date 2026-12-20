@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/applicationTemplates/application_template_models.dart';
 import '../../models/payroll/bank_advice_models.dart';
@@ -137,7 +138,7 @@ class _BankAdviceScreenState extends State<BankAdviceScreen> {
     DateTime? lastDate,
   }) async {
     final provider = context.read<BankAdviceProvider>();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: DateTime.tryParse(current) ?? DateTime.now(),
       firstDate: firstDate ?? DateTime(2000),
