@@ -12,6 +12,7 @@ import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -1451,7 +1452,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
       isRequired: isRequired,
       suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
       onTap: () async {
-        final picked = await showDatePicker(
+        final picked = await showAppDatePicker(
           context: context,
           initialDate: _dateValues[fieldKey] ?? DateTime.now(),
           firstDate: DateTime(1900),

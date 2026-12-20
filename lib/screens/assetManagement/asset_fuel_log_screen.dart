@@ -19,6 +19,7 @@ import 'package:nexora/widgets/loaders/skeleton/filters_list_skeleton_loader.dar
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -546,7 +547,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
                                 ],
                               ),
                               onTap: () async {
-                                final picked = await showDatePicker(
+                                final picked = await showAppDatePicker(
                                   context: context,
                                   initialDate: provider.dateFrom ?? DateTime.now(),
                                   firstDate: DateTime(2000),
@@ -583,7 +584,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
                                 ],
                               ),
                               onTap: () async {
-                                final picked = await showDatePicker(
+                                final picked = await showAppDatePicker(
                                   context: context,
                                   initialDate: provider.dateTo ?? DateTime.now(),
                                   firstDate: DateTime(2000),
@@ -1332,7 +1333,7 @@ class _AssetFuelLogModalState extends State<AssetFuelLogModal> {
               ],
             ),
             onTap: () async {
-              final picked = await showDatePicker(
+              final picked = await showAppDatePicker(
                 context: context,
                 initialDate: _selectedFuelDate ?? DateTime.now(),
                 firstDate: DateTime(2000),

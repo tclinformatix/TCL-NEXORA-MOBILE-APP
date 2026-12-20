@@ -18,6 +18,7 @@ import 'package:nexora/widgets/loaders/skeleton/filters_list_skeleton_loader.dar
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -1498,7 +1499,7 @@ class _AssetMaintenancePlanModalState
             suffixIcon:
                 const Icon(Icons.calendar_today_outlined, size: 18),
             onTap: () async {
-              final picked = await showDatePicker(
+              final picked = await showAppDatePicker(
                 context: context,
                 initialDate:
                     _selectedLastServiceDate ?? DateTime.now(),
