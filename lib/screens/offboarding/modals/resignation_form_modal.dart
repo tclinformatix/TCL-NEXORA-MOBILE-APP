@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/offboarding/offboarding_common_models.dart';
 import '../../../models/offboarding/resignation_models.dart';
@@ -272,7 +273,7 @@ class _ResignationFormState extends State<_ResignationForm> {
     } else {
       first = current != null && current.isBefore(today) ? current : today;
     }
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: current ?? today,
       firstDate: first,
