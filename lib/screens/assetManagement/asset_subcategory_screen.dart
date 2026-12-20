@@ -10,6 +10,7 @@ import 'package:nexora/widgets/forms/read_only_field.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -57,7 +58,7 @@ class _AssetSubCategoryScreenState extends State<AssetSubCategoryScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -116,7 +117,7 @@ class _AssetSubCategoryScreenState extends State<AssetSubCategoryScreen> {
   Future<void> _openCreateModal(BuildContext context) async {
     final provider = context.read<AssetSubCategoryProvider>();
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -444,7 +445,7 @@ class _AssetSubCategoryCard extends StatelessWidget {
   const _AssetSubCategoryCard({required this.subCategory});
 
   void _openHistoryByIdModal(BuildContext context, {required String id}) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

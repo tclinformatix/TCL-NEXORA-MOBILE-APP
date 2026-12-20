@@ -9,6 +9,7 @@ import 'package:nexora/utils/input_formatting.dart';
 import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -58,7 +59,7 @@ class _AssetCategoryScreenState extends State<AssetCategoryScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -104,7 +105,7 @@ class _AssetCategoryScreenState extends State<AssetCategoryScreen> {
   Future<void> _openCreateModal(BuildContext context) async {
     final provider = context.read<AssetCategoryProvider>();
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -413,7 +414,7 @@ class _AssetCategoryCard extends StatelessWidget {
   const _AssetCategoryCard({required this.assetCategory});
 
   void _openHistoryByIdModal(BuildContext context, {required String id}) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

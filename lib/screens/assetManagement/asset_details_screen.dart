@@ -15,6 +15,7 @@ import 'package:nexora/widgets/general/infinite_scroll.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../routes/app_routes.dart';
@@ -278,7 +279,7 @@ class _AssetDetailsTabState extends State<_AssetDetailsTab> {
   void _openAuditHistoryModal(BuildContext context) {
     final provider = context.read<AssetDetailsProvider>();
     provider.fetchHistoryById(id: widget.assetId, force: true);
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -298,7 +299,7 @@ class _AssetDetailsTabState extends State<_AssetDetailsTab> {
 
   void _openCustodianHistoryModal(BuildContext context) {
     final details = context.read<AssetDetailsProvider>().assetDetails;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -313,7 +314,7 @@ class _AssetDetailsTabState extends State<_AssetDetailsTab> {
 
   void _openStatusHistoryModal(BuildContext context) {
     final details = context.read<AssetDetailsProvider>().assetDetails;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -328,7 +329,7 @@ class _AssetDetailsTabState extends State<_AssetDetailsTab> {
 
   void _openAssignmentHistoryModal(BuildContext context) {
     final details = context.read<AssetDetailsProvider>().assetDetails;
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -369,7 +370,7 @@ class _AssetDetailsTabState extends State<_AssetDetailsTab> {
     final details = provider.assetDetails;
     if (details == null) return;
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -748,7 +749,7 @@ class _MeterReadingsTabState extends State<_MeterReadingsTab> {
 
   void _openViewModal(BuildContext context, int id) {
     final provider = context.read<AssetDetailsProvider>();
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -770,7 +771,7 @@ class _MeterReadingsTabState extends State<_MeterReadingsTab> {
   void _openHistoryModal(BuildContext context, int id) {
     final provider = context.read<AssetDetailsProvider>();
     provider.fetchMeterHistoryById(id: id.toString(), force: true);
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -844,7 +845,7 @@ class _MeterReadingsTabState extends State<_MeterReadingsTab> {
   void _openCreate(BuildContext context) {
     final provider = context.read<AssetDetailsProvider>();
     final assetId = int.tryParse(widget.assetId);
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -1030,7 +1031,7 @@ class _FuelLogsTabState extends State<_FuelLogsTab> {
 
   void _openViewModal(BuildContext context, int id) {
     final provider = context.read<AssetDetailsProvider>();
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -1054,7 +1055,7 @@ class _FuelLogsTabState extends State<_FuelLogsTab> {
   void _openHistoryModal(BuildContext context, int id) {
     final provider = context.read<AssetDetailsProvider>();
     provider.fetchFuelHistoryById(id: id.toString(), force: true);
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -1123,7 +1124,7 @@ class _FuelLogsTabState extends State<_FuelLogsTab> {
   void _openCreate(BuildContext context) {
     final provider = context.read<AssetDetailsProvider>();
     final assetId = int.tryParse(widget.assetId);
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -1311,7 +1312,7 @@ class _WorkLogsTabState extends State<_WorkLogsTab> {
 
   void _openViewModal(BuildContext context, int id) {
     final provider = context.read<AssetDetailsProvider>();
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -1335,7 +1336,7 @@ class _WorkLogsTabState extends State<_WorkLogsTab> {
   void _openHistoryModal(BuildContext context, int id) {
     final provider = context.read<AssetDetailsProvider>();
     provider.fetchWorkHistoryById(id: id.toString(), force: true);
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -1397,7 +1398,7 @@ class _WorkLogsTabState extends State<_WorkLogsTab> {
   void _openCreate(BuildContext context) {
     final provider = context.read<AssetDetailsProvider>();
     final assetId = int.tryParse(widget.assetId);
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -1581,7 +1582,7 @@ class _MaintenancePlansTabState extends State<_MaintenancePlansTab> {
 
   void _openViewModal(BuildContext context, int id) {
     final provider = context.read<AssetDetailsProvider>();
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -1603,7 +1604,7 @@ class _MaintenancePlansTabState extends State<_MaintenancePlansTab> {
   void _openHistoryModal(BuildContext context, int id) {
     final provider = context.read<AssetDetailsProvider>();
     provider.fetchPlanHistoryById(id: id.toString(), force: true);
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -1657,7 +1658,7 @@ class _MaintenancePlansTabState extends State<_MaintenancePlansTab> {
 
   void _openCreate(BuildContext context) {
     final provider = context.read<AssetDetailsProvider>();
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

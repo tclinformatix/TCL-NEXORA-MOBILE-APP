@@ -18,6 +18,7 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -81,7 +82,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -95,7 +96,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
 
   void _openCreateModal(BuildContext context) {
     final provider = context.read<AssetFuelLogProvider>();
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -113,7 +114,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
 
   void _openViewModal(BuildContext context, int id) {
     final provider = context.read<AssetFuelLogProvider>();
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -136,7 +137,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
 
   void _openHistoryModal(BuildContext context, int id) {
     final provider = context.read<AssetFuelLogProvider>();
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

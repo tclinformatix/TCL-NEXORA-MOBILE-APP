@@ -11,6 +11,7 @@ import 'package:nexora/utils/color_resolver.dart';
 import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -68,7 +69,7 @@ class _AssetScreenState extends State<AssetScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -137,7 +138,7 @@ class _AssetScreenState extends State<AssetScreen> {
   Future<void> _openCreateModal(BuildContext context) async {
     final provider = context.read<AssetProvider>();
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -634,7 +635,7 @@ class _AssetListCard extends StatelessWidget {
   const _AssetListCard({required this.asset, this.fetchHistory, this.deleteAsset});
 
   void _openHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

@@ -11,6 +11,7 @@ import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/assetManagement/asset_models.dart';
@@ -140,7 +141,7 @@ class _CategoryDetails extends StatelessWidget {
 
   _openEditCategoryModal(BuildContext context, AssetCategoryDetail existing) async {
     final provider = context.read<AssetCategoryDetailsProvider>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -499,7 +500,7 @@ class _AssetFieldRequirementCard extends StatelessWidget {
   const _AssetFieldRequirementCard({required this.categoryId, required this.fieldRequirement, required this.provider, required this.historyHeader});
 
   void _openFieldRequirementHistoryModal(BuildContext context, {required String id}) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
