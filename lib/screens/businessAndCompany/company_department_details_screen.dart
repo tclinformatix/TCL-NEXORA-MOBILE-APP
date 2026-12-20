@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/businessCompany/company_department_models.dart';
 import '../../models/permission_models.dart';
@@ -79,7 +80,7 @@ class _CompanyDepartmentDetailsScreenState
 
   Future<void> _openEdit(CompanyDepartmentDetailModel details) async {
     final provider = context.read<CompanyDepartmentDetailsProvider>();
-    final result = await showModalBottomSheet<CompanyDepartmentFormData>(
+    final result = await showAppSheet<CompanyDepartmentFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -140,7 +141,7 @@ class _CompanyDepartmentDetailsScreenState
   }
 
   void _openHistory(CompanyDepartmentDetailModel details) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

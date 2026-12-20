@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/businessCompany/employee_id_settings_models.dart';
 import '../../models/permission_models.dart';
@@ -73,7 +74,7 @@ class _EmployeeIdSettingsDetailsScreenState
 
   Future<void> _openEdit(EmployeeIdSettingsDetailModel details) async {
     final provider = context.read<EmployeeIdSettingsDetailsProvider>();
-    final result = await showModalBottomSheet<EmployeeIdSettingsFormData>(
+    final result = await showAppSheet<EmployeeIdSettingsFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -124,7 +125,7 @@ class _EmployeeIdSettingsDetailsScreenState
   }
 
   void _openHistory(EmployeeIdSettingsDetailModel details) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -149,7 +150,7 @@ class _EmployeeIdSettingsDetailsScreenState
   }
 
   void _openAnalysis(EmployeeIdSettingsDetailModel details) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

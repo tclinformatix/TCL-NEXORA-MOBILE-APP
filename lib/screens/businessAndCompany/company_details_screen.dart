@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/utils/open_external.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/businessCompany/company_models.dart';
 import '../../models/permission_models.dart';
@@ -91,7 +92,7 @@ class _CompanyDetailsViewState extends State<_CompanyDetailsView> {
 
   Future<void> _openEdit(CompanyDetailModel details) async {
     final provider = context.read<CompanyDetailsProvider>();
-    final result = await showModalBottomSheet<CompanyFormData>(
+    final result = await showAppSheet<CompanyFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -110,7 +111,7 @@ class _CompanyDetailsViewState extends State<_CompanyDetailsView> {
   ) {
     // The sheet sits above this page's provider scope, so it is handed the
     // provider and listens to it directly.
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

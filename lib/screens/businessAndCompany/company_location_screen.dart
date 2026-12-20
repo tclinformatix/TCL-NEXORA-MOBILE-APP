@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/businessCompany/company_location_models.dart';
 import '../../models/permission_models.dart';
@@ -130,7 +131,7 @@ class _CompanyLocationScreenState extends State<CompanyLocationScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -147,7 +148,7 @@ class _CompanyLocationScreenState extends State<CompanyLocationScreen> {
     BuildContext context,
     CompanyLocationListItem location,
   ) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -177,7 +178,7 @@ class _CompanyLocationScreenState extends State<CompanyLocationScreen> {
     BuildContext context,
     CompanyLocationProvider provider,
   ) async {
-    final result = await showModalBottomSheet<CompanyLocationFormData>(
+    final result = await showAppSheet<CompanyLocationFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/businessCompany/company_department_models.dart';
 import '../../models/permission_models.dart';
@@ -199,7 +200,7 @@ class _CompanyDepartmentScreenState extends State<CompanyDepartmentScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -216,7 +217,7 @@ class _CompanyDepartmentScreenState extends State<CompanyDepartmentScreen> {
     BuildContext context,
     CompanyDepartmentListItem department,
   ) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -246,7 +247,7 @@ class _CompanyDepartmentScreenState extends State<CompanyDepartmentScreen> {
     BuildContext context,
     CompanyDepartmentProvider provider,
   ) async {
-    final result = await showModalBottomSheet<CompanyDepartmentFormData>(
+    final result = await showAppSheet<CompanyDepartmentFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -265,7 +266,7 @@ class _CompanyDepartmentScreenState extends State<CompanyDepartmentScreen> {
     BuildContext context,
     CompanyDepartmentProvider provider,
   ) async {
-    final result = await showModalBottomSheet<List<CompanyDepartmentFormData>>(
+    final result = await showAppSheet<List<CompanyDepartmentFormData>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -286,7 +287,7 @@ class _CompanyDepartmentScreenState extends State<CompanyDepartmentScreen> {
   ) async {
     final company = provider.selectedCompany;
     if (company == null) return;
-    final request = await showModalBottomSheet<DepartmentAssignRequest>(
+    final request = await showAppSheet<DepartmentAssignRequest>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -314,7 +315,7 @@ class _CompanyDepartmentScreenState extends State<CompanyDepartmentScreen> {
   void _openBulkUpload(CompanyDepartmentProvider provider) {
     final company = provider.selectedCompany;
     if (company == null) return;
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -337,7 +338,7 @@ class _CompanyDepartmentScreenState extends State<CompanyDepartmentScreen> {
   void _openBulkHistory(CompanyDepartmentProvider provider) {
     final company = provider.selectedCompany;
     if (company == null) return;
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

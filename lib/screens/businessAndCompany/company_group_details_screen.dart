@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/utils/open_external.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/businessCompany/company_group_models.dart';
 import '../../models/permission_models.dart';
@@ -62,7 +63,7 @@ class _CompanyGroupDetailsScreenState extends State<CompanyGroupDetailsScreen> {
 
   Future<void> _openEdit(CompanyGroupDetailModel details) async {
     final provider = context.read<CompanyGroupDetailsProvider>();
-    final result = await showModalBottomSheet<CompanyGroupFormData>(
+    final result = await showAppSheet<CompanyGroupFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -109,7 +110,7 @@ class _CompanyGroupDetailsScreenState extends State<CompanyGroupDetailsScreen> {
   }
 
   void _openHistory(CompanyGroupDetailModel details) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
