@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/businessCompany/company_location_models.dart';
 import '../../../utils/geo_data.dart';
@@ -167,7 +168,7 @@ class _CompanyLocationFormModalState extends State<CompanyLocationFormModal>
   Future<void> _pickOpeningDate() async {
     final now = DateTime.now();
     final initial = _openingDate ?? DateTime(now.year, now.month, now.day);
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: initial,
       firstDate: DateTime(1900),

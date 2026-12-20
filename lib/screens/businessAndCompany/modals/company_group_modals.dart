@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/businessCompany/company_group_models.dart';
 import '../../../theme/app_theme.dart';
@@ -95,7 +96,7 @@ class _CompanyGroupFormModalState extends State<CompanyGroupFormModal> {
   Future<void> _pickFoundedDate() async {
     final now = DateTime.now();
     final initial = _foundedDate ?? DateTime(now.year, now.month, now.day);
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: initial.isAfter(now) ? now : initial,
       firstDate: DateTime(1800),

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/businessCompany/company_relationship_models.dart';
 import '../../../widgets/filters/company_filter_dropdown.dart';
@@ -123,7 +124,7 @@ class _CompanyRelationshipFormModalState
   Future<void> _pickDate({required bool isStart}) async {
     final now = DateTime.now();
     final current = isStart ? _startDate : _endDate;
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: current ?? DateTime(now.year, now.month, now.day),
       firstDate: DateTime(1900),
