@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:nexora/utils/input_formatting.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/attendance/employee_regularization_models.dart';
 import '../../models/attendance/my_regularization_request_models.dart';
@@ -696,7 +697,7 @@ class _MyRegularizationEditModalState extends State<MyRegularizationEditModal> {
   }
 
   Future<void> _pickTime({required bool checkIn}) async {
-    final picked = await showTimePicker(
+    final picked = await showAppTimePicker(
       context: context,
       initialTime: (checkIn ? _checkIn : _checkOut) ?? TimeOfDay.now(),
     );

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../providers/attendanceProviders/attendance_record_provider.dart';
 import '../../../repositories/attendanceRepositories/attendance_record_repository.dart';
@@ -460,7 +461,7 @@ class _ExportCompanyCustomRangeModalState
 
   Future<void> _pickDate(bool start) async {
     final now = DateUtils.dateOnly(DateTime.now());
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: start
           ? (_startDate ?? _endDate ?? now)

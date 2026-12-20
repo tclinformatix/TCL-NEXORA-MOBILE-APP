@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/attendance/holiday_models.dart';
 import '../../../providers/attendanceProviders/company_holiday_provider.dart';
@@ -142,7 +143,7 @@ class _CompanyHolidayFormModalState extends State<CompanyHolidayFormModal> {
 
   Future<void> _pickDate({required bool end}) async {
     final initial = end ? (_endDate ?? _date) : _date;
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: initial ?? DateTime.now(),
       firstDate: DateTime(2000),

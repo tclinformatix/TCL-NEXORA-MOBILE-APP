@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexora/utils/input_formatting.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/attendance/workshifts_models.dart';
 import '../../models/permission_models.dart';
@@ -1002,7 +1003,7 @@ class _WorkshiftFormModalState extends State<WorkshiftFormModal> {
   }
 
   Future<void> _pickStartTime() async {
-    final picked = await showTimePicker(
+    final picked = await showAppTimePicker(
       context: context,
       initialTime: _startTime ?? TimeOfDay.now(),
     );
@@ -1014,7 +1015,7 @@ class _WorkshiftFormModalState extends State<WorkshiftFormModal> {
   }
 
   Future<void> _pickEndTime() async {
-    final picked = await showTimePicker(
+    final picked = await showAppTimePicker(
       context: context,
       initialTime: _endTime ?? TimeOfDay.now(),
     );

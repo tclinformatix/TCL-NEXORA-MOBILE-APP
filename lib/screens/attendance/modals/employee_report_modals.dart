@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/attendance/attendance_records_models.dart';
 import '../../../providers/attendanceProviders/employee_report_source.dart';
@@ -46,7 +47,7 @@ class _EmployeeReportTypeModalState extends State<EmployeeReportTypeModal> {
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _date.isAfter(now) ? now : _date,
       firstDate: DateTime(2000),
@@ -722,7 +723,7 @@ class _EmployeeCustomRangeExportModalState
   Future<void> _pickDate(bool start) async {
     final now = DateUtils.dateOnly(DateTime.now());
     final seed = widget.initialDate.isAfter(now) ? now : widget.initialDate;
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: start
           ? (_startDate ?? _endDate ?? seed)

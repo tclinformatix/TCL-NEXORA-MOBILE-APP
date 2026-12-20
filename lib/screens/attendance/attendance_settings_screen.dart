@@ -4,6 +4,7 @@ import 'package:nexora/services/api_service.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/attendance/attendance_settings_models.dart';
 import '../../models/permission_models.dart';
@@ -1477,7 +1478,7 @@ class _PunchWindowFieldsState extends State<_PunchWindowFields> {
       hour: int.tryParse(parts.first) ?? 0,
       minute: parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0,
     );
-    final picked = await showTimePicker(context: context, initialTime: initial);
+    final picked = await showAppTimePicker(context: context, initialTime: initial);
     if (picked == null) return;
     final text =
         '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';

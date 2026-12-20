@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/attendance/attendance_records_models.dart';
 import '../../../providers/attendanceProviders/attendance_record_provider.dart';
@@ -62,7 +63,7 @@ class _LockUnlockAttendanceModalState extends State<LockUnlockAttendanceModal> {
 
   Future<void> _pickStartDate() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _startDate ?? (_endDate ?? now),
       firstDate: DateTime(2000),
@@ -77,7 +78,7 @@ class _LockUnlockAttendanceModalState extends State<LockUnlockAttendanceModal> {
 
   Future<void> _pickEndDate() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _endDate ?? (_startDate ?? now),
       firstDate: _startDate ?? DateTime(2000),
@@ -352,7 +353,7 @@ class _SyncBiotimeModalState extends State<SyncBiotimeModal> {
 
   Future<void> _pickStartDate() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _startDate ?? (_endDate ?? now),
       firstDate: DateTime(2000),
@@ -367,7 +368,7 @@ class _SyncBiotimeModalState extends State<SyncBiotimeModal> {
 
   Future<void> _pickEndDate() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _endDate ?? (_startDate ?? now),
       firstDate: _startDate ?? DateTime(2000),

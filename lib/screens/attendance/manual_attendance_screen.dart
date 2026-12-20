@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexora/screens/attendance/widgets/misc_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/attendance/manual_attendance_models.dart';
 import '../../models/permission_models.dart';
@@ -186,7 +187,7 @@ class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
     BuildContext context,
     ManualAttendanceProvider provider,
   ) async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: provider.selectedDate,
       firstDate: DateTime(2000),

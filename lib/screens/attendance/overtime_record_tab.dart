@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/attendance/overtime_models.dart';
 import '../../models/permission_models.dart';
@@ -959,7 +960,7 @@ class _OvertimeRecordFormModalState extends State<OvertimeRecordFormModal> {
   }
 
   Future<void> _pickOvertimeDate() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _overtimeDate ?? DateTime.now(),
       firstDate: DateTime(2000),

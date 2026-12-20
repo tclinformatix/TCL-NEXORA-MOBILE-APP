@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/attendance/manual_attendance_models.dart';
 import '../../../providers/attendanceProviders/manual_attendance_provider.dart';
@@ -191,7 +192,7 @@ class _ManualAttendanceBulkUpdateModalState
   }
 
   Future<void> _pickDate({required bool isStart}) async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: isStart ? _startDate : _endDate,
       firstDate: DateTime(2000),
@@ -215,7 +216,7 @@ class _ManualAttendanceBulkUpdateModalState
   }
 
   Future<void> _pickTime({required bool isCheckIn}) async {
-    final picked = await showTimePicker(
+    final picked = await showAppTimePicker(
       context: context,
       initialTime: isCheckIn ? _checkIn : _checkOut,
     );

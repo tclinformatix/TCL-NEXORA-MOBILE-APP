@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/attendance/manual_attendance_models.dart';
 import '../../../providers/attendanceProviders/manual_attendance_provider.dart';
@@ -137,7 +138,7 @@ class _ManualAttendanceFormModalState extends State<ManualAttendanceFormModal> {
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _date,
       firstDate: DateTime(2000),
@@ -151,7 +152,7 @@ class _ManualAttendanceFormModalState extends State<ManualAttendanceFormModal> {
   }
 
   Future<void> _pickCheckInTime() async {
-    final picked = await showTimePicker(
+    final picked = await showAppTimePicker(
       context: context,
       initialTime: _checkInTime ?? TimeOfDay.now(),
     );
@@ -163,7 +164,7 @@ class _ManualAttendanceFormModalState extends State<ManualAttendanceFormModal> {
   }
 
   Future<void> _pickCheckOutTime() async {
-    final picked = await showTimePicker(
+    final picked = await showAppTimePicker(
       context: context,
       initialTime: _checkOutTime ?? TimeOfDay.now(),
     );
