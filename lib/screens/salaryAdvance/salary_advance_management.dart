@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/salaryAdvance/salary_advance_management_models.dart';
@@ -776,7 +777,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                         )
                       : const Icon(Icons.calendar_today_outlined, size: 18),
                   onTap: () async {
-                    final picked = await showDatePicker(
+                    final picked = await showAppDatePicker(
                       context: context,
                       initialDate: _filterStartDate ?? DateTime.now(),
                       firstDate: DateTime(2000),
@@ -812,7 +813,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                         )
                       : const Icon(Icons.calendar_today_outlined, size: 18),
                   onTap: () async {
-                    final picked = await showDatePicker(
+                    final picked = await showAppDatePicker(
                       context: context,
                       initialDate: _filterEndDate ?? DateTime.now(),
                       firstDate: DateTime(2000),

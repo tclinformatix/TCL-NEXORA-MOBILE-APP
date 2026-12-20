@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/salary/bonus_record_models.dart'
     show BonusEmployeeOption;
@@ -255,7 +256,7 @@ class _IncrementFormState extends State<_IncrementForm> {
     final current = _effectiveFrom;
     // An edit may keep a date that has since passed.
     final first = current != null && current.isBefore(today) ? current : today;
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: current ?? today,
       firstDate: first,
@@ -271,7 +272,7 @@ class _IncrementFormState extends State<_IncrementForm> {
 
   Future<void> _pickTo() async {
     final from = _effectiveFrom ?? _today();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _effectiveTo ?? from,
       firstDate: from,

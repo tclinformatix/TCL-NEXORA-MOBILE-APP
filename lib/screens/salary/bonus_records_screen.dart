@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/salary/bonus_record_models.dart';
@@ -273,7 +274,7 @@ class _BonusRecordsScreenState extends State<BonusRecordsScreen> {
   Future<void> _pickDate({required bool isFrom}) async {
     final provider = context.read<BonusRecordProvider>();
     final current = isFrom ? provider.dateFrom : provider.dateTo;
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: current ?? DateTime.now(),
       firstDate: DateTime(2000),
