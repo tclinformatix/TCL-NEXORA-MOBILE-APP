@@ -5,6 +5,7 @@ import '../../../models/investmentManagement/investment_models.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/text_item_display_widgets.dart';
+import '../../../utils/date_formats.dart';
 
 // Building blocks of the investment features (My Investment Requests and
 // Employee Investment Management): the formatters, the status colours, the list
@@ -17,7 +18,7 @@ final NumberFormat _amountFormat = NumberFormat.currency(
 
 /// "30 Sep 2026", or an em dash for no date.
 String formatInvestmentDate(DateTime? date) =>
-    date == null ? '—' : DateFormat('dd MMM yyyy').format(date);
+    date == null ? '—' : dateFormat('dd MMM yyyy').format(date);
 
 /// "৳1,124,500.00"
 String formatInvestmentAmount(double amount) => _amountFormat.format(amount);

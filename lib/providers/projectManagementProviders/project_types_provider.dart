@@ -1,5 +1,6 @@
 import 'dart:developer';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -13,13 +14,14 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../common/paged_list.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 class ProjectTypesProvider extends SafeChangeNotifier {
   final ProjectTypesAndWorksRepository _repository;
 
   ProjectTypesProvider({required ProjectTypesAndWorksRepository repository})
-      : _repository = repository;
+    : _repository = repository;
 
   // Permissions
   bool _hasViewPermission = false;
@@ -38,37 +40,27 @@ class ProjectTypesProvider extends SafeChangeNotifier {
 
   // Status
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _projectTypesStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get projectTypesStatus => _projectTypesStatus;
+  DataUiStatus get projectTypesStatus => list.status;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = 20;
-
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext => _currentPage != null && _currentPage! < _totalPages!;
-
-
   String? _utilsError;
-  String? _listError;
   String? _historyByIdError;
 
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get historyByIdError => _historyByIdError;
 
   // Data
   List<ProjectTypeUtilsCompanyModel> _companies = const [];
-  List<ProjectTypeListItem> _projectTypes = const [];
-  List<ProjectTypeListItem>? _localSearchResults;
+  late final list = PagedList<ProjectTypeListItem>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load project types',
+  );
   String? _currentSearchQuery;
   String? _selectedCompanyId;
 
@@ -76,8 +68,7 @@ class ProjectTypesProvider extends SafeChangeNotifier {
   String? _lastHistoryByIdId;
 
   List<ProjectTypeUtilsCompanyModel> get companies => _companies;
-  List<ProjectTypeListItem> get projectTypes => _localSearchResults ?? _projectTypes;
-  bool get isLocalSearch => _localSearchResults != null;
+  List<ProjectTypeListItem> get projectTypes => list.items;
   String? get currentSearchQuery => _currentSearchQuery;
   String? get selectedCompanyId => _selectedCompanyId;
 
@@ -91,22 +82,46 @@ class ProjectTypesProvider extends SafeChangeNotifier {
     }
   }
 
-  AuditHistoryByIdResponse<ProjectTypeHistoryByIdData>? get historyById => _historyById;
+  AuditHistoryByIdResponse<ProjectTypeHistoryByIdData>? get historyById =>
+      _historyById;
 
   // Permissions
-  Future<void> checkActionPermissions({bool? forceRefresh, required BuildContext context}) async {
+  Future<void> checkActionPermissions({
+    bool? forceRefresh,
+    required BuildContext context,
+  }) async {
     final permissionProvider = context.read<PermissionsProvider>();
 
     final results = await permissionProvider.bulkCheckPermissions(
       requests: [
-        PermissionCheckRequest(PermissionFeature.projectTypes, PermissionAction.view),
-        PermissionCheckRequest(PermissionFeature.projectTypes, PermissionAction.create),
-        PermissionCheckRequest(PermissionFeature.projectTypes, PermissionAction.update),
-        PermissionCheckRequest(PermissionFeature.projectTypes, PermissionAction.delete),
-        PermissionCheckRequest(PermissionFeature.projectTypes, PermissionAction.auditView),
-        PermissionCheckRequest(PermissionFeature.projectTypes, PermissionAction.auditViewModel),
+        PermissionCheckRequest(
+          PermissionFeature.projectTypes,
+          PermissionAction.view,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.projectTypes,
+          PermissionAction.create,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.projectTypes,
+          PermissionAction.update,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.projectTypes,
+          PermissionAction.delete,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.projectTypes,
+          PermissionAction.auditView,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.projectTypes,
+          PermissionAction.auditViewModel,
+        ),
       ],
-      userId: permissionProvider.loadedUserId ?? context.read<AuthProvider>().currentUser!.username,
+      userId:
+          permissionProvider.loadedUserId ??
+          context.read<AuthProvider>().currentUser!.username,
       forceRefresh: forceRefresh ?? false,
     );
 
@@ -137,7 +152,9 @@ class ProjectTypesProvider extends SafeChangeNotifier {
 
   // Utils
   Future<void> fetchUtils({bool force = false}) async {
-    if (!force && (_utilsStatus == DataUiStatus.loading || _utilsStatus == DataUiStatus.loaded)) {
+    if (!force &&
+        (_utilsStatus == DataUiStatus.loading ||
+            _utilsStatus == DataUiStatus.loaded)) {
       return;
     }
 
@@ -154,14 +171,18 @@ class ProjectTypesProvider extends SafeChangeNotifier {
       _utilsStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load utils', name: "ProjectTypesProvider.fetchUtils.ApiException");
+      log(
+        e.message ?? 'Failed to load utils',
+        name: "ProjectTypesProvider.fetchUtils.ApiException",
+      );
       _utilsStatus = DataUiStatus.error;
       _utilsError = e.message ?? 'Failed to load companies';
       notifyListeners();
     } catch (e) {
       log(e.toString(), name: "ProjectTypesProvider.fetchUtils.Exception");
       _utilsStatus = DataUiStatus.error;
-      _utilsError = 'Network error. Please check your connection and try again.';
+      _utilsError =
+          'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
@@ -169,12 +190,11 @@ class ProjectTypesProvider extends SafeChangeNotifier {
   // Select company
   Future<void> selectCompany(String? id) async {
     _selectedCompanyId = id;
-    _clearSearch();
+    _currentSearchQuery = null;
     notifyListeners();
 
     if (id == null) {
-      _projectTypes = const [];
-      _projectTypesStatus = DataUiStatus.empty;
+      list.reset();
       notifyListeners();
       return;
     }
@@ -182,109 +202,36 @@ class ProjectTypesProvider extends SafeChangeNotifier {
     await fetchProjectTypes();
   }
 
-  void _clearSearch() {
-    _localSearchResults = null;
-    _currentSearchQuery = null;
-  }
-
-  // Search: match locally first, fallback to API
   Future<void> handleSearch(String query) async {
-    if (query.isEmpty) {
-      _clearSearch();
-      notifyListeners();
-      await fetchProjectTypes();
-      return;
-    }
-
-    final lower = query.toLowerCase();
-    final local = _projectTypes.where((item) =>
-        item.typeName.toLowerCase().contains(lower) ||
-            item.companyName.toLowerCase().contains(lower)
-    ).toList();
-
-    if (local.isNotEmpty) {
-      _localSearchResults = local;
-      _currentSearchQuery = query;
-      notifyListeners();
-      return;
-    }
-
-    // No local match — fetch from API with search param
-    _localSearchResults = null;
-    _currentSearchQuery = query;
-    notifyListeners();
-    await fetchProjectTypes(searchQuery: query);
+    _currentSearchQuery = query.trim().isEmpty ? null : query.trim();
+    await fetchProjectTypes();
   }
 
-  void clearSearch() {
-    _clearSearch();
-    notifyListeners();
-    fetchProjectTypes();
+  void clearSearch() => handleSearch('');
+
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchProjectTypes({bool silent = false}) async {
+    await list.refresh(silent: silent);
   }
 
-  // Fetch list
-  Future<void> fetchProjectTypes({int? page, String? searchQuery}) async {
-    if (_projectTypesStatus == DataUiStatus.loading) return;
-
-    _projectTypesStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchProjectTypes(
-        companyId: _selectedCompanyId ?? '',
-        page: page,
-        search: searchQuery,
-        pageSize: _pageSize,
-      );
-      _projectTypes = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _projectTypesStatus = response.results.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load project types', name: "ProjectTypesProvider.fetchProjectTypes.ApiException");
-      _projectTypesStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load project types';
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: "ProjectTypesProvider.fetchProjectTypes.Exception");
-      _projectTypesStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
-  }
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchProjectTypes(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchProjectTypes(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchProjectTypes(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchProjectTypes(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchProjectTypes(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchProjectTypes(page: 1);
+  Future<PageResult<ProjectTypeListItem>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchProjectTypes(
+      companyId: _selectedCompanyId ?? '',
+      page: page,
+      search: _currentSearchQuery,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   // Fetch detail (for view modal)
@@ -292,92 +239,158 @@ class ProjectTypesProvider extends SafeChangeNotifier {
     try {
       return await _repository.fetchProjectTypeById(projectTypeId: id);
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load project type', name: "ProjectTypesProvider.fetchProjectTypeById.ApiException");
-      CustomToast.showToast(e.message ?? 'Failed to load project type details', type: ToastType.error);
+      log(
+        e.message ?? 'Failed to load project type',
+        name: "ProjectTypesProvider.fetchProjectTypeById.ApiException",
+      );
+      CustomToast.showToast(
+        e.message ?? 'Failed to load project type details',
+        type: ToastType.error,
+      );
       return null;
     } catch (e) {
-      log(e.toString(), name: "ProjectTypesProvider.fetchProjectTypeById.Exception");
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      log(
+        e.toString(),
+        name: "ProjectTypesProvider.fetchProjectTypeById.Exception",
+      );
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
       return null;
     }
   }
 
   // Create
   Future<void> createProjectType({required Map<String, dynamic> data}) async {
-    _projectTypesStatus = DataUiStatus.loading;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
       await _repository.createProjectType(data: data);
-      CustomToast.showToast('Project type created successfully', type: ToastType.success);
-      _projectTypesStatus = DataUiStatus.loaded;
+      CustomToast.showToast(
+        'Project type created successfully',
+        type: ToastType.success,
+      );
+      list.isSaving = false;
       await fetchProjectTypes();
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to create project type', name: "ProjectTypesProvider.createProjectType.ApiException");
-      CustomToast.showToast(e.message ?? 'Failed to create project type', type: ToastType.error);
-      _projectTypesStatus = DataUiStatus.loaded;
+      log(
+        e.message ?? 'Failed to create project type',
+        name: "ProjectTypesProvider.createProjectType.ApiException",
+      );
+      CustomToast.showToast(
+        e.message ?? 'Failed to create project type',
+        type: ToastType.error,
+      );
+      list.isSaving = false;
       notifyListeners();
     } catch (e) {
-      log(e.toString(), name: "ProjectTypesProvider.createProjectType.Exception");
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      _projectTypesStatus = DataUiStatus.loaded;
+      log(
+        e.toString(),
+        name: "ProjectTypesProvider.createProjectType.Exception",
+      );
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+      list.isSaving = false;
       notifyListeners();
     }
   }
 
   // Update
-  Future<void> updateProjectType({required String id, required String typeName, required String originalTypeName}) async {
+  Future<void> updateProjectType({
+    required String id,
+    required String typeName,
+    required String originalTypeName,
+  }) async {
     if (typeName == originalTypeName) {
       CustomToast.showToast('No changes to update', type: ToastType.warning);
       return;
     }
 
-    _projectTypesStatus = DataUiStatus.loading;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
-      await _repository.updateProjectType(projectTypeId: id, data: {'type_name': typeName});
-      CustomToast.showToast('Project type updated successfully', type: ToastType.success);
-      _projectTypesStatus = DataUiStatus.loaded;
-      await fetchProjectTypes();
+      await _repository.updateProjectType(
+        projectTypeId: id,
+        data: {'type_name': typeName},
+      );
+      CustomToast.showToast(
+        'Project type updated successfully',
+        type: ToastType.success,
+      );
+      list.isSaving = false;
+      await fetchProjectTypes(silent: true);
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to update project type', name: "ProjectTypesProvider.updateProjectType.ApiException");
-      CustomToast.showToast(e.message ?? 'Failed to update project type', type: ToastType.error);
-      _projectTypesStatus = DataUiStatus.loaded;
+      log(
+        e.message ?? 'Failed to update project type',
+        name: "ProjectTypesProvider.updateProjectType.ApiException",
+      );
+      CustomToast.showToast(
+        e.message ?? 'Failed to update project type',
+        type: ToastType.error,
+      );
+      list.isSaving = false;
       notifyListeners();
     } catch (e) {
-      log(e.toString(), name: "ProjectTypesProvider.updateProjectType.Exception");
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      _projectTypesStatus = DataUiStatus.loaded;
+      log(
+        e.toString(),
+        name: "ProjectTypesProvider.updateProjectType.Exception",
+      );
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+      list.isSaving = false;
       notifyListeners();
     }
   }
 
   // Delete
   Future<void> deleteProjectType({required String id}) async {
-    _projectTypesStatus = DataUiStatus.loading;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
       final message = await _repository.deleteProjectType(projectTypeId: id);
-      CustomToast.showToast(message ?? 'Project type deleted successfully', type: ToastType.success);
-      await fetchProjectTypes();
+      CustomToast.showToast(
+        message ?? 'Project type deleted successfully',
+        type: ToastType.success,
+      );
+      await fetchProjectTypes(silent: true);
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to delete project type', name: "ProjectTypesProvider.deleteProjectType.ApiException");
-      CustomToast.showToast(e.message ?? 'Failed to delete project type', type: ToastType.error);
+      log(
+        e.message ?? 'Failed to delete project type',
+        name: "ProjectTypesProvider.deleteProjectType.ApiException",
+      );
+      CustomToast.showToast(
+        e.message ?? 'Failed to delete project type',
+        type: ToastType.error,
+      );
     } catch (e) {
-      log(e.toString(), name: "ProjectTypesProvider.deleteProjectType.Exception");
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      log(
+        e.toString(),
+        name: "ProjectTypesProvider.deleteProjectType.Exception",
+      );
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
     } finally {
-      _projectTypesStatus = DataUiStatus.loaded;
+      list.isSaving = false;
       notifyListeners();
     }
   }
 
   // History by ID
-  Future<void> fetchHistoryById({required String id, bool force = false}) async {
-    if (!force && (_historyByIdStatus == DataUiStatus.loading ||
-        (_historyByIdStatus == DataUiStatus.loaded && _lastHistoryByIdId == id))) {
+  Future<void> fetchHistoryById({
+    required String id,
+    bool force = false,
+  }) async {
+    if (!force &&
+        (_historyByIdStatus == DataUiStatus.loading ||
+            (_historyByIdStatus == DataUiStatus.loaded &&
+                _lastHistoryByIdId == id))) {
       return;
     }
 
@@ -387,9 +400,13 @@ class ProjectTypesProvider extends SafeChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await _repository.fetchProjectTypeHistoryById(projectTypeId: id);
+      final result = await _repository.fetchProjectTypeHistoryById(
+        projectTypeId: id,
+      );
       _historyById = result;
-      _historyByIdStatus = result.history.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      _historyByIdStatus = result.history.isEmpty
+          ? DataUiStatus.empty
+          : DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       _historyById = null;
@@ -399,7 +416,8 @@ class ProjectTypesProvider extends SafeChangeNotifier {
     } catch (_) {
       _historyById = null;
       _historyByIdStatus = DataUiStatus.error;
-      _historyByIdError = 'Network error. Please check your connection and try again.';
+      _historyByIdError =
+          'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }

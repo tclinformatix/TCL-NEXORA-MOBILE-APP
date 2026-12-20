@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../models/salaryAdvance/salary_advance_management_models.dart';
 import '../../../theme/app_theme.dart';
+import '../../../utils/date_formats.dart';
 
 final NumberFormat _amountFormat = NumberFormat.currency(
   symbol: '৳',
@@ -21,12 +22,12 @@ class SalaryAdvanceDetailsArgs {
 
 String formatDate(DateTime? dt) {
   if (dt == null) return 'N/A';
-  return DateFormat('MMM dd, yyyy').format(dt.toLocal());
+  return dateFormat('MMM dd, yyyy').format(dt.toLocal());
 }
 
 String formatDateTime(DateTime? dt) {
   if (dt == null) return '—';
-  return DateFormat('MMM dd, yyyy  hh:mm a').format(dt.toLocal());
+  return dateFormat('MMM dd, yyyy  hh:mm a').format(dt.toLocal());
 }
 
 String formatAmount(String amount) {

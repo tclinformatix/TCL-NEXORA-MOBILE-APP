@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../utils/date_formats.dart';
 
 final NumberFormat _amountFormat = NumberFormat.currency(
   symbol: '৳',
@@ -11,7 +12,7 @@ String formatMessFoodingAmount(double amount) => _amountFormat.format(amount);
 
 String formatMessFoodingDate(DateTime? dt) {
   if (dt == null) return '—';
-  return DateFormat('MMM dd, yyyy').format(dt);
+  return dateFormat('MMM dd, yyyy').format(dt);
 }
 
 /// The `yyyy-MM-dd` the API takes and answers.

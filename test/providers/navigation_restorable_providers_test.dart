@@ -92,86 +92,40 @@ void main() {
     expect(repo.listQueries, isEmpty);
   });
 
-  group('page restore', () {
-    Map<String, Object?> state(Object? page) => {
-      'industryType': null,
-      'search': null,
-      'page': page,
-    };
-
-    test('the first list fetch after a restore opens the saved page', () async {
-      final repo = FakeIndustryRepository();
-      final provider = IndustryProvider(repository: repo);
-      provider.restoreNavigationState(state(3));
-
-      await provider.fetchIndustries();
-      await provider.fetchIndustries();
-
-      // Used once: the next fetch is an ordinary first page again.
-      expect([for (final q in repo.listQueries) q['page']], [3, null]);
+  test('a restored list starts at the top, with its filters', () async {
+    final repo = FakeIndustryRepository();
+    final provider = IndustryProvider(repository: repo);
+    // 'page' is what an earlier version of the app saved.
+    provider.restoreNavigationState({
+      'industryType': 'IT',
+      'search': 'x',
+      'page': 3,
     });
 
-    test('a page that no longer exists falls back to page one', () async {
-      final repo = FakeIndustryRepository()
-        ..listError = apiError('Invalid page.');
-      final provider = IndustryProvider(repository: repo);
-      provider.restoreNavigationState(state(3));
+    await provider.fetchIndustries();
 
-      await provider.fetchIndustries();
-
-      expect([for (final q in repo.listQueries) q['page']], [3, 1]);
-    });
-
-    test('page one needs no special fetch', () async {
-      final repo = FakeIndustryRepository();
-      final provider = IndustryProvider(repository: repo);
-      provider.restoreNavigationState(state(1));
-
-      await provider.fetchIndustries();
-
-      expect([for (final q in repo.listQueries) q['page']], [null]);
-    });
-
-    test(
-      'resetting the screen drops a restored page that was never used',
-      () async {
-        final repo = FakeIndustryRepository();
-        final provider = IndustryProvider(repository: repo);
-        provider.restoreNavigationState(state(3));
-        provider.resetDataAndState();
-
-        await provider.fetchIndustries();
-
-        expect([for (final q in repo.listQueries) q['page']], [null]);
-      },
-    );
-
-    test(
-      'a list that loads inside fetchUtils opens the saved page there',
-      () async {
-        final repo = FakeBonusTypeRepository();
-        final provider = BonusTypeProvider(repository: repo);
-        provider.restoreNavigationState({
-          'company': null,
-          'calculationType': null,
-          'taxable': null,
-          'recurring': null,
-          'status': null,
-          'search': null,
-          'page': 2,
-        });
-
-        await provider.fetchUtils();
-
-        expect(repo.listQueries.first['page'], 2);
-      },
-    );
-
-    test('the snapshot carries the page the list is on', () async {
-      final provider = IndustryProvider(repository: FakeIndustryRepository());
-      await provider.fetchIndustries(page: 1);
-
-      expect(provider.captureNavigationState()!.containsKey('page'), isTrue);
-    });
+    expect(repo.listQueries.single['page'], 1);
+    expect(repo.listQueries.single['search'], 'x');
   });
+
+  test(
+    'a list that loads inside fetchUtils starts at the top with its filters',
+    () async {
+      final repo = FakeBonusTypeRepository();
+      final provider = BonusTypeProvider(repository: repo);
+      provider.restoreNavigationState({
+        'company': null,
+        'calculationType': null,
+        'taxable': null,
+        'recurring': null,
+        'status': true,
+        'search': null,
+      });
+
+      await provider.fetchUtils();
+
+      expect(repo.listQueries.first['page'], 1);
+      expect(repo.listQueries.first['is_active'], true);
+    },
+  );
 }

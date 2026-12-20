@@ -57,10 +57,8 @@ class _SalaryDeductionTypeDetailsScreenState
 
   /// The list provider doesn't share state with this one, so refresh it
   /// explicitly after a change or the list would be stale on going back.
-  Future<void> _refreshList({bool afterDelete = false}) {
-    return context.read<SalaryDeductionTypeProvider>().refreshList(
-      afterDelete: afterDelete,
-    );
+  Future<void> _refreshList() {
+    return context.read<SalaryDeductionTypeProvider>().refreshList();
   }
 
   Future<void> _openEdit(SalaryDeductionTypeDetailModel details) async {
@@ -110,7 +108,7 @@ class _SalaryDeductionTypeDetailsScreenState
               .read<SalaryDeductionTypeDetailsProvider>()
               .deleteDeductionType(widget.deductionTypeId);
           if (!mounted || !success) return;
-          await _refreshList(afterDelete: true);
+          await _refreshList();
           AppRoutes.navigatorKey.currentState?.pop();
         },
       ),
@@ -310,7 +308,10 @@ class _SalaryDeductionTypeDetailsScreenState
           icon: Icons.tag_rounded,
           label: 'Deduction Code',
           valueWidget: details.deductionCode.isEmpty
-              ? Text('—', style: chipTextStyle?.copyWith(fontWeight: FontWeight.bold),)
+              ? Text(
+                  '—',
+                  style: chipTextStyle?.copyWith(fontWeight: FontWeight.bold),
+                )
               : GenericChip(
                   label: details.deductionCode,
                   color: AppTheme.primaryColor,
@@ -331,7 +332,6 @@ class _SalaryDeductionTypeDetailsScreenState
             fontSize: chipTextStyle?.fontSize,
           ),
         ),
-
       ],
     );
   }

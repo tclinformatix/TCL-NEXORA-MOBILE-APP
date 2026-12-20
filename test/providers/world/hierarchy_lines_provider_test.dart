@@ -24,7 +24,6 @@ void main() {
     await w.attempt(() => p.resetFilters());
     await w.attempt(() => p.handleSearch('a'));
     await w.attempt(() => p.clearSearch());
-    await w.attempt(() => p.loadPage());
     await w.attempt(() => p.fetchLines());
     await w.attempt(() => p.refreshList());
     await w.attempt(() => p.createLine(const {}));

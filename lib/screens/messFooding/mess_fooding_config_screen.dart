@@ -23,7 +23,7 @@ import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/mess_fooding_config_modals.dart';
@@ -41,7 +41,6 @@ class MessFoodingConfigScreen extends StatefulWidget {
 }
 
 class _MessFoodingConfigScreenState extends State<MessFoodingConfigScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _filterCompanySearchController =
       TextEditingController();
@@ -62,11 +61,21 @@ class _MessFoodingConfigScreenState extends State<MessFoodingConfigScreen> {
       provider.resetDataAndState();
       // Back navigation returning here brings the user's filters back; any
       // other visit starts fresh.
-      final restored = AppNavigation.bindRestorable(context, provider, extra: () => {'picks': captureFilterPicks({'location': _filterLocationSearchController})});
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            'location': _filterLocationSearchController,
+          }),
+        },
+      );
       if (restored != null) {
         provider.restoreNavigationState(restored);
         _searchController.text = restored['search'] as String? ?? '';
-        restoreFilterPicks(restored['picks'], {'location': _filterLocationSearchController});
+        restoreFilterPicks(restored['picks'], {
+          'location': _filterLocationSearchController,
+        });
         setState(() {});
       }
       await provider.checkActionPermissions(
@@ -81,7 +90,6 @@ class _MessFoodingConfigScreenState extends State<MessFoodingConfigScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _filterCompanySearchController.dispose();
     _filterLocationSearchController
@@ -250,109 +258,103 @@ class _MessFoodingConfigScreenState extends State<MessFoodingConfigScreen> {
     return AppShell(
       currentRoute: AppRoutes.messFoodingConfig,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.configs.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: _buildFab(context, provider),
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: 'Mess Fooding Config',
-                  subtitle: provider.selectedCompany?.name,
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        bottom: 8,
-                        top: 6,
-                      ),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: 'Search by location name...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: 'Mess Fooding Config Filters',
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: Badge(
-                            isLabelVisible: provider.activeFilterCount > 0,
-                            label: Text('${provider.activeFilterCount}'),
-                            child: const Icon(Icons.filter_alt_rounded),
-                          ),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: 'Mess Fooding Config',
+                    subtitle: provider.selectedCompany?.name,
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          bottom: 8,
+                          top: 6,
                         ),
-                        onChanged: (v) => _onSearchChanged(v ?? ''),
-                        maxLines: 1,
+                        child: CustomTextFormField(
+                          controller: _searchController,
+                          hint: 'Search by location name...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffix: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.close_rounded),
+                                )
+                              : null,
+                          suffixIcon: IconButton(
+                            tooltip: 'Mess Fooding Config Filters',
+                            onPressed: () =>
+                                Scaffold.of(context).openEndDrawer(),
+                            icon: Badge(
+                              isLabelVisible: provider.activeFilterCount > 0,
+                              label: Text('${provider.activeFilterCount}'),
+                              child: const Icon(Icons.filter_alt_rounded),
+                            ),
+                          ),
+                          onChanged: (v) => _onSearchChanged(v ?? ''),
+                          maxLines: 1,
+                        ),
                       ),
                     ),
                   ),
-                ),
 
-                if (provider.permissionStatus == DataUiStatus.initial ||
-                    provider.permissionStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 70),
-                  ),
-                ] else if (!provider.hasViewPermission) ...[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: NoPermissionDialog(
-                      requiredPermission: PermissionCheckRequest(
-                        PermissionFeature.messFoodingConfig,
-                        PermissionAction.view,
+                  if (provider.permissionStatus == DataUiStatus.initial ||
+                      provider.permissionStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 70,
                       ),
                     ),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.loading ||
-                    provider.listStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 70),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.error) ...[
-                  _messageView(
-                    provider.utilsError ?? 'Failed to load filter data',
-                  ),
-                ] else if (provider.selectedCompany == null &&
-                    provider.utilsStatus == DataUiStatus.loaded) ...[
-                  _noCompanySelectedView(),
-                ] else if (provider.listStatus == DataUiStatus.error) ...[
-                  _messageView(
-                    provider.listError ?? 'Failed to load mess fooding configs',
-                  ),
-                ] else if (provider.listStatus == DataUiStatus.empty) ...[
-                  _noItemsView(provider),
-                ] else if (provider.listStatus == DataUiStatus.initial) ...[
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ] else ...[
-                  _buildListView(provider),
+                  ] else if (!provider.hasViewPermission) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: NoPermissionDialog(
+                        requiredPermission: PermissionCheckRequest(
+                          PermissionFeature.messFoodingConfig,
+                          PermissionAction.view,
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.loading ||
+                      provider.listStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 70,
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.error) ...[
+                    _messageView(
+                      provider.utilsError ?? 'Failed to load filter data',
+                    ),
+                  ] else if (provider.selectedCompany == null &&
+                      provider.utilsStatus == DataUiStatus.loaded) ...[
+                    _noCompanySelectedView(),
+                  ] else if (provider.listStatus == DataUiStatus.error) ...[
+                    _messageView(
+                      provider.listError ??
+                          'Failed to load mess fooding configs',
+                    ),
+                  ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                    _noItemsView(provider),
+                  ] else if (provider.listStatus == DataUiStatus.initial) ...[
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ] else ...[
+                    _buildListView(provider),
+                  ],
                 ],
-              ],
+              ),
             ),
           );
         },
@@ -414,22 +416,24 @@ class _MessFoodingConfigScreenState extends State<MessFoodingConfigScreen> {
 
   Widget _buildListView(MessFoodingConfigProvider provider) {
     final configs = provider.configs;
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: configs.length,
-        itemBuilder: (context, index) {
-          final config = configs[index];
-          return MessFoodingConfigListCard(
-            config: config,
-            hasDeletePermission: provider.hasDeletePermission,
-            hasAuditViewPermission: provider.hasAuditViewPermission,
-            onTap: () => _openDetailsModal(context, config),
-            onDelete: () => _confirmDelete(context, provider, config),
-            onViewHistory: () => _openHistoryByIdModal(context, config),
-          );
-        },
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: configs.length,
+          itemBuilder: (context, index) {
+            final config = configs[index];
+            return MessFoodingConfigListCard(
+              config: config,
+              hasDeletePermission: provider.hasDeletePermission,
+              hasAuditViewPermission: provider.hasAuditViewPermission,
+              onTap: () => _openDetailsModal(context, config),
+              onDelete: () => _confirmDelete(context, provider, config),
+              onViewHistory: () => _openHistoryByIdModal(context, config),
+            );
+          },
+        ),
+        PagedListFooter(list: provider.list),
+      ],
     );
   }
 
@@ -621,12 +625,7 @@ class MessFoodingConfigListCard extends StatelessWidget {
           children: [
             Expanded(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  12,
-                  12,
-                  hasMenu ? 0 : 12,
-                  12,
-                ),
+                padding: EdgeInsets.fromLTRB(12, 12, hasMenu ? 0 : 12, 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -654,10 +653,7 @@ class MessFoodingConfigListCard extends StatelessWidget {
               PopupMenuButton(
                 itemBuilder: (context) => [
                   if (canDelete)
-                    PopupMenuItem(
-                      onTap: onDelete,
-                      child: const Text('Delete'),
-                    ),
+                    PopupMenuItem(onTap: onDelete, child: const Text('Delete')),
                   if (canViewHistory)
                     PopupMenuItem(
                       onTap: onViewHistory,

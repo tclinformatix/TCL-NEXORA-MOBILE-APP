@@ -119,7 +119,9 @@ class _EmployeeRegularizationDetailsScreenState
       payload,
     );
     if (!context.mounted || !success) return;
-    await context.read<EmployeeRegularizationProvider>().fetchRegularizations();
+    await context.read<EmployeeRegularizationProvider>().fetchRegularizations(
+      silent: true,
+    );
   }
 
   void _openHistory(BuildContext context) {
@@ -728,7 +730,7 @@ class _EmployeeRegularizationUpdateModalState
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
         ),
         child: CustomScrollView(
           slivers: [

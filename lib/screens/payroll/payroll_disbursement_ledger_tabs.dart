@@ -7,6 +7,7 @@ import '../../providers/payrollProviders/payroll_disbursement_details_provider.d
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'modals/payroll_run_bank_advice_modal.dart';
@@ -52,65 +53,57 @@ class _PayrollPaymentsTabState extends State<PayrollPaymentsTab>
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: Colors.transparent,
-      bottomNavigationBar: list.items.isNotEmpty
-          ? PayrollPageBar(
-              currentPage: list.currentPage,
-              totalPages: list.totalPages,
-              pageSize: list.pageSize,
-              isLoading: list.isLoading,
-              onGoToPage: provider.paymentsGoTo,
-              onPageSizeChanged: provider.paymentsChangePageSize,
-            )
-          : null,
       body: RefreshIndicator(
         onRefresh: provider.refreshAfterChange,
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: PayrollSearchBar(
-                hint: 'Search name, ID, advice or batch...',
-                initialText: list.search,
-                onSearch: provider.searchPayments,
-              ),
-            ),
-            if (status == DataUiStatus.initial ||
-                status == DataUiStatus.loading)
-              const SliverFillRemaining(
-                child: GenericSkeletonLoader(itemCount: 5, itemHeight: 120),
-              )
-            else if (status == DataUiStatus.error)
-              PayrollListMessage(
-                icon: Icons.error_outline_rounded,
-                title: 'Could not load the payments',
-                message: list.error ?? 'Failed to load the payments',
-                action: OutlinedButton.icon(
-                  onPressed: () => provider.fetchPayments(),
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Retry'),
+        child: InfiniteScroll(
+          list: list,
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: PayrollSearchBar(
+                  hint: 'Search name, ID, advice or batch...',
+                  initialText: provider.paymentsSearch,
+                  onSearch: provider.searchPayments,
                 ),
-              )
-            else if (status == DataUiStatus.empty)
-              PayrollListMessage(
-                icon: list.search.isEmpty
-                    ? Icons.receipt_long_outlined
-                    : Icons.search_off_rounded,
-                title: list.search.isEmpty
-                    ? 'No Payments Yet'
-                    : 'No Results Found',
-                message: list.search.isEmpty
-                    ? 'Nothing has been paid against this run.'
-                    : 'No payment matches your search.',
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.only(bottom: 24),
-                sliver: SliverList.builder(
+              ),
+              if (status == DataUiStatus.initial ||
+                  status == DataUiStatus.loading)
+                const SliverFillRemaining(
+                  child: GenericSkeletonLoader(itemCount: 5, itemHeight: 120),
+                )
+              else if (status == DataUiStatus.error)
+                PayrollListMessage(
+                  icon: Icons.error_outline_rounded,
+                  title: 'Could not load the payments',
+                  message: list.error ?? 'Failed to load the payments',
+                  action: OutlinedButton.icon(
+                    onPressed: () => provider.fetchPayments(),
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Retry'),
+                  ),
+                )
+              else if (status == DataUiStatus.empty)
+                PayrollListMessage(
+                  icon: provider.paymentsSearch.isEmpty
+                      ? Icons.receipt_long_outlined
+                      : Icons.search_off_rounded,
+                  title: provider.paymentsSearch.isEmpty
+                      ? 'No Payments Yet'
+                      : 'No Results Found',
+                  message: provider.paymentsSearch.isEmpty
+                      ? 'Nothing has been paid against this run.'
+                      : 'No payment matches your search.',
+                )
+              else ...[
+                SliverList.builder(
                   itemCount: list.items.length,
                   itemBuilder: (context, index) =>
                       PayrollPaymentCard(payment: list.items[index]),
                 ),
-              ),
-          ],
+                PagedListFooter(list: list),
+              ],
+            ],
+          ),
         ),
       ),
     );

@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -12,6 +11,7 @@ import 'modals/workspace_modals.dart';
 import 'utils/workspace_deep_links.dart';
 import 'utils/workspace_format.dart';
 import 'utils/workspace_widgets.dart';
+import '../../utils/date_formats.dart';
 
 /// "−1,200.00", or a plain "0.00" when nothing came off — never "−0.00".
 String _minus(num value) =>
@@ -178,7 +178,7 @@ class _PeriodStripState extends State<_PeriodStrip> {
                               Text(
                                 period.from == null
                                     ? period.name
-                                    : DateFormat(
+                                    : dateFormat(
                                         "MMM ''yy",
                                       ).format(period.from!),
                                 style: theme.textTheme.labelLarge,

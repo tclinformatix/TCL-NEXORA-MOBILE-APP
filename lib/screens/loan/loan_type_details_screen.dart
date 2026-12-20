@@ -53,10 +53,8 @@ class _LoanTypeDetailsScreenState extends State<LoanTypeDetailsScreen> {
 
   /// The list provider doesn't share state with this one, so refresh it
   /// explicitly after a change or the list would be stale on going back.
-  Future<void> _refreshList({bool afterDelete = false}) {
-    return context.read<LoanTypeProvider>().refreshList(
-      afterDelete: afterDelete,
-    );
+  Future<void> _refreshList() {
+    return context.read<LoanTypeProvider>().refreshList();
   }
 
   String _titleOf(LoanTypeDetailModel details) => details.loanCode.isEmpty
@@ -106,7 +104,7 @@ class _LoanTypeDetailsScreenState extends State<LoanTypeDetailsScreen> {
               .read<LoanTypeDetailsProvider>()
               .deleteLoanType(widget.loanTypeId);
           if (!mounted || !success) return;
-          await _refreshList(afterDelete: true);
+          await _refreshList();
           AppRoutes.navigatorKey.currentState?.pop();
         },
       ),

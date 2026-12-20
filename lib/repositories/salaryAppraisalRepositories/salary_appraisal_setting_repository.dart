@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/salary/bonus_record_models.dart' show BonusEmployeeOption;
 import '../../models/salaryAppraisal/salary_appraisal_models.dart';
@@ -37,12 +38,14 @@ class SalaryAppraisalSettingRepository {
     String endpoint, {
     Map<String, dynamic>? queryParams,
     required String failureMessage,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       endpoint,
       queryParams: queryParams,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (!_isSuccess(response.statusCode)) {
@@ -88,6 +91,7 @@ class SalaryAppraisalSettingRepository {
     required int companyId,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return SalaryAppraisalSettingsListResponse.fromJson(
       await _getJson(
@@ -98,6 +102,7 @@ class SalaryAppraisalSettingRepository {
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch salary appraisal settings',
+        cancelToken: cancelToken,
       ),
     );
   }

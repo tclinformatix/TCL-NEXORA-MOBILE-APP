@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../models/payroll/payroll_disbursement_models.dart';
 import '../../../theme/app_theme.dart';
+import '../../../utils/date_formats.dart';
 
 final NumberFormat _moneyFormat = NumberFormat('#,##0.00');
 
@@ -10,11 +11,11 @@ final NumberFormat _moneyFormat = NumberFormat('#,##0.00');
 String payrollMoney(num value) => _moneyFormat.format(value);
 
 String payrollDate(DateTime? date) =>
-    date == null ? '—' : DateFormat('dd MMM yyyy').format(date.toLocal());
+    date == null ? '—' : dateFormat('dd MMM yyyy').format(date.toLocal());
 
 String payrollDateTime(DateTime? date) => date == null
     ? '—'
-    : DateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
+    : dateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
 
 /// The `YYYY-MM-DD` the server's date filters read.
 String payrollApiDate(DateTime date) => DateFormat('yyyy-MM-dd').format(date);

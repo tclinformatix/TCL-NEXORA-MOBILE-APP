@@ -56,12 +56,14 @@ class TaxSummaryRepository {
     String endpoint,
     String fallbackMessage, {
     Map<String, dynamic>? queryParams,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       endpoint,
       queryParams: queryParams,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (!_isSuccess(response.statusCode)) {
@@ -121,6 +123,7 @@ class TaxSummaryRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final decoded = await _get(
       ApiEndpoints.taxSummaryFetch,
@@ -136,6 +139,7 @@ class TaxSummaryRepository {
         'page': ?page,
         'page_size': pageSize,
       },
+      cancelToken: cancelToken,
     );
     return TaxSummaryListResponse.fromJson(
       decoded is Map<String, dynamic> ? decoded : {},

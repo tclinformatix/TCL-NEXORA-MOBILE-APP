@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/permissions/permission_matrix_models.dart';
 import '../../models/permissions/role_access_models.dart';
@@ -33,6 +34,7 @@ class RoleManagementRepository extends PermissionRepository {
     String? search,
     String? status,
     String? type,
+    CancelToken? cancelToken,
   }) async {
     final decoded = await getJson(
       ApiEndpoints.roleFetch,
@@ -44,6 +46,7 @@ class RoleManagementRepository extends PermissionRepository {
         'status': ?status,
         'type': ?type,
       },
+      cancelToken: cancelToken,
     );
     return RolePage.fromJson(asMap(decoded));
   }
@@ -243,6 +246,7 @@ class RoleManagementRepository extends PermissionRepository {
     String? action,
     String? actor,
     String? search,
+    CancelToken? cancelToken,
   }) async {
     final decoded = asMap(
       await getJson(
@@ -255,6 +259,7 @@ class RoleManagementRepository extends PermissionRepository {
           if (actor != null && actor.isNotEmpty) 'actor': actor,
           if (search != null && search.isNotEmpty) 'search': search,
         },
+        cancelToken: cancelToken,
       ),
     );
     final count = decoded['count'];

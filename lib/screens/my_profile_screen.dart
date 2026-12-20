@@ -1,7 +1,7 @@
+import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:provider/provider.dart';
 
@@ -17,8 +17,10 @@ import '../widgets/cards/info_card.dart';
 import '../widgets/general/custom_sliver_app_bar.dart';
 import '../widgets/general/show_toast_message.dart';
 import '../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import '../utils/decode_size.dart';
 import 'app_shell.dart';
 import 'profile_picture_preview_screen.dart';
+import '../utils/date_formats.dart';
 
 class MyProfileScreen extends StatefulWidget {
   const MyProfileScreen({super.key});
@@ -46,7 +48,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
 
     if (success) {
       CustomToast.showToast('Profile picture updated', type: ToastType.success);
-      context.read<CommonPropertiesProvider>().fetch(force: true);
+      unawaited(context.read<CommonPropertiesProvider>().fetch(force: true));
       return;
     }
 
@@ -68,6 +70,8 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     );
   }
 
+  static const _imageRadius = 60.0;
+
   /// The picture inside the avatar's circle; tapping it opens the preview.
   Widget _viewablePicture(BuildContext context, UserProfileModel profile) {
     final url = profile.picture!;
@@ -83,6 +87,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
           child: ClipOval(
             child: CachedNetworkImage(
               imageUrl: url,
+              memCacheWidth: DecodeSize.coverWidth(context, _imageRadius * 2),
               fit: BoxFit.cover,
               placeholder: (_, _) =>
                   _initialsAvatar(context, profile.fullName),
@@ -156,8 +161,6 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       profile.department?.name,
     ].where((s) => s != null && s.isNotEmpty).join(' • ');
 
-    const imageRadius = 60.0;
-
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -166,10 +169,10 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
             clipBehavior: Clip.none,
             children: [
               CircleAvatar(
-                radius: imageRadius,
+                radius: _imageRadius,
                 backgroundColor: AppTheme.primaryColor.withAlpha(30),
                 child: SizedBox.square(
-                  dimension: imageRadius * 2,
+                  dimension: _imageRadius * 2,
                   child: profile.picture == null
                       ? _initialsAvatar(context, profile.fullName)
                       : _viewablePicture(context, profile),
@@ -304,7 +307,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
         (now.month == parsed.month && now.day < parsed.day)) {
       age--;
     }
-    return '${DateFormat('dd MMM yyyy').format(parsed)} ($age yrs)';
+    return '${dateFormat('dd MMM yyyy').format(parsed)} ($age yrs)';
   }
 
   Widget _personalInformationCard(BuildContext context, UserProfileModel profile) {

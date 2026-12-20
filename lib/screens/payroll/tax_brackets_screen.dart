@@ -25,7 +25,7 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/tax_bracket_modals.dart';
@@ -43,7 +43,6 @@ class TaxBracketsScreen extends StatefulWidget {
 }
 
 class _TaxBracketsScreenState extends State<TaxBracketsScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _filterCompanySearchController =
       TextEditingController();
@@ -70,7 +69,6 @@ class _TaxBracketsScreenState extends State<TaxBracketsScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _filterCompanySearchController.dispose();
     _filterGenderSearchController.dispose();
@@ -246,114 +244,108 @@ class _TaxBracketsScreenState extends State<TaxBracketsScreen> {
     return AppShell(
       currentRoute: AppRoutes.taxManagement,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.brackets.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: _buildFab(context, provider),
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  leading: IconButton(
-                    tooltip: 'Back to tax management',
-                    onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                  ),
-                  title: 'Tax Brackets',
-                  subtitle: provider.selectedCompany?.name,
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        bottom: 8,
-                        top: 6,
-                      ),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: 'Search by bracket name or gender...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: 'Tax Bracket Filters',
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: Badge(
-                            isLabelVisible: provider.activeFilterCount > 0,
-                            label: Text('${provider.activeFilterCount}'),
-                            child: const Icon(Icons.filter_alt_rounded),
-                          ),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    leading: IconButton(
+                      tooltip: 'Back to tax management',
+                      onPressed: () =>
+                          AppRoutes.navigatorKey.currentState?.pop(),
+                      icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                    ),
+                    title: 'Tax Brackets',
+                    subtitle: provider.selectedCompany?.name,
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          bottom: 8,
+                          top: 6,
                         ),
-                        onChanged: (v) => _onSearchChanged(v ?? ''),
-                        maxLines: 1,
+                        child: CustomTextFormField(
+                          controller: _searchController,
+                          hint: 'Search by bracket name or gender...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffix: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.close_rounded),
+                                )
+                              : null,
+                          suffixIcon: IconButton(
+                            tooltip: 'Tax Bracket Filters',
+                            onPressed: () =>
+                                Scaffold.of(context).openEndDrawer(),
+                            icon: Badge(
+                              isLabelVisible: provider.activeFilterCount > 0,
+                              label: Text('${provider.activeFilterCount}'),
+                              child: const Icon(Icons.filter_alt_rounded),
+                            ),
+                          ),
+                          onChanged: (v) => _onSearchChanged(v ?? ''),
+                          maxLines: 1,
+                        ),
                       ),
                     ),
                   ),
-                ),
 
-                if (provider.permissionStatus == DataUiStatus.initial ||
-                    provider.permissionStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
-                  ),
-                ] else if (!provider.hasViewPermission) ...[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: NoPermissionDialog(
-                      requiredPermission: PermissionCheckRequest(
-                        PermissionFeature.taxBrackets,
-                        PermissionAction.view,
+                  if (provider.permissionStatus == DataUiStatus.initial ||
+                      provider.permissionStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 110,
                       ),
                     ),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.loading ||
-                    provider.listStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.error) ...[
-                  _messageView(
-                    provider.utilsError ?? 'Failed to load filter data',
-                  ),
-                ] else if (provider.selectedCompany == null &&
-                    provider.utilsStatus == DataUiStatus.loaded) ...[
-                  _noCompanySelectedView(),
-                ] else if (provider.listStatus == DataUiStatus.error) ...[
-                  _messageView(
-                    provider.listError ?? 'Failed to load tax brackets',
-                  ),
-                ] else if (provider.listStatus == DataUiStatus.empty) ...[
-                  _noItemsView(provider),
-                ] else if (provider.listStatus == DataUiStatus.initial) ...[
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ] else ...[
-                  _buildListView(provider),
+                  ] else if (!provider.hasViewPermission) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: NoPermissionDialog(
+                        requiredPermission: PermissionCheckRequest(
+                          PermissionFeature.taxBrackets,
+                          PermissionAction.view,
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.loading ||
+                      provider.listStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 110,
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.error) ...[
+                    _messageView(
+                      provider.utilsError ?? 'Failed to load filter data',
+                    ),
+                  ] else if (provider.selectedCompany == null &&
+                      provider.utilsStatus == DataUiStatus.loaded) ...[
+                    _noCompanySelectedView(),
+                  ] else if (provider.listStatus == DataUiStatus.error) ...[
+                    _messageView(
+                      provider.listError ?? 'Failed to load tax brackets',
+                    ),
+                  ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                    _noItemsView(provider),
+                  ] else if (provider.listStatus == DataUiStatus.initial) ...[
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ] else ...[
+                    _buildListView(provider),
+                  ],
                 ],
-              ],
+              ),
             ),
           );
         },
@@ -415,24 +407,26 @@ class _TaxBracketsScreenState extends State<TaxBracketsScreen> {
 
   Widget _buildListView(TaxBracketProvider provider) {
     final brackets = provider.brackets;
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: brackets.length,
-        itemBuilder: (context, index) {
-          final bracket = brackets[index];
-          return TaxBracketListCard(
-            bracket: bracket,
-            hasUpdatePermission: provider.hasUpdatePermission,
-            hasDeletePermission: provider.hasDeletePermission,
-            hasAuditViewPermission: provider.hasAuditViewPermission,
-            onTap: () => _openDetailsModal(context, bracket),
-            onEdit: () => _openEditModal(context, provider, bracket),
-            onDelete: () => _confirmDelete(context, provider, bracket),
-            onViewHistory: () => _openHistoryByIdModal(context, bracket),
-          );
-        },
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: brackets.length,
+          itemBuilder: (context, index) {
+            final bracket = brackets[index];
+            return TaxBracketListCard(
+              bracket: bracket,
+              hasUpdatePermission: provider.hasUpdatePermission,
+              hasDeletePermission: provider.hasDeletePermission,
+              hasAuditViewPermission: provider.hasAuditViewPermission,
+              onTap: () => _openDetailsModal(context, bracket),
+              onEdit: () => _openEditModal(context, provider, bracket),
+              onDelete: () => _confirmDelete(context, provider, bracket),
+              onViewHistory: () => _openHistoryByIdModal(context, bracket),
+            );
+          },
+        ),
+        PagedListFooter(list: provider.list),
+      ],
     );
   }
 

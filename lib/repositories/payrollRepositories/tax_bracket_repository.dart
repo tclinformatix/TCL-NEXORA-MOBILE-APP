@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/payroll/tax_bracket_models.dart';
 import '../../models/payroll/tax_common_models.dart';
@@ -59,6 +60,7 @@ class TaxBracketRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       ApiEndpoints.taxBracketFetch,
@@ -71,6 +73,7 @@ class TaxBracketRepository {
       },
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (!_isSuccess(response.statusCode)) {

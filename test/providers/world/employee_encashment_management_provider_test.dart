@@ -25,12 +25,7 @@ void main() {
     await w.attempt(() => p.clearSearch());
     await w.attempt(() => p.fetchRequests());
     await w.attempt(() => p.refreshAfterChange());
-    await w.attempt(() => p.goToFirstPage());
-    await w.attempt(() => p.goToPreviousPage());
-    await w.attempt(() => p.goToNextPage());
-    await w.attempt(() => p.goToLastPage());
-    await w.attempt(() => p.jumpToPage(1));
-    await w.attempt(() => p.changePageSize(1));
+    await w.attempt(() => p.list.loadMore());
     await w.attempt(() => p.loadFormEmployees(companyId: 1));
     await w.attempt(() => p.searchFormEmployees(companyId: 1, query: 'a'));
     await w.attempt(() => p.loadMoreFormEmployees(companyId: 1));

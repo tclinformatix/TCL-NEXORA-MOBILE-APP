@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_salary_structure_models.dart';
@@ -61,6 +62,7 @@ class EmployeeSalaryStructureRepository extends EmployeeRepositoryBase {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return EmployeePage.fromJson(
       await getJson(
@@ -76,6 +78,7 @@ class EmployeeSalaryStructureRepository extends EmployeeRepositoryBase {
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch employee salary structures',
+        cancelToken: cancelToken,
       ),
       EmployeeSalaryStructureModel.fromJson,
     );

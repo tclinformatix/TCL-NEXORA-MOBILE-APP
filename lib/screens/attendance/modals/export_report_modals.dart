@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
+import '../../../utils/date_formats.dart';
 
 // ── Export Report Generic Modal ────────────────────────────────────────────────
 
@@ -117,7 +118,7 @@ class ExportReportGenericModal extends StatelessWidget {
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
         ),
         child: CustomScrollView(
           physics: const NeverScrollableScrollPhysics(),
@@ -270,7 +271,7 @@ class ExportMainModal extends StatelessWidget {
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
         ),
         child: CustomScrollView(
           slivers: [
@@ -480,7 +481,7 @@ class _DateSelectionFieldState extends State<DateSelectionField> {
   final _controller = TextEditingController();
 
   String _format(DateTime? date) =>
-      date == null ? '' : DateFormat('dd/MM/yyyy').format(date);
+      date == null ? '' : dateFormat('dd/MM/yyyy').format(date);
 
   @override
   void initState() {

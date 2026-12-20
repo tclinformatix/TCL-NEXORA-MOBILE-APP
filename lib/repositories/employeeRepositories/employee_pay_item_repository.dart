@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_pay_item_models.dart';
@@ -99,6 +100,7 @@ class EmployeePayItemRepository extends EmployeeRepositoryBase {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return EmployeePage.fromJson(
       await getJson(
@@ -112,6 +114,7 @@ class EmployeePayItemRepository extends EmployeeRepositoryBase {
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch employee ${_noun}s',
+        cancelToken: cancelToken,
       ),
       (json) => EmployeePayItem.fromJson(json, kind),
     );

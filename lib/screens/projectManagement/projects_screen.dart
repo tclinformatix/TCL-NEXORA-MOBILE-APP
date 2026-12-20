@@ -12,7 +12,7 @@ import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
-import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
+import 'package:nexora/widgets/general/infinite_scroll.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -39,12 +39,15 @@ class ProjectsScreen extends StatefulWidget {
 }
 
 class _ProjectsScreenState extends State<ProjectsScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
-  final TextEditingController _companyFilterSearchController = TextEditingController();
-  final TextEditingController _projectTypeFilterSearchController = TextEditingController();
-  final TextEditingController _locationFilterSearchController = TextEditingController();
-  final TextEditingController _managerFilterSearchController = TextEditingController();
+  final TextEditingController _companyFilterSearchController =
+      TextEditingController();
+  final TextEditingController _projectTypeFilterSearchController =
+      TextEditingController();
+  final TextEditingController _locationFilterSearchController =
+      TextEditingController();
+  final TextEditingController _managerFilterSearchController =
+      TextEditingController();
   Timer? _searchDebounce;
 
   Future<void> _refresh(ProjectsProvider provider) async {
@@ -70,7 +73,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     ProjectDetail? detail;
 
     if (mode == ProjectFormMode.edit && existing != null) {
-      detail = await provider.fetchProjectById(projectCode: existing.projectCode);
+      detail = await provider.fetchProjectById(
+        projectCode: existing.projectCode,
+      );
     }
 
     if (!context.mounted) return;
@@ -86,7 +91,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         existingDetail: detail,
         projectTypeId: projectTypeId,
         selectedCompanyId: provider.selectedCompanyId,
-        fetchUtilsForCompanyAndLocation: provider.fetchUtilsForCompanyAndLocation,
+        fetchUtilsForCompanyAndLocation:
+            provider.fetchUtilsForCompanyAndLocation,
       ),
     );
 
@@ -126,12 +132,14 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           return AuditHistoryByIdModal(
             fetchAuditHistory: () => provider.fetchHistoryById(id: id),
             title: 'Projects History',
-            moduleHeaderWidget: _projectHeader(provider.historyById?.moduleData),
+            moduleHeaderWidget: _projectHeader(
+              provider.historyById?.moduleData,
+            ),
             data: provider.historyById,
             status: provider.historyByIdStatus,
             error: provider.historyByIdError,
           );
-        }
+        },
       ),
     );
   }
@@ -148,10 +156,16 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           children: [
             Text(
               response?.projectName ?? 'N/A',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
-            if (response?.projectCode != null && response!.projectCode.isNotEmpty)
-              GenericChip(label: response.projectCode, color: AppTheme.primaryColor),
+            if (response?.projectCode != null &&
+                response!.projectCode.isNotEmpty)
+              GenericChip(
+                label: response.projectCode,
+                color: AppTheme.primaryColor,
+              ),
           ],
         ),
         if (response?.projectCode != null && response!.projectCode.isNotEmpty)
@@ -184,7 +198,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<ProjectsProvider>();
-      final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+      final args =
+          ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
       if (args != null) {
         if (args.containsKey('projectTypeId')) {
           provider.setSelectedProjectTypeId(args['projectTypeId'] as String);
@@ -194,7 +209,11 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           for (var entry in actions.entries) {
             switch (entry.key) {
               case 'create':
-                _openFormModal(context, mode: ProjectFormMode.create, projectTypeId: entry.value);
+                _openFormModal(
+                  context,
+                  mode: ProjectFormMode.create,
+                  projectTypeId: entry.value,
+                );
                 break;
             }
           }
@@ -206,7 +225,6 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _companyFilterSearchController.dispose();
     _projectTypeFilterSearchController.dispose();
@@ -224,126 +242,135 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     return AppShell(
       currentRoute: AppRoutes.project,
       endDrawer: _buildFilters(),
-      bottomNavBar: displayedProjects.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.projectsStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: provider.projectsStatus == DataUiStatus.loading
           ? null
-          : displayedProjects.isNotEmpty && provider.projectsStatus == DataUiStatus.loaded
-              ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
-                  ? ExpandableFab(
-                      children: [
-                        if (provider.hasAuditViewModelPermission)
-                          ActionButton(
-                            onPressed: () => _openModelHistoryModal(context),
-                            icon: Icons.history_rounded,
-                            color: AppTheme.secondaryColor,
-                            tooltip: 'View Project History',
+          : displayedProjects.isNotEmpty &&
+                provider.projectsStatus == DataUiStatus.loaded
+          ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
+                ? ExpandableFab(
+                    children: [
+                      if (provider.hasAuditViewModelPermission)
+                        ActionButton(
+                          onPressed: () => _openModelHistoryModal(context),
+                          icon: Icons.history_rounded,
+                          color: AppTheme.secondaryColor,
+                          tooltip: 'View Project History',
+                        ),
+                      if (provider.hasCreatePermission)
+                        ActionButton(
+                          onPressed: () => _openFormModal(
+                            context,
+                            mode: ProjectFormMode.create,
                           ),
-                        if (provider.hasCreatePermission)
-                          ActionButton(
-                            onPressed: () => _openFormModal(context, mode: ProjectFormMode.create),
-                            icon: Icons.add_rounded,
-                            color: AppTheme.primaryColor,
-                            tooltip: 'Create Project',
-                          ),
-                      ],
-                    )
-                  : null
-              : provider.hasCreatePermission
-                  ? FloatingActionButton(
-                      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-                      onPressed: () => _openFormModal(context, mode: ProjectFormMode.create),
-                      tooltip: 'Create Project',
-                      child: const Icon(Icons.add_rounded),
-                    )
-                  : null,
+                          icon: Icons.add_rounded,
+                          color: AppTheme.primaryColor,
+                          tooltip: 'Create Project',
+                        ),
+                    ],
+                  )
+                : null
+          : provider.hasCreatePermission
+          ? FloatingActionButton(
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              onPressed: () =>
+                  _openFormModal(context, mode: ProjectFormMode.create),
+              tooltip: 'Create Project',
+              child: const Icon(Icons.add_rounded),
+            )
+          : null,
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: () => _refresh(provider),
-            child: CustomScrollView(
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: 'Projects',
-                  subtitle: provider.selectedCompany?.name,
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: 'Search projects...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: 'Project Filters',
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: Badge(
-                            isLabelVisible: provider.activeFilterCount > 0,
-                            label: Text('${provider.activeFilterCount}'),
-                            child: const Icon(Icons.filter_alt_rounded),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: 'Projects',
+                    subtitle: provider.selectedCompany?.name,
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          bottom: 8,
+                          top: 6,
+                        ),
+                        child: CustomTextFormField(
+                          controller: _searchController,
+                          hint: 'Search projects...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffix: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.close_rounded),
+                                )
+                              : null,
+                          suffixIcon: IconButton(
+                            tooltip: 'Project Filters',
+                            onPressed: () =>
+                                Scaffold.of(context).openEndDrawer(),
+                            icon: Badge(
+                              isLabelVisible: provider.activeFilterCount > 0,
+                              label: Text('${provider.activeFilterCount}'),
+                              child: const Icon(Icons.filter_alt_rounded),
+                            ),
+                          ),
+                          onChanged: (v) => _onSearchChanged(v ?? ''),
+                          maxLines: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  if (!provider.hasViewPermission) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: NoPermissionDialog(
+                        requiredPermission: PermissionCheckRequest(
+                          PermissionFeature.project,
+                          PermissionAction.view,
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.projectsStatus == DataUiStatus.loading ||
+                      provider.utilsStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 90,
+                      ),
+                    ),
+                  ] else if (provider.projectsStatus == DataUiStatus.error) ...[
+                    SliverFillRemaining(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            provider.listError ?? 'Failed to load projects',
                           ),
                         ),
-                        onChanged: (v) => _onSearchChanged(v ?? ''),
-                        maxLines: 1,
                       ),
                     ),
-                  ),
-                ),
-
-                if (!provider.hasViewPermission) ...[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: NoPermissionDialog(
-                      requiredPermission: PermissionCheckRequest(
-                        PermissionFeature.project,
-                        PermissionAction.view,
-                      ),
-                    ),
-                  ),
-                ] else if (provider.projectsStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 90)),
-                ] else if (provider.projectsStatus == DataUiStatus.error) ...[
-                  SliverFillRemaining(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(provider.listError ?? 'Failed to load projects'),
-                      ),
-                    ),
-                  ),
-                ] else if (provider.selectedCompanyId == null) ...[
-                  _noCompanySelectedView(),
-                ] else if (provider.projectsStatus == DataUiStatus.empty || displayedProjects.isEmpty) ...[
-                  _noProjectsView(),
-                ] else if (provider.projectsStatus == DataUiStatus.initial) ...[
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ] else ...[
-                  _buildListView(displayedProjects),
+                  ] else if (provider.selectedCompanyId == null) ...[
+                    _noCompanySelectedView(),
+                  ] else if (provider.projectsStatus == DataUiStatus.empty ||
+                      displayedProjects.isEmpty) ...[
+                    _noProjectsView(),
+                  ] else if (provider.projectsStatus ==
+                      DataUiStatus.initial) ...[
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ] else ...[
+                    _buildListView(displayedProjects),
+                  ],
                 ],
-              ],
+              ),
             ),
           );
         },
@@ -359,7 +386,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           padding: const EdgeInsets.all(16),
           child: Text(
             'No Company Selected.\nSelect a company from filters to load projects.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
           ),
         ),
@@ -369,7 +398,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
   Widget _noProjectsView() {
     final provider = context.read<ProjectsProvider>();
-    final isFiltered = _searchController.text.isNotEmpty ||
+    final isFiltered =
+        _searchController.text.isNotEmpty ||
         provider.selectedProjectTypeId != null ||
         provider.selectedLocationId != null ||
         provider.selectedManagerId != null;
@@ -382,11 +412,18 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(isFiltered ? Icons.search_off_rounded : Icons.folder_open_rounded, size: 60),
+              Icon(
+                isFiltered
+                    ? Icons.search_off_rounded
+                    : Icons.folder_open_rounded,
+                size: 60,
+              ),
               const SizedBox(height: 12),
               Text(
                 isFiltered ? 'No Results Found' : 'No Projects Found',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
@@ -400,7 +437,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               if (!isFiltered && provider.hasCreatePermission) ...[
                 const SizedBox(height: 16),
                 ElevatedButton.icon(
-                  onPressed: () => _openFormModal(context, mode: ProjectFormMode.create),
+                  onPressed: () =>
+                      _openFormModal(context, mode: ProjectFormMode.create),
                   icon: const Icon(Icons.add),
                   label: const Text('Create Project'),
                 ),
@@ -413,65 +451,102 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   }
 
   Widget _buildListView(List<ProjectListItem> items) {
-    return SliverPadding(
-      padding: const EdgeInsetsGeometry.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: items.length,
-        itemBuilder: (context, index) {
-          final item = items[index];
-          return _ProjectListTile(
-            item: item,
-            onProjectWorks: () => AppRoutes.navigatorKey.currentState?.pushNamed(
-              AppRoutes.projectWorks,
-              arguments: {
-                'projectCode': item.projectCode,
-                'companyId': context.read<ProjectsProvider>().selectedCompanyId ?? '',
-              },
-            ),
-            onEdit: () => _openFormModal(context, mode: ProjectFormMode.edit, existing: item),
-            onDelete: () {
-              showDialog(
-                context: context,
-                builder: (context) => DeleteDialog(
-                  title: 'Delete Project',
-                  subtitle: 'Are you sure you want to delete this project?',
-                  content: Text(
-                    '${item.projectName} (${item.projectCode})',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  isIrreversible: true,
-                  onDelete: () {
-                    context.read<ProjectsProvider>().deleteProject(projectCode: item.projectCode);
-                    if (!context.mounted) return;
-                    Navigator.pop(context);
-                  },
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsetsGeometry.only(bottom: 0),
+          sliver: SliverList.builder(
+            itemCount: items.length,
+            itemBuilder: (context, index) {
+              final item = items[index];
+              return _ProjectListTile(
+                item: item,
+                onProjectWorks: () =>
+                    AppRoutes.navigatorKey.currentState?.pushNamed(
+                      AppRoutes.projectWorks,
+                      arguments: {
+                        'projectCode': item.projectCode,
+                        'companyId':
+                            context
+                                .read<ProjectsProvider>()
+                                .selectedCompanyId ??
+                            '',
+                      },
+                    ),
+                onEdit: () => _openFormModal(
+                  context,
+                  mode: ProjectFormMode.edit,
+                  existing: item,
                 ),
+                onDelete: () {
+                  showDialog(
+                    context: context,
+                    builder: (context) => DeleteDialog(
+                      title: 'Delete Project',
+                      subtitle: 'Are you sure you want to delete this project?',
+                      content: Text(
+                        '${item.projectName} (${item.projectCode})',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      isIrreversible: true,
+                      onDelete: () {
+                        context.read<ProjectsProvider>().deleteProject(
+                          projectCode: item.projectCode,
+                        );
+                        if (!context.mounted) return;
+                        Navigator.pop(context);
+                      },
+                    ),
+                  );
+                },
+                onAuditHistory: () =>
+                    _openHistoryByIdModal(context, id: item.projectCode),
               );
             },
-            onAuditHistory: () => _openHistoryByIdModal(context, id: item.projectCode),
-          );
-        },
-      ),
+          ),
+        ),
+        PagedListFooter(list: context.read<ProjectsProvider>().list),
+      ],
     );
   }
 
   Widget _buildFilters() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final filterWidth = constraints.maxWidth > 600 ? 300.0 : constraints.maxWidth;
+        final filterWidth = constraints.maxWidth > 600
+            ? 300.0
+            : constraints.maxWidth;
         return Consumer<ProjectsProvider>(
           builder: (context, provider, _) {
-            final companyValues = provider.companies.map((e) => e.name).where((e) => e.isNotEmpty).toList(growable: false);
-            final projectTypeValues = provider.filterProjectTypes.map((e) => e.typeName).where((e) => e.isNotEmpty).toList(growable: false);
-            final locationValues = provider.filterLocations.map((e) => e.locationName).where((e) => e.isNotEmpty).toList(growable: false);
-            final managerValues = provider.filterEmployees.map((e) => "${e.employeeFullName} (${e.employeeId})").where((e) => e.isNotEmpty).toList(growable: false);
+            final companyValues = provider.companies
+                .map((e) => e.name)
+                .where((e) => e.isNotEmpty)
+                .toList(growable: false);
+            final projectTypeValues = provider.filterProjectTypes
+                .map((e) => e.typeName)
+                .where((e) => e.isNotEmpty)
+                .toList(growable: false);
+            final locationValues = provider.filterLocations
+                .map((e) => e.locationName)
+                .where((e) => e.isNotEmpty)
+                .toList(growable: false);
+            final managerValues = provider.filterEmployees
+                .map((e) => "${e.employeeFullName} (${e.employeeId})")
+                .where((e) => e.isNotEmpty)
+                .toList(growable: false);
 
-            final hasActiveFilters = provider.selectedProjectTypeId != null ||
+            final hasActiveFilters =
+                provider.selectedProjectTypeId != null ||
                 provider.selectedLocationId != null ||
                 provider.selectedManagerId != null;
 
             return ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: constraints.maxHeight, maxWidth: filterWidth),
+              constraints: BoxConstraints(
+                maxHeight: constraints.maxHeight,
+                maxWidth: filterWidth,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -484,7 +559,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                             children: [
                               const Expanded(child: Text('Filters')),
                               IconButton(
-                                onPressed: () => Scaffold.of(context).closeEndDrawer(),
+                                onPressed: () =>
+                                    Scaffold.of(context).closeEndDrawer(),
                                 icon: const Icon(Icons.close),
                               ),
                             ],
@@ -497,14 +573,16 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   if (provider.utilsStatus == DataUiStatus.error) ...[
                     OutlinedErrorCard(
                       title: 'Filter Data Error',
-                      message: provider.utilsError ?? 'Failed to load filter data',
+                      message:
+                          provider.utilsError ?? 'Failed to load filter data',
                       isExpanded: true,
                     ),
-                   ]
-                   else ...[
+                  ] else ...[
                     SearchableDropdown(
                       isDense: false,
-                      isLoading: provider.utilsStatus == DataUiStatus.loading && provider.companies.isEmpty,
+                      isLoading:
+                          provider.utilsStatus == DataUiStatus.loading &&
+                          provider.companies.isEmpty,
                       label: 'Company',
                       icon: Icons.apartment_rounded,
                       width: filterWidth,
@@ -518,8 +596,12 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                           _companyFilterSearchController.clear();
                           return;
                         }
-                        final matches = provider.companies.where((c) => c.name == value).toList(growable: false);
-                        provider.selectCompany(matches.isEmpty ? null : matches.first.id);
+                        final matches = provider.companies
+                            .where((c) => c.name == value)
+                            .toList(growable: false);
+                        provider.selectCompany(
+                          matches.isEmpty ? null : matches.first.id,
+                        );
                         _companyFilterSearchController.clear();
                       },
                     ),
@@ -529,7 +611,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
                       SearchableDropdown(
                         isDense: false,
-                        isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterProjectTypes.isEmpty,
+                        isLoading:
+                            provider.utilsStatus == DataUiStatus.loading &&
+                            provider.filterProjectTypes.isEmpty,
                         label: 'Project Type',
                         icon: Icons.category_rounded,
                         width: filterWidth,
@@ -543,8 +627,12 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                             _projectTypeFilterSearchController.clear();
                             return;
                           }
-                          final matches = provider.filterProjectTypes.where((t) => t.typeName == value).toList(growable: false);
-                          provider.selectProjectType(matches.isEmpty ? null : matches.first.id);
+                          final matches = provider.filterProjectTypes
+                              .where((t) => t.typeName == value)
+                              .toList(growable: false);
+                          provider.selectProjectType(
+                            matches.isEmpty ? null : matches.first.id,
+                          );
                           _projectTypeFilterSearchController.clear();
                         },
                       ),
@@ -553,7 +641,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
                       SearchableDropdown(
                         isDense: false,
-                        isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterLocations.isEmpty,
+                        isLoading:
+                            provider.utilsStatus == DataUiStatus.loading &&
+                            provider.filterLocations.isEmpty,
                         label: 'Location',
                         icon: Icons.location_on_rounded,
                         width: filterWidth,
@@ -567,8 +657,12 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                             _locationFilterSearchController.clear();
                             return;
                           }
-                          final matches = provider.filterLocations.where((l) => l.locationName == value).toList(growable: false);
-                          provider.selectLocation(matches.isEmpty ? null : matches.first.id);
+                          final matches = provider.filterLocations
+                              .where((l) => l.locationName == value)
+                              .toList(growable: false);
+                          provider.selectLocation(
+                            matches.isEmpty ? null : matches.first.id,
+                          );
                           _locationFilterSearchController.clear();
                         },
                       ),
@@ -576,28 +670,40 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       const SizedBox(height: 12),
 
                       SearchableDropdown(
-                          isDense: false,
-                          isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterEmployees.isEmpty,
-                          label: 'Manager',
-                          icon: Icons.person_rounded,
-                          width: filterWidth,
-                          searchController: _managerFilterSearchController,
-                          defaultValue: 'All Managers',
-                          enabled: provider.selectedLocationId != null,
-                          disabledHint: "Select a location first",
-                          selectedValue: provider.selectedManager == null ? null : "${provider.selectedManager?.employeeFullName} (${provider.selectedManager?.employeeId})",
-                          values: managerValues,
-                          onChanged: (value) {
-                            if (value == null) {
-                              provider.selectManager(null);
-                              _managerFilterSearchController.clear();
-                              return;
-                            }
-                            final matches = provider.filterEmployees.where((e) => "${e.employeeFullName} (${e.employeeId})" == value).toList(growable: false);
-                            provider.selectManager(matches.isEmpty ? null : matches.first.employeeId);
+                        isDense: false,
+                        isLoading:
+                            provider.utilsStatus == DataUiStatus.loading &&
+                            provider.filterEmployees.isEmpty,
+                        label: 'Manager',
+                        icon: Icons.person_rounded,
+                        width: filterWidth,
+                        searchController: _managerFilterSearchController,
+                        defaultValue: 'All Managers',
+                        enabled: provider.selectedLocationId != null,
+                        disabledHint: "Select a location first",
+                        selectedValue: provider.selectedManager == null
+                            ? null
+                            : "${provider.selectedManager?.employeeFullName} (${provider.selectedManager?.employeeId})",
+                        values: managerValues,
+                        onChanged: (value) {
+                          if (value == null) {
+                            provider.selectManager(null);
                             _managerFilterSearchController.clear();
-                          },
-                        ),
+                            return;
+                          }
+                          final matches = provider.filterEmployees
+                              .where(
+                                (e) =>
+                                    "${e.employeeFullName} (${e.employeeId})" ==
+                                    value,
+                              )
+                              .toList(growable: false);
+                          provider.selectManager(
+                            matches.isEmpty ? null : matches.first.employeeId,
+                          );
+                          _managerFilterSearchController.clear();
+                        },
+                      ),
                     ],
                   ],
 
@@ -662,7 +768,9 @@ class _ProjectListTile extends StatelessWidget {
 
               Text(
                 item.projectName,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -675,8 +783,12 @@ class _ProjectListTile extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: ShapeDecoration(
-                    shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(127)
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.surfaceContainerHighest.withAlpha(127),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -687,14 +799,14 @@ class _ProjectListTile extends StatelessWidget {
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
 
-                    if (item.locationName != null)...[
+                    if (item.locationName != null) ...[
                       TitleValueText(
                         title: 'Location:',
                         value: item.locationName,
                         style: Theme.of(context).textTheme.labelLarge,
                       ),
                     ],
-                    if (item.managerName != null)...[
+                    if (item.managerName != null) ...[
                       TitleValueText(
                         title: 'Manager:',
                         value: item.managerName,
@@ -704,7 +816,6 @@ class _ProjectListTile extends StatelessWidget {
                   ],
                 ),
               ),
-
             ],
           ),
           trailing: PopupMenuButton(
@@ -712,42 +823,54 @@ class _ProjectListTile extends StatelessWidget {
             itemBuilder: (context) {
               final items = <PopupMenuEntry<dynamic>>[];
 
-              items.add(PopupMenuItem(
-                onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (!context.mounted) return;
-                  onProjectWorks();
-                }),
-                child: const Text('Project Works'),
-              ));
+              items.add(
+                PopupMenuItem(
+                  onTap: () =>
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (!context.mounted) return;
+                        onProjectWorks();
+                      }),
+                  child: const Text('Project Works'),
+                ),
+              );
 
               if (provider.hasAuditViewPermission) {
-                items.add(PopupMenuItem(
-                  onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (!context.mounted) return;
-                    onAuditHistory();
-                  }),
-                  child: const Text('View Edit History'),
-                ));
+                items.add(
+                  PopupMenuItem(
+                    onTap: () =>
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (!context.mounted) return;
+                          onAuditHistory();
+                        }),
+                    child: const Text('View Edit History'),
+                  ),
+                );
               }
 
               if (provider.hasEditPermission) {
-                items.add(PopupMenuItem(
-                  onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (!context.mounted) return;
-                    onEdit();
-                  }),
-                  child: const Text('Edit'),
-                ));
+                items.add(
+                  PopupMenuItem(
+                    onTap: () =>
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (!context.mounted) return;
+                          onEdit();
+                        }),
+                    child: const Text('Edit'),
+                  ),
+                );
               }
 
               if (provider.hasDeletePermission) {
-                items.add(PopupMenuItem(
-                  onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (!context.mounted) return;
-                    onDelete();
-                  }),
-                  child: const Text('Delete'),
-                ));
+                items.add(
+                  PopupMenuItem(
+                    onTap: () =>
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (!context.mounted) return;
+                          onDelete();
+                        }),
+                    child: const Text('Delete'),
+                  ),
+                );
               }
 
               return items;
@@ -770,7 +893,11 @@ class ProjectFormModal extends StatefulWidget {
   final ProjectDetail? existingDetail;
   final String? selectedCompanyId;
   final String? projectTypeId;
-  final Future<ProjectsUtilsModel?> Function({required String companyId, String? locationId}) fetchUtilsForCompanyAndLocation;
+  final Future<ProjectsUtilsModel?> Function({
+    required String companyId,
+    String? locationId,
+  })
+  fetchUtilsForCompanyAndLocation;
 
   const ProjectFormModal({
     super.key,
@@ -792,10 +919,14 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
   final TextEditingController _projectNameController = TextEditingController();
   final TextEditingController _shortNameController = TextEditingController();
   final TextEditingController _projectValueController = TextEditingController();
-  final TextEditingController _companySearchController = TextEditingController();
-  final TextEditingController _projectTypeSearchController = TextEditingController();
-  final TextEditingController _locationSearchController = TextEditingController();
-  final TextEditingController _managerSearchController = TextEditingController();
+  final TextEditingController _companySearchController =
+      TextEditingController();
+  final TextEditingController _projectTypeSearchController =
+      TextEditingController();
+  final TextEditingController _locationSearchController =
+      TextEditingController();
+  final TextEditingController _managerSearchController =
+      TextEditingController();
 
   ProjectTypeUtilsCompanyModel? _selectedCompany;
   ProjectUtilsProjectType? _selectedProjectType;
@@ -829,15 +960,21 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
         if (!mounted) return;
 
         setState(() {
-          _selectedProjectType = _availableProjectTypes.where((t) => t.id == detail.projectType.id).firstOrNull;
-          _selectedLocation = _availableLocations.where((l) => l.id == detail.projectLocation?.id).firstOrNull;
+          _selectedProjectType = _availableProjectTypes
+              .where((t) => t.id == detail.projectType.id)
+              .firstOrNull;
+          _selectedLocation = _availableLocations
+              .where((l) => l.id == detail.projectLocation?.id)
+              .firstOrNull;
         });
 
         if (_selectedLocation != null) {
           await _onLocationChanged(_selectedLocation, isInitial: true);
           if (!mounted) return;
           setState(() {
-            _selectedManager = _availableManagers.where((m) => m.employeeId == detail.manager?.employeeId).firstOrNull;
+            _selectedManager = _availableManagers
+                .where((m) => m.employeeId == detail.manager?.employeeId)
+                .firstOrNull;
           });
         }
       });
@@ -851,9 +988,13 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
       // Pre-select company from filter selection
       if (widget.selectedCompanyId != null) {
         try {
-          _selectedCompany = widget.companies.firstWhere((c) => c.id == widget.selectedCompanyId);
+          _selectedCompany = widget.companies.firstWhere(
+            (c) => c.id == widget.selectedCompanyId,
+          );
         } catch (_) {
-          if (widget.companies.isNotEmpty) _selectedCompany = widget.companies.first;
+          if (widget.companies.isNotEmpty) {
+            _selectedCompany = widget.companies.first;
+          }
         }
       } else if (widget.companies.isNotEmpty) {
         _selectedCompany = widget.companies.first;
@@ -865,7 +1006,9 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
 
         // Pre-select first project type if available
         if (widget.projectTypeId != null) {
-          _selectedProjectType = _availableProjectTypes.where((t) => t.id == widget.projectTypeId).firstOrNull;
+          _selectedProjectType = _availableProjectTypes
+              .where((t) => t.id == widget.projectTypeId)
+              .firstOrNull;
         }
       });
     }
@@ -883,7 +1026,10 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
     super.dispose();
   }
 
-  Future<void> _onCompanyChanged(ProjectTypeUtilsCompanyModel? company, {bool isInitial = false}) async {
+  Future<void> _onCompanyChanged(
+    ProjectTypeUtilsCompanyModel? company, {
+    bool isInitial = false,
+  }) async {
     if (company == null) return;
     setState(() {
       _selectedCompany = company;
@@ -902,7 +1048,9 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
       _managerSearchController.clear();
     });
 
-    final utils = await widget.fetchUtilsForCompanyAndLocation(companyId: company.id);
+    final utils = await widget.fetchUtilsForCompanyAndLocation(
+      companyId: company.id,
+    );
     if (!mounted) return;
     setState(() {
       _availableProjectTypes = utils?.projectTypes ?? [];
@@ -911,7 +1059,10 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
     });
   }
 
-  Future<void> _onLocationChanged(ProjectUtilsLocation? location, {bool isInitial = false}) async {
+  Future<void> _onLocationChanged(
+    ProjectUtilsLocation? location, {
+    bool isInitial = false,
+  }) async {
     if (_selectedCompany == null) return;
     setState(() {
       _selectedLocation = location;
@@ -950,21 +1101,40 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
   }
 
   bool get _canSubmit {
-    if (_isCreate) return _selectedCompany != null && _selectedProjectType != null && _projectNameController.text.trim().isNotEmpty;
+    if (_isCreate) {
+      return _selectedCompany != null &&
+          _selectedProjectType != null &&
+          _projectNameController.text.trim().isNotEmpty;
+    }
     if (_isEdit) return _projectNameController.text.trim().isNotEmpty;
     return false;
   }
 
   @override
   Widget build(BuildContext context) {
-    final companyLabels = widget.companies.map((e) => e.name).where((e) => e.isNotEmpty).toList(growable: false);
-    final projectTypeLabels = _availableProjectTypes.map((e) => e.typeName).where((e) => e.isNotEmpty).toList(growable: false);
-    final locationLabels = _availableLocations.map((e) => e.locationName).where((e) => e.isNotEmpty).toList(growable: false);
-    final managerLabels = _availableManagers.map((e) => "${e.employeeFullName} (${e.employeeId})").where((e) => e.isNotEmpty).toList(growable: false);
+    final companyLabels = widget.companies
+        .map((e) => e.name)
+        .where((e) => e.isNotEmpty)
+        .toList(growable: false);
+    final projectTypeLabels = _availableProjectTypes
+        .map((e) => e.typeName)
+        .where((e) => e.isNotEmpty)
+        .toList(growable: false);
+    final locationLabels = _availableLocations
+        .map((e) => e.locationName)
+        .where((e) => e.isNotEmpty)
+        .toList(growable: false);
+    final managerLabels = _availableManagers
+        .map((e) => "${e.employeeFullName} (${e.employeeId})")
+        .where((e) => e.isNotEmpty)
+        .toList(growable: false);
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsetsGeometry.symmetric(
+          horizontal: 16,
+          vertical: 8,
+        ),
         child: Form(
           key: _formKey,
           child: CustomScrollView(
@@ -986,13 +1156,22 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                       label: 'Company',
                       isRequired: true,
                       icon: Icons.apartment_rounded,
-                      defaultValue: _selectedCompany?.name ?? (widget.existingItem?.companyName ?? 'Select Company'),
+                      defaultValue:
+                          _selectedCompany?.name ??
+                          (widget.existingItem?.companyName ??
+                              'Select Company'),
                       selectedValue: _selectedCompany?.name,
                       values: companyLabels,
-                      validator: (value) => _selectedCompany == null ? 'This field is required' : null,
+                      validator: (value) => _selectedCompany == null
+                          ? 'This field is required'
+                          : null,
                       onChanged: (value) {
-                        if (!_isCreate || value == null || value.isEmpty) return;
-                        final matches = widget.companies.where((c) => c.name == value).toList(growable: false);
+                        if (!_isCreate || value == null || value.isEmpty) {
+                          return;
+                        }
+                        final matches = widget.companies
+                            .where((c) => c.name == value)
+                            .toList(growable: false);
                         if (matches.isEmpty) return;
                         _onCompanyChanged(matches.first);
                       },
@@ -1013,7 +1192,8 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                       SearchableDropdown(
                         isDense: false,
                         enabled: _isCreate && _selectedCompany != null,
-                        isLoading: _loadingUtils && _availableProjectTypes.isEmpty,
+                        isLoading:
+                            _loadingUtils && _availableProjectTypes.isEmpty,
                         searchController: _projectTypeSearchController,
                         label: 'Project Type',
                         isRequired: true,
@@ -1021,7 +1201,9 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                         defaultValue: 'Select Project Type',
                         selectedValue: _selectedProjectType?.typeName,
                         values: projectTypeLabels,
-                        validator: (value) => _selectedProjectType == null ? 'This field is required' : null,
+                        validator: (value) => _selectedProjectType == null
+                            ? 'This field is required'
+                            : null,
                         onChanged: (value) {
                           if (!_isCreate || value == null || value.isEmpty) {
                             setState(() {
@@ -1030,7 +1212,9 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                             });
                             return;
                           }
-                          final matches = _availableProjectTypes.where((t) => t.typeName == value).toList(growable: false);
+                          final matches = _availableProjectTypes
+                              .where((t) => t.typeName == value)
+                              .toList(growable: false);
                           if (matches.isEmpty) return;
                           setState(() {
                             _selectedProjectType = matches.first;
@@ -1056,7 +1240,9 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                       hint: 'e.g: Dhaka Ring Road Phase 2',
                       onChanged: (_) => setState(() {}),
                       validator: (value) {
-                        if (value == null || value.trim().isEmpty) return 'This field is required';
+                        if (value == null || value.trim().isEmpty) {
+                          return 'This field is required';
+                        }
                         return null;
                       },
                     ),
@@ -1078,8 +1264,12 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                       controller: _projectValueController,
                       label: 'Project Value',
                       hint: 'e.g: 5000000.00',
-                      textInputType: const TextInputType.numberWithOptions(decimal: true),
-                      inputFormatters: [InputFormatting.toDecimalPlaces(decimalPlaces: 3)],
+                      textInputType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        InputFormatting.toDecimalPlaces(decimalPlaces: 3),
+                      ],
                       onChanged: (_) => setState(() {}),
                     ),
 
@@ -1101,7 +1291,9 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                           _onLocationChanged(null);
                           return;
                         }
-                        final matches = _availableLocations.where((l) => l.locationName == value).toList(growable: false);
+                        final matches = _availableLocations
+                            .where((l) => l.locationName == value)
+                            .toList(growable: false);
                         if (matches.isEmpty) return;
                         _onLocationChanged(matches.first);
                       },
@@ -1119,7 +1311,9 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                       label: 'Manager',
                       icon: Icons.person_rounded,
                       defaultValue: 'Select Manager',
-                      selectedValue: _selectedManager == null ? null : "${_selectedManager?.employeeFullName} (${_selectedManager?.employeeId})",
+                      selectedValue: _selectedManager == null
+                          ? null
+                          : "${_selectedManager?.employeeFullName} (${_selectedManager?.employeeId})",
                       values: managerLabels,
                       onChanged: (value) {
                         if (value == null || value.isEmpty) {
@@ -1129,7 +1323,13 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                           });
                           return;
                         }
-                        final matches = _availableManagers.where((e) => "${e.employeeFullName} (${e.employeeId})" == value).toList(growable: false);
+                        final matches = _availableManagers
+                            .where(
+                              (e) =>
+                                  "${e.employeeFullName} (${e.employeeId})" ==
+                                  value,
+                            )
+                            .toList(growable: false);
                         if (matches.isEmpty) return;
                         setState(() {
                           _selectedManager = matches.first;
@@ -1140,40 +1340,46 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
 
                     const SizedBox(height: 16),
                     const InfoCard(
-                      info: 'Note: Project code is auto-generated by the system.',
+                      info:
+                          'Note: Project code is auto-generated by the system.',
                     ),
                   ],
                 ),
               ),
 
               SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ElevatedButton.icon(
-                        onPressed: !_canSubmit
-                            ? null
-                            : () {
-                                final ok = _formKey.currentState?.validate() ?? true;
-                                if (!ok) return;
-                                final payload = <String, dynamic>{
-                                  if (_isCreate) 'project_type': _selectedProjectType!.id,
-                                  'project_name': _projectNameController.text.trim(),
-                                  'short_name': _shortNameController.text.trim(),
-                                  'project_value': double.tryParse(_projectValueController.text.trim()),
-                                  'project_location': _selectedLocation?.id,
-                                  'manager': _selectedManager?.employeeId,
-                                };
-                                Navigator.pop(context, payload);
-                              },
-                        icon: const Icon(Icons.save_outlined),
-                        label: Text(_isEdit ? 'Save Changes' : 'Create Project'),
-                      ),
-                    ],
-                  ),
+                hasScrollBody: false,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: !_canSubmit
+                          ? null
+                          : () {
+                              final ok =
+                                  _formKey.currentState?.validate() ?? true;
+                              if (!ok) return;
+                              final payload = <String, dynamic>{
+                                if (_isCreate)
+                                  'project_type': _selectedProjectType!.id,
+                                'project_name': _projectNameController.text
+                                    .trim(),
+                                'short_name': _shortNameController.text.trim(),
+                                'project_value': double.tryParse(
+                                  _projectValueController.text.trim(),
+                                ),
+                                'project_location': _selectedLocation?.id,
+                                'manager': _selectedManager?.employeeId,
+                              };
+                              Navigator.pop(context, payload);
+                            },
+                      icon: const Icon(Icons.save_outlined),
+                      label: Text(_isEdit ? 'Save Changes' : 'Create Project'),
+                    ),
+                  ],
                 ),
+              ),
             ],
           ),
         ),

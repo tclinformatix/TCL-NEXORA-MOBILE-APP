@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:nexora/models/accounting/configuration/accounting_config_company_model.dart';
@@ -516,7 +517,7 @@ class AccountingConfigurationProvider extends SafeChangeNotifier {
       // final createdCurrency = await _repository.createCurrency(currency);
       await _repository.createCurrency(currency);
       CustomToast.showToast('Currency created successfully', type: ToastType.success);
-      fetchCurrencies();
+      unawaited(fetchCurrencies());
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to create currency', type: ToastType.error);
       _currenciesStatus = DataUiStatus.error;
@@ -548,7 +549,7 @@ class AccountingConfigurationProvider extends SafeChangeNotifier {
       // final updatedCurrency = await _repository.updateCurrency(currency);
       await _repository.updateCurrency(currency);
       CustomToast.showToast('Currency updated successfully', type: ToastType.success);
-      fetchCurrencies();
+      unawaited(fetchCurrencies());
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to update currency', type: ToastType.error);
       _currenciesStatus = DataUiStatus.error;
@@ -571,7 +572,7 @@ class AccountingConfigurationProvider extends SafeChangeNotifier {
       if (message != null) {
         CustomToast.showToast(message, type: ToastType.success);
       }
-      fetchCurrencies();
+      unawaited(fetchCurrencies());
     } on ApiException catch (e) {
       CustomToast.showToast(
         e.message ?? 'Failed to delete currency', type: ToastType.error);
@@ -903,7 +904,7 @@ class AccountingConfigurationProvider extends SafeChangeNotifier {
     try {
       final createdFxRate = await _repository.createFxRate(fxRate);
       CustomToast.showToast('Fx rate created successfully', type: ToastType.success);
-      fetchFxRates();
+      unawaited(fetchFxRates());
       return createdFxRate;
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to create fx rate', type: ToastType.error);
@@ -936,7 +937,7 @@ class AccountingConfigurationProvider extends SafeChangeNotifier {
     try {
       await _repository.updateFxRate(fxRateUuid, newRate);
       CustomToast.showToast('Fx rate updated successfully', type: ToastType.success);
-      fetchFxRates();
+      unawaited(fetchFxRates());
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to update fx rate', type: ToastType.error);
       _fxRatesStatus = DataUiStatus.loaded;
@@ -964,7 +965,7 @@ class AccountingConfigurationProvider extends SafeChangeNotifier {
       if (message != null) {
         CustomToast.showToast(message, type: ToastType.success);
       }
-      fetchFxRates();
+      unawaited(fetchFxRates());
     } on ApiException catch (e) {
       CustomToast.showToast(
         e.message ?? 'Failed to delete fx rate', type: ToastType.error);

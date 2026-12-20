@@ -286,6 +286,7 @@ class FakeDailySiteApi extends FakeRequisitionApi {
     Map<String, dynamic>? queryParams,
     bool requiresAuth = true,
     BackendSource? backend,
+    CancelToken? cancelToken,
   }) async =>
       _handle('GET', endpoint, null, queryParams ?? const {}) ??
       await super.get(endpoint, queryParams: queryParams);
@@ -297,6 +298,7 @@ class FakeDailySiteApi extends FakeRequisitionApi {
     Map<String, dynamic>? queryParams,
     bool requiresAuth = false,
     BackendSource? backend,
+    CancelToken? cancelToken,
   }) async =>
       _handle('POST', endpoint, data, queryParams ?? const {}) ??
       await super.post(endpoint, data: data, queryParams: queryParams);
@@ -308,6 +310,7 @@ class FakeDailySiteApi extends FakeRequisitionApi {
     Map<String, dynamic>? queryParams,
     bool requiresAuth = true,
     BackendSource? backend,
+    CancelToken? cancelToken,
   }) async =>
       _handle('PATCH', endpoint, data, queryParams ?? const {}) ??
       await super.patch(endpoint, data: data, queryParams: queryParams);
@@ -318,6 +321,7 @@ class FakeDailySiteApi extends FakeRequisitionApi {
     Map<String, dynamic>? queryParams,
     bool requiresAuth = true,
     BackendSource? backend,
+    CancelToken? cancelToken,
   }) async =>
       _handle('DELETE', endpoint, null, queryParams ?? const {}) ??
       await super.delete(endpoint, queryParams: queryParams);

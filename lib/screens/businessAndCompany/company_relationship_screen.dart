@@ -22,7 +22,7 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
@@ -62,7 +62,7 @@ class _CompanyRelationshipScreenState extends State<CompanyRelationshipScreen>
   late final TabController _tabs = TabController(length: 2, vsync: this);
 
   /// The tab showing (the one the swipe is past the middle of), which decides
-  /// the app bar's bottom, its action, the end drawer and the pagination bar.
+  /// the app bar's bottom, its action and the end drawer.
   int _tab = _tabList;
 
   /// True while a finger is on the hierarchy canvas, so the page neither scrolls
@@ -103,7 +103,6 @@ class _CompanyRelationshipScreenState extends State<CompanyRelationshipScreen>
   final CompanyHierarchyViewportController _canvasController =
       CompanyHierarchyViewportController();
 
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _filterCompanySearchController =
       TextEditingController();
@@ -149,7 +148,6 @@ class _CompanyRelationshipScreenState extends State<CompanyRelationshipScreen>
     _outerScroll.dispose();
     _hierarchyScroll.dispose();
     _canvasController.dispose();
-    _jumpController.dispose();
     _searchController.dispose();
     _filterCompanySearchController.dispose();
     _rootCompanySearchController.dispose();
@@ -160,9 +158,9 @@ class _CompanyRelationshipScreenState extends State<CompanyRelationshipScreen>
   }
 
   /// Follows the swipe: the tab changes when it is past its middle, which is
-  /// when the app bar's action, the end drawer and the pagination bar change and
-  /// the provider is told which view is showing (it fetches the one that went
-  /// out of date meanwhile). The search field follows the swipe itself.
+  /// when the app bar's action and the end drawer change and the provider is
+  /// told which view is showing (it fetches the one that went out of date
+  /// meanwhile). The search field follows the swipe itself.
   void _onTabAnimation() {
     final shown = _tabs.animation!.value.round();
     if (shown == _tab) return;
@@ -317,23 +315,6 @@ class _CompanyRelationshipScreenState extends State<CompanyRelationshipScreen>
     return AppShell(
       currentRoute: AppRoutes.companyRelationship,
       endDrawer: inList ? _buildFilters() : _buildHierarchyFilters(),
-      bottomNavBar: gate == null && inList && provider.relationships.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: _buildFab(context, provider),
       child: Builder(
         builder: (context) {
@@ -474,7 +455,10 @@ class _CompanyRelationshipScreenState extends State<CompanyRelationshipScreen>
 
   /// The search field with its filter button, [_searchHeight] tall: what the app
   /// bar's bottom grows by on the list tab.
-  Widget _searchField(BuildContext context, CompanyRelationshipProvider provider) {
+  Widget _searchField(
+    BuildContext context,
+    CompanyRelationshipProvider provider,
+  ) {
     return SizedBox(
       height: _searchHeight,
       child: Padding(
@@ -623,28 +607,37 @@ class _CompanyRelationshipScreenState extends State<CompanyRelationshipScreen>
       body = _buildListView(provider);
     }
 
-    return CustomScrollView(
-      key: const PageStorageKey('company_relationship_list'),
-      slivers: [_overlapInjector(), body],
+    return InfiniteScroll(
+      list: provider.list,
+      child: CustomScrollView(
+        key: const PageStorageKey('company_relationship_list'),
+        slivers: [_overlapInjector(), body],
+      ),
     );
   }
 
   Widget _buildListView(CompanyRelationshipProvider provider) {
     final relationships = provider.relationships;
-    return SliverPadding(
-      padding: const EdgeInsets.only(top: 6, bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: relationships.length,
-        itemBuilder: (context, index) {
-          final relationship = relationships[index];
-          return CompanyRelationshipListCard(
-            relationship: relationship,
-            hasAuditViewPermission: provider.hasAuditViewPermission,
-            onTap: () => _openDetails(relationship),
-            onViewHistory: () => _openHistoryByIdModal(context, relationship),
-          );
-        },
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.only(top: 6),
+          sliver: SliverList.builder(
+            itemCount: relationships.length,
+            itemBuilder: (context, index) {
+              final relationship = relationships[index];
+              return CompanyRelationshipListCard(
+                relationship: relationship,
+                hasAuditViewPermission: provider.hasAuditViewPermission,
+                onTap: () => _openDetails(relationship),
+                onViewHistory: () =>
+                    _openHistoryByIdModal(context, relationship),
+              );
+            },
+          ),
+        ),
+        PagedListFooter(list: provider.list),
+      ],
     );
   }
 

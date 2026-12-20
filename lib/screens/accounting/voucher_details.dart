@@ -19,6 +19,7 @@ import '../../models/accounting/configuration/accounting_config_fiscal_models.da
 import '../../utils/common_primitives.dart';
 import '../../utils/input_formatting.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import '../../utils/date_formats.dart';
 
 class VoucherDetails extends StatefulWidget {
   final String voucherUuid;
@@ -131,7 +132,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
   }
 
   String _periodLabel(FiscalPeriodModel p) {
-    final f = DateFormat('dd/MM/yyyy');
+    final f = dateFormat('dd/MM/yyyy');
     return '${p.name} (${f.format(p.startDate)} - ${f.format(p.endDate)})';
   }
 
@@ -455,7 +456,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
                     TitleValueText(title: 'Period: ', value: details.periodName),
 
-                    TitleValueText(title: 'Voucher Date: ', value: DateFormat('yyyy-MM-dd').format(details.date)),
+                    TitleValueText(title: 'Voucher Date: ', value: dateFormat('yyyy-MM-dd').format(details.date)),
 
                     TitleValueText(title: 'Reference: ', value: details.reference.isEmpty ? 'N/A' : details.reference),
 
@@ -638,34 +639,36 @@ class _VoucherDetailsState extends State<VoucherDetails> {
           ],
         )
             :
-        ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            CustomTextFormField(
-              controller: _linesSearchController,
-              hint: 'Account, cost centre, description',
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffix: _linesSearchController.text.isNotEmpty
-                  ? IconButton(
-                onPressed: () {
-                  _linesSearchController.clear();
-                  provider.setVoucherLinesSearchText('');
+        ListView.builder(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 64),
+          itemCount: lines.length + 1,
+          itemBuilder: (context, index) {
+            if (index > 0) {
+              return _buildLineCard(line: lines[index - 1], provider: provider);
+            }
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: CustomTextFormField(
+                controller: _linesSearchController,
+                hint: 'Account, cost centre, description',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffix: _linesSearchController.text.isNotEmpty
+                    ? IconButton(
+                  onPressed: () {
+                    _linesSearchController.clear();
+                    provider.setVoucherLinesSearchText('');
+                    setState(() {});
+                  },
+                  icon: const Icon(Icons.close_rounded),
+                )
+                    : null,
+                onChanged: (value) {
+                  provider.setVoucherLinesSearchText(value!);
                   setState(() {});
                 },
-                icon: const Icon(Icons.close_rounded),
-              )
-                  : null,
-              onChanged: (value) {
-                provider.setVoucherLinesSearchText(value!);
-                setState(() {});
-              },
-            ),
-            const SizedBox(height: 16),
-            if (lines.isNotEmpty)...lines.map((l) => _buildLineCard(line: l, provider: provider)),
-
-            const SizedBox(height: 48),
-
-          ],
+              ),
+            );
+          },
         ),
       ),
 
@@ -886,7 +889,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        constraints: BoxConstraints(minWidth: MediaQuery.of(context).size.width * 0.8),
+        constraints: BoxConstraints(minWidth: MediaQuery.sizeOf(context).width * 0.8),
         shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
         contentPadding: const EdgeInsets.all(16),
         actionsPadding: const EdgeInsets.all(16),

@@ -233,6 +233,7 @@ class _EndpointAuditHistoryModalState extends State<_EndpointAuditHistoryModal> 
   }
 
   Future<void> _fetchMonths() async {
+    if (!mounted) return;
     setState(() {
       _monthsStatus = DataUiStatus.loading;
       _monthsError = null;
@@ -260,6 +261,7 @@ class _EndpointAuditHistoryModalState extends State<_EndpointAuditHistoryModal> 
   }
 
   Future<void> _fetchDates() async {
+    if (!mounted) return;
     setState(() {
       _datesStatus = DataUiStatus.loading;
       _datesError = null;
@@ -287,6 +289,7 @@ class _EndpointAuditHistoryModalState extends State<_EndpointAuditHistoryModal> 
   }
 
   Future<void> _fetchEntries() async {
+    if (!mounted) return;
     setState(() {
       _entriesStatus = DataUiStatus.loading;
       _entriesError = null;
@@ -391,7 +394,7 @@ class _EndpointAuditHistoryModalState extends State<_EndpointAuditHistoryModal> 
   }
 
   Future<void> _jumpTo(int targetPage) async {
-    while (_pageIndex > targetPage) {
+    while (mounted && _pageIndex > targetPage) {
       await _goBack();
     }
   }

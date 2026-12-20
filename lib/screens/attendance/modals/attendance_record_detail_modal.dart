@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../models/attendance/attendance_records_models.dart';
@@ -10,6 +9,7 @@ import '../../../widgets/cards/sections.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../widgets/punch_list.dart';
+import '../../../utils/date_formats.dart';
 
 /// One record's punches, shift and remarks: what a list card opens.
 class AttendanceRecordDetailModal extends StatefulWidget {
@@ -47,7 +47,7 @@ class _AttendanceRecordDetailModalState
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
         ),
         child: CustomScrollView(
           slivers: [
@@ -113,7 +113,7 @@ class _AttendanceRecordDetailModalState
                       'ID: ${record.employee}',
                       date == null
                           ? record.date
-                          : DateFormat('EEE, dd MMM yyyy').format(date),
+                          : dateFormat('EEE, dd MMM yyyy').format(date),
                     ].join(' • '),
                     style: theme.textTheme.labelLarge,
                   ),

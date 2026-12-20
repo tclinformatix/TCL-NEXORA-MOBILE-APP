@@ -54,10 +54,11 @@ class _MyLeaveRequestDetailsScreenState
   }
 
   /// The list screen's provider is independent of this one, so a change made
-  /// here has to be pushed to it explicitly (keeping the page the user was on).
+  /// here has to be pushed to it explicitly (keeping the user's place in it).
   Future<void> _refreshList(BuildContext context) {
-    final list = context.read<MyLeaveRequestsProvider>();
-    return list.fetchLeaveRequests(page: list.currentPage);
+    return context.read<MyLeaveRequestsProvider>().fetchLeaveRequests(
+      silent: true,
+    );
   }
 
   Future<void> _openEditModal(

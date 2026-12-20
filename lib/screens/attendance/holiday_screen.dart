@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/attendance/holiday_models.dart';
@@ -26,19 +25,20 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/holiday_modals.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 String formatHolidayDate(DateTime? date) =>
-    date == null ? 'N/A' : DateFormat('MMM dd, yyyy').format(date);
+    date == null ? 'N/A' : dateFormat('MMM dd, yyyy').format(date);
 
 String formatHolidayDateTime(DateTime? date) => date == null
     ? 'N/A'
-    : DateFormat('MMM dd, yyyy • hh:mm a').format(date.toLocal());
+    : dateFormat('MMM dd, yyyy • hh:mm a').format(date.toLocal());
 
 class HolidayScreen extends StatefulWidget {
   const HolidayScreen({super.key});
@@ -170,7 +170,6 @@ class CompanyHolidayTab extends StatefulWidget {
 }
 
 class _CompanyHolidayTabState extends State<CompanyHolidayTab> {
-  final _jumpController = TextEditingController();
   final _searchController = TextEditingController();
   final _companySearchController = TextEditingController();
   final _locationSearchController = TextEditingController();
@@ -214,7 +213,6 @@ class _CompanyHolidayTabState extends State<CompanyHolidayTab> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _companySearchController.dispose();
     _locationSearchController.dispose();
@@ -348,41 +346,27 @@ class _CompanyHolidayTabState extends State<CompanyHolidayTab> {
     final provider = context.watch<CompanyHolidayProvider>();
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      bottomNavigationBar: provider.holidays.isEmpty
-          ? null
-          : PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            ),
       floatingActionButton: _fab(provider),
       body: RefreshIndicator(
         onRefresh: _refresh,
-        child: CustomScrollView(
-          slivers: [
-            _searchField(
-              controller: _searchController,
-              hint: 'Search company holidays...',
-              onChanged: _onSearch,
-              onClear: () {
-                _searchController.clear();
-                _onSearch('');
-              },
-              onFilter: _openFilters,
-              filterCount: provider.activeFilterCount,
-            ),
-            ..._statusSlivers(provider),
-          ],
+        child: InfiniteScroll(
+          list: provider.list,
+          child: CustomScrollView(
+            slivers: [
+              _searchField(
+                controller: _searchController,
+                hint: 'Search company holidays...',
+                onChanged: _onSearch,
+                onClear: () {
+                  _searchController.clear();
+                  _onSearch('');
+                },
+                onFilter: _openFilters,
+                filterCount: provider.activeFilterCount,
+              ),
+              ..._statusSlivers(provider),
+            ],
+          ),
         ),
       ),
     );
@@ -438,27 +422,29 @@ class _CompanyHolidayTabState extends State<CompanyHolidayTab> {
       return const [SliverToBoxAdapter(child: SizedBox.shrink())];
     }
     return [
-      SliverPadding(
-        padding: const EdgeInsets.only(bottom: 72),
-        sliver: SliverList.builder(
-          itemCount: provider.holidays.length,
-          itemBuilder: (context, index) {
-            final item = provider.holidays[index];
-            return CompanyHolidayCard(
-              item: item,
-              hasUpdatePermission: provider.hasUpdatePermission,
-              hasDeletePermission: provider.hasDeletePermission,
-              hasAuditPermission: provider.hasAuditViewPermission,
-              onView: () => AppRoutes.navigatorKey.currentState?.pushNamed(
-                AppRoutes.attendanceCompanyHolidayDetails,
-                arguments: item.id,
-              ),
-              onEdit: () => _edit(provider, item),
-              onDelete: () => _delete(provider, item),
-              onHistory: () => _history(provider, item.id),
-            );
-          },
-        ),
+      SliverMainAxisGroup(
+        slivers: [
+          SliverList.builder(
+            itemCount: provider.holidays.length,
+            itemBuilder: (context, index) {
+              final item = provider.holidays[index];
+              return CompanyHolidayCard(
+                item: item,
+                hasUpdatePermission: provider.hasUpdatePermission,
+                hasDeletePermission: provider.hasDeletePermission,
+                hasAuditPermission: provider.hasAuditViewPermission,
+                onView: () => AppRoutes.navigatorKey.currentState?.pushNamed(
+                  AppRoutes.attendanceCompanyHolidayDetails,
+                  arguments: item.id,
+                ),
+                onEdit: () => _edit(provider, item),
+                onDelete: () => _delete(provider, item),
+                onHistory: () => _history(provider, item.id),
+              );
+            },
+          ),
+          PagedListFooter(list: provider.list),
+        ],
       ),
     ];
   }
@@ -553,7 +539,6 @@ class EmployeeSpecificHolidayTab extends StatefulWidget {
 
 class _EmployeeSpecificHolidayTabState
     extends State<EmployeeSpecificHolidayTab> {
-  final _jumpController = TextEditingController();
   final _searchController = TextEditingController();
   final _companySearch = TextEditingController();
   final _locationSearch = TextEditingController();
@@ -615,7 +600,6 @@ class _EmployeeSpecificHolidayTabState
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _companySearch.dispose();
     _locationSearch.dispose();
@@ -756,41 +740,27 @@ class _EmployeeSpecificHolidayTabState
     final provider = context.watch<EmployeeSpecificHolidayProvider>();
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      bottomNavigationBar: provider.holidays.isEmpty
-          ? null
-          : PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            ),
       floatingActionButton: _fab(provider),
       body: RefreshIndicator(
         onRefresh: _refresh,
-        child: CustomScrollView(
-          slivers: [
-            _searchField(
-              controller: _searchController,
-              hint: 'Search employee holidays...',
-              onChanged: _onSearch,
-              onClear: () {
-                _searchController.clear();
-                _onSearch('');
-              },
-              onFilter: _openFilters,
-              filterCount: provider.activeFilterCount,
-            ),
-            ..._statusSlivers(provider),
-          ],
+        child: InfiniteScroll(
+          list: provider.list,
+          child: CustomScrollView(
+            slivers: [
+              _searchField(
+                controller: _searchController,
+                hint: 'Search employee holidays...',
+                onChanged: _onSearch,
+                onClear: () {
+                  _searchController.clear();
+                  _onSearch('');
+                },
+                onFilter: _openFilters,
+                filterCount: provider.activeFilterCount,
+              ),
+              ..._statusSlivers(provider),
+            ],
+          ),
         ),
       ),
     );
@@ -843,24 +813,26 @@ class _EmployeeSpecificHolidayTabState
       return const [SliverToBoxAdapter(child: SizedBox.shrink())];
     }
     return [
-      SliverPadding(
-        padding: const EdgeInsets.only(bottom: 72),
-        sliver: SliverList.builder(
-          itemCount: provider.holidays.length,
-          itemBuilder: (context, index) {
-            final item = provider.holidays[index];
-            return EmployeeHolidayCard(
-              item: item,
-              dayChoices: provider.dayChoices,
-              hasUpdatePermission: provider.hasUpdatePermission,
-              hasDeletePermission: provider.hasDeletePermission,
-              hasAuditPermission: provider.hasAuditViewPermission,
-              onEdit: () => _openForm(item: item),
-              onDelete: () => _delete(item),
-              onHistory: () => _history(item.id),
-            );
-          },
-        ),
+      SliverMainAxisGroup(
+        slivers: [
+          SliverList.builder(
+            itemCount: provider.holidays.length,
+            itemBuilder: (context, index) {
+              final item = provider.holidays[index];
+              return EmployeeHolidayCard(
+                item: item,
+                dayChoices: provider.dayChoices,
+                hasUpdatePermission: provider.hasUpdatePermission,
+                hasDeletePermission: provider.hasDeletePermission,
+                hasAuditPermission: provider.hasAuditViewPermission,
+                onEdit: () => _openForm(item: item),
+                onDelete: () => _delete(item),
+                onHistory: () => _history(item.id),
+              );
+            },
+          ),
+          PagedListFooter(list: provider.list),
+        ],
       ),
     ];
   }

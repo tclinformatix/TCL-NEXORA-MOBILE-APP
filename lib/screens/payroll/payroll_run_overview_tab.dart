@@ -432,7 +432,12 @@ class PayrollSyncIssuesBanner extends StatefulWidget {
 }
 
 class _PayrollSyncIssuesBannerState extends State<PayrollSyncIssuesBanner> {
+  /// A changed salary structure can put the whole company out of sync, so the
+  /// employees are drawn a batch at a time.
+  static const int _batch = 30;
+
   bool _open = false;
+  int _shown = _batch;
 
   void _confirmRecalculate() {
     final provider = context.read<PayrollRunDetailsProvider>();
@@ -522,7 +527,7 @@ class _PayrollSyncIssuesBannerState extends State<PayrollSyncIssuesBanner> {
             OutlinedButton(
               style: OutlinedButton.styleFrom(
                 visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 10)
+                padding: const EdgeInsets.symmetric(horizontal: 10),
               ),
               onPressed: () => setState(() => _open = !_open),
               child: Text(_open ? 'Hide details' : 'Show details'),
@@ -531,7 +536,7 @@ class _PayrollSyncIssuesBannerState extends State<PayrollSyncIssuesBanner> {
               FilledButton.tonalIcon(
                 style: FilledButton.styleFrom(
                   visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 10)
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                 ),
                 onPressed: provider.actionsLocked ? null : _confirmRecalculate,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
@@ -539,8 +544,8 @@ class _PayrollSyncIssuesBannerState extends State<PayrollSyncIssuesBanner> {
               ),
           ],
         ),
-        if (_open)
-          for (final employee in issues.employees) ...[
+        if (_open) ...[
+          for (final employee in issues.employees.take(_shown)) ...[
             Text(
               '${employee.employeeName} (${employee.employeeId})',
               style: theme.textTheme.labelLarge?.copyWith(
@@ -577,6 +582,14 @@ class _PayrollSyncIssuesBannerState extends State<PayrollSyncIssuesBanner> {
                 ],
               ),
           ],
+          if (issues.employees.length > _shown)
+            TextButton(
+              onPressed: () => setState(() => _shown += _batch),
+              child: Text(
+                'Show more (${issues.employees.length - _shown} left)',
+              ),
+            ),
+        ],
       ],
     );
   }
@@ -625,8 +638,8 @@ class _PayrollEmergencyBannerState extends State<PayrollEmergencyBanner> {
           alignment: Alignment.centerLeft,
           child: OutlinedButton(
             style: OutlinedButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 10)
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
             ),
             onPressed: () => setState(() => _open = !_open),
             child: Text(_open ? 'Hide details' : 'Show details'),

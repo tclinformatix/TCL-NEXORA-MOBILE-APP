@@ -1789,6 +1789,14 @@ class ApiEndpoints {
   static const String accountingBaseUrl = '/accounting';
   static const String accountingUtilsBaseUrl =
       '$accountingBaseUrl/accounting-utils';
+  // Chart of Accounts (lazy tree: one level per call)
+  static const String accountingAccountBaseUrl = '$accountingBaseUrl/account';
+  static const String accountingAccountGetAccounts =
+      '$accountingAccountBaseUrl/get-accounts/';
+  static const String accountingAccountSearchAccounts =
+      '$accountingAccountBaseUrl/search-accounts/';
+  static const String accountingAccountUtils =
+      '$accountingUtilsBaseUrl/account/utils/';
   // Accounting Configuration
   static const String accountingConfigurationBaseUrl =
       '$accountingBaseUrl/configuration';

@@ -17,7 +17,7 @@ import '../../widgets/general/audit_history_timeline_list.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'utils/role_utils.dart';
@@ -34,7 +34,6 @@ class RoleAccessLogScreen extends StatefulWidget {
 class _RoleAccessLogScreenState extends State<RoleAccessLogScreen> {
   static const Duration _typingDelay = Duration(milliseconds: 800);
 
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _actorController = TextEditingController();
   Timer? _searchDebounce;
@@ -57,7 +56,6 @@ class _RoleAccessLogScreenState extends State<RoleAccessLogScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _actorController.dispose();
     _searchDebounce?.cancel();
@@ -110,69 +108,55 @@ class _RoleAccessLogScreenState extends State<RoleAccessLogScreen> {
     return AppShell(
       currentRoute: AppRoutes.roleManagement,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.entries.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       child: Builder(
         builder: (context) => RefreshIndicator(
           onRefresh: _refresh,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                leading: IconButton(
-                  tooltip: 'Back to role management',
-                  onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                ),
-                title: 'Access Change Log',
-                appBarBottomWidget: PreferredSize(
-                  preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-                    child: CustomTextFormField(
-                      controller: _searchController,
-                      hint: 'Search role, feature or action...',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffix: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              onPressed: _clearSearch,
-                              icon: const Icon(Icons.close_rounded),
-                            )
-                          : null,
-                      suffixIcon: IconButton(
-                        tooltip: 'Access Log Filters',
-                        onPressed: () => Scaffold.of(context).openEndDrawer(),
-                        icon: Badge(
-                          isLabelVisible: provider.activeFilterCount > 0,
-                          label: Text('${provider.activeFilterCount}'),
-                          child: const Icon(Icons.filter_alt_rounded),
+          child: InfiniteScroll(
+            list: provider.list,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  leading: IconButton(
+                    tooltip: 'Back to role management',
+                    onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                  ),
+                  title: 'Access Change Log',
+                  appBarBottomWidget: PreferredSize(
+                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                      child: CustomTextFormField(
+                        controller: _searchController,
+                        hint: 'Search role, feature or action...',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffix: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                onPressed: _clearSearch,
+                                icon: const Icon(Icons.close_rounded),
+                              )
+                            : null,
+                        suffixIcon: IconButton(
+                          tooltip: 'Access Log Filters',
+                          onPressed: () => Scaffold.of(context).openEndDrawer(),
+                          icon: Badge(
+                            isLabelVisible: provider.activeFilterCount > 0,
+                            label: Text('${provider.activeFilterCount}'),
+                            child: const Icon(Icons.filter_alt_rounded),
+                          ),
                         ),
+                        onChanged: (v) => _onSearchChanged(v ?? ''),
+                        maxLines: 1,
                       ),
-                      onChanged: (v) => _onSearchChanged(v ?? ''),
-                      maxLines: 1,
                     ),
                   ),
                 ),
-              ),
-              ..._body(provider),
-            ],
+                ..._body(provider),
+              ],
+            ),
           ),
         ),
       ),
@@ -229,16 +213,21 @@ class _RoleAccessLogScreenState extends State<RoleAccessLogScreen> {
         ),
       ],
       DataUiStatus.loaded => [
-        SliverPadding(
-          padding: const EdgeInsets.only(bottom: 8),
-          sliver: SliverList.builder(
-            itemCount: provider.entries.length,
-            itemBuilder: (context, index) {
-              final entry = provider.entries[index];
-              // The key keeps an open card open only for its own entry.
-              return AccessLogCard(key: ValueKey(entry.id), entry: entry);
-            },
-          ),
+        SliverMainAxisGroup(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.only(bottom: 8),
+              sliver: SliverList.builder(
+                itemCount: provider.entries.length,
+                itemBuilder: (context, index) {
+                  final entry = provider.entries[index];
+                  // The key keeps an open card open only for its own entry.
+                  return AccessLogCard(key: ValueKey(entry.id), entry: entry);
+                },
+              ),
+            ),
+            PagedListFooter(list: provider.list),
+          ],
         ),
       ],
     };
@@ -313,7 +302,9 @@ class AccessLogCard extends StatelessWidget {
         ),
         Text(
           entry.summary ?? entry.operation ?? '',
-          style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
+          style: theme.textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ],
     );
@@ -335,7 +326,10 @@ class AccessLogCard extends StatelessWidget {
           ? ListTile(title: title, subtitle: subtitle)
           : ExpansionTile(
               shape: const Border(),
-              tilePadding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              tilePadding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 4,
+              ),
               title: title,
               subtitle: subtitle,
               childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 10),

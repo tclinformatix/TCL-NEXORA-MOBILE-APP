@@ -3,29 +3,24 @@ import 'package:intl/intl.dart';
 
 import '../../models/reports/report_models.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/date_formats.dart';
 
-/// Horizontally scrollable API-driven report table with grouped rows,
-/// subtotals, computed totals, serial numbers, formatting and alignment.
+/// A whole report table at once, for the short ones (a breakdown). The detail
+/// table, which can be thousands of rows long, is a `ReportSliverTable`.
 class ReportDataTable extends StatefulWidget {
   final List<ReportColumn> columns;
   final List<Map<String, dynamic>> rows;
   final bool serial;
-  final bool grouped;
   final String? shareColumn;
   final Map<String, dynamic> totals;
-  final int page;
-  final int pageSize;
 
   const ReportDataTable({
     super.key,
     required this.columns,
     required this.rows,
     this.serial = false,
-    this.grouped = false,
     this.shareColumn,
     this.totals = const {},
-    this.page = 1,
-    this.pageSize = 20,
   });
 
   @override
@@ -49,75 +44,12 @@ class _ReportDataTableState extends State<ReportDataTable> {
         style: Theme.of(context).textTheme.bodySmall,
       );
     }
-
-    final columns = [
-      if (widget.serial)
-        const ReportColumn(
-          key: '__serial__',
-          label: 'S/L',
-          format: 'int',
-          align: 'center',
-        ),
-      ...widget.columns,
-      if (widget.shareColumn != null)
-        const ReportColumn(
-          key: '__share__',
-          label: 'Share',
-          format: 'percent',
-          align: 'right',
-        ),
-    ];
-    final widths = [for (final column in columns) _columnWidth(column)];
-    final totalWidth = widths.fold<double>(0, (sum, width) => sum + width);
-    final shareTotal = _sumColumn(widget.shareColumn);
-    var recordIndex = (widget.page - 1) * widget.pageSize;
-
-    final table = SizedBox(
-      width: totalWidth,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildRow(
-            context,
-            columns: columns,
-            widths: widths,
-            values: {for (final column in columns) column.key: column.label},
-            isHeader: true,
-          ),
-          for (final row in widget.rows) ...[
-            if (_rowKind(row) == '__group__')
-              _buildSpanningRow(
-                context,
-                row: row,
-                width: totalWidth,
-                isGroup: true,
-              )
-            else if (_rowKind(row) == '__subtotal__')
-              _buildSubtotalRow(
-                context,
-                row: row,
-                columns: columns,
-                widths: widths,
-              )
-            else
-              _buildRow(
-                context,
-                columns: columns,
-                widths: widths,
-                values: {
-                  ...row,
-                  if (widget.serial) '__serial__': ++recordIndex,
-                  if (widget.shareColumn != null)
-                    '__share__': _share(row, shareTotal),
-                },
-              ),
-          ],
-          if (widget.totals.isNotEmpty)
-            _buildTotalsRow(context, columns: columns, widths: widths),
-        ],
-      ),
+    final layout = ReportTableLayout(
+      columns: widget.columns,
+      rows: widget.rows,
+      serial: widget.serial,
+      shareColumn: widget.shareColumn,
     );
-
     return Scrollbar(
       controller: _horizontalController,
       thumbVisibility: true,
@@ -126,48 +58,195 @@ class _ReportDataTableState extends State<ReportDataTable> {
         controller: _horizontalController,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.only(bottom: 12),
-        child: table,
-      ),
-    );
-  }
-
-  Widget _buildRow(
-    BuildContext context, {
-    required List<ReportColumn> columns,
-    required List<double> widths,
-    required Map<String, dynamic> values,
-    bool isHeader = false,
-    bool isTotal = false,
-  }) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final background = isHeader
-        ? AppTheme.primaryColor
-        : isTotal
-        ? colorScheme.primaryContainer.withAlpha(150)
-        : Colors.transparent;
-    return Container(
-      decoration: BoxDecoration(
-        color: background,
-        border: Border(bottom: BorderSide(color: colorScheme.outlineVariant)),
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var index = 0; index < columns.length; index++)
-              _cell(
-                context,
-                column: columns[index],
-                width: widths[index],
-                value: values[columns[index].key],
-                isHeader: isHeader,
-                isTotal: isTotal,
-              ),
-          ],
+        child: SizedBox(
+          width: layout.width,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              layout.header(context),
+              for (var index = 0; index < widget.rows.length; index++)
+                layout.row(context, index),
+              if (widget.totals.isNotEmpty)
+                layout.totals(context, widget.totals),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// The columns of a report table and how each of its rows looks: header, group
+/// band, record, subtotal and total.
+class ReportTableLayout {
+  ReportTableLayout({
+    required List<ReportColumn> columns,
+    required this.rows,
+    bool serial = false,
+    this.shareColumn,
+  }) : _columns = [
+         if (serial)
+           const ReportColumn(
+             key: _serialKey,
+             label: 'S/L',
+             format: 'int',
+             align: 'center',
+           ),
+         ...columns,
+         if (shareColumn != null)
+           const ReportColumn(
+             key: _shareKey,
+             label: 'Share',
+             format: 'percent',
+             align: 'right',
+           ),
+       ] {
+    // Numbers start again after each group band, as in the PDF and the Excel.
+    var number = 0;
+    _numbers = [
+      for (final row in rows)
+        switch (_kind(row)) {
+          _groupKind => number = 0,
+          _subtotalKind => number,
+          _ => ++number,
+        },
+    ];
+  }
+
+  static const _serialKey = '__serial__';
+  static const _shareKey = '__share__';
+  static const _groupKind = '__group__';
+  static const _subtotalKind = '__subtotal__';
+
+  final List<Map<String, dynamic>> rows;
+  final String? shareColumn;
+  final List<ReportColumn> _columns;
+  late final List<int> _numbers;
+  late final List<double> _widths = [
+    for (final column in _columns) _columnWidth(column),
+  ];
+  late final double width = _widths.fold(0, (sum, width) => sum + width);
+  late final double _shareTotal = _sum(shareColumn);
+
+  /// The column that carries the label of a subtotal or a total.
+  late final String _labelKey = _columns
+      .firstWhere(
+        (column) => column.key != _serialKey,
+        orElse: () => _columns.first,
+      )
+      .key;
+
+  /// How many records [rows] holds, without the group bands and subtotals.
+  late final int recordCount = rows.where((row) => _kind(row).isEmpty).length;
+
+  Widget header(BuildContext context) => _row(context, {
+    for (final column in _columns) column.key: column.label,
+  }, isHeader: true);
+
+  Widget row(BuildContext context, int index) {
+    final row = rows[index];
+    return switch (_kind(row)) {
+      _groupKind => _groupBand(context, row),
+      _subtotalKind => _row(context, {
+        ...row,
+        _labelKey: row['__label__'] ?? 'Subtotal',
+        _serialKey: '',
+      }, isTotal: true),
+      _ => _row(context, {
+        ...row,
+        _serialKey: _numbers[index],
+        if (shareColumn != null) _shareKey: _share(row),
+      }),
+    };
+  }
+
+  /// The total row of [totals], a column to `'sum'` or to a ready figure.
+  ///
+  /// [resolved] is the server's own totals. Without it [rows] are added up,
+  /// which is not the report's total until all are here: [complete].
+  Widget totals(
+    BuildContext context,
+    Map<String, dynamic> totals, {
+    Map<String, dynamic>? resolved,
+    bool complete = true,
+  }) {
+    return _row(context, {
+      _labelKey: resolved == null && !complete ? 'Loaded rows' : 'Total',
+      for (final MapEntry(:key, :value) in totals.entries)
+        key:
+            resolved?[key] ??
+            (value?.toString().toLowerCase() == 'sum' ? _sum(key) : value),
+    }, isTotal: true);
+  }
+
+  Widget _row(
+    BuildContext context,
+    Map<String, dynamic> values, {
+    bool isHeader = false,
+    bool isTotal = false,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: isHeader
+            ? AppTheme.primaryColor
+            : isTotal
+            ? colorScheme.primaryContainer.withAlpha(150)
+            : null,
+        border: Border(bottom: BorderSide(color: colorScheme.outlineVariant)),
+      ),
+      child: Row(
+        children: [
+          for (var index = 0; index < _columns.length; index++)
+            _cell(
+              context,
+              column: _columns[index],
+              width: _widths[index],
+              value: values[_columns[index].key],
+              isHeader: isHeader,
+              isTotal: isTotal,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _groupBand(BuildContext context, Map<String, dynamic> row) {
+    final label = row['__label__']?.toString() ?? 'Group';
+    final meta = row['__meta__'] is Map
+        ? (row['__meta__'] as Map).entries
+              .where(
+                (entry) => entry.value?.toString().trim().isNotEmpty == true,
+              )
+              .map((entry) => '${entry.key}: ${entry.value}')
+              .join(' · ')
+        : '';
+    return Container(
+      width: width,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      color: AppTheme.primaryColor.withAlpha(220),
+      child: Text(
+        meta.isEmpty ? label : '$label — $meta',
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
+  double _sum(String? key) {
+    if (key == null) return 0;
+    return rows
+        .where((row) => _kind(row).isEmpty)
+        .fold(0, (sum, row) => sum + _asNum(row[key]));
+  }
+
+  num _share(Map<String, dynamic> row) =>
+      _shareTotal == 0 ? 0 : _asNum(row[shareColumn]) / _shareTotal * 100;
+
+  static String _kind(Map<String, dynamic> row) =>
+      row['__kind__']?.toString() ?? '';
 
   Widget _cell(
     BuildContext context, {
@@ -200,106 +279,9 @@ class _ReportDataTableState extends State<ReportDataTable> {
     );
   }
 
-  Widget _buildSpanningRow(
-    BuildContext context, {
-    required Map<String, dynamic> row,
-    required double width,
-    required bool isGroup,
-  }) {
-    final label = row['__label__']?.toString() ?? 'Group';
-    final meta = row['__meta__'] is Map
-        ? (row['__meta__'] as Map).entries
-              .where(
-                (entry) => entry.value?.toString().trim().isNotEmpty == true,
-              )
-              .map((entry) => '${entry.key}: ${entry.value}')
-              .join(' · ')
-        : '';
-    return Container(
-      width: width,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      color: isGroup
-          ? AppTheme.primaryColor.withAlpha(220)
-          : Theme.of(context).colorScheme.primaryContainer,
-      child: Text(
-        meta.isEmpty ? label : '$label — $meta',
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: isGroup ? Colors.white : null,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSubtotalRow(
-    BuildContext context, {
-    required Map<String, dynamic> row,
-    required List<ReportColumn> columns,
-    required List<double> widths,
-  }) {
-    final values = Map<String, dynamic>.from(row);
-    final firstDataKey = columns
-        .firstWhere(
-          (column) => column.key != '__serial__',
-          orElse: () => columns.first,
-        )
-        .key;
-    values[firstDataKey] = row['__label__'] ?? 'Subtotal';
-    if (widget.serial) values['__serial__'] = '';
-    return _buildRow(
-      context,
-      columns: columns,
-      widths: widths,
-      values: values,
-      isTotal: true,
-    );
-  }
-
-  Widget _buildTotalsRow(
-    BuildContext context, {
-    required List<ReportColumn> columns,
-    required List<double> widths,
-  }) {
-    final values = <String, dynamic>{};
-    final firstDataKey = columns
-        .firstWhere(
-          (column) => column.key != '__serial__',
-          orElse: () => columns.first,
-        )
-        .key;
-    values[firstDataKey] = 'Total';
-    for (final entry in widget.totals.entries) {
-      if (entry.value?.toString().toLowerCase() == 'sum') {
-        values[entry.key] = _sumColumn(entry.key);
-      }
-    }
-    return _buildRow(
-      context,
-      columns: columns,
-      widths: widths,
-      values: values,
-      isTotal: true,
-    );
-  }
-
-  double _sumColumn(String? key) {
-    if (key == null) return 0;
-    return widget.rows
-        .where((row) => _rowKind(row).isEmpty)
-        .fold<double>(0, (sum, row) => sum + _asNum(row[key]).toDouble());
-  }
-
-  num _share(Map<String, dynamic> row, double total) {
-    if (total == 0 || widget.shareColumn == null) return 0;
-    return _asNum(row[widget.shareColumn]) / total * 100;
-  }
-
-  String _rowKind(Map<String, dynamic> row) =>
-      row['__kind__']?.toString() ?? '';
-
   double _columnWidth(ReportColumn column) {
-    if (column.key == '__serial__') return 54;
-    if (column.key == '__share__') return 82;
+    if (column.key == _serialKey) return 54;
+    if (column.key == _shareKey) return 82;
     if (column.format == 'date' || column.format == 'datetime') return 100;
     if (column.align == 'right' || column.format == 'int') return 120;
     if (column.key.contains('name') || column.key.contains('reason')) {
@@ -332,7 +314,7 @@ class ReportValueFormatter {
           ? value
           : DateTime.tryParse(value.toString());
       if (parsed != null) {
-        return DateFormat(
+        return dateFormat(
           normalized == 'datetime' ? 'dd MMM yyyy, h:mm a' : 'dd MMM yyyy',
         ).format(parsed.toLocal());
       }

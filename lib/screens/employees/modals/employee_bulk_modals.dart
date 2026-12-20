@@ -1,5 +1,4 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -12,6 +11,7 @@ import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/general/show_toast_message.dart';
 import '../../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import '../../../utils/date_formats.dart';
 
 // The job-based bulk upload: the dialog that takes a filled-in template through
 // check → review → import, the history of past uploads, and the list of rows
@@ -136,7 +136,7 @@ class _UploadBody extends StatelessWidget {
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
         ),
         child: CustomScrollView(
           slivers: [
@@ -1051,7 +1051,7 @@ class _JobCard extends StatelessWidget {
     final theme = Theme.of(context);
     final when = job.createdAt == null
         ? '—'
-        : DateFormat('dd MMM yyyy, hh:mm a').format(job.createdAt!.toLocal());
+        : dateFormat('dd MMM yyyy, hh:mm a').format(job.createdAt!.toLocal());
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
       clipBehavior: Clip.antiAlias,

@@ -4,6 +4,7 @@ import 'package:nexora/utils/string_transformations.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 
 import '../../theme/app_theme.dart';
+import 'permission_reload.dart';
 
 class NoPermissionDialog extends StatelessWidget {
   final PermissionCheckRequest requiredPermission;
@@ -85,9 +86,7 @@ class NoPermissionDialog extends StatelessWidget {
           const SizedBox(height: 16),
 
           ElevatedButton.icon(
-            onPressed: () {
-
-            },
+            onPressed: PermissionReload.reloaderOf(context),
             icon: const Icon(Icons.refresh_rounded),
             label: const Text('Refresh Permissions'),
           ),

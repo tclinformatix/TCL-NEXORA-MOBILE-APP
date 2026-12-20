@@ -52,7 +52,7 @@ class _SignatoryLayerDetailsScreenState
   /// The list provider doesn't share state with this one, so refresh it
   /// explicitly after a change or the list would be stale on going back.
   Future<void> _refreshList() {
-    return context.read<SignatoryLayersProvider>().fetchStep(force: true);
+    return context.read<SignatoryLayersProvider>().fetchStep(silent: true);
   }
 
   Future<void> _openEdit(SignatoryLayerDetailModel details) async {

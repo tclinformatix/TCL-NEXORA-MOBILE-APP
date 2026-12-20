@@ -94,7 +94,7 @@ void main() {
         expect(query['company_id'], 7);
         expect(query['status'], 'Active');
         expect(query['page'], 1);
-        expect(query['page_size'], 20);
+        expect(query['page_size'], 30);
         expect(provider.locations.map((l) => l.id), [1, 2, 3]);
         expect(provider.departments.map((d) => d.id), [1, 2]);
         expect(provider.designations.map((d) => d.id), [1, 2]);
@@ -146,7 +146,7 @@ void main() {
       expect(provider.listError, 'The server is down');
 
       repo.listError = null;
-      await provider.fetchEmployees(page: 1);
+      await provider.fetchEmployees();
       expect(provider.listStatus, DataUiStatus.loaded);
       expect(provider.listError, isNull);
     });
@@ -302,37 +302,26 @@ void main() {
       },
     );
 
-    test('pages are walked with the pagination helpers', () async {
-      final repo = FakeEmployeeRepository();
+    test('scrolling adds the next page, with the same filters', () async {
+      final repo = FakeEmployeeRepository()
+        ..employees = [
+          for (var i = 1; i <= 40; i++)
+            employeeItem(id: 'EMP-$i', name: 'Person $i'),
+        ];
       final provider = EmployeesProvider(repository: repo);
       await provider.fetchUtils();
-      await provider.changePageSize(1);
+      expect(provider.items, hasLength(30));
+      expect(provider.list.count, 40);
 
-      expect(provider.totalPages, 2);
-      expect(provider.currentPage, 1);
-      expect(provider.canGoPrevious, isFalse);
-      expect(provider.canGoNext, isTrue);
-      expect(provider.items.map((e) => e.employeeId), ['EMP-001']);
+      await provider.list.loadMore();
+      expect(provider.items, hasLength(40));
+      expect(provider.list.hasMore, isFalse);
+      expect(repo.listQueries.last['page'], 2);
+      expect(repo.listQueries.last['status'], 'Active');
 
-      await provider.goToNextPage();
-      expect(provider.currentPage, 2);
-      expect(provider.items.map((e) => e.employeeId), ['EMP-002']);
-      expect(provider.canGoNext, isFalse);
-
-      await provider.goToFirstPage();
-      expect(provider.currentPage, 1);
-
-      await provider.goToLastPage();
-      expect(provider.currentPage, 2);
-
-      await provider.jumpToPage(9);
-      expect(provider.currentPage, 2);
-      await provider.jumpToPage(1);
-      expect(provider.currentPage, 1);
-
-      await provider.goToPreviousPage();
-      expect(provider.currentPage, 1);
-      expect(repo.listQueries.last['page_size'], 1);
+      await provider.handleSearch('person 1');
+      expect(repo.listQueries.last['page'], 1);
+      expect(provider.items, hasLength(11));
     });
 
     test('lookups search on the server and load more', () async {
@@ -418,24 +407,6 @@ void main() {
       await _settle(tester);
     });
 
-    testWidgets('deleting the last row of a later page steps back', (
-      tester,
-    ) async {
-      await _withToasts(tester);
-      final repo = FakeEmployeeRepository();
-      final provider = EmployeesProvider(repository: repo);
-      await provider.fetchUtils();
-      await provider.changePageSize(1);
-      await provider.goToNextPage();
-      expect(provider.currentPage, 2);
-
-      await provider.deleteEmployee(provider.items.single);
-
-      expect(provider.currentPage, 1);
-      expect(provider.items.map((e) => e.employeeId), ['EMP-001']);
-      await _settle(tester);
-    });
-
     testWidgets('a refused delete leaves the list as it was', (tester) async {
       await _withToasts(tester);
       final repo = FakeEmployeeRepository()
@@ -479,7 +450,6 @@ void main() {
       expect(provider.selectedCompanyId, isNull);
       expect(provider.selectedStatus, 'Active');
       expect(provider.searchQuery, isEmpty);
-      expect(provider.currentPage, isNull);
       expect(provider.permissionStatus, DataUiStatus.initial);
       expect(provider.locations, isEmpty);
     });

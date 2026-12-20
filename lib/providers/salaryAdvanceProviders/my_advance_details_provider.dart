@@ -20,6 +20,21 @@ import 'package:nexora/providers/safe_change_notifier.dart';
 /// one leaves the other usable.
 class MyAdvanceDetailsProvider extends SafeChangeNotifier
     with MyAdvanceActionsMixin {
+  // A download can finish after the page has closed; by then the provider is
+  // disposed and must not notify.
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   final MyAdvanceRepository _repository;
 
   MyAdvanceDetailsProvider({required MyAdvanceRepository repository})

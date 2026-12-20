@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../models/salary/bonus_record_models.dart';
@@ -6,13 +5,14 @@ import '../../../theme/app_theme.dart';
 import '../../../utils/common_primitives.dart';
 import '../../../widgets/cards/info_card.dart';
 import 'salary_type_utils.dart';
+import '../../../utils/date_formats.dart';
 
 /// Helpers shared by the Bonus Types and Bonus Records screens. Money, status
 /// chips and date-time formatting reuse `salary_type_utils.dart`.
 
 String formatBonusDate(DateTime? dt) {
   if (dt == null) return '—';
-  return DateFormat('MMM dd, yyyy').format(dt);
+  return dateFormat('MMM dd, yyyy').format(dt);
 }
 
 String formatBonusAmount(double? amount) =>

@@ -225,6 +225,10 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
       FeatureSpec(
         'employee-list',
         'Employee List',
+        // The server's key is `employee` (the web menu's, labelled "Employee");
+        // `employee-list` is for older servers.
+        aliases: ['employee'],
+        useLocalLabel: true,
         screen: (context) => const EmployeeListScreen(),
       ),
       FeatureSpec(

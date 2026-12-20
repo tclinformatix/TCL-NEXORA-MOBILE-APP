@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/payroll/payroll_disbursement_models.dart';
 import '../../models/payroll/payroll_disbursement_settings_models.dart';
 import '../../models/payroll/payroll_run_models.dart'
@@ -38,12 +39,14 @@ class PayrollDisbursementRepository implements ErpDisbursementLookups {
     String url,
     String failure, {
     Map<String, dynamic>? query,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       url,
       queryParams: query == null || query.isEmpty ? null : query,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (!_isOk(response.statusCode)) {
@@ -127,6 +130,7 @@ class PayrollDisbursementRepository implements ErpDisbursementLookups {
     String? search,
     int page = 1,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final decoded = await _get(
       ApiEndpoints.payrollDisbursementRuns,
@@ -139,6 +143,7 @@ class PayrollDisbursementRepository implements ErpDisbursementLookups {
         'page': page,
         'page_size': pageSize,
       }),
+      cancelToken: cancelToken,
     );
     return PayrollRunListPage.fromJson(
       decoded is Map<String, dynamic> ? decoded : {},
@@ -218,6 +223,7 @@ class PayrollDisbursementRepository implements ErpDisbursementLookups {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final decoded = await _get(
       ApiEndpoints.payrollDisbursementRecords('$runId'),
@@ -233,6 +239,7 @@ class PayrollDisbursementRepository implements ErpDisbursementLookups {
         'page': page,
         'page_size': page == null ? null : pageSize,
       }),
+      cancelToken: cancelToken,
     );
     return PayrollRecordsPage.fromJson(
       decoded is Map<String, dynamic> ? decoded : {},
@@ -245,11 +252,13 @@ class PayrollDisbursementRepository implements ErpDisbursementLookups {
     String? search,
     int page = 1,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final decoded = await _get(
       ApiEndpoints.payrollDisbursementPayments('$runId'),
       'Failed to load the payments',
       query: _query({'search': search, 'page': page, 'page_size': pageSize}),
+      cancelToken: cancelToken,
     );
     return PayrollPaymentsPage.fromJson(
       decoded is Map<String, dynamic> ? decoded : {},
@@ -265,6 +274,7 @@ class PayrollDisbursementRepository implements ErpDisbursementLookups {
     String? search,
     int page = 1,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final decoded = await _get(
       ApiEndpoints.payrollDisbursementHolds,
@@ -276,6 +286,7 @@ class PayrollDisbursementRepository implements ErpDisbursementLookups {
         'page': page,
         'page_size': pageSize,
       }),
+      cancelToken: cancelToken,
     );
     return PayrollHoldsPage.fromJson(decoded, pageSize);
   }

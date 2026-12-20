@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -6,12 +7,12 @@ import '../../models/permission_models.dart';
 import '../../repositories/leaveManagementRepositories/my_encashment_request_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for the My Encashment Requests list screen: permissions, the status
@@ -78,20 +79,18 @@ class MyEncashmentRequestsProvider extends SafeChangeNotifier
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
   DataUiStatus _summaryStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _createStatus = DataUiStatus.initial;
 
   String? _utilsError;
   String? _summaryError;
-  String? _listError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
   DataUiStatus get summaryStatus => _summaryStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get createStatus => _createStatus;
   String? get utilsError => _utilsError;
   String? get summaryError => _summaryError;
-  String? get listError => _listError;
+  String? get listError => list.error;
 
   // ── Filters ───────────────────────────────────────────────────────────────
 
@@ -121,21 +120,14 @@ class MyEncashmentRequestsProvider extends SafeChangeNotifier
 
   // ── List ──────────────────────────────────────────────────────────────────
 
-  List<MyEncashmentListItemModel> _items = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
-  int _listSerial = 0;
+  late final list = PagedList<MyEncashmentListItemModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load your encashment requests',
+  );
 
-  List<MyEncashmentListItemModel> get items => _items;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  List<MyEncashmentListItemModel> get items => list.items;
 
   // ── Utils ─────────────────────────────────────────────────────────────────
 
@@ -169,21 +161,21 @@ class MyEncashmentRequestsProvider extends SafeChangeNotifier
       notifyListeners();
       return;
     }
-    await Future.wait([fetchSummary(), fetchRequests(page: 1)]);
+    await Future.wait([fetchSummary(), fetchRequests()]);
   }
 
   Future<void> selectStatus(String? status) async {
     if (status == _selectedStatus) return;
     _selectedStatus = status;
     notifyListeners();
-    await fetchRequests(page: 1);
+    await fetchRequests();
   }
 
   Future<void> selectYear(int? year) async {
     if (year == _selectedYear) return;
     _selectedYear = year;
     notifyListeners();
-    await Future.wait([fetchSummary(), fetchRequests(page: 1)]);
+    await Future.wait([fetchSummary(), fetchRequests()]);
   }
 
   Future<void> resetFilters() async {
@@ -191,10 +183,7 @@ class MyEncashmentRequestsProvider extends SafeChangeNotifier
     _selectedStatus = null;
     _selectedYear = null;
     notifyListeners();
-    await Future.wait([
-      if (yearChanged) fetchSummary(),
-      fetchRequests(page: 1),
-    ]);
+    await Future.wait([if (yearChanged) fetchSummary(), fetchRequests()]);
   }
 
   // ── Summary fetch ─────────────────────────────────────────────────────────
@@ -224,76 +213,37 @@ class MyEncashmentRequestsProvider extends SafeChangeNotifier
     notifyListeners();
   }
 
-  // ── List fetch + pagination ───────────────────────────────────────────────
+  // ── List fetch ────────────────────────────────────────────────────────────
 
-  Future<void> fetchRequests({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchRequests(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchRequests(page: 1);
-      return;
-    }
-    final serial = ++_listSerial;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-    try {
-      final result = await _repository.fetchRequests(
-        status: _selectedStatus,
-        year: _selectedYear,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (serial != _listSerial) return;
-      _items = result.results;
-      _currentPage = result.currentPage;
-      _totalPages = result.totalPages;
-      _listStatus = result.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (error) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = error.message ?? 'Failed to load your encashment requests';
-    } catch (_) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-    }
-    notifyListeners();
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchRequests({bool silent = false}) async {
+    await list.refresh(silent: silent);
+  }
+
+  Future<PageResult<MyEncashmentListItemModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final result = await _repository.fetchRequests(
+      status: _selectedStatus,
+      year: _selectedYear,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: result.results,
+      count: result.count,
+      totalPages: result.totalPages,
+    );
   }
 
   /// Re-syncs the summary and the current list page after the details screen
   /// changed a request (the two providers share no state).
   Future<void> refreshAfterChange() =>
-      Future.wait([fetchSummary(), fetchRequests(page: _currentPage)]);
-
-  Future<void> goToFirstPage() async => fetchRequests(page: 1);
-
-  Future<void> goToPreviousPage() async {
-    if (canGoPrevious) await fetchRequests(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (canGoNext) await fetchRequests(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_totalPages != null) await fetchRequests(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchRequests(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchRequests(page: 1);
-  }
+      Future.wait([fetchSummary(), fetchRequests(silent: true)]);
 
   // ── Create ────────────────────────────────────────────────────────────────
 
@@ -344,48 +294,30 @@ class MyEncashmentRequestsProvider extends SafeChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
-    return {
-      'page': _currentPage ?? _restoredPage,
-      'status': _selectedStatus,
-      'year': _selectedYear,
-    };
+    return {'status': _selectedStatus, 'year': _selectedYear};
   }
 
   @override
   void restoreNavigationState(Map<String, Object?> state) {
     _selectedStatus = state['status'] as String?;
     _selectedYear = state['year'] as int?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
     _hasViewPermission = false;
     _hasCreatePermission = false;
     _permissionStatus = DataUiStatus.initial;
 
     _utilsStatus = DataUiStatus.initial;
     _summaryStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _createStatus = DataUiStatus.initial;
     _utilsError = null;
     _summaryError = null;
-    _listError = null;
 
     _statuses = const {};
     _selectedStatus = null;
@@ -394,10 +326,7 @@ class MyEncashmentRequestsProvider extends SafeChangeNotifier
     _encashable = null;
     _summarySerial = 0;
 
-    _items = const [];
-    _currentPage = null;
-    _totalPages = null;
-    _listSerial = 0;
+    list.reset();
     notifyListeners();
   }
 }

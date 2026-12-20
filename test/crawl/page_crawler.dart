@@ -3,6 +3,7 @@
 // sheet, a dialog, a form, another page) is closed again before the next one,
 // and anything that throws is reported with the page and the control.
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:file_picker_platform_interface/file_picker_platform_interface.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -14,10 +15,13 @@ import 'package:nexora/services/push/push_service.dart';
 import 'package:nexora/theme/theme_provider.dart';
 import 'package:nexora/utils/api_endpoints.dart';
 import 'package:nexora/widgets/filters/searchable_dropdown.dart';
+import 'package:open_filex_plus/open_filex_plus.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:toastification/toastification.dart';
 
 import '../helpers/app_harness.dart';
 import '../helpers/cancelled_file_picker.dart';
+import '../helpers/collect_garbage.dart';
 import '../helpers/fake_server.dart';
 import '../helpers/route_arguments.dart';
 import '../helpers/sample_backend.dart';
@@ -146,6 +150,11 @@ void crawlPages({
         }),
       });
       FilePickerPlatform.instance = CancelledFilePicker();
+      // Image caches and previews ask path_provider for a folder; give them a
+      // throwaway one instead of the missing plugin.
+      final folders = Directory.systemTemp.createTempSync('crawl');
+      PathProviderPlatform.instance = _TempFolders(folders.path);
+      addTearDown(() => folders.deleteSync(recursive: true));
       tester.view.physicalSize = tablet
           ? const Size(2048, 2732)
           : const Size(1170, 2532);
@@ -199,6 +208,8 @@ void crawlPages({
             notifications: notifications,
           ),
           dio: server.dio(),
+          // Never the real viewer: each press would leave one running.
+          openFile: (path, {type}) async => OpenResult(),
         ),
       );
       await tester.pump(const Duration(seconds: 1));
@@ -453,6 +464,8 @@ void crawlPages({
         toastification.dismissAll();
         await frames('$name (closing)');
         server.requests.clear(); // never read here, and grows with every press
+        // Without this the process keeps every page's garbage (up to 4 GB).
+        await collectGarbage(tester);
       }
 
       toastification.dismissAll();
@@ -472,4 +485,29 @@ void crawlPages({
     },
     timeout: const Timeout(Duration(minutes: 30)),
   );
+}
+
+/// Every path_provider folder, under one temporary root.
+class _TempFolders extends PathProviderPlatform {
+  final String root;
+
+  _TempFolders(this.root);
+
+  String _sub(String name) =>
+      (Directory('$root/$name')..createSync(recursive: true)).path;
+
+  @override
+  Future<String?> getTemporaryPath() async => _sub('temp');
+
+  @override
+  Future<String?> getApplicationSupportPath() async => _sub('support');
+
+  @override
+  Future<String?> getApplicationDocumentsPath() async => _sub('documents');
+
+  @override
+  Future<String?> getApplicationCachePath() async => _sub('cache');
+
+  @override
+  Future<String?> getDownloadsPath() async => _sub('downloads');
 }

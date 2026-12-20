@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -100,7 +101,7 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
     await provider.checkPermissions(context: context, forceRefresh: true);
     if (!mounted || !provider.hasViewPermission) return;
     // Not awaited: the template list only decides whether a picker is shown.
-    provider.fetchApplicationTemplates(_id);
+    unawaited(provider.fetchApplicationTemplates(_id));
     await provider.loadAll(_id);
   }
 
@@ -108,7 +109,7 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
   /// and the two providers share no state — so say so explicitly.
   Future<void> _refreshList() async {
     final list = context.read<SalaryAdvanceManagementProvider>();
-    await list.fetchSalaryAdvances(page: list.currentPage);
+    await list.fetchSalaryAdvances(silent: true);
   }
 
   void _goBack() => AppRoutes.navigatorKey.currentState?.pop();
@@ -198,7 +199,7 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
     final list = context.read<SalaryAdvanceManagementProvider>();
     if (!await provider.deleteAdvance(_id) || !mounted) return;
     _goBack();
-    await list.fetchSalaryAdvances(page: list.currentPage);
+    await list.fetchSalaryAdvances(silent: true);
   }
 
   /// Pays what is left of the advance as part of its period's approved salary.

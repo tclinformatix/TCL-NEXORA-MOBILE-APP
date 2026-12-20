@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/attendance/holiday_models.dart';
 import '../../models/audit_history_models.dart';
 import '../../services/api_service.dart';
@@ -60,6 +61,7 @@ class HolidayRepository {
     int? page,
     String? search,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       ApiEndpoints.companyHolidayFetch,
@@ -71,6 +73,7 @@ class HolidayRepository {
         'page_size': pageSize,
       },
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (!_ok(response.statusCode)) {
@@ -239,6 +242,7 @@ class HolidayRepository {
     int? page,
     String? search,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       ApiEndpoints.employeeSpecificHolidayFetch,
@@ -254,6 +258,7 @@ class HolidayRepository {
         'page_size': pageSize,
       },
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (!_ok(response.statusCode)) {

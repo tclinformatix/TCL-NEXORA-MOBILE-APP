@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/app_theme.dart';
+import '../../../utils/decode_size.dart';
 
 const _imageExtensions = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'];
 
@@ -171,6 +172,7 @@ class EmployeeLeaveDocumentTile extends StatelessWidget {
       if (localImageBytes != null) {
         child = Image.memory(
           localImageBytes!,
+          cacheWidth: DecodeSize.coverWidth(context, size),
           width: size,
           height: size,
           fit: BoxFit.cover,
@@ -179,6 +181,7 @@ class EmployeeLeaveDocumentTile extends StatelessWidget {
       } else if (!kIsWeb && localImagePath != null) {
         child = Image.file(
           File(localImagePath!),
+          cacheWidth: DecodeSize.coverWidth(context, size),
           width: size,
           height: size,
           fit: BoxFit.cover,
@@ -187,6 +190,7 @@ class EmployeeLeaveDocumentTile extends StatelessWidget {
       } else if (networkImageUrl != null && networkImageUrl!.isNotEmpty) {
         child = CachedNetworkImage(
           imageUrl: networkImageUrl!,
+          memCacheWidth: DecodeSize.coverWidth(context, size),
           width: size,
           height: size,
           fit: BoxFit.cover,

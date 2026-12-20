@@ -12,7 +12,7 @@ import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/expandable_fab.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/selection_mode_widgets.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
@@ -39,7 +39,6 @@ class SalaryStructureEmployeesTab extends StatefulWidget {
 class _SalaryStructureEmployeesTabState
     extends State<SalaryStructureEmployeesTab> {
   final _searchController = TextEditingController();
-  final _jumpController = TextEditingController();
   final _filterController = ExpansibleController();
   Timer? _debounce;
 
@@ -55,7 +54,6 @@ class _SalaryStructureEmployeesTabState
   @override
   void dispose() {
     _searchController.dispose();
-    _jumpController.dispose();
     _filterController
       ..removeListener(_rebuild)
       ..dispose();
@@ -254,99 +252,84 @@ class _SalaryStructureEmployeesTabState
     final provider = context.watch<SalaryStructureDetailsProvider>();
     final isLoading = provider.employeesStatus == DataUiStatus.loading;
     final hasItems = provider.employees.isNotEmpty;
-    final hasPagination =
-        hasItems &&
-        provider.employeesCurrentPage != null &&
-        provider.employeesTotalPages != null;
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
       floatingActionButton: _buildFab(provider),
-      bottomNavigationBar: hasPagination
-          ? PaginationNavigationWidget(
-              currentPage: provider.employeesCurrentPage!,
-              totalPages: provider.employeesTotalPages!,
-              pageSize: provider.employeesPageSize,
-              onPageSizeChanged: (size) =>
-                  provider.changeEmployeesPageSize(_id, size),
-              canGoPrevious: provider.employeesCanGoPrevious,
-              canGoNext: provider.employeesCanGoNext,
-              onPrevious: () => provider.goToPreviousEmployeesPage(_id),
-              onNext: () => provider.goToNextEmployeesPage(_id),
-              onFirst: () => provider.goToFirstEmployeesPage(_id),
-              onLast: () => provider.goToLastEmployeesPage(_id),
-              jumpToPage: (page) => provider.jumpToEmployeesPage(_id, page),
-              isLoading: isLoading,
-              jumpController: _jumpController,
-            )
-          : null,
       body: RefreshIndicator(
         onRefresh: () => provider.fetchEmployees(_id),
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(child: _searchAndFilters(provider)),
-            if (provider.isSelectionMode)
-              SliverToBoxAdapter(
-                child: SelectionModeBar(
-                  selectedCount: provider.selectedCount,
-                  selectableCount: provider.allAssignedEmployees.length,
-                  onToggleSelectAll: provider.toggleSelectAllAssigned,
-                  onCancel: provider.cancelRemovalSelection,
+        child: InfiniteScroll(
+          list: provider.employeesList,
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(child: _searchAndFilters(provider)),
+              if (provider.isSelectionMode)
+                SliverToBoxAdapter(
+                  child: SelectionModeBar(
+                    selectedCount: provider.selectedCount,
+                    selectableCount: provider.allAssignedEmployees.length,
+                    onToggleSelectAll: provider.toggleSelectAllAssigned,
+                    onCancel: provider.cancelRemovalSelection,
+                  ),
                 ),
-              ),
 
-            if (isLoading && !hasItems) ...[
-              const SliverFillRemaining(
-                child: GenericSkeletonLoader(itemCount: 6, itemHeight: 110),
-              ),
-            ] else if (provider.employeesStatus == DataUiStatus.error) ...[
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      provider.employeesError ??
-                          'Failed to load assigned employees',
-                      textAlign: TextAlign.center,
+              if (isLoading && !hasItems) ...[
+                const SliverFillRemaining(
+                  child: GenericSkeletonLoader(itemCount: 6, itemHeight: 110),
+                ),
+              ] else if (provider.employeesStatus == DataUiStatus.error) ...[
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        provider.employeesError ??
+                            'Failed to load assigned employees',
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ] else if (provider.employeesStatus == DataUiStatus.empty) ...[
-              _emptyView(provider),
-            ] else if (hasItems) ...[
-              SliverPadding(
-                padding: const EdgeInsets.only(bottom: 96),
-                sliver: SliverList.builder(
-                  itemCount: provider.employees.length,
-                  itemBuilder: (context, index) {
-                    final employee = provider.employees[index];
-                    final canSelect =
-                        provider.canRemoveEmployees &&
-                        (provider.details?.employeesCount ?? 0) > 0;
-                    return SelectableListItem(
-                      isSelectionMode: provider.isSelectionMode,
-                      isSelected: provider.isSelected(employee.employeeCode),
-                      onLongPress: canSelect && !provider.isSelectionMode
-                          ? () => _startSelection(provider)
-                          : null,
-                      onToggleSelected: () =>
-                          provider.toggleSelection(employee.employeeCode),
-                      child: AssignedEmployeeCard(
-                        employee: employee,
-                        // The menu would compete with the selection gestures.
-                        canRemove:
+              ] else if (provider.employeesStatus == DataUiStatus.empty) ...[
+                _emptyView(provider),
+              ] else if (hasItems) ...[
+                SliverMainAxisGroup(
+                  slivers: [
+                    SliverList.builder(
+                      itemCount: provider.employees.length,
+                      itemBuilder: (context, index) {
+                        final employee = provider.employees[index];
+                        final canSelect =
                             provider.canRemoveEmployees &&
-                            !provider.isSelectionMode,
-                        onRemove: () => _remove(provider, [employee]),
-                      ),
-                    );
-                  },
+                            (provider.details?.employeesCount ?? 0) > 0;
+                        return SelectableListItem(
+                          isSelectionMode: provider.isSelectionMode,
+                          isSelected: provider.isSelected(
+                            employee.employeeCode,
+                          ),
+                          onLongPress: canSelect && !provider.isSelectionMode
+                              ? () => _startSelection(provider)
+                              : null,
+                          onToggleSelected: () =>
+                              provider.toggleSelection(employee.employeeCode),
+                          child: AssignedEmployeeCard(
+                            employee: employee,
+                            // The menu would compete with the selection gestures.
+                            canRemove:
+                                provider.canRemoveEmployees &&
+                                !provider.isSelectionMode,
+                            onRemove: () => _remove(provider, [employee]),
+                          ),
+                        );
+                      },
+                    ),
+                    PagedListFooter(list: provider.employeesList),
+                  ],
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoSlidingSegmentedControl;
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -18,6 +17,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../app_shell.dart';
 import '../dashboards/utils/workspace_widgets.dart';
 import 'notification_widgets.dart';
+import '../../utils/date_formats.dart';
 
 /// Every notification the signed-in user has been sent, newest first, as on the
 /// web's bell and notifications page: All or just the Unread, grouped by day.
@@ -198,7 +198,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             appBarBottomWidget: PreferredSize(
               preferredSize: Size.fromHeight(control + fontSizeRatio + extraHeight),
               child: Padding(
-                padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: SizedBox(
                   width: double.infinity,
                   child: CupertinoSlidingSegmentedControl<NotificationFilter>(
@@ -234,10 +234,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             final range = provider.range;
             _startController.text = range.start == null
                 ? ''
-                : DateFormat('dd/MM/yyyy').format(range.start!);
+                : dateFormat('dd/MM/yyyy').format(range.start!);
             _endController.text = range.end == null
                 ? ''
-                : DateFormat('dd/MM/yyyy').format(range.end!);
+                : dateFormat('dd/MM/yyyy').format(range.end!);
             return FeatureFilterDrawer(
               width: width,
               maxHeight: constraints.maxHeight,

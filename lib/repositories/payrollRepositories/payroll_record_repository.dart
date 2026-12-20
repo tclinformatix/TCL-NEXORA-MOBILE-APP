@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/payroll/payroll_record_models.dart';
 import '../../models/payroll/payroll_run_models.dart';
 import '../../services/api_service.dart';
@@ -18,12 +19,14 @@ class PayrollRecordRepository {
     String url,
     String failure, {
     required Map<String, dynamic> query,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       url,
       queryParams: query,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     final status = response.statusCode;
@@ -42,6 +45,7 @@ class PayrollRecordRepository {
     int page = 1,
     int pageSize = 20,
     String search = '',
+    CancelToken? cancelToken,
   }) async => PayrollRunListResponse.fromJson(
     await _page(
       ApiEndpoints.payrollRunFetchAll,
@@ -51,6 +55,7 @@ class PayrollRecordRepository {
         'page_size': pageSize,
         if (search.isNotEmpty) 'search': search,
       },
+      cancelToken: cancelToken,
     ),
     pageSize,
   );
@@ -61,6 +66,7 @@ class PayrollRecordRepository {
     int page = 1,
     int pageSize = 20,
     String search = '',
+    CancelToken? cancelToken,
   }) async => PayrollRecordPage.fromJson(
     await _page(
       ApiEndpoints.payrollRecordsFetchAll,
@@ -71,6 +77,7 @@ class PayrollRecordRepository {
         'page_size': pageSize,
         if (search.isNotEmpty) 'search': search,
       },
+      cancelToken: cancelToken,
     ),
     pageSize,
   );

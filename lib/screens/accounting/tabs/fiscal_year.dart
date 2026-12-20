@@ -19,6 +19,7 @@ import '../../../models/permission_models.dart';
 import '../../../utils/api_endpoints.dart';
 import '../../../utils/common_primitives.dart';
 import '../../../utils/permission_registry.dart';
+import '../../../utils/date_formats.dart';
 
 class FiscalYear extends StatefulWidget {
   final Function() refresh;
@@ -103,69 +104,77 @@ class _FiscalYearState extends State<FiscalYear> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AccountingConfigurationProvider>(
-      builder: (context, provider, _) {
-        return Scaffold(
-          floatingActionButton: provider.fiscalYearsByCompany.isNotEmpty && provider.fiscalYearsStatus == DataUiStatus.loaded
-              ? provider.hasCreatePermission || provider.hasAuditViewPermission
-              ? ExpandableFab(
-                  children: [
-                    if (provider.hasAuditViewPermission)...[
-                      ActionButton(
-                        onPressed: () {
-                          showModalBottomSheet(
-                            context: context,
-                            useSafeArea: true,
-                            isScrollControlled: true,
-                            requestFocus: false,
-                            builder: (context) => AuditHistoryModal(
-                              baseEndpoint: ApiEndpoints.accountingFiscalYearHistory,
-                              fallbackModelName: 'Fiscal Year',
-                              extraQueryParams: {'company_uuid': provider.selectedCompanyUuid ?? ''},
-                            ),
-                          );
-                        },
-                        icon: Icons.history_rounded,
-                        color: AppTheme.secondaryColor,
-                        tooltip: 'View Fiscal Year History',
-                      ),
-                    ],
+    // The tabs share one provider: rebuild only for what this one shows.
+    context.select<AccountingConfigurationProvider, Object?>(
+      (p) => (
+        p.fiscalYearsByCompany,
+        p.fiscalYearsStatus,
+        p.fiscalYearsError,
+        p.hasViewPermission,
+        p.hasCreatePermission,
+        p.hasAuditViewPermission,
+      ),
+    );
+    final provider = context.read<AccountingConfigurationProvider>();
+    return Scaffold(
+      floatingActionButton: provider.fiscalYearsByCompany.isNotEmpty && provider.fiscalYearsStatus == DataUiStatus.loaded
+          ? provider.hasCreatePermission || provider.hasAuditViewPermission
+          ? ExpandableFab(
+              children: [
+                if (provider.hasAuditViewPermission)...[
+                  ActionButton(
+                    onPressed: () {
+                      showModalBottomSheet(
+                        context: context,
+                        useSafeArea: true,
+                        isScrollControlled: true,
+                        requestFocus: false,
+                        builder: (context) => AuditHistoryModal(
+                          baseEndpoint: ApiEndpoints.accountingFiscalYearHistory,
+                          fallbackModelName: 'Fiscal Year',
+                          extraQueryParams: {'company_uuid': provider.selectedCompanyUuid ?? ''},
+                        ),
+                      );
+                    },
+                    icon: Icons.history_rounded,
+                    color: AppTheme.secondaryColor,
+                    tooltip: 'View Fiscal Year History',
+                  ),
+                ],
 
-                    if (provider.hasCreatePermission)...[
-                      ActionButton(
-                        onPressed: () => _openCreateModal(context),
-                        icon: Icons.add_rounded,
-                        color: AppTheme.primaryColor,
-                        tooltip: 'Add New Fiscal Year',
-                      ),
-                    ],
+                if (provider.hasCreatePermission)...[
+                  ActionButton(
+                    onPressed: () => _openCreateModal(context),
+                    icon: Icons.add_rounded,
+                    color: AppTheme.primaryColor,
+                    tooltip: 'Add New Fiscal Year',
+                  ),
+                ],
 
-                  ],
-                ) : null
-              : provider.hasCreatePermission ? FloatingActionButton(
-                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-                  onPressed: () => _openCreateModal(context),
-                  tooltip: 'Add New Fiscal Year',
-                  child: const Icon(Icons.add_rounded),
-                ) : null,
-          body: !provider.hasViewPermission
-              ? NoPermissionDialog(
-                  requiredPermission: PermissionCheckRequest(
-                    PermissionFeature.accountingConfiguration,
-                    PermissionAction.view
-                  )
-                )
-              : provider.fiscalYearsStatus == DataUiStatus.loading
-              ? const GenericSkeletonLoader(itemCount: 7, itemHeight: 130)
-              : provider.fiscalYearsStatus == DataUiStatus.error
-                  ? Center(child: Text(provider.fiscalYearsError ?? 'Failed to load fiscal years'))
-                  : provider.fiscalYearsStatus == DataUiStatus.empty || provider.fiscalYearsByCompany.isEmpty
-                      ? _noConfigView()
-                      : provider.fiscalYearsStatus == DataUiStatus.initial
-                          ? const SizedBox.shrink()
-                          : _buildFiscalYearsView(),
-        );
-      },
+              ],
+            ) : null
+          : provider.hasCreatePermission ? FloatingActionButton(
+              shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+              onPressed: () => _openCreateModal(context),
+              tooltip: 'Add New Fiscal Year',
+              child: const Icon(Icons.add_rounded),
+            ) : null,
+      body: !provider.hasViewPermission
+          ? NoPermissionDialog(
+              requiredPermission: PermissionCheckRequest(
+                PermissionFeature.accountingConfiguration,
+                PermissionAction.view
+              )
+            )
+          : provider.fiscalYearsStatus == DataUiStatus.loading
+          ? const GenericSkeletonLoader(itemCount: 7, itemHeight: 130)
+          : provider.fiscalYearsStatus == DataUiStatus.error
+              ? Center(child: Text(provider.fiscalYearsError ?? 'Failed to load fiscal years'))
+              : provider.fiscalYearsStatus == DataUiStatus.empty || provider.fiscalYearsByCompany.isEmpty
+                  ? _noConfigView()
+                  : provider.fiscalYearsStatus == DataUiStatus.initial
+                      ? const SizedBox.shrink()
+                      : _buildFiscalYearsView(),
     );
   }
 
@@ -208,7 +217,7 @@ class _FiscalYearState extends State<FiscalYear> {
                         },
                         icon: Badge(
                           isLabelVisible: const {'Active', 'Inactive', 'Closed'}.contains(_statusFilter),
-                          label: Text('1'),
+                          label: const Text('1'),
                           child: Icon(
                             _filterExpansibleController.isExpanded
                                 ? Icons.filter_alt_off_rounded
@@ -406,7 +415,7 @@ class FiscalYearListTile extends StatelessWidget {
                 icon: Icons.calendar_today_rounded,
                 child: RichText(
                   text: TextSpan(
-                    text: DateFormat('dd MMM yyyy').format(fiscalYear.startDate),
+                    text: dateFormat('dd MMM yyyy').format(fiscalYear.startDate),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -419,7 +428,7 @@ class FiscalYearListTile extends StatelessWidget {
                         alignment: PlaceholderAlignment.middle,
                       ),
                       TextSpan(
-                          text: DateFormat('dd MMM yyyy').format(fiscalYear.endDate),
+                          text: dateFormat('dd MMM yyyy').format(fiscalYear.endDate),
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.bold,
                           )
@@ -528,7 +537,7 @@ class FiscalYearListTile extends StatelessWidget {
   Widget _fiscalYearHeader(BuildContext context, DateTime? startDate, DateTime? endDate) {
     return RichText(
       text: TextSpan(
-        text: startDate != null ? DateFormat('dd MMM yyyy').format(startDate) : 'N/A',
+        text: startDate != null ? dateFormat('dd MMM yyyy').format(startDate) : 'N/A',
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
           fontWeight: FontWeight.bold,
         ),
@@ -541,7 +550,7 @@ class FiscalYearListTile extends StatelessWidget {
             alignment: PlaceholderAlignment.middle,
           ),
           TextSpan(
-              text: endDate != null ? DateFormat('dd MMM yyyy').format(endDate) : 'N/A',
+              text: endDate != null ? dateFormat('dd MMM yyyy').format(endDate) : 'N/A',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.bold,
               )
@@ -589,7 +598,7 @@ class _DeleteFiscalYearDialog extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: RichText(
               text: TextSpan(
-                text: DateFormat('dd MMM yyyy').format(fiscalYear.startDate),
+                text: dateFormat('dd MMM yyyy').format(fiscalYear.startDate),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -602,7 +611,7 @@ class _DeleteFiscalYearDialog extends StatelessWidget {
                     alignment: PlaceholderAlignment.middle,
                   ),
                   TextSpan(
-                      text: DateFormat('dd MMM yyyy').format(fiscalYear.endDate),
+                      text: dateFormat('dd MMM yyyy').format(fiscalYear.endDate),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         fontWeight: FontWeight.bold,
                       )

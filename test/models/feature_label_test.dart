@@ -34,4 +34,16 @@ void main() {
     expect(group.label, 'Dashboards');
     expect(group.children!.single.label, 'Approval Reports');
   });
+
+  test('the server\'s `employee` feature is the Employee List entry', () {
+    final group = _group('employees', 'Employees', {
+      'add-employee': 'Add Employee',
+      'employee': 'Employee',
+    });
+
+    expect(
+      group.children!.map((child) => child.label),
+      containsAllInOrder(['Employee List', 'Add Employee']),
+    );
+  });
 }

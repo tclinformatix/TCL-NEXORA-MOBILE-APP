@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/attendance/employee_regularization_models.dart';
 import '../../models/audit_history_models.dart';
 import '../../services/api_service.dart';
@@ -50,6 +51,7 @@ class EmployeeRegularizationRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     String apiDate(DateTime value) =>
         '${value.year.toString().padLeft(4, '0')}-'
@@ -73,6 +75,7 @@ class EmployeeRegularizationRepository {
       },
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (_isSuccessful(response.statusCode)) {

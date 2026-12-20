@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -9,7 +10,6 @@ import '../../models/utils_paginated_list_model.dart';
 import '../../repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
@@ -17,6 +17,7 @@ import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
 import 'salary_advance_erp_pickers_mixin.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 class SalaryAdvanceManagementProvider extends SafeChangeNotifier
@@ -145,19 +146,17 @@ class SalaryAdvanceManagementProvider extends SafeChangeNotifier
   // ── Statuses / errors ─────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
   String? _historyByIdError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get historyByIdError => _historyByIdError;
 
   // ── Company (filter) ──────────────────────────────────────────────────────
@@ -263,22 +262,15 @@ class SalaryAdvanceManagementProvider extends SafeChangeNotifier
 
   // ── List data ─────────────────────────────────────────────────────────────
 
-  List<SalaryAdvanceListItemModel> _salaryAdvances = const [];
-  List<SalaryAdvanceListItemModel> get salaryAdvances => _salaryAdvances;
+  late final list = PagedList<SalaryAdvanceListItemModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load salary advances',
+  );
+  List<SalaryAdvanceListItemModel> get salaryAdvances => list.items;
 
   String? _searchQuery;
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
 
   // ── Selection mode (bulk disburse) ───────────────────────────────────────
   //
@@ -290,7 +282,7 @@ class SalaryAdvanceManagementProvider extends SafeChangeNotifier
   /// The currently-loaded page's selectable (disbursable) ids — what "Select
   /// All" selects and what the checkbox's "all selected" state is measured
   /// against.
-  List<int> get selectableIds => _salaryAdvances
+  List<int> get selectableIds => list.items
       .where((a) => a.isDisbursable)
       .map((a) => a.id)
       .toList(growable: false);
@@ -341,7 +333,7 @@ class SalaryAdvanceManagementProvider extends SafeChangeNotifier
   double get selectedTotalAmount {
     final ids = selectedIds;
     double total = 0;
-    for (final advance in _salaryAdvances) {
+    for (final advance in list.items) {
       if (ids.contains(advance.id)) {
         total += double.tryParse(advance.advanceAmount) ?? 0;
       }
@@ -349,7 +341,7 @@ class SalaryAdvanceManagementProvider extends SafeChangeNotifier
     return total;
   }
 
-  List<SalaryAdvanceListItemModel> get selectedItems => _salaryAdvances
+  List<SalaryAdvanceListItemModel> get selectedItems => list.items
       .where((a) => selectedIds.contains(a.id))
       .toList(growable: false);
 
@@ -385,7 +377,7 @@ class SalaryAdvanceManagementProvider extends SafeChangeNotifier
     }
     if (success) {
       exitSelectionMode();
-      await fetchSalaryAdvances();
+      await fetchSalaryAdvances(silent: true);
     }
     return success;
   }
@@ -509,8 +501,7 @@ class SalaryAdvanceManagementProvider extends SafeChangeNotifier
     if (id != null) {
       await _loadCompanyScopedData();
     } else {
-      _salaryAdvances = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
     }
   }
@@ -1021,81 +1012,36 @@ class SalaryAdvanceManagementProvider extends SafeChangeNotifier
 
   // ── Pagination ────────────────────────────────────────────────────────────
 
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchSalaryAdvances(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchSalaryAdvances(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchSalaryAdvances(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchSalaryAdvances(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchSalaryAdvances(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchSalaryAdvances(page: 1);
-  }
-
   // ── List CRUD ─────────────────────────────────────────────────────────────
 
-  Future<void> fetchSalaryAdvances({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchSalaryAdvances(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchSalaryAdvances(page: 1);
-      return;
-    }
-    if (_listStatus == DataUiStatus.loading) return;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchSalaryAdvances({bool silent = false}) async {
+    await list.refresh(silent: silent);
+  }
 
-    try {
-      final response = await _repository.fetchSalaryAdvances(
-        companyId: _selectedCompanyId,
-        employeeId: _selectedEmployeeId,
-        status: _selectedStatus,
-        payPeriodId: _selectedPayPeriodId,
-        startDate: _selectedStartDate,
-        endDate: _selectedEndDate,
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      _salaryAdvances = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _listStatus = response.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load salary advances';
-      notifyListeners();
-    } catch (_) {
-      _listStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
+  Future<PageResult<SalaryAdvanceListItemModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchSalaryAdvances(
+      companyId: _selectedCompanyId,
+      employeeId: _selectedEmployeeId,
+      status: _selectedStatus,
+      payPeriodId: _selectedPayPeriodId,
+      startDate: _selectedStartDate,
+      endDate: _selectedEndDate,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   int? _lastCreatedAdvanceId;
@@ -1161,7 +1107,7 @@ class SalaryAdvanceManagementProvider extends SafeChangeNotifier
       );
     }
     if (success) {
-      await fetchSalaryAdvances();
+      await fetchSalaryAdvances(silent: true);
       await _refreshOpenPayPeriodStatistics();
     }
     return success;
@@ -1205,20 +1151,9 @@ class SalaryAdvanceManagementProvider extends SafeChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'employee': _selectedEmployeeId,
       'payPeriod': _selectedPayPeriodId,
@@ -1241,19 +1176,15 @@ class SalaryAdvanceManagementProvider extends SafeChangeNotifier
     _selectedStartDate = state['startDate'] as String?;
     _selectedEndDate = state['endDate'] as String?;
     _searchQuery = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _historyByIdStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
     _historyByIdError = null;
 
     _companies = const [];
@@ -1287,10 +1218,8 @@ class SalaryAdvanceManagementProvider extends SafeChangeNotifier
     _formPayPeriodsEmployeeId = null;
     _lastCreatedAdvanceId = null;
 
-    _salaryAdvances = const [];
+    list.reset();
     _searchQuery = null;
-    _currentPage = null;
-    _totalPages = null;
 
     _historyById = null;
 

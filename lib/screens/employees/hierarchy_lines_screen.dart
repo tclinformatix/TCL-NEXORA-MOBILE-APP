@@ -23,7 +23,7 @@ import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/hierarchy_line_modals.dart';
@@ -47,7 +47,6 @@ class HierarchyLinesScreen extends StatefulWidget {
 }
 
 class _HierarchyLinesScreenState extends State<HierarchyLinesScreen> {
-  final _jumpController = TextEditingController();
   final _searchController = TextEditingController();
 
   // Owned here rather than in the filter drawer, so EntityFilterDropdown keeps
@@ -113,7 +112,6 @@ class _HierarchyLinesScreenState extends State<HierarchyLinesScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _companySearchController.dispose();
     _locationSearchController.dispose();
@@ -325,81 +323,69 @@ class _HierarchyLinesScreenState extends State<HierarchyLinesScreen> {
     return AppShell(
       currentRoute: AppRoutes.employeeHierarchy,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.lines.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: _buildFab(provider),
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              key: const PageStorageKey('employee_hierarchy_lines'),
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  leading: IconButton(
-                    tooltip: 'Back',
-                    onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                  ),
-                  title: 'Reporting Lines',
-                  subtitle: provider.selectedCompany?.name,
-                  actions: _buildAppBarActions(provider),
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        bottom: 8,
-                        top: 6,
-                      ),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: 'Search by employee or manager...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: 'Reporting Line Filters',
-                          color: provider.hasActiveFilters
-                              ? AppTheme.dangerColor
-                              : null,
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: Badge(
-                            isLabelVisible: provider.activeFilterCount > 0,
-                            label: Text('${provider.activeFilterCount}'),
-                            child: const Icon(Icons.filter_alt_rounded),
-                          ),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                key: const PageStorageKey('employee_hierarchy_lines'),
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    leading: IconButton(
+                      tooltip: 'Back',
+                      onPressed: () =>
+                          AppRoutes.navigatorKey.currentState?.pop(),
+                      icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                    ),
+                    title: 'Reporting Lines',
+                    subtitle: provider.selectedCompany?.name,
+                    actions: _buildAppBarActions(provider),
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          bottom: 8,
+                          top: 6,
                         ),
-                        onChanged: (v) => _onSearchChanged(v ?? ''),
-                        maxLines: 1,
+                        child: CustomTextFormField(
+                          controller: _searchController,
+                          hint: 'Search by employee or manager...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffix: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.close_rounded),
+                                )
+                              : null,
+                          suffixIcon: IconButton(
+                            tooltip: 'Reporting Line Filters',
+                            color: provider.hasActiveFilters
+                                ? AppTheme.dangerColor
+                                : null,
+                            onPressed: () =>
+                                Scaffold.of(context).openEndDrawer(),
+                            icon: Badge(
+                              isLabelVisible: provider.activeFilterCount > 0,
+                              label: Text('${provider.activeFilterCount}'),
+                              child: const Icon(Icons.filter_alt_rounded),
+                            ),
+                          ),
+                          onChanged: (v) => _onSearchChanged(v ?? ''),
+                          maxLines: 1,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                ..._body(provider),
-              ],
+                  ..._body(provider),
+                ],
+              ),
             ),
           );
         },
@@ -459,7 +445,7 @@ class _HierarchyLinesScreenState extends State<HierarchyLinesScreen> {
       return [
         EmployeeMessageSliver(
           message: provider.listError ?? 'Failed to load reporting lines',
-          onRetry: () => provider.fetchLines(page: provider.currentPage),
+          onRetry: () => provider.fetchLines(),
         ),
       ];
     }
@@ -558,31 +544,33 @@ class _HierarchyLinesScreenState extends State<HierarchyLinesScreen> {
 
   Widget _buildList(HierarchyLinesProvider provider) {
     final lines = provider.lines;
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: lines.length,
-        itemBuilder: (context, index) {
-          final line = lines[index];
-          return HierarchyLineCard(
-            line: line,
-            onTap: () => openEmployeeReporting(line.employeeId),
-            onViewChart: () => _openChart(provider, line),
-            onEdit: provider.hasUpdatePermission
-                ? () => _openEdit(provider, line)
-                : null,
-            onDeactivate: provider.hasUpdatePermission && line.isActive
-                ? () => _deactivate(provider, line)
-                : null,
-            onDelete: provider.hasDeletePermission
-                ? () => _delete(provider, line)
-                : null,
-            onViewHistory: provider.hasAuditViewPermission
-                ? () => _openHistory(line)
-                : null,
-          );
-        },
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: lines.length,
+          itemBuilder: (context, index) {
+            final line = lines[index];
+            return HierarchyLineCard(
+              line: line,
+              onTap: () => openEmployeeReporting(line.employeeId),
+              onViewChart: () => _openChart(provider, line),
+              onEdit: provider.hasUpdatePermission
+                  ? () => _openEdit(provider, line)
+                  : null,
+              onDeactivate: provider.hasUpdatePermission && line.isActive
+                  ? () => _deactivate(provider, line)
+                  : null,
+              onDelete: provider.hasDeletePermission
+                  ? () => _delete(provider, line)
+                  : null,
+              onViewHistory: provider.hasAuditViewPermission
+                  ? () => _openHistory(line)
+                  : null,
+            );
+          },
+        ),
+        PagedListFooter(list: provider.list),
+      ],
     );
   }
 

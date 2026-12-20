@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/attendance/holiday_models.dart';
@@ -15,6 +14,7 @@ import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/general/show_toast_message.dart';
+import '../../../utils/date_formats.dart';
 
 String holidayEntityDisplay(String name, String? code) {
   return code == null || code.trim().isEmpty ? name : '$name ($code)';
@@ -126,7 +126,7 @@ class _CompanyHolidayFormModalState extends State<CompanyHolidayFormModal> {
   }
 
   String _formatDate(DateTime? value) =>
-      value == null ? '' : DateFormat('yyyy-MM-dd').format(value);
+      value == null ? '' : dateFormat('yyyy-MM-dd').format(value);
 
   void _onLocationSearch() {
     _locationDebounce?.cancel();

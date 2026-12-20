@@ -107,7 +107,9 @@ class _MyRegularizationRequestDetailsScreenState
     if (payload == null || !context.mounted) return;
     final success = await provider.updateRequest(widget.requestId, payload);
     if (!context.mounted || !success) return;
-    await context.read<MyRegularizationRequestProvider>().fetchRequests();
+    await context.read<MyRegularizationRequestProvider>().fetchRequests(
+      silent: true,
+    );
   }
 
   Future<void> _confirmSubmit(BuildContext context) async {
@@ -127,7 +129,9 @@ class _MyRegularizationRequestDetailsScreenState
     final provider = context.read<MyRegularizationRequestDetailsProvider>();
     final success = await provider.submitRequest(widget.requestId);
     if (!context.mounted || !success) return;
-    await context.read<MyRegularizationRequestProvider>().fetchRequests();
+    await context.read<MyRegularizationRequestProvider>().fetchRequests(
+      silent: true,
+    );
   }
 
   Future<void> _confirmDelete(BuildContext context) async {
@@ -144,7 +148,9 @@ class _MyRegularizationRequestDetailsScreenState
     final provider = context.read<MyRegularizationRequestDetailsProvider>();
     final success = await provider.deleteRequest(widget.requestId);
     if (!context.mounted || !success) return;
-    await context.read<MyRegularizationRequestProvider>().fetchRequests();
+    await context.read<MyRegularizationRequestProvider>().fetchRequests(
+      silent: true,
+    );
     AppRoutes.navigatorKey.currentState?.pop();
   }
 
@@ -279,54 +285,54 @@ class _MyRegularizationRequestDetailsTab extends StatelessWidget {
     final provider = context.watch<MyRegularizationRequestDetailsProvider>();
     final details = provider.details;
     return Scaffold(
-        resizeToAvoidBottomInset: false,
-        floatingActionButton: _buildFab(context, provider, details),
-        body: RefreshIndicator(
-          onRefresh: () => provider.fetchDetails(requestId, force: true),
-          child: CustomScrollView(
-            slivers: [
-              if (provider.detailsStatus == DataUiStatus.initial ||
-                  provider.detailsStatus == DataUiStatus.loading)
-                const SliverFillRemaining(
-                  child: GenericSkeletonLoader(itemCount: 3, itemHeight: 210),
-                )
-              else if (provider.detailsStatus == DataUiStatus.error)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        provider.detailsError ?? 'Failed to load details',
-                        textAlign: TextAlign.center,
-                      ),
+      resizeToAvoidBottomInset: false,
+      floatingActionButton: _buildFab(context, provider, details),
+      body: RefreshIndicator(
+        onRefresh: () => provider.fetchDetails(requestId, force: true),
+        child: CustomScrollView(
+          slivers: [
+            if (provider.detailsStatus == DataUiStatus.initial ||
+                provider.detailsStatus == DataUiStatus.loading)
+              const SliverFillRemaining(
+                child: GenericSkeletonLoader(itemCount: 3, itemHeight: 210),
+              )
+            else if (provider.detailsStatus == DataUiStatus.error)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      provider.detailsError ?? 'Failed to load details',
+                      textAlign: TextAlign.center,
                     ),
                   ),
-                )
-              else if (details == null)
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(child: Text('No details available')),
-                )
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-                  sliver: SliverList.list(
-                    children: [
-                      _employeeAttendanceCard(context, provider, details),
-                      const SizedBox(height: 12),
-                      _requestedChangesCard(context, provider, details),
-                      if (_hasApprovalActivity(details)) ...[
-                        const SizedBox(height: 12),
-                        _approvalDetailsCard(context, provider, details),
-                      ],
-                    ],
-                  ),
                 ),
-            ],
-          ),
+              )
+            else if (details == null)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: Text('No details available')),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+                sliver: SliverList.list(
+                  children: [
+                    _employeeAttendanceCard(context, provider, details),
+                    const SizedBox(height: 12),
+                    _requestedChangesCard(context, provider, details),
+                    if (_hasApprovalActivity(details)) ...[
+                      const SizedBox(height: 12),
+                      _approvalDetailsCard(context, provider, details),
+                    ],
+                  ],
+                ),
+              ),
+          ],
         ),
-      );
+      ),
+    );
   }
 
   bool _hasApprovalActivity(EmployeeRegularizationDetailModel details) {
@@ -754,7 +760,7 @@ class _MyRegularizationEditModalState extends State<MyRegularizationEditModal> {
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
         ),
         child: CustomScrollView(
           slivers: [

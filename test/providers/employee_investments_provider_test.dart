@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/investmentManagement/investment_models.dart';
@@ -83,6 +84,7 @@ class _FakeRepository implements EmployeeInvestmentRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     listCalls.add({
       'companyId': companyId,
@@ -223,15 +225,6 @@ void main() {
 
     provider.clearFormEmployees();
     expect(provider.formEmployees, isEmpty);
-  });
-
-  test('changing the page size goes back to page one', () async {
-    await provider.fetchUtils();
-
-    await provider.changePageSize(50);
-
-    expect(provider.pageSize, 50);
-    expect(repository.listCalls.last['page'], 1);
   });
 
   testWidgets('createInvestment sends the form data and returns the new id', (

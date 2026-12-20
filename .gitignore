@@ -60,3 +60,7 @@ app.*.map.json
 
 # Release packages (packaging/)
 /dist/
+claude-tasks/
+
+# Kotlin compiler sessions
+/android/.kotlin/

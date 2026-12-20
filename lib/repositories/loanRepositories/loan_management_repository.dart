@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/loan/loan_details_models.dart';
 import '../../models/loan/loan_management_models.dart';
@@ -75,6 +76,7 @@ class LoanManagementRepository extends SalaryAdvanceRepositoryBase
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final json = await getJson(
       ApiEndpoints.loanManagementFetch,
@@ -92,6 +94,7 @@ class LoanManagementRepository extends SalaryAdvanceRepositoryBase
         'page_size': pageSize,
       },
       failureMessage: 'Failed to fetch loans',
+      cancelToken: cancelToken,
     );
     return LoanListResponseModel.fromJson(json);
   }

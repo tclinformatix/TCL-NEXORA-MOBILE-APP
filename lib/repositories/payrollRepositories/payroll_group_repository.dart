@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/payroll/payroll_group_models.dart';
 import '../../services/api_service.dart';
@@ -70,6 +71,7 @@ class PayrollGroupRepository {
     bool? isActive,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       ApiEndpoints.payrollGroupFetch,
@@ -82,6 +84,7 @@ class PayrollGroupRepository {
       },
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (!_isSuccess(response.statusCode)) {

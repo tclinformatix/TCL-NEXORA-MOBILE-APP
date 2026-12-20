@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:file_saver/file_saver.dart';
 
 import '../../models/audit_history_models.dart';
@@ -156,10 +157,12 @@ class EmployeeRepository extends EmployeeDownloadingRepositoryBase
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return EmployeePage.fromJson(
       await getJson(
         ApiEndpoints.employeesFetch,
+        cancelToken: cancelToken,
         queryParams: {
           'company_id': companyId,
           'location_id': ?locationId,

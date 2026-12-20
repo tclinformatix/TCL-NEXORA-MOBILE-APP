@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/audit_history_models.dart';
@@ -8,7 +9,6 @@ import '../../models/utils_paginated_list_model.dart';
 import '../../repositories/messFoodingRepositories/mess_fooding_header_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
@@ -18,6 +18,7 @@ import 'mess_fooding_messages.dart';
 import 'mess_fooding_permissions_mixin.dart';
 import '../../routes/navigation_restorable.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
+import '../common/paged_list.dart';
 
 /// Mess Fooding Management's list: the headers (one per mess fooding and pay
 /// period) of a company, filtered by mess fooding, pay period and status, with
@@ -76,14 +77,12 @@ class MessFoodingHeaderProvider extends SafeChangeNotifier
   // ── Statuses / errors ─────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   String? _utilsError;
-  String? _listError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
 
   // ── Filters ───────────────────────────────────────────────────────────────
 
@@ -141,24 +140,14 @@ class MessFoodingHeaderProvider extends SafeChangeNotifier
 
   // ── List data ─────────────────────────────────────────────────────────────
 
-  List<MessFoodingHeaderModel> _headers = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
+  late final list = PagedList<MessFoodingHeaderModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load mess fooding headers',
+  );
 
-  /// Bumped per list request (and on reset): only the latest one may land.
-  int _listToken = 0;
-
-  List<MessFoodingHeaderModel> get headers => _headers;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  List<MessFoodingHeaderModel> get headers => list.items;
 
   // ── Utils / company selection ─────────────────────────────────────────────
 
@@ -216,9 +205,7 @@ class MessFoodingHeaderProvider extends SafeChangeNotifier
     if (id != null) {
       await Future.wait([_loadScopedFilters(), fetchHeaders()]);
     } else {
-      _listToken++;
-      _headers = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
     }
   }
@@ -349,97 +336,45 @@ class MessFoodingHeaderProvider extends SafeChangeNotifier
 
   // ── Pagination ────────────────────────────────────────────────────────────
 
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchHeaders(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchHeaders(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchHeaders(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchHeaders(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchHeaders(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchHeaders(page: 1);
-  }
-
   // ── List ──────────────────────────────────────────────────────────────────
 
-  Future<void> fetchHeaders({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchHeaders(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchHeaders(page: 1);
-      return;
-    }
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
-
-    final token = ++_listToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchHeaders(
-        companyId: companyId,
-        messFoodingId: _selectedMessFoodingId,
-        payPeriodId: _selectedPayPeriodId,
-        status: _selectedStatus,
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (token != _listToken) return;
-      _headers = response.results;
-      _currentPage = response.page.currentPage;
-      _totalPages = response.page.totalPages;
-      _listStatus = response.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-      _pruneSelection();
-      notifyListeners();
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load mess fooding headers';
-      notifyListeners();
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = messFoodingNetworkError;
-      notifyListeners();
-    }
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchHeaders({bool silent = false}) async {
+    if (_selectedCompanyId == null) return;
+    await list.refresh(silent: silent);
+    // Still loading when a newer read took over: that one does it.
+    if (list.status != DataUiStatus.loading) _pruneSelection();
   }
 
-  /// Reloads the page on screen. The details page calls this after a change,
-  /// since the two providers share no state; [afterDelete] steps back one page
-  /// when the deleted header was the only row on a later page (the backend
-  /// answers 404 for a page past the end).
-  Future<void> refreshList({bool afterDelete = false}) async {
+  Future<PageResult<MessFoodingHeaderModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchHeaders(
+      companyId: _selectedCompanyId!,
+      messFoodingId: _selectedMessFoodingId,
+      payPeriodId: _selectedPayPeriodId,
+      status: _selectedStatus,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.page.count,
+      totalPages: response.page.totalPages,
+    );
+  }
+
+  /// Reads the loaded rows again and keeps the place on screen. The details
+  /// provider shares no state with this one, so its screen calls this after a
+  /// change there.
+  Future<void> refreshList() async {
     if (_selectedCompanyId == null) return;
-    final page = _currentPage ?? 1;
-    final emptiesPage = afterDelete && _headers.length == 1 && page > 1;
-    await fetchHeaders(page: emptiesPage ? page - 1 : page);
+    await fetchHeaders(silent: true);
   }
 
   // ── Selection mode (bulk submit / finalize) ───────────────────────────────
@@ -465,7 +400,7 @@ class MessFoodingHeaderProvider extends SafeChangeNotifier
       (hasFinalizePermission && header.canFinalize);
 
   /// The loaded page's selectable ids - what "Select All" selects.
-  List<int> get selectableIds => _headers
+  List<int> get selectableIds => list.items
       .where(isItemSelectable)
       .map((header) => header.id)
       .toList(growable: false);
@@ -522,7 +457,7 @@ class MessFoodingHeaderProvider extends SafeChangeNotifier
   /// The selected headers a bulk submit applies to - a ticked row is one the
   /// user can move on, but only a draft can be submitted.
   List<MessFoodingHeaderModel> get submitRows => [
-    for (final header in _headers)
+    for (final header in list.items)
       if (selectedIds.contains(header.id) &&
           hasSubmitPermission &&
           header.canSubmit)
@@ -530,7 +465,7 @@ class MessFoodingHeaderProvider extends SafeChangeNotifier
   ];
 
   List<MessFoodingHeaderModel> get finalizeRows => [
-    for (final header in _headers)
+    for (final header in list.items)
       if (selectedIds.contains(header.id) &&
           hasFinalizePermission &&
           header.canFinalize)
@@ -581,7 +516,7 @@ class MessFoodingHeaderProvider extends SafeChangeNotifier
     _bulkRunning = false;
     if (result != null) {
       exitSelectionMode();
-      await fetchHeaders(page: _currentPage);
+      await fetchHeaders(silent: true);
     } else {
       notifyListeners();
     }
@@ -662,7 +597,7 @@ class MessFoodingHeaderProvider extends SafeChangeNotifier
       CustomToast.showToast(messFoodingNetworkError, type: ToastType.error);
     }
     // The newest header sorts first.
-    if (created != null) await fetchHeaders(page: 1);
+    if (created != null) await fetchHeaders();
     return created;
   }
 
@@ -674,20 +609,9 @@ class MessFoodingHeaderProvider extends SafeChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'messFooding': _selectedMessFoodingId,
       'payPeriod': _selectedPayPeriodId,
@@ -703,24 +627,19 @@ class MessFoodingHeaderProvider extends SafeChangeNotifier
     _selectedPayPeriodId = state['payPeriod'] as int?;
     _selectedStatus = state['status'] as String?;
     _searchQuery = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
-    _listToken++;
     resetPermissions();
     clearHistoryById();
     resetSelectionMode();
     _bulkRunning = false;
 
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
 
     _companies = const [];
     _statuses = defaultMessFoodingStatuses;
@@ -732,9 +651,7 @@ class MessFoodingHeaderProvider extends SafeChangeNotifier
     _filterMessFoodings.reset();
     _filterPayPeriods.reset();
 
-    _headers = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
 
     notifyListeners();
   }

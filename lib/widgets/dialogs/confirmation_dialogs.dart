@@ -115,9 +115,9 @@ class ActionConfirmationDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return AlertDialog(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.9,
-        maxWidth: MediaQuery.of(context).size.width * 0.95,
-        minWidth: MediaQuery.of(context).size.width * 0.65,
+        maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+        maxWidth: MediaQuery.sizeOf(context).width * 0.95,
+        minWidth: MediaQuery.sizeOf(context).width * 0.65,
       ),
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       // icon: const Icon(Icons.check_circle_outline_rounded, size: 48),

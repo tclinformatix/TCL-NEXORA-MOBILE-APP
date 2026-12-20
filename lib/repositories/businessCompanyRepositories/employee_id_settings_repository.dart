@@ -149,6 +149,7 @@ class EmployeeIdSettingsRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final params = <String, dynamic>{
       'company_id': companyId,
@@ -164,6 +165,7 @@ class EmployeeIdSettingsRepository {
       queryParams: params,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     return EmployeeIdSettingsListResponseModel.fromJson(
       _body(response, 'Failed to fetch employee ID settings'),

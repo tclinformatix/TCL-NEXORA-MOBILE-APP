@@ -336,7 +336,7 @@ void main() {
       expect(query['company_id'], 7);
       expect(query['location_id'], isNull);
       expect(query['search'], isNull);
-      expect(query['page_size'], 20);
+      expect(query['page_size'], 30);
     });
 
     testWidgets('says so when there are none', (tester) async {
@@ -1315,7 +1315,7 @@ void main() {
         final query = fakes.collection.listQueries.last;
         expect(query['header_id'], 1);
         expect(query['company_id'], 7);
-        expect(query['page_size'], 20);
+        expect(query['page_size'], 30);
       });
 
       testWidgets('adding one sends the picked employee and the amount', (

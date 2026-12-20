@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -20,13 +19,14 @@ import '../modals/loan_form_modal.dart';
 import 'loan_calculator_widgets.dart';
 import 'loan_form_widgets.dart';
 import 'loan_utils.dart';
+import '../../../utils/date_formats.dart';
 
 // The two tabs that pick from a company's own records: whether an employee
 // qualifies for a loan type, and what it would cost to settle a running loan
 // today. Both read the calculator's own lookups (`calculator/utils/`), scoped to
 // a company chosen in the tab (the Installment and Schedule tabs need none).
 
-String _dateParam(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+String _dateParam(DateTime d) => dateFormat('yyyy-MM-dd').format(d);
 
 /// The company picker both tabs open with. Its pick is the provider's, so the
 /// two tabs always agree.

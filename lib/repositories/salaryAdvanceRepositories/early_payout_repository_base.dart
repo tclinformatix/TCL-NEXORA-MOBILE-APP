@@ -122,6 +122,7 @@ abstract class EarlyPayoutRepositoryBase {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return MyEarlyPayoutListResponse.fromJson(
       await getJson(
@@ -137,6 +138,7 @@ abstract class EarlyPayoutRepositoryBase {
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch early payouts',
+        cancelToken: cancelToken,
       ),
     );
   }
@@ -212,12 +214,14 @@ abstract class EarlyPayoutRepositoryBase {
     String endpoint, {
     Map<String, dynamic>? queryParams,
     required String failureMessage,
+    CancelToken? cancelToken,
   }) async {
     final response = await apiService.get(
       endpoint,
       queryParams: queryParams,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     return decodeOrThrow(response, failureMessage);
   }

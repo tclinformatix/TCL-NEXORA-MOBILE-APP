@@ -24,8 +24,6 @@ Future<FakeMyLoanRepository> _open(
   WidgetTester tester, {
   FakeMyLoanRepository? repository,
   Set<String> denied = const {},
-  // `KpiGrid` sizes its tiles from the pixel ratio (2.875 is its baseline), so
-  // the totals sheet is only laid out as on a phone at a phone's ratio.
   double pixelRatio = 1,
 }) async {
   tester.view.physicalSize = Size(420 * pixelRatio, 2400 * pixelRatio);
@@ -99,9 +97,8 @@ void main() {
   testWidgets('the summary action opens what is owed and what is next', (
     tester,
   ) async {
-    // The test font is far wider than the real one, so the KPI tiles' text
-    // overflows their fixed-ratio cells here; that layout is the tiles' own
-    // concern (any other error still fails).
+    // The test font is far wider than the real one, so a row of text can
+    // overflow here (any other error still fails).
     final onError = FlutterError.onError;
     FlutterError.onError = (details) {
       if (details.exceptionAsString().contains('overflowed')) return;

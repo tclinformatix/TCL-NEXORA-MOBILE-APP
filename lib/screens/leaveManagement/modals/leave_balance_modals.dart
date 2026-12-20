@@ -10,14 +10,9 @@ import '../../../widgets/filters/entity_filter_dropdown.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/general/show_toast_message.dart';
+import '../../../utils/number_text.dart';
 
-String _numberText(double value) {
-  if (value == value.truncateToDouble()) return value.toInt().toString();
-  return value
-      .toStringAsFixed(2)
-      .replaceFirst(RegExp(r'0+$'), '')
-      .replaceFirst(RegExp(r'\.$'), '');
-}
+String _numberText(double value) => trimTrailingZeros(value);
 
 num _numberPayload(double value) =>
     value == value.truncateToDouble() ? value.toInt() : value;

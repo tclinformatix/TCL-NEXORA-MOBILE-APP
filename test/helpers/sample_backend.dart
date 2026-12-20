@@ -16,22 +16,23 @@ import 'tax_management_fixtures.dart' show manualTaxJson, taxBracketJson;
 import 'working_location_transfer_fixtures.dart'
     show transferDetailJson, transferListJson;
 
+/// The fixture files' text by path, for a device, which has no copy of the
+/// test folder: set it before [sampleAnswers] is first read.
+Map<String, String>? fixtureTexts;
+
+String _fixture(String path) =>
+    fixtureTexts?[path] ?? File(path).readAsStringSync();
+
 /// The answers the repository tests read, by endpoint (ids as `{id}`), from
 /// test/fixtures/sample_backend.json (tool/build_sample_backend.dart).
 final Map<String, Object?> sampleAnswers = () {
   final recorded =
-      (jsonDecode(File('test/fixtures/sample_backend.json').readAsStringSync())
-              as Map)
+      (jsonDecode(_fixture('test/fixtures/sample_backend.json')) as Map)
           .cast<String, Object?>();
   // Where a test answered with next to nothing, an answer built from the model the
   // app reads it into (tool/synthesize_samples.py).
   final synthesized =
-      (jsonDecode(
-                File(
-                  'test/fixtures/synthesized_backend.json',
-                ).readAsStringSync(),
-              )
-              as Map)
+      (jsonDecode(_fixture('test/fixtures/synthesized_backend.json')) as Map)
           .cast<String, Object?>();
   return {...recorded, ...synthesized, ..._byHand};
 }();
@@ -74,8 +75,60 @@ const Map<String, Object?> _choices = {
   ],
 };
 
+Map<String, Object?> _account(
+  String id,
+  String code,
+  String name, {
+  String type = 'ASSET',
+  String? parent,
+  bool children = false,
+}) => {
+  'id': id,
+  'code': code,
+  'name': name,
+  'account_type': type,
+  'normal_balance': type == 'ASSET' || type == 'EXPENSE' ? 'DEBIT' : 'CREDIT',
+  'parent': parent,
+  'parent_name': null,
+  'coa_entity_type': '',
+  'coa_entity_id': '',
+  'coa_entity_name': '',
+  'reference_id': '',
+  'description': '',
+  'is_active': true,
+  'is_header': children,
+  'has_children': children,
+  'is_match': false,
+};
+
+final List<Object?> _coaChildren = [
+  _account('a-11', '1100', 'Cash and Bank', parent: 'a-1', children: true),
+  _account('a-12', '1200', 'Accounts Receivable', parent: 'a-1'),
+];
+
 /// Answers neither the tests nor the models give.
 final Map<String, Object?> _byHand = {
+  'GET /api/accounting/accounting-utils/account/utils/': {
+    'companies': [
+      {'id': 'c-1', 'company_name': 'TCL', 'company_short_name': 'TCL'},
+    ],
+    'account_types': ['Asset', 'Liability', 'Equity', 'Income', 'Expense'],
+  },
+  'GET /api/accounting/account/get-accounts/': {
+    'mother_coa': [
+      _account('a-1', '1000', 'Assets', children: true),
+      _account('a-2', '2000', 'Liabilities', type: 'LIABILITY', children: true),
+      _account('a-4', '4000', 'Income', type: 'INCOME'),
+    ],
+    'entity_coa': <String, Object?>{},
+  },
+  'GET /api/accounting/account/search-accounts/': [
+    _account('a-1', '1000', 'Assets', children: true),
+    {
+      ..._account('a-11', '1100', 'Cash and Bank', parent: 'a-1'),
+      'is_match': true,
+    },
+  ],
   'GET /api/requisition-management/requisition-management-utils/informations/utils/':
       {
         'companies': [_company],
@@ -557,6 +610,25 @@ void serveSampleData(
     if (r.path.endsWith('/role/fetch-all/') &&
         !r.uri.queryParameters.containsKey('page')) {
       return FakeResponse(200, changed((sampleAnswers[key] as Map)['results']));
+    }
+    // A node's children come as a plain list; the roots, grouped.
+    if (r.path.endsWith('/accounting/account/get-accounts/') &&
+        r.uri.queryParameters.containsKey('parent_id')) {
+      return FakeResponse(
+        200,
+        changed(
+          r.uri.queryParameters['parent_id'] == 'a-1'
+              ? _coaChildren
+              : [
+                  _account(
+                    '${r.uri.queryParameters['parent_id']}-1',
+                    '9999',
+                    'Petty Cash',
+                    parent: r.uri.queryParameters['parent_id'],
+                  ),
+                ],
+        ),
+      );
     }
     if (sampleAnswers.containsKey(key)) {
       sampleHits.add(key);

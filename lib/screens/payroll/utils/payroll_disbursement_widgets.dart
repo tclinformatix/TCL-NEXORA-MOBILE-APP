@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/charts/app_charts.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
-import '../../../widgets/general/pagination_navigation_widget.dart';
 import 'payroll_disbursement_utils.dart';
 
 /// How far a run's disbursement has got, as one stacked bar.
@@ -65,48 +64,54 @@ class PayrollProgressSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 2,
       children: [
-        [paidTotal, heldAmount, remaining].where((e) => e > 0).isNotEmpty ?
-        AppStackedBarChart(
-          fallbackColor: Colors.grey,
-          height: compact ? 20 : 34,
-          barHeight: compact ? 10 : 16,
-          showLegend: !compact,
-          forceEmpty: false,
-          // emptyLabel: 'Nothing to pay',
-          valueFormatter: (v) => payrollMoney(v),
-          data: data,
-        ) : Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            spacing: 4,
-            children: [
-              LinearProgressIndicator(
-                borderRadius: BorderRadius.circular(6),
-                value: 0,
-                minHeight: 10,
-                // color: Colors.blueGrey,
-                // backgroundColor: Colors.blueGrey,
-              ),
+        [paidTotal, heldAmount, remaining].where((e) => e > 0).isNotEmpty
+            // On a list card a tap on the bar must open the card: the chart
+            // would keep it for its tooltip.
+            ? IgnorePointer(
+                ignoring: compact,
+                child: AppStackedBarChart(
+                  fallbackColor: Colors.grey,
+                  height: compact ? 20 : 34,
+                  barHeight: compact ? 10 : 16,
+                  showLegend: !compact,
+                  forceEmpty: false,
+                  // emptyLabel: 'Nothing to pay',
+                  valueFormatter: (v) => payrollMoney(v),
+                  data: data,
+                ),
+              )
+            : Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 4,
+                  children: [
+                    LinearProgressIndicator(
+                      borderRadius: BorderRadius.circular(6),
+                      value: 0,
+                      minHeight: 10,
+                      // color: Colors.blueGrey,
+                      // backgroundColor: Colors.blueGrey,
+                    ),
 
-              if (!compact)...[
-                ChartLegend(
-                    data: data,
-                    fallbackColor: Colors.grey,
-                    valueFormatter:  (v) => payrollMoney(v)
-                )
-              ],
-            ],
-          ),
-        ),
-        if (!compact) const SizedBox(height: 6,),
+                    if (!compact) ...[
+                      ChartLegend(
+                        data: data,
+                        fallbackColor: Colors.grey,
+                        valueFormatter: (v) => payrollMoney(v),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+        if (!compact) const SizedBox(height: 6),
         Text(
           [
             [paidTotal, heldAmount, remaining].where((e) => e > 0).isNotEmpty
                 ? '${percent.toStringAsFixed(0)}% paid'
                 : 'Nothing to pay',
-            ...notes
+            ...notes,
           ].join('  •  '),
           style: labelStyle,
         ),
@@ -204,59 +209,6 @@ class _PayrollSearchBarState extends State<PayrollSearchBar> {
         onChanged: (v) => _changed(v ?? ''),
         maxLines: 1,
       ),
-    );
-  }
-}
-
-/// [PaginationNavigationWidget] over the page position a
-/// [PayrollPagedList] keeps, so a tab wires five callbacks once.
-class PayrollPageBar extends StatefulWidget {
-  final int currentPage;
-  final int totalPages;
-  final int pageSize;
-  final bool isLoading;
-  final ValueChanged<int> onGoToPage;
-  final ValueChanged<int> onPageSizeChanged;
-
-  const PayrollPageBar({
-    super.key,
-    required this.currentPage,
-    required this.totalPages,
-    required this.pageSize,
-    required this.isLoading,
-    required this.onGoToPage,
-    required this.onPageSizeChanged,
-  });
-
-  @override
-  State<PayrollPageBar> createState() => _PayrollPageBarState();
-}
-
-class _PayrollPageBarState extends State<PayrollPageBar> {
-  final TextEditingController _jump = TextEditingController();
-
-  @override
-  void dispose() {
-    _jump.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return PaginationNavigationWidget(
-      currentPage: widget.currentPage,
-      totalPages: widget.totalPages,
-      pageSize: widget.pageSize,
-      canGoPrevious: widget.currentPage > 1,
-      canGoNext: widget.currentPage < widget.totalPages,
-      onPrevious: () => widget.onGoToPage(widget.currentPage - 1),
-      onNext: () => widget.onGoToPage(widget.currentPage + 1),
-      onFirst: () => widget.onGoToPage(1),
-      onLast: () => widget.onGoToPage(widget.totalPages),
-      jumpToPage: widget.onGoToPage,
-      onPageSizeChanged: widget.onPageSizeChanged,
-      isLoading: widget.isLoading,
-      jumpController: _jump,
     );
   }
 }

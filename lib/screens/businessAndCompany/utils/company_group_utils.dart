@@ -1,8 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/app_theme.dart';
+import '../../../utils/decode_size.dart';
+import '../../../utils/date_formats.dart';
 
 /// "Dhaka, Bangladesh" from the stored city and the country's display name;
 /// either part may be missing, and `null` when both are.
@@ -16,12 +17,12 @@ String? formatHeadquarters({String? city, String? countryName}) {
 
 /// `Apr 02, 2018` for a calendar date (the founded date), `—` when absent.
 String formatCompanyGroupDate(DateTime? date) =>
-    date == null ? '—' : DateFormat('MMM dd, yyyy').format(date);
+    date == null ? '—' : dateFormat('MMM dd, yyyy').format(date);
 
 /// `Apr 02, 2018  09:30 AM` for a moment (created / updated), `—` when absent.
 String formatCompanyGroupDateTime(DateTime? dateTime) => dateTime == null
     ? '—'
-    : DateFormat('MMM dd, yyyy  hh:mm a').format(dateTime.toLocal());
+    : dateFormat('MMM dd, yyyy  hh:mm a').format(dateTime.toLocal());
 
 // ── Website ─────────────────────────────────────────────────────────────────
 
@@ -88,6 +89,7 @@ class CompanyGroupLogo extends StatelessWidget {
           ? fallback
           : CachedNetworkImage(
               imageUrl: address,
+              memCacheWidth: DecodeSize.of(context, size),
               width: size,
               height: size,
               fit: BoxFit.contain,

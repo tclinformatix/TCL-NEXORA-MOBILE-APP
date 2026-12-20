@@ -1,7 +1,9 @@
+import 'dart:async';
 
 import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_app_minimizer_plus/flutter_app_minimizer_plus.dart';
@@ -18,15 +20,18 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/loaders/skeleton/app_shell_drawer_skeleton_loader.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/utils/open_external.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/feature_models.dart';
 import '../providers/authProviders/auth_provider.dart';
 import '../routes/app_routes.dart';
 import '../routes/feature_registry.dart';
+import '../services/notification_service.dart';
 import '../services/platform_capabilities.dart';
 import '../utils/common_primitives.dart';
 import 'nexoraAi/utils/nexora_ai_access.dart';
 import '../widgets/loaders/image_spinner.dart';
+import '../utils/decode_size.dart';
 
 /// Horizontal offset (from the drawer's left edge) at which a primary
 /// item's leading icon is centered. Child items align their left guide
@@ -65,13 +70,34 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
+/// The frosted look behind a drawer.
+///
+/// The blur is drawn again on every frame the drawer moves. Linux and Windows
+/// often draw without a graphics card, so they get a nearly solid fill.
+class _DrawerBackdrop extends StatelessWidget {
+  final Widget child;
+
+  const _DrawerBackdrop({required this.child});
+
+  @override
+  Widget build(BuildContext context) => switch (defaultTargetPlatform) {
+    TargetPlatform.linux || TargetPlatform.windows => ColoredBox(
+      color: Theme.of(context).colorScheme.surface.withAlpha(235),
+      child: child,
+    ),
+    _ => BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+      child: child,
+    ),
+  };
+}
+
 class _AppShellState extends State<AppShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   Widget? _buildEndDrawer(BuildContext context) {
     return widget.endDrawer != null ? Drawer(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+      child: _DrawerBackdrop(
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -97,6 +123,8 @@ class _AppShellState extends State<AppShell> {
       final isSuperUser = authProvider.currentUser?.isSuperUser ?? false;
       if (userId != null && userId.isNotEmpty) {
         Future.microtask(() => permissionsProvider.ensureLoaded(userId: userId, isSuperUser: isSuperUser, force: true));
+        // Null where a test shows a page on its own.
+        unawaited(context.read<NotificationService?>()?.requestPermissionsOnce());
       }
     });
     super.initState();
@@ -105,7 +133,11 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     // final authProvider = context.read<AuthProvider>();
-    final permissionsProvider = context.watch<PermissionsProvider>();
+    // Every page sits in this shell: rebuild only for what it shows.
+    context.select<PermissionsProvider, Object?>(
+      (p) => (p.featureDataUiStatus, p.featurePermissionsErrorMessage),
+    );
+    final permissionsProvider = context.read<PermissionsProvider>();
 
     // final userId = authProvider.currentUser?.username;
     // final isSuperUser = authProvider.currentUser?.isSuperUser ?? false;
@@ -311,7 +343,7 @@ class _AppShellState extends State<AppShell> {
               ),
               bottomNavigationBar: widget.bottomNavBar != null ? Padding(
                 padding: EdgeInsets.only(
-                  bottom: MediaQuery.of(context).viewInsets.bottom
+                  bottom: MediaQuery.viewInsetsOf(context).bottom
                 ),
                 child: widget.bottomNavBar,
               ) : null,
@@ -824,11 +856,13 @@ class _AppDrawerState extends State<AppDrawer> {
     Widget networkLogo(String imageUrl, {String? fallbackUrl}) {
       return CachedNetworkImage(
         imageUrl: imageUrl,
+        memCacheWidth: DecodeSize.of(context, 40),
         fit: BoxFit.contain,
         placeholder: (_, _) => fallback(),
         errorWidget: (_, _, _) => fallbackUrl != null
             ? CachedNetworkImage(
                 imageUrl: fallbackUrl,
+                memCacheWidth: DecodeSize.of(context, 40),
                 fit: BoxFit.contain,
                 errorWidget: (_, _, _) => fallback(),
               )
@@ -892,7 +926,9 @@ class _AppDrawerState extends State<AppDrawer> {
   /// the drawer does.
   Widget _buildQuickActions(BuildContext context) {
     final theme = context.watch<ThemeProvider?>();
-    final unread = context.watch<NotificationsProvider?>()?.unreadCount ?? 0;
+    final unread = context.select<NotificationsProvider?, int>(
+      (p) => p?.unreadCount ?? 0,
+    );
     final dark = theme?.isDarkMode ?? false;
     final onNotifications = widget.currentRoute == AppRoutes.notifications;
     final onSettings = widget.currentRoute == AppRoutes.settings;
@@ -986,6 +1022,7 @@ class _AppDrawerState extends State<AppDrawer> {
               ? initialsAvatar()
               : CachedNetworkImage(
                   imageUrl: photoUrl,
+                  memCacheWidth: DecodeSize.coverWidth(context, 46),
                   fit: BoxFit.cover,
                   placeholder: (_, _) => initialsAvatar(),
                   errorWidget: (_, _, _) => initialsAvatar(),
@@ -1231,8 +1268,7 @@ class _AppDrawerState extends State<AppDrawer> {
       width: (MediaQuery.sizeOf(context).width * 0.75)
           .clamp(250.0, 380.0)
           .toDouble(),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+      child: _DrawerBackdrop(
         // The drawer lies over whatever the screen did to the status bar.
         child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: AppTheme.statusBarStyle(Theme.of(context).brightness),
@@ -1310,6 +1346,7 @@ class _AboutAppDialogState extends State<AboutAppDialog> {
       isLoading = true;
     });
     PackageInfo packageInfo = await PackageInfo.fromPlatform();
+    if (!mounted) return;
     appName = packageInfo.appName;
     version = packageInfo.version;
     buildNumber = packageInfo.buildNumber;
@@ -1319,11 +1356,8 @@ class _AboutAppDialogState extends State<AboutAppDialog> {
     });
   }
 
-  Future<void> _launchUrl(Uri url) async {
-    if (!await launchUrl(url)) {
-      throw Exception('Could not launch $url');
-    }
-  }
+  Future<void> _launchUrl(Uri url) =>
+      openExternal(url, mode: LaunchMode.platformDefault);
 
   @override
   void initState() {

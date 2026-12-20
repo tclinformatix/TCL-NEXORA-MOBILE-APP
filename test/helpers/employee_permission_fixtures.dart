@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/permissions/employee_access_models.dart';
@@ -293,6 +294,7 @@ class FakeEmployeeRepository extends Fake
   Future<BulkOperationPage> fetchOperations({
     int page = 1,
     int pageSize = 10,
+    CancelToken? cancelToken,
   }) async => const BulkOperationPage(
     count: 1,
     results: [

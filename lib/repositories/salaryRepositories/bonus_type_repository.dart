@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/salary/bonus_type_models.dart';
 import '../../models/salary/salary_type_common_models.dart';
@@ -63,6 +64,7 @@ class BonusTypeRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final params = <String, dynamic>{
       'company_id': companyId,
@@ -81,6 +83,7 @@ class BonusTypeRepository {
       queryParams: params,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
 
     final decoded = _apiService.safeDecode(response.data);

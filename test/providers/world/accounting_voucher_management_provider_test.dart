@@ -34,12 +34,7 @@ void main() {
     await w.attempt(() => p.selectVoucherStatus('pending'));
     await w.attempt(() => p.clearFilters());
     await w.attempt(() => p.fetchVouchers());
-    await w.attempt(() => p.goToFirstPage());
-    await w.attempt(() => p.goToPreviousPage());
-    await w.attempt(() => p.goToNextPage());
-    await w.attempt(() => p.goToLastPage());
-    await w.attempt(() => p.jumpToPage(1));
-    await w.attempt(() => p.changePageSize(1));
+    await w.attempt(() => p.list.loadMore());
     await w.attempt(() => p.archiveVoucherEntry('1'));
     await w.attempt(() => p.createVoucherEntry(data: const {}));
     await w.attempt(

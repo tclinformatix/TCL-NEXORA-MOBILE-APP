@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
@@ -26,7 +25,7 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/selection_mode_widgets.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
@@ -39,6 +38,7 @@ import 'modals/loan_overview_modal.dart';
 import 'modals/loan_pay_period_modal.dart';
 import 'utils/loan_utils.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 /// Loan Management: every loan of a company — filtered, searched and paged —
 /// with create, delete, audit history, bulk disburse, the company's Loan
@@ -56,7 +56,6 @@ class LoanManagementScreen extends StatefulWidget {
 }
 
 class _LoanManagementScreenState extends State<LoanManagementScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
 
   final TextEditingController _filterCompanySearchController =
@@ -128,7 +127,6 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _filterCompanySearchController.dispose();
     _filterEmployeeSearchController.dispose();
@@ -379,23 +377,6 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
     return AppShell(
       currentRoute: AppRoutes.loanManagement,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.loans.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: isSelecting
           ? BulkActionBar(
               actions: [
@@ -413,157 +394,166 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: isSelecting
-                      ? '${provider.selectedCount} Selected'
-                      : 'Loan Management',
-                  subtitle: isSelecting ? null : provider.selectedCompany?.name,
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: Size.fromHeight(
-                      kToolbarHeight + 6 + (isSelecting ? 28 : 0),
-                    ),
-                    child: Column(
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.only(
-                            left: 16,
-                            right: 16,
-                            bottom: isSelecting ? 4 : 8,
-                            top: 6,
-                          ),
-                          child: CustomTextFormField(
-                            controller: _searchController,
-                            hint: 'Search employee, loan type, status...',
-                            prefixIcon: const Icon(Icons.search_rounded),
-                            suffix: _searchController.text.isNotEmpty
-                                ? IconButton(
-                                    onPressed: _clearSearch,
-                                    icon: const Icon(Icons.close_rounded),
-                                  )
-                                : null,
-                            suffixIcon: IconButton(
-                              tooltip: 'Loan Filters',
-                              onPressed: () =>
-                                  Scaffold.of(context).openEndDrawer(),
-                              icon: Badge(
-                                isLabelVisible: provider.activeFilterCount > 0,
-                                label: Text('${provider.activeFilterCount}'),
-                                child: const Icon(Icons.filter_alt_rounded),
-                              ),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: isSelecting
+                        ? '${provider.selectedCount} Selected'
+                        : 'Loan Management',
+                    subtitle: isSelecting
+                        ? null
+                        : provider.selectedCompany?.name,
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: Size.fromHeight(
+                        kToolbarHeight + 6 + (isSelecting ? 28 : 0),
+                      ),
+                      child: Column(
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.only(
+                              left: 16,
+                              right: 16,
+                              bottom: isSelecting ? 4 : 8,
+                              top: 6,
                             ),
-                            onChanged: (v) => _onSearchChanged(v ?? ''),
-                            maxLines: 1,
-                          ),
-                        ),
-                        if (isSelecting)
-                          SelectionModeBar(
-                            selectedCount: provider.selectedCount,
-                            selectableCount: provider.selectableIds.length,
-                            onToggleSelectAll: provider.toggleSelectAll,
-                            onCancel: provider.exitSelectionMode,
-                          ),
-                      ],
-                    ),
-                  ),
-                  actions: isSelecting
-                      ? const []
-                      : [
-                          if (provider.hasViewPermission &&
-                              provider.selectedCompany != null)
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              tooltip: 'Loan Overview',
-                              onPressed: () =>
-                                  _openOverviewModal(context, provider),
-                              icon: const Icon(
-                                Icons.insert_chart_outlined_rounded,
+                            child: CustomTextFormField(
+                              controller: _searchController,
+                              hint: 'Search employee, loan type, status...',
+                              prefixIcon: const Icon(Icons.search_rounded),
+                              suffix: _searchController.text.isNotEmpty
+                                  ? IconButton(
+                                      onPressed: _clearSearch,
+                                      icon: const Icon(Icons.close_rounded),
+                                    )
+                                  : null,
+                              suffixIcon: IconButton(
+                                tooltip: 'Loan Filters',
+                                onPressed: () =>
+                                    Scaffold.of(context).openEndDrawer(),
+                                icon: Badge(
+                                  isLabelVisible:
+                                      provider.activeFilterCount > 0,
+                                  label: Text('${provider.activeFilterCount}'),
+                                  child: const Icon(Icons.filter_alt_rounded),
+                                ),
                               ),
+                              onChanged: (v) => _onSearchChanged(v ?? ''),
+                              maxLines: 1,
                             ),
-                          if (provider.selectedPayPeriodId != null &&
-                              provider.selectedCompany != null)
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              tooltip: 'Pay Period Detail',
-                              onPressed: () =>
-                                  _openPayPeriodModal(context, provider),
-                              icon: const Icon(Icons.calculate_outlined),
-                            ),
-                          if (provider.hasDisbursePermission ||
-                              provider.hasExportPermission)
-                            PopupMenuButton(
-                              tooltip: 'More',
-                              style: IconButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              itemBuilder: (context) => [
-                                if (provider.hasDisbursePermission)
-                                  PopupMenuItem(
-                                    onTap: () => _startBulkDisburse(provider),
-                                    child: const Text('Bulk Disburse'),
-                                  ),
-                                if (provider.hasExportPermission)
-                                  PopupMenuItem(
-                                    onTap: _openReports,
-                                    child: const Text('Export Reports'),
-                                  ),
-                              ],
+                          ),
+                          if (isSelecting)
+                            SelectionModeBar(
+                              selectedCount: provider.selectedCount,
+                              selectableCount: provider.selectableIds.length,
+                              onToggleSelectAll: provider.toggleSelectAll,
+                              onCancel: provider.exitSelectionMode,
                             ),
                         ],
-                ),
+                      ),
+                    ),
+                    actions: isSelecting
+                        ? const []
+                        : [
+                            if (provider.hasViewPermission &&
+                                provider.selectedCompany != null)
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                tooltip: 'Loan Overview',
+                                onPressed: () =>
+                                    _openOverviewModal(context, provider),
+                                icon: const Icon(
+                                  Icons.insert_chart_outlined_rounded,
+                                ),
+                              ),
+                            if (provider.selectedPayPeriodId != null &&
+                                provider.selectedCompany != null)
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                tooltip: 'Pay Period Detail',
+                                onPressed: () =>
+                                    _openPayPeriodModal(context, provider),
+                                icon: const Icon(Icons.calculate_outlined),
+                              ),
+                            if (provider.hasDisbursePermission ||
+                                provider.hasExportPermission)
+                              PopupMenuButton(
+                                tooltip: 'More',
+                                style: IconButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                itemBuilder: (context) => [
+                                  if (provider.hasDisbursePermission)
+                                    PopupMenuItem(
+                                      onTap: () => _startBulkDisburse(provider),
+                                      child: const Text('Bulk Disburse'),
+                                    ),
+                                  if (provider.hasExportPermission)
+                                    PopupMenuItem(
+                                      onTap: _openReports,
+                                      child: const Text('Export Reports'),
+                                    ),
+                                ],
+                              ),
+                          ],
+                  ),
 
-                if (provider.actionPermissionStatus == DataUiStatus.initial ||
-                    provider.actionPermissionStatus == DataUiStatus.loading ||
-                    provider.utilsStatus == DataUiStatus.loading ||
-                    provider.listStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 150),
-                  ),
-                ] else if (!provider.hasViewPermission) ...[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: NoPermissionDialog(
-                      requiredPermission: PermissionCheckRequest(
-                        PermissionFeature.loanManagement,
-                        PermissionAction.view,
+                  if (provider.actionPermissionStatus == DataUiStatus.initial ||
+                      provider.actionPermissionStatus == DataUiStatus.loading ||
+                      provider.utilsStatus == DataUiStatus.loading ||
+                      provider.listStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 150,
                       ),
                     ),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.error) ...[
-                  SliverFillRemaining(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          provider.utilsError ?? 'Failed to load filter data',
+                  ] else if (!provider.hasViewPermission) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: NoPermissionDialog(
+                        requiredPermission: PermissionCheckRequest(
+                          PermissionFeature.loanManagement,
+                          PermissionAction.view,
                         ),
                       ),
                     ),
-                  ),
-                ] else if (provider.selectedCompany == null) ...[
-                  _noCompanySelectedView(),
-                ] else if (provider.listStatus == DataUiStatus.error) ...[
-                  SliverFillRemaining(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          provider.listError ?? 'Failed to load loans',
+                  ] else if (provider.utilsStatus == DataUiStatus.error) ...[
+                    SliverFillRemaining(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            provider.utilsError ?? 'Failed to load filter data',
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ] else if (provider.listStatus == DataUiStatus.empty) ...[
-                  _noItemsView(provider),
-                ] else if (provider.listStatus == DataUiStatus.initial) ...[
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ] else ...[
-                  _buildListView(provider.loans, provider),
+                  ] else if (provider.selectedCompany == null) ...[
+                    _noCompanySelectedView(),
+                  ] else if (provider.listStatus == DataUiStatus.error) ...[
+                    SliverFillRemaining(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            provider.listError ?? 'Failed to load loans',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                    _noItemsView(provider),
+                  ] else if (provider.listStatus == DataUiStatus.initial) ...[
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ] else ...[
+                    _buildListView(provider.loans, provider),
+                  ],
                 ],
-              ],
+              ),
             ),
           );
         },
@@ -621,34 +611,36 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
     List<LoanListItemModel> items,
     LoanManagementProvider provider,
   ) {
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: items.length,
-        itemBuilder: (context, index) {
-          final item = items[index];
-          final isSelectionMode = provider.isSelectionMode;
-          return SelectableListItem(
-            isSelectionMode: isSelectionMode,
-            isSelected: provider.isSelected(item.id),
-            isSelectable: provider.isItemSelectable(item),
-            onTap: () => _openDetails(item.id, provider.selectedCompanyId),
-            onLongPress: () => provider.startSelectionMode(item),
-            onToggleSelected: () => provider.toggleItemSelection(item),
-            child: LoanListCard(
-              item: item,
-              hasDeletePermission: provider.hasDeletePermission,
-              hasAuditViewPermission: provider.hasAuditViewPermission,
-              onDelete: isSelectionMode
-                  ? null
-                  : () => _confirmDelete(context, item),
-              onViewHistory: isSelectionMode
-                  ? null
-                  : () => _openHistoryByIdModal(context, item.id),
-            ),
-          );
-        },
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            final item = items[index];
+            final isSelectionMode = provider.isSelectionMode;
+            return SelectableListItem(
+              isSelectionMode: isSelectionMode,
+              isSelected: provider.isSelected(item.id),
+              isSelectable: provider.isItemSelectable(item),
+              onTap: () => _openDetails(item.id, provider.selectedCompanyId),
+              onLongPress: () => provider.startSelectionMode(item),
+              onToggleSelected: () => provider.toggleItemSelection(item),
+              child: LoanListCard(
+                item: item,
+                hasDeletePermission: provider.hasDeletePermission,
+                hasAuditViewPermission: provider.hasAuditViewPermission,
+                onDelete: isSelectionMode
+                    ? null
+                    : () => _confirmDelete(context, item),
+                onViewHistory: isSelectionMode
+                    ? null
+                    : () => _openHistoryByIdModal(context, item.id),
+              ),
+            );
+          },
+        ),
+        PagedListFooter(list: provider.list),
+      ],
     );
   }
 
@@ -799,13 +791,13 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
                       lastDate: DateTime(2100),
                     );
                     if (picked == null) return;
-                    final formatted = DateFormat('yyyy-MM-dd').format(picked);
+                    final formatted = dateFormat('yyyy-MM-dd').format(picked);
                     setState(() {
                       _filterStartDate = picked;
                       _filterStartDateController.text = formatted;
                     });
                     if (!context.mounted) return;
-                    provider.selectStartDate(formatted);
+                    unawaited(provider.selectStartDate(formatted));
                     // Choosing dates drops the pay period they replace.
                     _filterPayPeriodSearchController.clear();
                   },
@@ -837,13 +829,13 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
                       lastDate: DateTime(2100),
                     );
                     if (picked == null) return;
-                    final formatted = DateFormat('yyyy-MM-dd').format(picked);
+                    final formatted = dateFormat('yyyy-MM-dd').format(picked);
                     setState(() {
                       _filterEndDate = picked;
                       _filterEndDateController.text = formatted;
                     });
                     if (!context.mounted) return;
-                    provider.selectEndDate(formatted);
+                    unawaited(provider.selectEndDate(formatted));
                     _filterPayPeriodSearchController.clear();
                   },
                 ),

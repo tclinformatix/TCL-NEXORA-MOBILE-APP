@@ -895,8 +895,10 @@ void main() {
         },
       );
 
-      // The tiles sit at the foot of a long page, so press them through their
-      // own callback rather than scrolling to them.
+      // The tiles sit at the foot of a long page, which builds them only when
+      // they come near. Then press them through their own callback.
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, -2000));
+      await tester.pumpAndSettle();
       AnalyticsKpiTile tile(String label) => tester.widget(
         find.ancestor(
           of: find.text(label),

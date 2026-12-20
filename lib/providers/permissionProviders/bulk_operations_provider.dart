@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -6,11 +7,11 @@ import '../../models/permissions/role_access_models.dart';
 import '../../repositories/permissionRepositories/permission_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../common/paged_list.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// How an undo ended.
@@ -23,8 +24,8 @@ class UndoOutcome {
   const UndoOutcome({this.undone = false, this.conflicts = const []});
 }
 
-/// The restore points of bulk changes to roles or to employees, newest first,
-/// one page at a time. The endpoint has no search or filters.
+/// The restore points of bulk changes to roles or to employees, newest first.
+/// The endpoint has no search or filters.
 abstract class BulkOperationsProvider extends SafeChangeNotifier {
   final PermissionRepository _repository;
 
@@ -106,97 +107,53 @@ abstract class BulkOperationsProvider extends SafeChangeNotifier {
 
   // ── List ──────────────────────────────────────────────────────────────────
 
-  DataUiStatus _listStatus = DataUiStatus.initial;
-  String? _listError;
-  List<BulkOperation> _operations = const [];
-  int _count = 0;
+  late final list = PagedList<BulkOperation>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load operations',
+  );
   int? _currentPage;
-  int _pageSize = PaginationUtils.defaultPageSize;
   int? _undoingId;
 
-  /// Only the latest list request may land.
-  int _listToken = 0;
-
-  DataUiStatus get listStatus => _listStatus;
-  String? get listError => _listError;
-  List<BulkOperation> get operations => _operations;
-  int get totalCount => _count;
+  DataUiStatus get listStatus => list.status;
+  String? get listError => list.error;
+  List<BulkOperation> get operations => list.items;
   int? get currentPage => _currentPage;
-  int get totalPages => _count == 0 ? 1 : (_count / _pageSize).ceil();
-  int get pageSize => _pageSize;
   int? get undoingId => _undoingId;
 
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext => _currentPage != null && _currentPage! < totalPages;
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchOperations(page: 1);
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchOperations({bool silent = false}) async {
+    await list.refresh(silent: silent);
   }
 
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchOperations(page: _currentPage! - 1);
+  Future<PageResult<BulkOperation>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final result = await _repository.fetchOperations(
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    // The answer names no page count, and may hold fewer rows than asked for.
+    final more = (page - 1) * pageSize + result.results.length < result.count;
+    return (
+      items: result.results,
+      count: result.count,
+      totalPages: more ? page + 1 : page,
+    );
   }
 
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchOperations(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == totalPages) return;
-    await fetchOperations(page: totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (page < 1 || page > totalPages) return;
-    await fetchOperations(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchOperations();
-  }
-
-  Future<void> fetchOperations({int page = 1}) async {
-    final token = ++_listToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final result = await _repository.fetchOperations(
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (token != _listToken) return;
-      _operations = result.results;
-      _count = result.count;
-      _currentPage = page;
-      _listStatus = _operations.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load operations';
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = _networkError;
-    }
-    notifyListeners();
-  }
-
-  Future<void> refreshList() => fetchOperations(page: _currentPage ?? 1);
+  /// Reads the loaded rows again and keeps the place on screen.
+  Future<void> refreshList() => fetchOperations(silent: true);
 
   // ── Undo ──────────────────────────────────────────────────────────────────
 
   /// An undo is itself the newest operation, so a successful one goes back to
-  /// the first page to show it.
+  /// the top to show it.
   Future<UndoOutcome> undo(int id, {bool force = false}) async {
     if (_undoingId != null) return const UndoOutcome();
     _undoingId = id;
@@ -231,15 +188,10 @@ abstract class BulkOperationsProvider extends SafeChangeNotifier {
   }
 
   void resetDataAndState() {
-    _listToken++;
     _permissionStatus = DataUiStatus.initial;
     _granted.clear();
-    _listStatus = DataUiStatus.initial;
-    _listError = null;
-    _operations = const [];
-    _count = 0;
+    list.reset();
     _currentPage = null;
-    _pageSize = PaginationUtils.defaultPageSize;
     _undoingId = null;
     notifyListeners();
   }

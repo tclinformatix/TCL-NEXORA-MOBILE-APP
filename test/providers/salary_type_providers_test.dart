@@ -23,6 +23,21 @@ Future<void> _settleToasts(WidgetTester tester) async {
 
 void main() {
   group('SalaryAllowanceTypeProvider', () {
+    test('the next page keeps the filters', () async {
+      final repo = FakeSalaryAllowanceTypeRepository(
+        types: [for (var i = 40; i >= 1; i--) allowanceType(id: i)],
+      );
+      final provider = SalaryAllowanceTypeProvider(repository: repo);
+      await provider.fetchUtils();
+      await provider.selectStatus(true);
+
+      await provider.list.loadMore();
+
+      expect(repo.listQueries.last['page'], 2);
+      expect(repo.listQueries.last['is_active'], true);
+      expect(provider.allowanceTypes, hasLength(40));
+    });
+
     test('selects the first company and loads its types', () async {
       final repo = FakeSalaryAllowanceTypeRepository();
       final provider = SalaryAllowanceTypeProvider(repository: repo);
@@ -35,7 +50,7 @@ void main() {
       expect(provider.allowanceTypes.map((t) => t.id), [3, 2, 1]);
       final query = repo.listQueries.single;
       expect(query['company_id'], 7);
-      expect(query['page_size'], 20);
+      expect(query['page_size'], 30);
       expect(query['calculation_type'], isNull);
       expect(query['is_taxable'], isNull);
       expect(query['is_mandatory'], isNull);
@@ -156,28 +171,6 @@ void main() {
       },
     );
 
-    test('paging keeps the filters and the chosen page size', () async {
-      final repo = FakeSalaryAllowanceTypeRepository();
-      final provider = SalaryAllowanceTypeProvider(repository: repo);
-      await provider.fetchUtils();
-      await provider.selectStatus(true);
-
-      await provider.changePageSize(2);
-
-      expect(provider.currentPage, 1);
-      expect(provider.totalPages, 2);
-      expect(repo.listQueries.last['page_size'], 2);
-      expect(repo.listQueries.last['is_active'], true);
-
-      await provider.goToNextPage();
-
-      expect(provider.currentPage, 2);
-      expect(repo.listQueries.last['page'], 2);
-      expect(repo.listQueries.last['page_size'], 2);
-      expect(repo.listQueries.last['is_active'], true);
-      expect(provider.allowanceTypes.map((t) => t.id), [1]);
-    });
-
     test('only the latest list answer lands', () async {
       final repo = FakeSalaryAllowanceTypeRepository()..deferList = true;
       final provider = SalaryAllowanceTypeProvider(repository: repo);
@@ -242,21 +235,6 @@ void main() {
       expect(repo.created, isEmpty);
       expect(repo.listQueries, hasLength(asked));
       await _settleToasts(tester);
-    });
-
-    test('refreshList steps back a page after deleting its only row', () async {
-      final repo = FakeSalaryAllowanceTypeRepository();
-      final provider = SalaryAllowanceTypeProvider(repository: repo);
-      await provider.fetchUtils();
-      await provider.changePageSize(2);
-      await provider.goToNextPage();
-      expect(provider.allowanceTypes, hasLength(1));
-      repo.types = repo.types.sublist(0, 2);
-
-      await provider.refreshList(afterDelete: true);
-
-      expect(repo.listQueries.last['page'], 1);
-      expect(provider.currentPage, 1);
     });
 
     test('record history is fetched by id', () async {

@@ -217,7 +217,7 @@ void main() {
     final query = repo.listQueries.single;
     expect(query['industry_type'], isNull);
     expect(query['search'], isNull);
-    expect(query['page_size'], 20);
+    expect(query['page_size'], 30);
     expect(repo.utilsCalls, 1);
   });
 

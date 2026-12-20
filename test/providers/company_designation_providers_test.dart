@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/businessCompany/company_designation_models.dart';
@@ -85,6 +86,7 @@ class _OfflineListRepository extends FakeCompanyDesignationRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) => Future.error(StateError('offline'));
 }
 
@@ -376,7 +378,7 @@ void main() {
         'Site Engineer',
       ]);
       expect(repo.listQueries.single['company_id'], 1);
-      expect(repo.listQueries.single['page_size'], 20);
+      expect(repo.listQueries.single['page_size'], 30);
     });
 
     test('asks for nothing without a company', () async {
@@ -575,59 +577,31 @@ void main() {
   });
 
   group('list: pagination', () {
-    test('walks the pages and respects the bounds', () async {
+    test('the next page keeps the filters', () async {
       final repo = FakeCompanyDesignationRepository(
         designationsByCompany: {1: _designations(45)},
       );
       final provider = await _ready(repo);
       await provider.fetchDesignations();
 
-      expect(provider.totalPages, 3);
-      expect(provider.canGoPrevious, isFalse);
+      await provider.list.loadMore();
 
-      await provider.goToNextPage();
-      expect(provider.currentPage, 2);
-      await provider.goToLastPage();
-      expect(provider.currentPage, 3);
-      expect(provider.canGoNext, isFalse);
-      await provider.goToPreviousPage();
-      expect(provider.currentPage, 2);
-      await provider.goToFirstPage();
-      expect(provider.currentPage, 1);
-      await provider.jumpToPage(9);
-      expect(provider.currentPage, 1);
+      expect(repo.listQueries.last['page'], 2);
     });
 
-    test('changing the page size goes back to page 1', () async {
+    test('a refresh after a delete keeps the rows loaded', () async {
       final repo = FakeCompanyDesignationRepository(
-        designationsByCompany: {1: _designations(45)},
+        designationsByCompany: {1: _designations(31)},
       );
       final provider = await _ready(repo);
       await provider.fetchDesignations();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
+      expect(provider.designations, hasLength(31));
 
-      await provider.changePageSize(10);
+      await provider.refreshList();
 
       expect(repo.listQueries.last['page'], 1);
-      expect(repo.listQueries.last['page_size'], 10);
     });
-
-    test(
-      'refreshList steps back a page after deleting the only row on it',
-      () async {
-        final repo = FakeCompanyDesignationRepository(
-          designationsByCompany: {1: _designations(21)},
-        );
-        final provider = await _ready(repo);
-        await provider.fetchDesignations();
-        await provider.goToNextPage();
-        expect(provider.designations, hasLength(1));
-
-        await provider.refreshList(afterDelete: true);
-
-        expect(repo.listQueries.last['page'], 1);
-      },
-    );
   });
 
   group('list: create', () {
@@ -638,7 +612,7 @@ void main() {
       );
       final provider = await _ready(repo);
       await provider.fetchDesignations();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
       final future = provider.createDesignation(_form);
       await _showToast(tester);
@@ -650,7 +624,7 @@ void main() {
         findsOneWidget,
       );
       expect(repo.created.single.title, 'Quality Lead');
-      expect(provider.currentPage, 1);
+      expect(provider.list.items.length, lessThanOrEqualTo(30));
       await _settleToasts(tester);
     });
 

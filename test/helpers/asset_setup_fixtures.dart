@@ -283,6 +283,7 @@ class FakeAssetApi extends Fake implements ApiService {
     Map<String, dynamic>? queryParams,
     bool requiresAuth = true,
     BackendSource? backend,
+    CancelToken? cancelToken,
   }) async => _record('GET', endpoint, null, queryParams);
 
   @override
@@ -292,6 +293,7 @@ class FakeAssetApi extends Fake implements ApiService {
     Map<String, dynamic>? queryParams,
     bool requiresAuth = false,
     BackendSource? backend,
+    CancelToken? cancelToken,
   }) async => _record('POST', endpoint, data);
 
   @override
@@ -301,6 +303,7 @@ class FakeAssetApi extends Fake implements ApiService {
     Map<String, dynamic>? queryParams,
     bool requiresAuth = true,
     BackendSource? backend,
+    CancelToken? cancelToken,
   }) async => _record('PUT', endpoint, data);
 
   @override
@@ -310,6 +313,7 @@ class FakeAssetApi extends Fake implements ApiService {
     Map<String, dynamic>? queryParams,
     bool requiresAuth = true,
     BackendSource? backend,
+    CancelToken? cancelToken,
   }) async => _record('PATCH', endpoint, data);
 
   @override
@@ -318,6 +322,7 @@ class FakeAssetApi extends Fake implements ApiService {
     Map<String, dynamic>? queryParams,
     bool requiresAuth = true,
     BackendSource? backend,
+    CancelToken? cancelToken,
   }) async => _record('DELETE', endpoint);
 
   @override

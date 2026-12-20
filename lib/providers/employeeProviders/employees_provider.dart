@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/audit_history_models.dart';
@@ -10,6 +11,7 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
+import '../common/paged_list.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import 'employee_provider_mixins.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
@@ -17,11 +19,12 @@ import 'package:nexora/providers/safe_change_notifier.dart';
 /// State for the Employee List screen: permissions, the static utils (companies,
 /// statuses), the Company → Location → Department / Designation filters (every
 /// lookup scoped on the company, departments also on the location), the status
-/// filter (Active until changed, as the web's), search, the paginated list, delete
+/// filter (Active until changed, as the web's), search, the list (read as it is
+/// scrolled), delete
 /// and the audit history. The list is per company, so an account with none has
 /// nothing to show.
 class EmployeesProvider extends SafeChangeNotifier
-    with EmployeePermissionsMixin, EmployeePaginationMixin, EmployeeHistoryMixin
+    with EmployeePermissionsMixin, EmployeeHistoryMixin
     implements NavigationRestorable {
   final EmployeeRepository _repository;
 
@@ -77,17 +80,13 @@ class EmployeesProvider extends SafeChangeNotifier
   // ── Status ────────────────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _deleteStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
   DataUiStatus get deleteStatus => _deleteStatus;
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
 
   // ── Utils + filters ───────────────────────────────────────────────────────
 
@@ -159,10 +158,16 @@ class EmployeesProvider extends SafeChangeNotifier
 
   // ── List ──────────────────────────────────────────────────────────────────
 
-  List<EmployeeListItem> _items = const [];
-  int _listSerial = 0;
+  late final PagedList<EmployeeListItem> list = PagedList(
+    fetch: _fetchPage,
+    idOf: (employee) => employee.employeeId,
+    notify: notifyListeners,
+    failure: 'Failed to load employees',
+  );
 
-  List<EmployeeListItem> get items => _items;
+  List<EmployeeListItem> get items => list.items;
+  DataUiStatus get listStatus => list.status;
+  String? get listError => list.error;
 
   // ── Utils ─────────────────────────────────────────────────────────────────
 
@@ -191,7 +196,6 @@ class EmployeesProvider extends SafeChangeNotifier
         _selectedLocationId = null;
         _selectedDepartmentId = null;
         _selectedDesignationId = null;
-        _restoredPage = null;
       }
       if (_selectedCompanyId == null && _companies.isNotEmpty) {
         _selectedCompanyId = _companies.first.id;
@@ -209,19 +213,10 @@ class EmployeesProvider extends SafeChangeNotifier
       notifyListeners();
       return;
     }
-    final page = _restoredPage ?? 1;
-    _restoredPage = null;
-    await Future.wait([_loadScopeOptions(), fetchEmployees(page: page)]);
-    // The data may have shrunk since the page was left.
-    if (page != 1 && _listStatus == DataUiStatus.error) {
-      await fetchEmployees(page: 1);
-    }
+    await Future.wait([_loadScopeOptions(), fetchEmployees()]);
   }
 
   // ── Back navigation ───────────────────────────────────────────────────────
-
-  /// The page a restored snapshot was on, used once by the next [fetchUtils].
-  int? _restoredPage;
 
   @override
   Map<String, Object?>? captureNavigationState() {
@@ -233,7 +228,6 @@ class EmployeesProvider extends SafeChangeNotifier
       'designation': _selectedDesignationId,
       'status': _selectedStatus,
       'search': _searchQuery,
-      'page': currentPage ?? _restoredPage,
     };
   }
 
@@ -248,7 +242,6 @@ class EmployeesProvider extends SafeChangeNotifier
         ? state['status'] as String?
         : employeeDefaultStatusFilter;
     _searchQuery = (state['search'] as String?) ?? '';
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
@@ -321,7 +314,7 @@ class EmployeesProvider extends SafeChangeNotifier
     _selectedDesignationId = null;
     _resetScopeLists();
     notifyListeners();
-    await Future.wait([_loadScopeOptions(), fetchEmployees(page: 1)]);
+    await Future.wait([_loadScopeOptions(), fetchEmployees()]);
   }
 
   /// A new location narrows the departments, so the department pick is dropped
@@ -336,7 +329,7 @@ class EmployeesProvider extends SafeChangeNotifier
     await Future.wait([
       if (companyId != null)
         _departments.search('', _departmentFetcher(companyId), notifyListeners),
-      fetchEmployees(page: 1),
+      fetchEmployees(),
     ]);
   }
 
@@ -344,14 +337,14 @@ class EmployeesProvider extends SafeChangeNotifier
     if (id == _selectedDepartmentId) return;
     _selectedDepartmentId = id;
     notifyListeners();
-    await fetchEmployees(page: 1);
+    await fetchEmployees();
   }
 
   Future<void> selectDesignation(int? id) async {
     if (id == _selectedDesignationId) return;
     _selectedDesignationId = id;
     notifyListeners();
-    await fetchEmployees(page: 1);
+    await fetchEmployees();
   }
 
   /// Narrows the list to [status]; null shows every status.
@@ -359,7 +352,7 @@ class EmployeesProvider extends SafeChangeNotifier
     if (status == _selectedStatus) return;
     _selectedStatus = status;
     notifyListeners();
-    await fetchEmployees(page: 1);
+    await fetchEmployees();
   }
 
   Future<void> handleSearch(String query) async {
@@ -367,7 +360,7 @@ class EmployeesProvider extends SafeChangeNotifier
     if (trimmed == _searchQuery) return;
     _searchQuery = trimmed;
     notifyListeners();
-    await fetchEmployees(page: 1);
+    await fetchEmployees();
   }
 
   Future<void> clearSearch() => handleSearch('');
@@ -428,7 +421,7 @@ class EmployeesProvider extends SafeChangeNotifier
   Future<void> resetFilters() async {
     _clearFilters();
     notifyListeners();
-    await Future.wait([_loadScopeOptions(), fetchEmployees(page: 1)]);
+    await Future.wait([_loadScopeOptions(), fetchEmployees()]);
   }
 
   void _clearFilters() {
@@ -449,60 +442,43 @@ class EmployeesProvider extends SafeChangeNotifier
 
   // ── List fetch ────────────────────────────────────────────────────────────
 
-  @override
-  Future<void> loadPage({int? page}) => fetchEmployees(page: page);
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for a change made on another page.
+  Future<void> fetchEmployees({bool silent = false}) =>
+      list.refresh(silent: silent);
 
-  Future<void> fetchEmployees({int? page}) async {
+  Future<PageResult<EmployeeListItem>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
     final companyId = _selectedCompanyId;
     // The list is per company; an account with none has nothing to list.
     if (companyId == null) {
-      _items = const [];
-      _listStatus = DataUiStatus.empty;
-      notifyListeners();
-      return;
+      return (items: const <EmployeeListItem>[], count: 0, totalPages: 0);
     }
-
-    final serial = ++_listSerial;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-    try {
-      final result = await _repository.fetchEmployees(
-        companyId: companyId,
-        locationId: _selectedLocationId,
-        departmentId: _selectedDepartmentId,
-        designationId: _selectedDesignationId,
-        status: _selectedStatus,
-        search: _searchQuery,
-        page: page,
-        pageSize: pageSize,
-      );
-      if (serial != _listSerial) return;
-      _items = result.results;
-      setPageInfo(
-        currentPage: result.page.currentPage,
-        totalPages: result.page.totalPages,
-      );
-      _listStatus = result.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (error) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = error.message ?? 'Failed to load employees';
-    } catch (_) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = employeeNetworkError;
-    }
-    notifyListeners();
+    final result = await _repository.fetchEmployees(
+      companyId: companyId,
+      locationId: _selectedLocationId,
+      departmentId: _selectedDepartmentId,
+      designationId: _selectedDesignationId,
+      status: _selectedStatus,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: result.results,
+      count: result.page.count,
+      totalPages: result.page.totalPages,
+    );
   }
 
   // ── Delete ────────────────────────────────────────────────────────────────
 
-  /// Deletes [employee] (the record and everything under it) and reloads the
-  /// page, stepping back one when that was the last row of a later page. True
-  /// when deleted; a refusal is toasted and leaves the list as it was.
+  /// Deletes [employee] (the record and everything under it) and reads the
+  /// loaded rows again. True when deleted; a refusal is toasted and leaves the list as it was.
   Future<bool> deleteEmployee(EmployeeListItem employee) async {
     _deleteStatus = DataUiStatus.loading;
     notifyListeners();
@@ -514,8 +490,7 @@ class EmployeesProvider extends SafeChangeNotifier
         type: ToastType.success,
       );
       notifyListeners();
-      final page = _currentPageAfterDelete();
-      await loadPage(page: page);
+      await fetchEmployees(silent: true);
       return true;
     } on ApiException catch (error) {
       _deleteStatus = DataUiStatus.error;
@@ -529,12 +504,6 @@ class EmployeesProvider extends SafeChangeNotifier
     }
     notifyListeners();
     return false;
-  }
-
-  int? _currentPageAfterDelete() {
-    final page = currentPage;
-    if (page != null && page > 1 && _items.length == 1) return page - 1;
-    return page;
   }
 
   // ── Audit history by id ───────────────────────────────────────────────────
@@ -551,20 +520,15 @@ class EmployeesProvider extends SafeChangeNotifier
     resetHistory();
 
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _deleteStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
 
     _companies = const [];
     _statuses = employeeDefaultStatuses;
     _selectedCompanyId = null;
     _clearFilters();
 
-    _items = const [];
-    resetPagination();
-    _restoredPage = null;
-    _listSerial = 0;
+    list.reset();
     notifyListeners();
   }
 }

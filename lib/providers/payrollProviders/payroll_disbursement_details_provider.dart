@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/payroll/payroll_disbursement_models.dart';
@@ -11,7 +12,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart';
 import '../selection_mode_mixin.dart';
 import 'payroll_disbursement_provider.dart';
-import 'payroll_paged_list.dart';
+import '../common/paged_list.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// One payroll run from the disburser's side: who is still owed, who has been
@@ -125,10 +126,32 @@ class PayrollDisbursementDetailsProvider extends SafeChangeNotifier
 
   // ── Record lists ──────────────────────────────────────────────────────────
 
-  final PayrollPagedList<PayrollDisbursementRecord> _toPay = PayrollPagedList();
-  final PayrollPagedList<PayrollDisbursementRecord> _paid = PayrollPagedList();
-  final PayrollPagedList<PayrollDisbursementPayment> _payments =
-      PayrollPagedList();
+  late final toPay = PagedList<PayrollDisbursementRecord>(
+    fetch: _toPayPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load who is left to pay',
+  );
+  late final paid = PagedList<PayrollDisbursementRecord>(
+    fetch: _paidPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load who was paid',
+  );
+  late final payments = PagedList<PayrollDisbursementPayment>(
+    fetch: _paymentsPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load the payments',
+  );
+
+  String _toPaySearch = '';
+  String _paidSearch = '';
+  String _paymentsSearch = '';
+
+  String get toPaySearch => _toPaySearch;
+  String get paidSearch => _paidSearch;
+  String get paymentsSearch => _paymentsSearch;
 
   /// Whole-run size per state, from whichever record list answered last.
   Map<String, int> _counts = const {};
@@ -160,10 +183,6 @@ class PayrollDisbursementDetailsProvider extends SafeChangeNotifier
   String _paidEnd = '';
   int? _paidLocationId;
   int? _paidGroupId;
-
-  PayrollPagedList<PayrollDisbursementRecord> get toPay => _toPay;
-  PayrollPagedList<PayrollDisbursementRecord> get paid => _paid;
-  PayrollPagedList<PayrollDisbursementPayment> get payments => _payments;
 
   String get toPayState => _toPayState;
   int? get toPayLocationId => _toPayLocationId;
@@ -208,9 +227,12 @@ class PayrollDisbursementDetailsProvider extends SafeChangeNotifier
     _advicesError = null;
     _advices = const [];
     _holdCategories = const [];
-    _toPay.reset();
-    _paid.reset();
-    _payments.reset();
+    toPay.reset();
+    paid.reset();
+    payments.reset();
+    _toPaySearch = '';
+    _paidSearch = '';
+    _paymentsSearch = '';
     _counts = const {};
     _toPayState = PayrollRecordState.payable;
     _toPayLocationId = null;
@@ -218,6 +240,7 @@ class PayrollDisbursementDetailsProvider extends SafeChangeNotifier
     _paidEnd = '';
     _paidLocationId = null;
     _selectedRows.clear();
+    _selectedAll = null;
     resetSelectionMode();
     resetErpPickers();
     _disbursing = false;
@@ -351,83 +374,77 @@ class PayrollDisbursementDetailsProvider extends SafeChangeNotifier
     await Future.wait([
       fetchRun(runId, silent: true),
       fetchAdvices(silent: true),
-      if (_toPay.status != DataUiStatus.initial) fetchToPay(silent: true),
-      if (_paid.status != DataUiStatus.initial) fetchPaid(silent: true),
-      if (_payments.status != DataUiStatus.initial) fetchPayments(silent: true),
+      if (toPay.status != DataUiStatus.initial) fetchToPay(silent: true),
+      if (paid.status != DataUiStatus.initial) fetchPaid(silent: true),
+      if (payments.status != DataUiStatus.initial) fetchPayments(silent: true),
     ]);
   }
 
   // ── To Pay ────────────────────────────────────────────────────────────────
 
-  Future<PayrollPagedResult<PayrollDisbursementRecord>> _toPayPage(
+  Future<PageResult<PayrollDisbursementRecord>> _toPayPage(
     int page,
     int pageSize,
-    String search,
+    CancelToken cancel,
   ) async {
     final result = await _repository.fetchRecords(
       _runId!,
       state: _toPayState,
       locationId: _toPayLocationId,
       payrollGroupId: _toPayGroupId,
-      search: search,
+      search: _toPaySearch,
       page: page,
       pageSize: pageSize,
+      cancelToken: cancel,
     );
     if (result.counts.isNotEmpty) _counts = result.counts;
-    return (items: result.records, page: result.page);
+    return (
+      items: result.records,
+      count: result.page.count,
+      totalPages: result.page.totalPages,
+    );
   }
 
-  Future<void> fetchToPay({int? page, bool silent = false}) async {
+  Future<void> fetchToPay({bool silent = false}) async {
     if (_runId == null) return;
-    await _toPay.load(
-      _toPayPage,
-      notifyListeners,
-      page: page,
-      silent: silent,
-      failure: 'Failed to load who is left to pay',
-    );
+    await toPay.refresh(silent: silent);
   }
 
   Future<void> setToPayState(String state) async {
     if (state == _toPayState) return;
     _toPayState = state;
-    await fetchToPay(page: 1);
+    await fetchToPay();
   }
 
   Future<void> setToPayLocation(int? id) async {
     _toPayLocationId = id;
-    await fetchToPay(page: 1);
+    await fetchToPay();
   }
 
   Future<void> setToPayGroup(int? id) async {
     _toPayGroupId = id;
-    await fetchToPay(page: 1);
+    await fetchToPay();
   }
 
   Future<void> resetToPayFilters() async {
     _toPayState = PayrollRecordState.payable;
     _toPayLocationId = null;
     _toPayGroupId = null;
-    _toPay.search = '';
-    await fetchToPay(page: 1);
+    _toPaySearch = '';
+    await fetchToPay();
   }
 
   Future<void> searchToPay(String query) {
-    _toPay.search = query.trim();
-    return fetchToPay(page: 1);
+    _toPaySearch = query.trim();
+    return fetchToPay();
   }
-
-  Future<void> toPayGoTo(int page) =>
-      _toPay.goTo(page, _toPayPage, notifyListeners);
-  Future<void> toPayChangePageSize(int value) =>
-      _toPay.changePageSize(value, _toPayPage, notifyListeners);
 
   // ── Paid ──────────────────────────────────────────────────────────────────
 
-  Future<PayrollPagedResult<PayrollDisbursementRecord>> _paidPage(
+  Future<PageResult<PayrollDisbursementRecord>> _paidPage(
     int page,
     int pageSize,
-    String search,
+    CancelToken cancel,
   ) async {
     final result = await _repository.fetchRecords(
       _runId!,
@@ -436,23 +453,22 @@ class PayrollDisbursementDetailsProvider extends SafeChangeNotifier
       payrollGroupId: _paidGroupId,
       startDate: _paidStart,
       endDate: _paidEnd,
-      search: search,
+      search: _paidSearch,
       page: page,
       pageSize: pageSize,
+      cancelToken: cancel,
     );
     if (result.counts.isNotEmpty) _counts = result.counts;
-    return (items: result.records, page: result.page);
+    return (
+      items: result.records,
+      count: result.page.count,
+      totalPages: result.page.totalPages,
+    );
   }
 
-  Future<void> fetchPaid({int? page, bool silent = false}) async {
+  Future<void> fetchPaid({bool silent = false}) async {
     if (_runId == null) return;
-    await _paid.load(
-      _paidPage,
-      notifyListeners,
-      page: page,
-      silent: silent,
-      failure: 'Failed to load who was paid',
-    );
+    await paid.refresh(silent: silent);
   }
 
   Future<void> setPaidFilters({
@@ -468,12 +484,12 @@ class PayrollDisbursementDetailsProvider extends SafeChangeNotifier
     } else if (locationId != null) {
       _paidLocationId = locationId;
     }
-    await fetchPaid(page: 1);
+    await fetchPaid();
   }
 
   Future<void> setPaidGroup(int? id) async {
     _paidGroupId = id;
-    await fetchPaid(page: 1);
+    await fetchPaid();
   }
 
   Future<void> resetPaidFilters() async {
@@ -481,61 +497,54 @@ class PayrollDisbursementDetailsProvider extends SafeChangeNotifier
     _paidEnd = '';
     _paidLocationId = null;
     _paidGroupId = null;
-    _paid.search = '';
-    await fetchPaid(page: 1);
+    _paidSearch = '';
+    await fetchPaid();
   }
 
   Future<void> searchPaid(String query) {
-    _paid.search = query.trim();
-    return fetchPaid(page: 1);
+    _paidSearch = query.trim();
+    return fetchPaid();
   }
-
-  Future<void> paidGoTo(int page) =>
-      _paid.goTo(page, _paidPage, notifyListeners);
-  Future<void> paidChangePageSize(int value) =>
-      _paid.changePageSize(value, _paidPage, notifyListeners);
 
   // ── Payments ──────────────────────────────────────────────────────────────
 
-  Future<PayrollPagedResult<PayrollDisbursementPayment>> _paymentsPage(
+  Future<PageResult<PayrollDisbursementPayment>> _paymentsPage(
     int page,
     int pageSize,
-    String search,
+    CancelToken cancel,
   ) async {
     final result = await _repository.fetchPayments(
       _runId!,
-      search: search,
+      search: _paymentsSearch,
       page: page,
       pageSize: pageSize,
+      cancelToken: cancel,
     );
-    return (items: result.payments, page: result.page);
+    return (
+      items: result.payments,
+      count: result.page.count,
+      totalPages: result.page.totalPages,
+    );
   }
 
-  Future<void> fetchPayments({int? page, bool silent = false}) async {
+  Future<void> fetchPayments({bool silent = false}) async {
     if (_runId == null) return;
-    await _payments.load(
-      _paymentsPage,
-      notifyListeners,
-      page: page,
-      silent: silent,
-      failure: 'Failed to load the payments',
-    );
+    await payments.refresh(silent: silent);
   }
 
   Future<void> searchPayments(String query) {
-    _payments.search = query.trim();
-    return fetchPayments(page: 1);
+    _paymentsSearch = query.trim();
+    return fetchPayments();
   }
-
-  Future<void> paymentsGoTo(int page) =>
-      _payments.goTo(page, _paymentsPage, notifyListeners);
-  Future<void> paymentsChangePageSize(int value) =>
-      _payments.changePageSize(value, _paymentsPage, notifyListeners);
 
   // ── Selection (To Pay) ────────────────────────────────────────────────────
 
   final Map<String, PayrollDisbursementRecord> _selectedRows = {};
   bool _selectingAll = false;
+
+  /// What the last "Select all" covered: its filters, how many people matched
+  /// them and who was ticked.
+  ({Object filters, int total, Set<String> ids})? _selectedAll;
 
   /// Everyone ticked, across pages and filters.
   List<PayrollDisbursementRecord> get selectedRows =>
@@ -546,9 +555,21 @@ class PayrollDisbursementDetailsProvider extends SafeChangeNotifier
   double get selectedOutstanding =>
       _selectedRows.values.fold(0, (sum, r) => sum + r.outstanding);
 
-  /// Every person the current filter matches is ticked.
-  bool get allMatchingSelected =>
-      _toPay.count > 0 && selectedCount >= _toPay.count;
+  /// Every person the current filter matches is ticked. The ticks are kept
+  /// across filters, so as many ticks as matches does not prove it: either the
+  /// whole list is loaded, or a "Select all" under this filter covered it.
+  bool get allMatchingSelected {
+    if (toPay.status != DataUiStatus.loaded) return false;
+    if (!toPay.items.every((r) => !r.isPayable || isSelected(r.employeeId))) {
+      return false;
+    }
+    if (toPay.items.length >= toPay.count) return hasSelection;
+    final all = _selectedAll;
+    return all != null &&
+        all.filters == _toPayFilters &&
+        all.total >= toPay.count &&
+        selectedIds.containsAll(all.ids);
+  }
 
   bool get canSelect => canPay || canHold;
 
@@ -572,11 +593,13 @@ class PayrollDisbursementDetailsProvider extends SafeChangeNotifier
 
   void endSelection() {
     _selectedRows.clear();
+    _selectedAll = null;
     exitSelectionMode();
   }
 
   void clearSelection() {
     _selectedRows.clear();
+    _selectedAll = null;
     deselectAll();
   }
 
@@ -605,8 +628,13 @@ class PayrollDisbursementDetailsProvider extends SafeChangeNotifier
     }
   }
 
+  /// Everything that narrows the To Pay list, to tell whether it changed.
+  (int?, String, int?, int?, String) get _toPayFilters =>
+      (_runId, _toPayState, _toPayLocationId, _toPayGroupId, _toPaySearch);
+
   /// Ticks everyone the current filter and search match, whatever page they
-  /// are on, or clears them when they are all ticked already.
+  /// are on, beside those ticked under other filters. When they are all ticked
+  /// already, clears every tick.
   Future<void> toggleSelectAllMatching() async {
     if (allMatchingSelected) {
       clearSelection();
@@ -616,21 +644,33 @@ class PayrollDisbursementDetailsProvider extends SafeChangeNotifier
     if (runId == null || _selectingAll) return;
     _selectingAll = true;
     notifyListeners();
+    final asked = _toPayFilters;
     try {
       final everyone = await _repository.fetchRecords(
         runId,
         state: _toPayState,
         locationId: _toPayLocationId,
-        search: _toPay.search,
+        payrollGroupId: _toPayGroupId,
+        search: _toPaySearch,
       );
-      _selectedRows
-        ..clear()
-        ..addEntries(
-          everyone.records
-              .where((r) => r.isPayable)
-              .map((r) => MapEntry(r.employeeId, r)),
-        );
-      selectAll(_selectedRows.keys);
+      // The filter moved on while this was loading: these are no longer the
+      // people on screen, so ticking them would pay the wrong ones.
+      if (asked != _toPayFilters) {
+        _selectingAll = false;
+        notifyListeners();
+        return;
+      }
+      final matching = {
+        for (final r in everyone.records)
+          if (r.isPayable) r.employeeId: r,
+      };
+      _selectedRows.addAll(matching);
+      _selectedAll = (
+        filters: asked,
+        total: everyone.records.length,
+        ids: matching.keys.toSet(),
+      );
+      selectAll(_selectedRows.keys.toList());
     } on ApiException catch (e) {
       CustomToast.showToast(
         e.message ?? 'Could not select everyone',

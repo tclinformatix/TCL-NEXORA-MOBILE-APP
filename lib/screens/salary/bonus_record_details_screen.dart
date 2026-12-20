@@ -68,10 +68,8 @@ class _BonusRecordDetailsScreenState extends State<BonusRecordDetailsScreen> {
 
   /// The list provider doesn't share state with this one, so refresh it
   /// explicitly after a change or the list would be stale on going back.
-  Future<void> _refreshList({bool afterDelete = false}) {
-    return context.read<BonusRecordProvider>().refreshList(
-      afterDelete: afterDelete,
-    );
+  Future<void> _refreshList() {
+    return context.read<BonusRecordProvider>().refreshList();
   }
 
   Future<void> _openEdit(BonusRecordDetailModel details) async {
@@ -114,7 +112,7 @@ class _BonusRecordDetailsScreenState extends State<BonusRecordDetailsScreen> {
               .read<BonusRecordDetailsProvider>()
               .deleteBonusRecord(_id);
           if (!mounted || !success) return;
-          await _refreshList(afterDelete: true);
+          await _refreshList();
           AppRoutes.navigatorKey.currentState?.pop();
         },
       ),

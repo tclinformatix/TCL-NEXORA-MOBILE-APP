@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -11,12 +12,14 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../common/paged_list.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 class WorkshiftDetailsProvider extends SafeChangeNotifier {
   final WorkshiftsRepository _repository;
 
-  WorkshiftDetailsProvider({required WorkshiftsRepository repository}) : _repository = repository;
+  WorkshiftDetailsProvider({required WorkshiftsRepository repository})
+    : _repository = repository;
 
   // ── Permissions ───────────────────────────────────────────────────────────
 
@@ -40,7 +43,10 @@ class WorkshiftDetailsProvider extends SafeChangeNotifier {
   bool get hasAuditViewPermission => _hasAuditViewPermission;
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
 
-  Future<void> checkPermissions({required BuildContext context, bool forceRefresh = false}) async {
+  Future<void> checkPermissions({
+    required BuildContext context,
+    bool forceRefresh = false,
+  }) async {
     _permissionStatus = DataUiStatus.loading;
     notifyListeners();
 
@@ -48,13 +54,30 @@ class WorkshiftDetailsProvider extends SafeChangeNotifier {
 
     final results = await permissionProvider.bulkCheckPermissions(
       requests: [
-        PermissionCheckRequest(PermissionFeature.workshifts, PermissionAction.view),
-        PermissionCheckRequest(PermissionFeature.workshifts, PermissionAction.update),
-        PermissionCheckRequest(PermissionFeature.workshifts, PermissionAction.delete),
-        PermissionCheckRequest(PermissionFeature.workshifts, PermissionAction.auditView),
-        PermissionCheckRequest(PermissionFeature.workshifts, PermissionAction.auditViewModel),
+        PermissionCheckRequest(
+          PermissionFeature.workshifts,
+          PermissionAction.view,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.workshifts,
+          PermissionAction.update,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.workshifts,
+          PermissionAction.delete,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.workshifts,
+          PermissionAction.auditView,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.workshifts,
+          PermissionAction.auditViewModel,
+        ),
       ],
-      userId: permissionProvider.loadedUserId ?? context.read<AuthProvider>().currentUser!.username,
+      userId:
+          permissionProvider.loadedUserId ??
+          context.read<AuthProvider>().currentUser!.username,
       forceRefresh: forceRefresh,
     );
 
@@ -106,7 +129,8 @@ class WorkshiftDetailsProvider extends SafeChangeNotifier {
       _detailsError = e.message ?? 'Failed to load workshift details';
     } catch (_) {
       _detailsStatus = DataUiStatus.error;
-      _detailsError = 'Network error. Please check your connection and try again.';
+      _detailsError =
+          'Network error. Please check your connection and try again.';
     } finally {
       notifyListeners();
     }
@@ -116,12 +140,21 @@ class WorkshiftDetailsProvider extends SafeChangeNotifier {
     bool success = false;
     try {
       await _repository.updateWorkshift(id, data);
-      CustomToast.showToast('Workshift updated successfully', type: ToastType.success);
+      CustomToast.showToast(
+        'Workshift updated successfully',
+        type: ToastType.success,
+      );
       success = true;
     } on ApiException catch (e) {
-      CustomToast.showToast(e.message ?? 'Failed to update workshift', type: ToastType.error);
+      CustomToast.showToast(
+        e.message ?? 'Failed to update workshift',
+        type: ToastType.error,
+      );
     } catch (_) {
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
     }
     if (success) await fetchDetails(id, force: true);
     return success;
@@ -131,100 +164,68 @@ class WorkshiftDetailsProvider extends SafeChangeNotifier {
     bool success = false;
     try {
       final message = await _repository.deleteWorkshift(id);
-      CustomToast.showToast(message ?? 'Workshift deleted successfully', type: ToastType.success);
+      CustomToast.showToast(
+        message ?? 'Workshift deleted successfully',
+        type: ToastType.success,
+      );
       success = true;
     } on ApiException catch (e) {
-      CustomToast.showToast(e.message ?? 'Failed to delete workshift', type: ToastType.error);
+      CustomToast.showToast(
+        e.message ?? 'Failed to delete workshift',
+        type: ToastType.error,
+      );
     } catch (_) {
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
     }
     return success;
   }
 
   // ── Assigned Employees ────────────────────────────────────────────────────
 
-  DataUiStatus _employeesStatus = DataUiStatus.initial;
-  String? _employeesError;
-  List<WorkshiftEmployeeModel> _employees = const [];
+  late final employeesList = PagedList<WorkshiftEmployeeModel>(
+    fetch: _fetchEmployeesPage,
+    idOf: (item) => item.employeeId,
+    notify: notifyListeners,
+    failure: 'Failed to load assigned employees',
+  );
+  int? _employeesWorkshiftId;
   String? _employeesSearchQuery;
-  int? _employeesCurrentPage;
-  int? _employeesTotalPages;
-  int _employeesPageSize = 20;
 
-  DataUiStatus get employeesStatus => _employeesStatus;
-  String? get employeesError => _employeesError;
-  List<WorkshiftEmployeeModel> get employees => _employees;
-  int? get employeesCurrentPage => _employeesCurrentPage;
-  int? get employeesTotalPages => _employeesTotalPages;
-  int get employeesPageSize => _employeesPageSize;
+  DataUiStatus get employeesStatus => employeesList.status;
+  String? get employeesError => employeesList.error;
+  List<WorkshiftEmployeeModel> get employees => employeesList.items;
 
-  bool get employeesCanGoPrevious => _employeesCurrentPage != null && _employeesCurrentPage! > 1;
-  bool get employeesCanGoNext =>
-      _employeesCurrentPage != null && _employeesTotalPages != null && _employeesCurrentPage! < _employeesTotalPages!;
+  /// Reads the employees of [workshiftId] from the start.
+  Future<void> fetchEmployees(int workshiftId) async {
+    _employeesWorkshiftId = workshiftId;
+    await employeesList.refresh();
+  }
 
-  Future<void> fetchEmployees(int workshiftId, {int? page}) async {
-    if (_employeesStatus == DataUiStatus.loading) return;
-    _employeesStatus = DataUiStatus.loading;
-    _employeesError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchWorkshiftEmployees(
-        workshiftId: workshiftId,
-        search: _employeesSearchQuery,
-        page: page,
-        pageSize: _employeesPageSize,
-      );
-      _employees = response.results;
-      _employeesCurrentPage = response.currentPage;
-      _employeesTotalPages = response.totalPages;
-      _employeesStatus = response.results.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-    } on ApiException catch (e) {
-      _employeesStatus = DataUiStatus.error;
-      _employeesError = e.message ?? 'Failed to load assigned employees';
-    } catch (_) {
-      _employeesStatus = DataUiStatus.error;
-      _employeesError = 'Network error. Please check your connection and try again.';
-    } finally {
-      notifyListeners();
-    }
+  Future<PageResult<WorkshiftEmployeeModel>> _fetchEmployeesPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchWorkshiftEmployees(
+      workshiftId: _employeesWorkshiftId!,
+      search: _employeesSearchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   Future<void> searchEmployees(int workshiftId, String query) async {
     _employeesSearchQuery = query.isEmpty ? null : query;
     await fetchEmployees(workshiftId);
-  }
-
-  Future<void> goToFirstEmployeesPage(int workshiftId) async {
-    if (_employeesCurrentPage == 1) return;
-    await fetchEmployees(workshiftId, page: 1);
-  }
-
-  Future<void> goToPreviousEmployeesPage(int workshiftId) async {
-    if (!employeesCanGoPrevious) return;
-    await fetchEmployees(workshiftId, page: _employeesCurrentPage! - 1);
-  }
-
-  Future<void> goToNextEmployeesPage(int workshiftId) async {
-    if (!employeesCanGoNext) return;
-    await fetchEmployees(workshiftId, page: _employeesCurrentPage! + 1);
-  }
-
-  Future<void> goToLastEmployeesPage(int workshiftId) async {
-    if (_employeesCurrentPage == _employeesTotalPages) return;
-    await fetchEmployees(workshiftId, page: _employeesTotalPages);
-  }
-
-  Future<void> jumpToEmployeesPage(int workshiftId, int page) async {
-    if (_employeesTotalPages == null || page < 1 || page > _employeesTotalPages!) return;
-    await fetchEmployees(workshiftId, page: page);
-  }
-
-  Future<void> changeEmployeesPageSize(int workshiftId, int pageSize) async {
-    if (_employeesPageSize == pageSize) return;
-    _employeesPageSize = pageSize;
-    notifyListeners();
-    await fetchEmployees(workshiftId, page: 1);
   }
 
   // ── History ───────────────────────────────────────────────────────────────
@@ -233,12 +234,15 @@ class WorkshiftDetailsProvider extends SafeChangeNotifier {
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
   String? _historyByIdError;
 
-  AuditHistoryByIdResponse<WorkshiftsHistoryByIdData>? get historyById => _historyById;
+  AuditHistoryByIdResponse<WorkshiftsHistoryByIdData>? get historyById =>
+      _historyById;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
   String? get historyByIdError => _historyByIdError;
 
   Future<void> fetchHistoryById(int id, {bool force = false}) async {
-    if (!force && (_historyByIdStatus == DataUiStatus.loading || _historyByIdStatus == DataUiStatus.loaded)) {
+    if (!force &&
+        (_historyByIdStatus == DataUiStatus.loading ||
+            _historyByIdStatus == DataUiStatus.loaded)) {
       return;
     }
 
@@ -249,7 +253,9 @@ class WorkshiftDetailsProvider extends SafeChangeNotifier {
     try {
       final result = await _repository.fetchHistoryById(id);
       _historyById = result;
-      _historyByIdStatus = result.history.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      _historyByIdStatus = result.history.isEmpty
+          ? DataUiStatus.empty
+          : DataUiStatus.loaded;
     } on ApiException catch (e) {
       _historyById = null;
       _historyByIdStatus = DataUiStatus.error;
@@ -257,7 +263,8 @@ class WorkshiftDetailsProvider extends SafeChangeNotifier {
     } catch (_) {
       _historyById = null;
       _historyByIdStatus = DataUiStatus.error;
-      _historyByIdError = 'Network error. Please check your connection and try again.';
+      _historyByIdError =
+          'Network error. Please check your connection and try again.';
     } finally {
       notifyListeners();
     }
@@ -277,12 +284,9 @@ class WorkshiftDetailsProvider extends SafeChangeNotifier {
     _detailsError = null;
     _details = null;
 
-    _employeesStatus = DataUiStatus.initial;
-    _employeesError = null;
-    _employees = const [];
+    employeesList.reset();
+    _employeesWorkshiftId = null;
     _employeesSearchQuery = null;
-    _employeesCurrentPage = null;
-    _employeesTotalPages = null;
 
     _historyById = null;
     _historyByIdStatus = DataUiStatus.initial;

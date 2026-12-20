@@ -32,7 +32,7 @@ void main() {
       expect(provider.listStatus, DataUiStatus.loaded);
       expect(provider.assignments.map((a) => a.id), [3, 2, 1]);
       expect(repo.listQueries.single['company_id'], 7);
-      expect(repo.listQueries.single['page_size'], 20);
+      expect(repo.listQueries.single['page_size'], 30);
     });
 
     test('loads the employee and structure options in one call', () async {
@@ -74,19 +74,18 @@ void main() {
     test('a change of filter goes back to the first page', () async {
       final repo = FakeEmployeeSalaryStructureRepository(
         assignments: [
-          for (var i = 1; i <= 7; i++) assignment(id: i, employeeId: 'EMP-$i'),
+          for (var i = 1; i <= 40; i++) assignment(id: i, employeeId: 'EMP-$i'),
         ],
       );
       final provider = EmployeeSalaryStructuresProvider(repository: repo);
       await provider.fetchUtils();
-      await provider.changePageSize(5);
-      await provider.goToNextPage();
-      expect(provider.currentPage, 2);
+      await provider.list.loadMore();
+      expect(provider.list.items, hasLength(40));
 
       await provider.selectStatus(true);
 
       expect(repo.listQueries.last['page'], 1);
-      expect(provider.currentPage, 1);
+      expect(provider.list.items, hasLength(30));
     });
 
     test('a new company drops the employee and structure picks', () async {
@@ -162,42 +161,38 @@ void main() {
       expect(repo.listQueries, isEmpty);
     });
 
-    test('page size is sent and kept across pages', () async {
+    test('the next page is added below the rows on screen', () async {
       final repo = FakeEmployeeSalaryStructureRepository(
         assignments: [
-          for (var i = 1; i <= 12; i++) assignment(id: i, employeeId: 'EMP-$i'),
+          for (var i = 1; i <= 40; i++) assignment(id: i, employeeId: 'EMP-$i'),
         ],
       );
       final provider = EmployeeSalaryStructuresProvider(repository: repo);
       await provider.fetchUtils();
 
-      await provider.changePageSize(5);
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
-      expect(repo.listQueries.last['page_size'], 5);
+      expect(repo.listQueries.last['page_size'], 30);
       expect(repo.listQueries.last['page'], 2);
-      expect(provider.currentPage, 2);
-      expect(provider.totalPages, 3);
-      expect(provider.assignments, hasLength(5));
+      expect(provider.assignments, hasLength(40));
     });
 
-    test('refresh after a delete steps back when the page emptied', () async {
+    test('a refresh after a delete keeps the rows loaded', () async {
       final repo = FakeEmployeeSalaryStructureRepository(
         assignments: [
-          for (var i = 1; i <= 6; i++) assignment(id: i, employeeId: 'EMP-$i'),
+          for (var i = 1; i <= 31; i++) assignment(id: i, employeeId: 'EMP-$i'),
         ],
       );
       final provider = EmployeeSalaryStructuresProvider(repository: repo);
       await provider.fetchUtils();
-      await provider.changePageSize(5);
-      await provider.goToNextPage();
-      expect(provider.assignments, hasLength(1));
-      repo.assignments = repo.assignments.take(5).toList();
+      await provider.list.loadMore();
+      expect(provider.assignments, hasLength(31));
+      repo.assignments = repo.assignments.take(30).toList();
 
-      await provider.refreshList(afterDelete: true);
+      await provider.refreshList();
 
       expect(repo.listQueries.last['page'], 1);
-      expect(provider.currentPage, 1);
+      expect(provider.list.items, hasLength(30));
     });
 
     testWidgets('assigning sends the payload and shows page one again', (

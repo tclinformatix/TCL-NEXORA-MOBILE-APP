@@ -20,7 +20,7 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/company_group_modals.dart';
@@ -38,7 +38,6 @@ class CompanyGroupScreen extends StatefulWidget {
 }
 
 class _CompanyGroupScreenState extends State<CompanyGroupScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
 
   Timer? _searchDebounce;
@@ -69,7 +68,6 @@ class _CompanyGroupScreenState extends State<CompanyGroupScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _searchDebounce?.cancel();
     super.dispose();
@@ -211,90 +209,76 @@ class _CompanyGroupScreenState extends State<CompanyGroupScreen> {
 
     return AppShell(
       currentRoute: AppRoutes.companyGroup,
-      bottomNavBar: provider.companyGroups.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: _buildFab(context, provider),
       child: RefreshIndicator(
         onRefresh: _refresh,
-        child: CustomScrollView(
-          key: const PageStorageKey('company_group_list'),
-          slivers: [
-            CustomSliverAppBar(
-              floating: true,
-              pinned: true,
-              title: 'Company Group',
-              appBarBottomWidget: PreferredSize(
-                preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                child: Padding(
-                  padding: const EdgeInsets.only(
-                    left: 16,
-                    right: 16,
-                    bottom: 8,
-                    top: 6,
-                  ),
-                  child: CustomTextFormField(
-                    controller: _searchController,
-                    hint: 'Search by group name or website...',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            onPressed: _clearSearch,
-                            icon: const Icon(Icons.close_rounded),
-                          )
-                        : null,
-                    onChanged: (v) => _onSearchChanged(v ?? ''),
-                    maxLines: 1,
+        child: InfiniteScroll(
+          list: provider.list,
+          child: CustomScrollView(
+            key: const PageStorageKey('company_group_list'),
+            slivers: [
+              CustomSliverAppBar(
+                floating: true,
+                pinned: true,
+                title: 'Company Group',
+                appBarBottomWidget: PreferredSize(
+                  preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                  child: Padding(
+                    padding: const EdgeInsets.only(
+                      left: 16,
+                      right: 16,
+                      bottom: 8,
+                      top: 6,
+                    ),
+                    child: CustomTextFormField(
+                      controller: _searchController,
+                      hint: 'Search by group name or website...',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _searchController.text.isNotEmpty
+                          ? IconButton(
+                              onPressed: _clearSearch,
+                              icon: const Icon(Icons.close_rounded),
+                            )
+                          : null,
+                      onChanged: (v) => _onSearchChanged(v ?? ''),
+                      maxLines: 1,
+                    ),
                   ),
                 ),
               ),
-            ),
 
-            if (provider.permissionStatus == DataUiStatus.initial ||
-                provider.permissionStatus == DataUiStatus.loading) ...[
-              const SliverFillRemaining(
-                child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
-              ),
-            ] else if (!provider.hasViewPermission) ...[
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: NoPermissionDialog(
-                  requiredPermission: PermissionCheckRequest(
-                    PermissionFeature.companyGroup,
-                    PermissionAction.view,
+              if (provider.permissionStatus == DataUiStatus.initial ||
+                  provider.permissionStatus == DataUiStatus.loading) ...[
+                const SliverFillRemaining(
+                  child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
+                ),
+              ] else if (!provider.hasViewPermission) ...[
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: NoPermissionDialog(
+                    requiredPermission: PermissionCheckRequest(
+                      PermissionFeature.companyGroup,
+                      PermissionAction.view,
+                    ),
                   ),
                 ),
-              ),
-            ] else if (provider.listStatus == DataUiStatus.loading) ...[
-              const SliverFillRemaining(
-                child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
-              ),
-            ] else if (provider.listStatus == DataUiStatus.error) ...[
-              _messageView(
-                provider.listError ?? 'Failed to load company groups',
-              ),
-            ] else if (provider.listStatus == DataUiStatus.empty) ...[
-              _noItemsView(provider),
-            ] else if (provider.listStatus == DataUiStatus.initial) ...[
-              const SliverToBoxAdapter(child: SizedBox.shrink()),
-            ] else ...[
-              _buildListView(provider),
+              ] else if (provider.listStatus == DataUiStatus.loading) ...[
+                const SliverFillRemaining(
+                  child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
+                ),
+              ] else if (provider.listStatus == DataUiStatus.error) ...[
+                _messageView(
+                  provider.listError ?? 'Failed to load company groups',
+                ),
+              ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                _noItemsView(provider),
+              ] else if (provider.listStatus == DataUiStatus.initial) ...[
+                const SliverToBoxAdapter(child: SizedBox.shrink()),
+              ] else ...[
+                _buildListView(provider),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -350,23 +334,25 @@ class _CompanyGroupScreenState extends State<CompanyGroupScreen> {
 
   Widget _buildListView(CompanyGroupProvider provider) {
     final groups = provider.companyGroups;
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: groups.length,
-        itemBuilder: (context, index) {
-          final group = groups[index];
-          return CompanyGroupListCard(
-            group: group,
-            countryName: provider.countryName(group.headquartersCountry),
-            hasDeletePermission: provider.hasDeletePermission,
-            hasAuditViewPermission: provider.hasAuditViewPermission,
-            onTap: () => _openDetails(group),
-            onDelete: () => _confirmDelete(context, provider, group),
-            onViewHistory: () => _openHistoryByIdModal(context, group),
-          );
-        },
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: groups.length,
+          itemBuilder: (context, index) {
+            final group = groups[index];
+            return CompanyGroupListCard(
+              group: group,
+              countryName: provider.countryName(group.headquartersCountry),
+              hasDeletePermission: provider.hasDeletePermission,
+              hasAuditViewPermission: provider.hasAuditViewPermission,
+              onTap: () => _openDetails(group),
+              onDelete: () => _confirmDelete(context, provider, group),
+              onViewHistory: () => _openHistoryByIdModal(context, group),
+            );
+          },
+        ),
+        PagedListFooter(list: provider.list),
+      ],
     );
   }
 
@@ -475,7 +461,12 @@ class CompanyGroupListCard extends StatelessWidget {
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: Padding(
-          padding: EdgeInsets.fromLTRB(10, hasMenu ? 0 : 10, hasMenu ? 0 : 10, 10),
+          padding: EdgeInsets.fromLTRB(
+            10,
+            hasMenu ? 0 : 10,
+            hasMenu ? 0 : 10,
+            10,
+          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 8,
@@ -519,7 +510,7 @@ class CompanyGroupListCard extends StatelessWidget {
                           runSpacing: 4,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            if (group.companyCount > 0)...[
+                            if (group.companyCount > 0) ...[
                               GenericChip(
                                 label: companyLabel,
                                 color: AppTheme.primaryColor,

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:nexora/utils/open_external.dart';
 
 import '../../models/businessCompany/company_location_models.dart';
 import '../../models/permission_models.dart';
@@ -59,10 +59,10 @@ class _CompanyLocationDetailsScreenState
   /// explicitly after a change or the list would be stale on going back. (Not
   /// when the list was never opened, e.g. this page was reached directly: it
   /// has no company to ask for.)
-  Future<void> _refreshList({bool afterDelete = false}) {
+  Future<void> _refreshList() {
     final list = context.read<CompanyLocationProvider>();
     if (list.listStatus == DataUiStatus.initial) return Future.value();
-    return list.refreshList(afterDelete: afterDelete);
+    return list.refreshList();
   }
 
   Future<void> _openEdit(CompanyLocationDetailModel details) async {
@@ -109,7 +109,7 @@ class _CompanyLocationDetailsScreenState
               .read<CompanyLocationDetailsProvider>()
               .deleteLocation(widget.locationId);
           if (!mounted || !success) return;
-          await _refreshList(afterDelete: true);
+          await _refreshList();
           AppRoutes.navigatorKey.currentState?.pop();
         },
       ),
@@ -142,7 +142,7 @@ class _CompanyLocationDetailsScreenState
   }
 
   Future<void> _launch(Uri uri) async {
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    await openExternal(uri);
   }
 
   // ── Build ─────────────────────────────────────────────────────────────────

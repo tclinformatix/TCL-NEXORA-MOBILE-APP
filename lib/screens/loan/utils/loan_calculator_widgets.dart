@@ -7,6 +7,7 @@ import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/kpi_grid.dart';
 import '../../../widgets/general/kpi_tiles.dart';
 import '../../salaryAdvance/utils/salary_advance_utils.dart';
+import '../../../utils/number_text.dart';
 
 // The pieces the four Loan Calculator tabs share: a form card with its
 // Calculate / Clear row, the result card shell with its empty state, the figure
@@ -18,13 +19,7 @@ String calculatorMoney(double value) => formatAmount(value.toStringAsFixed(2));
 
 /// "12.5%" / "12%" / "6.62%" for a rate or share: two decimals at most, none
 /// of them trailing zeros.
-String calculatorPercent(double value) {
-  final text = value
-      .toStringAsFixed(2)
-      .replaceFirst(RegExp(r'0+$'), '')
-      .replaceFirst(RegExp(r'\.$'), '');
-  return '$text%';
-}
+String calculatorPercent(double value) => '${trimTrailingZeros(value)}%';
 
 /// The tenure ceiling the backend enforces on every projection.
 const int maxCalculatorInstallments = 600;

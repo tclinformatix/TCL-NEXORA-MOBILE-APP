@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -25,7 +24,7 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/selection_mode_widgets.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
@@ -37,6 +36,7 @@ import 'modals/salary_advance_pay_period_modal.dart';
 import 'utils/emergency_open_records_banner.dart';
 import 'utils/salary_advance_utils.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 class SalaryAdvanceManagement extends StatefulWidget {
   const SalaryAdvanceManagement({super.key});
@@ -47,7 +47,6 @@ class SalaryAdvanceManagement extends StatefulWidget {
 }
 
 class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
 
   final TextEditingController _filterCompanySearchController =
@@ -117,7 +116,6 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _filterCompanySearchController.dispose();
     _filterEmployeeSearchController.dispose();
@@ -382,23 +380,6 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
     return AppShell(
       currentRoute: AppRoutes.salaryAdvanceManagement,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.salaryAdvances.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: isSelecting
           ? BulkActionBar(
               actions: [
@@ -416,171 +397,180 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: isSelecting
-                      ? '${provider.selectedCount} Selected'
-                      : 'Salary Advance Management',
-                  subtitle: isSelecting ? null : provider.selectedCompany?.name,
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: Size.fromHeight(
-                      kToolbarHeight + 6 + (isSelecting ? 28 : 0),
-                    ),
-                    child: Column(
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.only(
-                            left: 16,
-                            right: 16,
-                            bottom: isSelecting ? 4 : 8,
-                            top: 6,
-                          ),
-                          child: CustomTextFormField(
-                            controller: _searchController,
-                            hint: 'Search salary advances...',
-                            prefixIcon: const Icon(Icons.search_rounded),
-                            suffix: _searchController.text.isNotEmpty
-                                ? IconButton(
-                                    onPressed: _clearSearch,
-                                    icon: const Icon(Icons.close_rounded),
-                                  )
-                                : null,
-                            suffixIcon: IconButton(
-                              tooltip: 'Salary Advance Filters',
-                              onPressed: () =>
-                                  Scaffold.of(context).openEndDrawer(),
-                              icon: Badge(
-                                isLabelVisible: provider.activeFilterCount > 0,
-                                label: Text('${provider.activeFilterCount}'),
-                                child: const Icon(Icons.filter_alt_rounded),
-                              ),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: isSelecting
+                        ? '${provider.selectedCount} Selected'
+                        : 'Salary Advance Management',
+                    subtitle: isSelecting
+                        ? null
+                        : provider.selectedCompany?.name,
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: Size.fromHeight(
+                        kToolbarHeight + 6 + (isSelecting ? 28 : 0),
+                      ),
+                      child: Column(
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.only(
+                              left: 16,
+                              right: 16,
+                              bottom: isSelecting ? 4 : 8,
+                              top: 6,
                             ),
-                            onChanged: (v) => _onSearchChanged(v ?? ''),
-                            maxLines: 1,
-                          ),
-                        ),
-                        if (isSelecting)
-                          SelectionModeBar(
-                            selectedCount: provider.selectedCount,
-                            selectableCount: provider.selectableIds.length,
-                            onToggleSelectAll: provider.toggleSelectAll,
-                            onCancel: provider.exitSelectionMode,
-                          ),
-                      ],
-                    ),
-                  ),
-                  actions: isSelecting
-                      ? const []
-                      : [
-                          if (provider.hasOverviewPermission &&
-                              provider.selectedCompany != null)
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              tooltip: 'Advance Overview',
-                              onPressed: () =>
-                                  _openOverviewModal(context, provider),
-                              icon: const Icon(
-                                Icons.insert_chart_outlined_rounded,
+                            child: CustomTextFormField(
+                              controller: _searchController,
+                              hint: 'Search salary advances...',
+                              prefixIcon: const Icon(Icons.search_rounded),
+                              suffix: _searchController.text.isNotEmpty
+                                  ? IconButton(
+                                      onPressed: _clearSearch,
+                                      icon: const Icon(Icons.close_rounded),
+                                    )
+                                  : null,
+                              suffixIcon: IconButton(
+                                tooltip: 'Salary Advance Filters',
+                                onPressed: () =>
+                                    Scaffold.of(context).openEndDrawer(),
+                                icon: Badge(
+                                  isLabelVisible:
+                                      provider.activeFilterCount > 0,
+                                  label: Text('${provider.activeFilterCount}'),
+                                  child: const Icon(Icons.filter_alt_rounded),
+                                ),
                               ),
+                              onChanged: (v) => _onSearchChanged(v ?? ''),
+                              maxLines: 1,
                             ),
-                          if (provider.selectedPayPeriodId != null &&
-                              provider.selectedCompany != null)
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              tooltip: 'Pay Period Detail',
-                              onPressed: () =>
-                                  _openPayPeriodModal(context, provider),
-                              icon: const Icon(Icons.calculate_outlined),
-                            ),
-                          if (provider.hasDisbursePermission ||
-                              provider.hasExportPermission)
-                            PopupMenuButton(
-                              tooltip: 'More',
-                              style: IconButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              itemBuilder: (context) => [
-                                if (provider.hasDisbursePermission)
-                                  PopupMenuItem(
-                                    onTap: () => _startBulkDisburse(provider),
-                                    child: const Text('Bulk Disburse'),
-                                  ),
-                                if (provider.hasExportPermission)
-                                  PopupMenuItem(
-                                    onTap: _openReports,
-                                    child: const Text('Export Reports'),
-                                  ),
-                              ],
+                          ),
+                          if (isSelecting)
+                            SelectionModeBar(
+                              selectedCount: provider.selectedCount,
+                              selectableCount: provider.selectableIds.length,
+                              onToggleSelectAll: provider.toggleSelectAll,
+                              onCancel: provider.exitSelectionMode,
                             ),
                         ],
-                ),
-
-                // Emergency requests waiting for an advance to be raised or
-                // disbursed, with a way to them. Silent without the emergency
-                // permission or when nothing is open.
-                if (provider.hasViewPermission &&
-                    provider.selectedCompanyId != null &&
-                    provider.listStatus != DataUiStatus.loading)
-                  SliverToBoxAdapter(
-                    child: EmergencyOpenRecordsBanner(
-                      companyId: provider.selectedCompanyId!,
-                      focus: EmergencyBannerFocus.advance,
-                    ),
-                  ),
-
-                if (provider.actionPermissionStatus == DataUiStatus.initial ||
-                    provider.actionPermissionStatus == DataUiStatus.loading ||
-                    provider.utilsStatus == DataUiStatus.loading ||
-                    provider.listStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 150),
-                  ),
-                ] else if (!provider.hasViewPermission) ...[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: NoPermissionDialog(
-                      requiredPermission: PermissionCheckRequest(
-                        PermissionFeature.salaryAdvanceManagement,
-                        PermissionAction.view,
                       ),
                     ),
+                    actions: isSelecting
+                        ? const []
+                        : [
+                            if (provider.hasOverviewPermission &&
+                                provider.selectedCompany != null)
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                tooltip: 'Advance Overview',
+                                onPressed: () =>
+                                    _openOverviewModal(context, provider),
+                                icon: const Icon(
+                                  Icons.insert_chart_outlined_rounded,
+                                ),
+                              ),
+                            if (provider.selectedPayPeriodId != null &&
+                                provider.selectedCompany != null)
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                tooltip: 'Pay Period Detail',
+                                onPressed: () =>
+                                    _openPayPeriodModal(context, provider),
+                                icon: const Icon(Icons.calculate_outlined),
+                              ),
+                            if (provider.hasDisbursePermission ||
+                                provider.hasExportPermission)
+                              PopupMenuButton(
+                                tooltip: 'More',
+                                style: IconButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                itemBuilder: (context) => [
+                                  if (provider.hasDisbursePermission)
+                                    PopupMenuItem(
+                                      onTap: () => _startBulkDisburse(provider),
+                                      child: const Text('Bulk Disburse'),
+                                    ),
+                                  if (provider.hasExportPermission)
+                                    PopupMenuItem(
+                                      onTap: _openReports,
+                                      child: const Text('Export Reports'),
+                                    ),
+                                ],
+                              ),
+                          ],
                   ),
-                ] else if (provider.utilsStatus == DataUiStatus.error) ...[
-                  SliverFillRemaining(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          provider.utilsError ?? 'Failed to load filter data',
+
+                  // Emergency requests waiting for an advance to be raised or
+                  // disbursed, with a way to them. Silent without the emergency
+                  // permission or when nothing is open.
+                  if (provider.hasViewPermission &&
+                      provider.selectedCompanyId != null &&
+                      provider.listStatus != DataUiStatus.loading)
+                    SliverToBoxAdapter(
+                      child: EmergencyOpenRecordsBanner(
+                        companyId: provider.selectedCompanyId!,
+                        focus: EmergencyBannerFocus.advance,
+                      ),
+                    ),
+
+                  if (provider.actionPermissionStatus == DataUiStatus.initial ||
+                      provider.actionPermissionStatus == DataUiStatus.loading ||
+                      provider.utilsStatus == DataUiStatus.loading ||
+                      provider.listStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 150,
+                      ),
+                    ),
+                  ] else if (!provider.hasViewPermission) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: NoPermissionDialog(
+                        requiredPermission: PermissionCheckRequest(
+                          PermissionFeature.salaryAdvanceManagement,
+                          PermissionAction.view,
                         ),
                       ),
                     ),
-                  ),
-                ] else if (provider.selectedCompany == null) ...[
-                  _noCompanySelectedView(),
-                ] else if (provider.listStatus == DataUiStatus.error) ...[
-                  SliverFillRemaining(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          provider.listError ??
-                              'Failed to load salary advances',
+                  ] else if (provider.utilsStatus == DataUiStatus.error) ...[
+                    SliverFillRemaining(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            provider.utilsError ?? 'Failed to load filter data',
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ] else if (provider.listStatus == DataUiStatus.empty) ...[
-                  _noItemsView(provider),
-                ] else if (provider.listStatus == DataUiStatus.initial) ...[
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ] else ...[
-                  _buildListView(provider.salaryAdvances, provider),
+                  ] else if (provider.selectedCompany == null) ...[
+                    _noCompanySelectedView(),
+                  ] else if (provider.listStatus == DataUiStatus.error) ...[
+                    SliverFillRemaining(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            provider.listError ??
+                                'Failed to load salary advances',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                    _noItemsView(provider),
+                  ] else if (provider.listStatus == DataUiStatus.initial) ...[
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ] else ...[
+                    _buildListView(provider.salaryAdvances, provider),
+                  ],
                 ],
-              ],
+              ),
             ),
           );
         },
@@ -641,34 +631,38 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
     List<SalaryAdvanceListItemModel> items,
     SalaryAdvanceManagementProvider provider,
   ) {
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: items.length,
-        itemBuilder: (context, index) {
-          final item = items[index];
-          final isSelectionMode = provider.isSelectionMode;
-          return SelectableListItem(
-            isSelectionMode: isSelectionMode,
-            isSelected: provider.isSelected(item.id),
-            isSelectable: provider.isItemSelectable(item),
-            onTap: () => _openDetails(item.id, provider.selectedCompanyId),
-            onLongPress: () => provider.startSelectionMode(item),
-            onToggleSelected: () => provider.toggleItemSelection(item),
-            child: SalaryAdvanceListCard(
-              item: item,
-              hasDeletePermission: provider.hasDeletePermission,
-              hasAuditViewPermission: provider.hasAuditViewPermission,
-              onDelete: isSelectionMode
-                  ? null
-                  : () => _confirmDelete(context, item),
-              onViewHistory: isSelectionMode
-                  ? null
-                  : () => _openHistoryByIdModal(context, item.id),
-            ),
-          );
-        },
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            final item = items[index];
+            final isSelectionMode = provider.isSelectionMode;
+            return SelectableListItem(
+              isSelectionMode: isSelectionMode,
+              isSelected: provider.isSelected(item.id),
+              isSelectable: provider.isItemSelectable(item),
+              onTap: () => _openDetails(item.id, provider.selectedCompanyId),
+              onLongPress: () => provider.startSelectionMode(item),
+              onToggleSelected: () => provider.toggleItemSelection(item),
+              child: SalaryAdvanceListCard(
+                item: item,
+                hasDeletePermission: provider.hasDeletePermission,
+                hasAuditViewPermission: provider.hasAuditViewPermission,
+                onDelete: isSelectionMode
+                    ? null
+                    : () => _confirmDelete(context, item),
+                onViewHistory: isSelectionMode
+                    ? null
+                    : () => _openHistoryByIdModal(context, item.id),
+              ),
+            );
+          },
+        ),
+        PagedListFooter(
+          list: context.read<SalaryAdvanceManagementProvider>().list,
+        ),
+      ],
     );
   }
 
@@ -799,12 +793,14 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                       lastDate: DateTime(2100),
                     );
                     if (picked == null) return;
-                    final formatted = DateFormat('yyyy-MM-dd').format(picked);
+                    final formatted = dateFormat('yyyy-MM-dd').format(picked);
                     setState(() {
                       _filterStartDate = picked;
                       _filterStartDateController.text = formatted;
                     });
-                    if (context.mounted) provider.selectStartDate(formatted);
+                    if (context.mounted) {
+                      unawaited(provider.selectStartDate(formatted));
+                    }
                   },
                 ),
 
@@ -834,12 +830,14 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                       lastDate: DateTime(2100),
                     );
                     if (picked == null) return;
-                    final formatted = DateFormat('yyyy-MM-dd').format(picked);
+                    final formatted = dateFormat('yyyy-MM-dd').format(picked);
                     setState(() {
                       _filterEndDate = picked;
                       _filterEndDateController.text = formatted;
                     });
-                    if (context.mounted) provider.selectEndDate(formatted);
+                    if (context.mounted) {
+                      unawaited(provider.selectEndDate(formatted));
+                    }
                   },
                 ),
               ],

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/working_location_transfer_models.dart';
@@ -134,6 +135,7 @@ abstract class WorkingLocationTransferRepositoryBase
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return EmployeePage.fromJson(
       await getJson(
@@ -150,6 +152,7 @@ abstract class WorkingLocationTransferRepositoryBase
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch working location transfers',
+        cancelToken: cancelToken,
       ),
       WorkingLocationTransferListItem.fromJson,
     );

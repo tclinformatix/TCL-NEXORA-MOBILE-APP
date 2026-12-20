@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../models/dashboards/workspace_models.dart';
@@ -8,6 +7,7 @@ import '../../../widgets/general/chips.dart';
 import 'workspace_actions.dart';
 import 'workspace_format.dart';
 import 'workspace_widgets.dart';
+import '../../../utils/date_formats.dart';
 
 /// How one event reads: what it is, in which colour, and its one line of detail.
 ({String label, Color color, IconData icon, String detail}) describeEvent(
@@ -170,7 +170,7 @@ class _CalendarCardState extends State<CalendarCard> {
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      DateFormat('MMMM yyyy').format(month),
+                      dateFormat('MMMM yyyy').format(month),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -351,7 +351,7 @@ class _MonthGrid extends StatelessWidget {
     return Semantics(
       button: true,
       selected: isSelected,
-      label: DateFormat('d MMMM').format(day),
+      label: dateFormat('d MMMM').format(day),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => onSelect(day),
@@ -452,7 +452,7 @@ class _DayDetail extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  DateFormat('EEEE, d MMMM').format(day),
+                  dateFormat('EEEE, d MMMM').format(day),
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),

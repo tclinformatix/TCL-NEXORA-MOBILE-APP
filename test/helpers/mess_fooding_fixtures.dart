@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/messFooding/mess_fooding_common_models.dart';
@@ -298,6 +299,7 @@ class FakeMessFoodingConfigRepository extends Fake
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     listQueries.add({
       'company_id': companyId,
@@ -461,6 +463,7 @@ class FakeMessFoodingHeaderRepository extends Fake
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     listQueries.add({
       'company_id': companyId,
@@ -694,6 +697,7 @@ class FakeMessFoodingDisbursementRepository extends Fake
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     listQueries.add({
       'company_id': companyId,
@@ -827,6 +831,7 @@ class FakeMessFoodingCollectionRepository extends Fake
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     listQueries.add({
       'company_id': companyId,

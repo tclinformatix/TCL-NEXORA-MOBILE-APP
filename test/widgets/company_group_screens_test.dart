@@ -280,7 +280,7 @@ void main() {
 
       final query = repo.listQueries.single;
       expect(query['search'], isNull);
-      expect(query['page_size'], 20);
+      expect(query['page_size'], 30);
     });
 
     testWidgets('has no filter control, only the search box', (tester) async {

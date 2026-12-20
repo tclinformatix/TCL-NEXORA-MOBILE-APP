@@ -15,7 +15,7 @@ import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_bottom_sheet.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/selection_mode_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'modals/my_leave_request_form_modal.dart';
@@ -26,8 +26,8 @@ import '../../routes/app_navigation.dart';
 /// "My Requests" tab of My Leave Requests: the signed-in employee's own leave
 /// requests as a paginated list, each leading to the details page.
 ///
-/// A standalone list hosted inside a tab (own permissions, utils, search,
-/// pagination and FAB, in its own nested `Scaffold`), so — per the guide's
+/// A standalone list hosted inside a tab (own permissions, utils, search
+/// and FAB, in its own nested `Scaffold`), so — per the guide's
 /// "List tab" pattern — its filters open as a bottom sheet rather than an end
 /// drawer.
 class MyLeaveRequestsListTab extends StatefulWidget {
@@ -38,7 +38,6 @@ class MyLeaveRequestsListTab extends StatefulWidget {
 }
 
 class _MyLeaveRequestsListTabState extends State<MyLeaveRequestsListTab> {
-  final _jumpController = TextEditingController();
   final _searchController = TextEditingController();
   final _companySearchController = TextEditingController();
   final _leavePolicySearchController = TextEditingController();
@@ -91,7 +90,6 @@ class _MyLeaveRequestsListTabState extends State<MyLeaveRequestsListTab> {
   void dispose() {
     _searchDebounce?.cancel();
     _leavePolicySearchDebounce?.cancel();
-    _jumpController.dispose();
     _searchController.dispose();
     _companySearchController.dispose();
     _leavePolicySearchController.dispose();
@@ -248,63 +246,49 @@ class _MyLeaveRequestsListTabState extends State<MyLeaveRequestsListTab> {
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      bottomNavigationBar: provider.leaveRequests.isEmpty
-          ? null
-          : PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            ),
       floatingActionButton: _buildFab(provider),
       body: RefreshIndicator(
         onRefresh: _refresh,
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: CustomTextFormField(
-                  controller: _searchController,
-                  hint: 'Search leave requests...',
-                  isDense: true,
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  suffix: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (_searchController.text.isNotEmpty)
+        child: InfiniteScroll(
+          list: provider.list,
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: CustomTextFormField(
+                    controller: _searchController,
+                    hint: 'Search leave requests...',
+                    isDense: true,
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffix: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_searchController.text.isNotEmpty)
+                          IconButton(
+                            tooltip: 'Clear search',
+                            onPressed: _clearSearch,
+                            icon: const Icon(Icons.close_rounded),
+                          ),
                         IconButton(
-                          tooltip: 'Clear search',
-                          onPressed: _clearSearch,
-                          icon: const Icon(Icons.close_rounded),
+                          tooltip: 'Leave Request Filters',
+                          onPressed: _openFiltersSheet,
+                          icon: Badge(
+                            isLabelVisible: provider.activeFilterCount > 0,
+                            label: Text('${provider.activeFilterCount}'),
+                            child: const Icon(Icons.filter_alt_rounded),
+                          ),
                         ),
-                      IconButton(
-                        tooltip: 'Leave Request Filters',
-                        onPressed: _openFiltersSheet,
-                        icon: Badge(
-                          isLabelVisible: provider.activeFilterCount > 0,
-                          label: Text('${provider.activeFilterCount}'),
-                          child: const Icon(Icons.filter_alt_rounded),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
+                    onChanged: (value) => _onSearchChanged(value ?? ''),
+                    maxLines: 1,
                   ),
-                  onChanged: (value) => _onSearchChanged(value ?? ''),
-                  maxLines: 1,
                 ),
               ),
-            ),
-            ..._buildBodySlivers(provider),
-          ],
+              ..._buildBodySlivers(provider),
+            ],
+          ),
         ),
       ),
     );
@@ -367,18 +351,20 @@ class _MyLeaveRequestsListTabState extends State<MyLeaveRequestsListTab> {
   }
 
   Widget _buildList(MyLeaveRequestsProvider provider) {
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 72),
-      sliver: SliverList.builder(
-        itemCount: provider.leaveRequests.length,
-        itemBuilder: (context, index) {
-          final request = provider.leaveRequests[index];
-          return SelectableListItem(
-            onTap: () => _openDetails(request.id),
-            child: EmployeeLeaveRequestListCard(request: request),
-          );
-        },
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: provider.leaveRequests.length,
+          itemBuilder: (context, index) {
+            final request = provider.leaveRequests[index];
+            return SelectableListItem(
+              onTap: () => _openDetails(request.id),
+              child: EmployeeLeaveRequestListCard(request: request),
+            );
+          },
+        ),
+        PagedListFooter(list: provider.list),
+      ],
     );
   }
 

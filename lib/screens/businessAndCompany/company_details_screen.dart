@@ -1,7 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:nexora/utils/open_external.dart';
 
 import '../../models/businessCompany/company_models.dart';
 import '../../models/permission_models.dart';
@@ -23,6 +23,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'modals/company_modals.dart';
 import 'utils/company_group_utils.dart';
 import 'utils/company_utils.dart';
+import '../../utils/decode_size.dart';
 
 /// One company, from `{pk}/details/`: overview, contact and location,
 /// profile, the five brand images, its sister companies and the audit
@@ -135,7 +136,7 @@ class _CompanyDetailsViewState extends State<_CompanyDetailsView> {
   }
 
   Future<void> _launch(Uri uri) async {
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    await openExternal(uri);
   }
 
   Future<void> _openWebsite(String url) async {
@@ -781,6 +782,7 @@ class _AssetPreviewTile extends StatelessWidget {
                   )
                 : CachedNetworkImage(
                     imageUrl: address,
+                    memCacheHeight: DecodeSize.of(context, 80),
                     fit: BoxFit.contain,
                     placeholder: (_, _) => const SizedBox.shrink(),
                     errorWidget: (_, _, _) =>

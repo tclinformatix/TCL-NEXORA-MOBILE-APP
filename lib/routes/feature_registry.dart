@@ -41,6 +41,7 @@ class FeatureSpec {
   FeatureSpec(
     this.slug,
     this.label, {
+    this.aliases = const [],
     this.useLocalLabel = false,
     String? route,
     this.screen,
@@ -52,6 +53,13 @@ class FeatureSpec {
 
   /// The backend's feature key. Also what the server's permission list calls it.
   final String slug;
+
+  /// Other keys a server sends for this same feature (the web menu's key, or an
+  /// older server's). They open the same page, under this feature's [label].
+  final List<String> aliases;
+
+  /// Whether the server's [key] names this feature.
+  bool answersTo(String? key) => key == slug || aliases.contains(key);
 
   /// The name shown, unless the server sends one. With [useLocalLabel] it is
   /// always this, whatever the server sends.
@@ -179,7 +187,11 @@ class FeatureRegistry {
   static final Map<String, Map<String, PlacedFeature>> _bySlug = () {
     final map = <String, Map<String, PlacedFeature>>{};
     for (final placed in all) {
-      (map[placed.group.key] ??= {})[placed.feature.slug] = placed;
+      final inGroup = map[placed.group.key] ??= {};
+      inGroup[placed.feature.slug] = placed;
+      for (final alias in placed.feature.aliases) {
+        inGroup[alias] = placed;
+      }
     }
     return map;
   }();

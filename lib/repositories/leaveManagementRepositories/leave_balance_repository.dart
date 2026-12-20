@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/leaveManagement/leave_balance_models.dart';
 import '../../services/api_service.dart';
@@ -59,6 +60,7 @@ class LeaveBalanceRepository {
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
     String? search,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       ApiEndpoints.leaveBalanceFetch,
@@ -74,6 +76,7 @@ class LeaveBalanceRepository {
       },
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (_isSuccess(response.statusCode)) {

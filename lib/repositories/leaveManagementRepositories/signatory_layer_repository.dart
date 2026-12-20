@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/leaveManagement/signatory_layer_models.dart';
 import '../../services/api_service.dart';
@@ -70,6 +71,7 @@ class SignatoryLayerRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) {
     return _fetchPage(
       ApiEndpoints.leaveSignatoryLayerFetchCompanies,
@@ -80,6 +82,7 @@ class SignatoryLayerRepository {
       },
       parser: SignatoryLayerCompanyModel.fromJson,
       fallback: 'Failed to fetch companies',
+      cancelToken: cancelToken,
     );
   }
 
@@ -88,6 +91,7 @@ class SignatoryLayerRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) {
     return _fetchPage(
       ApiEndpoints.leaveSignatoryLayerFetchLocations,
@@ -99,6 +103,7 @@ class SignatoryLayerRepository {
       },
       parser: SignatoryLayerLocationModel.fromJson,
       fallback: 'Failed to fetch locations',
+      cancelToken: cancelToken,
     );
   }
 
@@ -109,6 +114,7 @@ class SignatoryLayerRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) {
     return _fetchPage(
       ApiEndpoints.leaveSignatoryLayerFetchLeaveTypes,
@@ -121,6 +127,7 @@ class SignatoryLayerRepository {
       },
       parser: SignatoryLayerLeaveTypeModel.fromJson,
       fallback: 'Failed to fetch leave types',
+      cancelToken: cancelToken,
     );
   }
 
@@ -135,6 +142,7 @@ class SignatoryLayerRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) {
     return _fetchPage(
       ApiEndpoints.leaveSignatoryLayerFetch,
@@ -149,6 +157,7 @@ class SignatoryLayerRepository {
       },
       parser: SignatoryLayerListItemModel.fromJson,
       fallback: 'Failed to fetch signatory layers',
+      cancelToken: cancelToken,
     );
   }
 
@@ -257,12 +266,14 @@ class SignatoryLayerRepository {
     required Map<String, dynamic> queryParams,
     required T Function(Map<String, dynamic>) parser,
     required String fallback,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       endpoint,
       queryParams: queryParams,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (_isSuccess(response.statusCode)) {

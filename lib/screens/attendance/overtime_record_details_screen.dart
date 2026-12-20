@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -33,10 +34,20 @@ class OvertimeRecordDetailsScreen extends StatefulWidget {
 
 class _OvertimeRecordDetailsScreenState
     extends State<OvertimeRecordDetailsScreen> {
+  /// For the approve and reject dialog, which is still fading out when its
+  /// answer arrives: the page owns it rather than the dialog.
+  final _remarksController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+  }
+
+  @override
+  void dispose() {
+    _remarksController.dispose();
+    super.dispose();
   }
 
   Future<void> _refresh() async {
@@ -68,7 +79,9 @@ class _OvertimeRecordDetailsScreenState
     if (result == null || !context.mounted) return;
     final success = await provider.updateRecord(widget.recordId, result);
     if (!context.mounted || !success) return;
-    context.read<OvertimeRecordProvider>().fetchRecords();
+    unawaited(
+      context.read<OvertimeRecordProvider>().fetchRecords(silent: true),
+    );
   }
 
   void _confirmDelete(BuildContext context, OvertimeRecordDetailModel details) {
@@ -89,7 +102,9 @@ class _OvertimeRecordDetailsScreenState
           final provider = context.read<OvertimeRecordDetailsProvider>();
           final success = await provider.deleteRecord(widget.recordId);
           if (!context.mounted || !success) return;
-          await context.read<OvertimeRecordProvider>().fetchRecords();
+          await context.read<OvertimeRecordProvider>().fetchRecords(
+            silent: true,
+          );
           if (!context.mounted) return;
           AppRoutes.navigatorKey.currentState?.pop();
         },
@@ -127,7 +142,7 @@ class _OvertimeRecordDetailsScreenState
   }
 
   void _confirmApproveOrReject(BuildContext context, {required bool approve}) {
-    final remarksController = TextEditingController();
+    _remarksController.clear();
     showDialog(
       context: context,
       builder: (dialogContext) => ActionConfirmationDialog(
@@ -139,7 +154,7 @@ class _OvertimeRecordDetailsScreenState
         subtitle:
             'Are you sure you want to ${approve ? "approve" : "reject"} this overtime record?',
         content: CustomTextFormField(
-          controller: remarksController,
+          controller: _remarksController,
           hint: 'Remarks (optional)',
           minLines: 2,
           maxLines: 4,
@@ -150,14 +165,16 @@ class _OvertimeRecordDetailsScreenState
           final success = await provider.approveOrReject(
             widget.recordId,
             status: approve ? 'APPROVED' : 'REJECTED',
-            remarks: remarksController.text.trim().isEmpty
+            remarks: _remarksController.text.trim().isEmpty
                 ? null
-                : remarksController.text.trim(),
+                : _remarksController.text.trim(),
           );
           if (!context.mounted) return;
           Navigator.pop(dialogContext);
           if (!success) return;
-          context.read<OvertimeRecordProvider>().fetchRecords();
+          unawaited(
+            context.read<OvertimeRecordProvider>().fetchRecords(silent: true),
+          );
         },
       ),
     );
@@ -284,7 +301,8 @@ class _OvertimeRecordDetailsScreenState
       return null;
     }
 
-    if (!(provider.hasApprovePermission && details.canApprove) && !(provider.hasRejectPermission && details.canReject)) {
+    if (!(provider.hasApprovePermission && details.canApprove) &&
+        !(provider.hasRejectPermission && details.canReject)) {
       return null;
     }
 
@@ -293,8 +311,11 @@ class _OvertimeRecordDetailsScreenState
       actions.add(
         PopupMenuItem(
           child: const ListTile(
-            leading: Icon(Icons.check_circle_outline_rounded, color: Colors.green,),
-            title: Text('Approve')
+            leading: Icon(
+              Icons.check_circle_outline_rounded,
+              color: Colors.green,
+            ),
+            title: Text('Approve'),
           ),
           onTap: () => _confirmApproveOrReject(context, approve: true),
         ),
@@ -305,18 +326,16 @@ class _OvertimeRecordDetailsScreenState
         PopupMenuItem(
           child: const ListTile(
             leading: Icon(Icons.close_rounded, color: AppTheme.dangerColor),
-            title: Text('Reject')
+            title: Text('Reject'),
           ),
           onTap: () => _confirmApproveOrReject(context, approve: false),
         ),
       );
     }
 
-    return actions.isEmpty ? null : [
-      PopupMenuButton(
-        itemBuilder: (context) => actions,
-      )
-    ];
+    return actions.isEmpty
+        ? null
+        : [PopupMenuButton(itemBuilder: (context) => actions)];
   }
 
   Widget? _buildFab(

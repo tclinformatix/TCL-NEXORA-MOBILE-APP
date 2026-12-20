@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/payroll/pay_period_models.dart';
 import '../../services/api_service.dart';
@@ -69,6 +70,7 @@ class PayPeriodRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       ApiEndpoints.payPeriodFetch,
@@ -81,6 +83,7 @@ class PayPeriodRepository {
       },
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     return PayPeriodListResponse.fromJson(
       _bodyOf(

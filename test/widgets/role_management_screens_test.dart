@@ -20,7 +20,6 @@ import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/audit_history_timeline_list.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
-import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/timeline_entry.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
@@ -542,14 +541,14 @@ void main() {
   });
 
   group('bulk operations screen', () {
-    testWidgets('lists the runs with the pagination bar and undoes one', (
+    testWidgets('lists the runs and undoes one', (
       tester,
     ) async {
       final repo = await _openScreen(tester, const RoleBulkOperationsScreen());
 
       expect(find.text('#7'), findsOneWidget);
       expect(find.text('Reason: Cleanup'), findsOneWidget);
-      expect(find.byType(PaginationNavigationWidget), findsOneWidget);
+      expect(find.text('All 1 loaded'), findsOneWidget);
 
       await tester.tap(find.widgetWithText(OutlinedButton, 'Undo'));
       await tester.pumpAndSettle();
@@ -610,7 +609,7 @@ void main() {
       await _openScreen(tester, const RoleAccessLogScreen());
 
       expect(find.textContaining("Granted 'view'"), findsOneWidget);
-      expect(find.byType(PaginationNavigationWidget), findsOneWidget);
+      expect(find.text('All 1 loaded'), findsOneWidget);
       expect(find.byType(ChoiceChip), findsNothing);
       expect(find.byType(AuditHistoryChangesTable), findsNothing);
 

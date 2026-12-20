@@ -24,7 +24,7 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
@@ -67,7 +67,6 @@ class EmployeePayItemsScreen<P extends EmployeePayItemsProvider>
 
 class _EmployeePayItemsScreenState<P extends EmployeePayItemsProvider>
     extends State<EmployeePayItemsScreen<P>> {
-  final _jumpController = TextEditingController();
   final _searchController = TextEditingController();
 
   // Owned here rather than in the filter drawer, so EntityFilterDropdown keeps
@@ -120,7 +119,6 @@ class _EmployeePayItemsScreenState<P extends EmployeePayItemsProvider>
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _companySearchController.dispose();
     _typeSearchController.dispose();
@@ -295,134 +293,126 @@ class _EmployeePayItemsScreenState<P extends EmployeePayItemsProvider>
     return AppShell(
       currentRoute: _config.listRoute,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.items.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: _buildFab(context, provider),
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              key: PageStorageKey(_config.listRoute),
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: _config.title,
-                  subtitle: provider.selectedCompany?.name,
-                  actions: _buildAppBarActions(context, provider),
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        bottom: 8,
-                        top: 6,
-                      ),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: _config.searchHint,
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: '${_config.title} Filters',
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: Badge(
-                            isLabelVisible: provider.activeFilterCount > 0,
-                            label: Text('${provider.activeFilterCount}'),
-                            child: const Icon(Icons.filter_alt_rounded),
-                          ),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                key: PageStorageKey(_config.listRoute),
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: _config.title,
+                    subtitle: provider.selectedCompany?.name,
+                    actions: _buildAppBarActions(context, provider),
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          bottom: 8,
+                          top: 6,
                         ),
-                        onChanged: (v) => _onSearchChanged(v ?? ''),
-                        maxLines: 1,
-                      ),
-                    ),
-                  ),
-                ),
-
-                if (provider.permissionStatus == DataUiStatus.initial ||
-                    provider.permissionStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
-                  ),
-                ] else if (!provider.hasViewPermission) ...[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: NoPermissionDialog(
-                      requiredPermission: PermissionCheckRequest(
-                        _config.feature,
-                        PermissionAction.view,
-                      ),
-                    ),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.loading ||
-                    provider.listStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.error) ...[
-                  EmployeeMessageSliver(
-                    message: provider.utilsError ?? 'Failed to load filters',
-                    onRetry: () => provider.fetchUtils(force: true),
-                  ),
-                ] else if (provider.selectedCompany == null &&
-                    provider.utilsStatus == DataUiStatus.loaded) ...[
-                  EmployeeMessageSliver(
-                    message:
-                        'No Company Selected.\nSelect a company from filters '
-                        'to load ${_config.title}.',
-                  ),
-                ] else if (provider.listStatus == DataUiStatus.error) ...[
-                  EmployeeMessageSliver(
-                    message:
-                        provider.listError ??
-                        'Failed to load ${_config.title.toLowerCase()}',
-                    onRetry: () =>
-                        provider.fetchItems(page: provider.currentPage),
-                  ),
-                ] else if (provider.listStatus == DataUiStatus.empty) ...[
-                  EmployeeEmptySliver(
-                    filtered: provider.hasActiveFilters,
-                    title: 'No ${_config.title} Found',
-                    emptyMessage:
-                        'No employee has a ${_config.lowerSingular} yet. '
-                        'Create the first one.',
-                    action: provider.hasCreatePermission
-                        ? ElevatedButton.icon(
+                        child: CustomTextFormField(
+                          controller: _searchController,
+                          hint: _config.searchHint,
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffix: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.close_rounded),
+                                )
+                              : null,
+                          suffixIcon: IconButton(
+                            tooltip: '${_config.title} Filters',
                             onPressed: () =>
-                                _openCreateModal(context, provider),
-                            icon: const Icon(Icons.add),
-                            label: Text('Create ${_config.singular}'),
-                          )
-                        : null,
+                                Scaffold.of(context).openEndDrawer(),
+                            icon: Badge(
+                              isLabelVisible: provider.activeFilterCount > 0,
+                              label: Text('${provider.activeFilterCount}'),
+                              child: const Icon(Icons.filter_alt_rounded),
+                            ),
+                          ),
+                          onChanged: (v) => _onSearchChanged(v ?? ''),
+                          maxLines: 1,
+                        ),
+                      ),
+                    ),
                   ),
-                ] else if (provider.listStatus == DataUiStatus.initial) ...[
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ] else ...[
-                  _buildListView(provider),
+
+                  if (provider.permissionStatus == DataUiStatus.initial ||
+                      provider.permissionStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 110,
+                      ),
+                    ),
+                  ] else if (!provider.hasViewPermission) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: NoPermissionDialog(
+                        requiredPermission: PermissionCheckRequest(
+                          _config.feature,
+                          PermissionAction.view,
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.loading ||
+                      provider.listStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 110,
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.error) ...[
+                    EmployeeMessageSliver(
+                      message: provider.utilsError ?? 'Failed to load filters',
+                      onRetry: () => provider.fetchUtils(force: true),
+                    ),
+                  ] else if (provider.selectedCompany == null &&
+                      provider.utilsStatus == DataUiStatus.loaded) ...[
+                    EmployeeMessageSliver(
+                      message:
+                          'No Company Selected.\nSelect a company from filters '
+                          'to load ${_config.title}.',
+                    ),
+                  ] else if (provider.listStatus == DataUiStatus.error) ...[
+                    EmployeeMessageSliver(
+                      message:
+                          provider.listError ??
+                          'Failed to load ${_config.title.toLowerCase()}',
+                      onRetry: () => provider.fetchItems(),
+                    ),
+                  ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                    EmployeeEmptySliver(
+                      filtered: provider.hasActiveFilters,
+                      title: 'No ${_config.title} Found',
+                      emptyMessage:
+                          'No employee has a ${_config.lowerSingular} yet. '
+                          'Create the first one.',
+                      action: provider.hasCreatePermission
+                          ? ElevatedButton.icon(
+                              onPressed: () =>
+                                  _openCreateModal(context, provider),
+                              icon: const Icon(Icons.add),
+                              label: Text('Create ${_config.singular}'),
+                            )
+                          : null,
+                    ),
+                  ] else if (provider.listStatus == DataUiStatus.initial) ...[
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ] else ...[
+                    _buildListView(provider),
+                  ],
                 ],
-              ],
+              ),
             ),
           );
         },
@@ -527,21 +517,23 @@ class _EmployeePayItemsScreenState<P extends EmployeePayItemsProvider>
 
   Widget _buildListView(P provider) {
     final items = provider.items;
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: items.length,
-        itemBuilder: (context, index) {
-          final item = items[index];
-          return EmployeePayItemListCard(
-            config: _config,
-            item: item,
-            hasAuditViewPermission: provider.hasAuditViewPermission,
-            onTap: () => _openDetails(item, provider),
-            onViewHistory: () => _openHistoryByIdModal(context, item),
-          );
-        },
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            final item = items[index];
+            return EmployeePayItemListCard(
+              config: _config,
+              item: item,
+              hasAuditViewPermission: provider.hasAuditViewPermission,
+              onTap: () => _openDetails(item, provider),
+              onViewHistory: () => _openHistoryByIdModal(context, item),
+            );
+          },
+        ),
+        PagedListFooter(list: provider.list),
+      ],
     );
   }
 

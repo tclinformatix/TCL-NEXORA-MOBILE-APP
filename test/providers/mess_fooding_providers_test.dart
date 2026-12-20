@@ -39,7 +39,7 @@ void main() {
         expect(provider.configs.map((c) => c.id), [2, 1]);
         expect(repo.listQueries.single['company_id'], 7);
         expect(repo.listQueries.single['location_id'], isNull);
-        expect(repo.listQueries.single['page_size'], 20);
+        expect(repo.listQueries.single['page_size'], 30);
         expect(provider.filterLocations.map((l) => l.id), [1, 2]);
         expect(repo.locationQueries.single['company_id'], 7);
       },
@@ -134,10 +134,8 @@ void main() {
       final provider = MessFoodingConfigProvider(repository: repo);
       await provider.fetchUtils();
 
-      await provider.changePageSize(50);
-
       expect(repo.listQueries.last['page'], 1);
-      expect(repo.listQueries.last['page_size'], 50);
+      expect(repo.listQueries.last['page_size'], 30);
     });
 
     testWidgets('create sends the payload and shows the newest first', (
@@ -173,23 +171,22 @@ void main() {
       await _settleToasts(tester);
     });
 
-    testWidgets('deleting the only row of a later page steps back a page', (
-      tester,
-    ) async {
+    testWidgets('a delete keeps the rows scrolled to', (tester) async {
       await _withToasts(tester);
       final repo = FakeMessFoodingConfigRepository(
-        configs: [for (var i = 21; i >= 1; i--) messFoodingConfig(id: i)],
+        configs: [for (var i = 31; i >= 1; i--) messFoodingConfig(id: i)],
       );
       final provider = MessFoodingConfigProvider(repository: repo);
       await provider.fetchUtils();
-      await provider.goToLastPage();
-      expect(provider.configs.map((c) => c.id), [1]);
+      await provider.list.loadMore();
+      expect(repo.listQueries.last['page'], 2);
+      expect(provider.configs, hasLength(31));
 
       await provider.deleteConfig(1);
 
       expect(repo.deleted, [1]);
-      expect(provider.currentPage, 1);
-      expect(repo.listQueries.last['page'], 1);
+      expect(provider.configs, hasLength(30));
+      expect(repo.listQueries.last['page_size'], 60);
       await _settleToasts(tester);
     });
   });
@@ -408,20 +405,19 @@ void main() {
       });
     });
 
-    test('refreshing keeps the page, and steps back after a delete', () async {
+    test('refreshing keeps the rows scrolled to', () async {
       final repo = FakeMessFoodingHeaderRepository(
-        headers: [for (var i = 21; i >= 1; i--) messFoodingHeader(id: i)],
+        headers: [for (var i = 31; i >= 1; i--) messFoodingHeader(id: i)],
       );
       final provider = MessFoodingHeaderProvider(repository: repo);
       await provider.fetchUtils();
-      await provider.goToLastPage();
-
-      await provider.refreshList();
-      expect(repo.listQueries.last['page'], 2);
+      await provider.list.loadMore();
+      expect(provider.headers, hasLength(31));
 
       repo.headers = repo.headers.where((h) => h.id != 1).toList();
-      await provider.refreshList(afterDelete: true);
-      expect(repo.listQueries.last['page'], 1);
+      await provider.refreshList();
+      expect(provider.headers, hasLength(30));
+      expect(repo.listQueries.last['page_size'], 60);
     });
   });
 
@@ -691,24 +687,22 @@ void main() {
       await _settleToasts(tester);
     });
 
-    testWidgets('deleting the only row of a later page steps back a page', (
-      tester,
-    ) async {
+    testWidgets('a delete keeps the rows scrolled to', (tester) async {
       await _withToasts(tester);
       final repo = FakeMessFoodingDisbursementRepository(
         items: [
-          for (var i = 21; i >= 1; i--)
+          for (var i = 31; i >= 1; i--)
             MessFoodingDisbursementModel.fromJson(disbursementJson(id: i)),
         ],
       );
       final provider = build(repo);
       await provider.fetchItems();
-      await provider.goToLastPage();
-      expect(provider.items, hasLength(1));
+      await provider.list.loadMore();
+      expect(provider.items, hasLength(31));
 
-      await provider.deleteItem(provider.items.single.id);
+      await provider.deleteItem(1);
 
-      expect(provider.currentPage, 1);
+      expect(provider.items, hasLength(30));
       await _settleToasts(tester);
     });
 

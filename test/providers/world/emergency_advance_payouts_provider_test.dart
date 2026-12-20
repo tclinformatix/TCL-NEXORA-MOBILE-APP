@@ -32,12 +32,7 @@ void main() {
     await w.attempt(() => p.fetchSummary());
     await w.attempt(() => p.fetchRecords());
     await w.attempt(() => p.refreshAfterChange());
-    await w.attempt(() => p.goToFirstPage());
-    await w.attempt(() => p.goToPreviousPage());
-    await w.attempt(() => p.goToNextPage());
-    await w.attempt(() => p.goToLastPage());
-    await w.attempt(() => p.jumpToPage(1));
-    await w.attempt(() => p.changePageSize(1));
+    await w.attempt(() => p.list.loadMore());
     await w.attempt(() async => p.restoreNavigationState(const {}));
     await w.attempt(() async => p.resetDataAndState());
   });

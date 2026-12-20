@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -23,6 +22,7 @@ import '../../../widgets/general/show_toast_message.dart';
 import '../../salary/utils/salary_structure_utils.dart';
 import '../../salary/utils/salary_type_utils.dart';
 import '../utils/salary_increment_utils.dart';
+import '../../../utils/date_formats.dart';
 
 // The two forms of the salary appraisal records: HR's create / edit form and
 // the approval form of an automated appraisal. HR's form takes the action type
@@ -33,7 +33,7 @@ import '../utils/salary_increment_utils.dart';
 // server-searched lists that live in a provider each form owns
 // ([SalaryIncrementFormProvider], shared with the salary increment form).
 
-String _dateParam(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+String _dateParam(DateTime d) => dateFormat('yyyy-MM-dd').format(d);
 
 void _warn(String message) =>
     CustomToast.showToast(message, type: ToastType.warning);
@@ -636,7 +636,7 @@ class _AppraisalFormState extends State<_AppraisalForm>
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
         ),
         child: CustomScrollView(
           slivers: [
@@ -972,7 +972,7 @@ class _ApproveFormState extends State<_ApproveForm>
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
         ),
         child: CustomScrollView(
           slivers: [

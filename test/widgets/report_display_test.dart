@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/common_properties_model.dart';
@@ -46,6 +47,7 @@ class _Repository extends Fake implements ReportCatalogueRepository {
     required int pageSize,
     String? search,
     Map<String, dynamic> filters = const {},
+    CancelToken? cancelToken,
   }) async => ReportPreviewResponse.fromJson({
     'report': 'Emergency Payout Register',
     'sections': [

@@ -20,8 +20,7 @@ Finder _tab(String label) => find.descendant(
   matching: find.textContaining(label),
 );
 
-/// The analytics tiles size themselves by the screen's pixel ratio, so the view
-/// is given a phone's.
+/// Opens the insights screen on a tall phone-width view.
 Future<EmployeeFakes> _openInsights(
   WidgetTester tester, {
   Set<String> denied = const {},
@@ -29,14 +28,6 @@ Future<EmployeeFakes> _openInsights(
   tester.view.physicalSize = const Size(420 * 2.875, 4000 * 2.875);
   tester.view.devicePixelRatio = 2.875;
   addTearDown(tester.view.reset);
-  // The KPI tiles overflow by a few pixels under the test font, as they do
-  // wherever they are used.
-  final original = FlutterError.onError;
-  FlutterError.onError = (details) {
-    if (details.exceptionAsString().contains('overflowed')) return;
-    original?.call(details);
-  };
-  addTearDown(() => FlutterError.onError = original);
   final fakes = EmployeeFakes();
   await tester.pumpWidget(
     employeeApp(fakes, home: const HierarchyInsightsScreen(), denied: denied),
@@ -355,7 +346,7 @@ void main() {
       await _openInsights(tester);
 
       expect(find.text('Analytics'), findsOneWidget);
-      expect(find.text('Integrity (26)'), findsOneWidget);
+      expect(find.text('Integrity (46)'), findsOneWidget);
       expect(find.text('Reporting Lines'), findsOneWidget);
       expect(find.text('Unassigned'), findsOneWidget);
       expect(find.byType(TabBar), findsNothing);
@@ -366,11 +357,11 @@ void main() {
     ) async {
       final fakes = await _openInsights(tester);
 
-      await tester.tap(find.text('Integrity (26)'));
+      await tester.tap(find.text('Integrity (46)'));
       await tester.pumpAndSettle();
 
       expect(find.byType(TabBar), findsOneWidget);
-      expect(_tab('No Reporting Line (25)'), findsOneWidget);
+      expect(_tab('No Reporting Line (45)'), findsOneWidget);
       expect(_tab('Inactive Managers (1)'), findsOneWidget);
       expect(find.text('Person 100'), findsOneWidget);
       expect(find.byType(TabBarView), findsOneWidget);
@@ -379,7 +370,7 @@ void main() {
 
     testWidgets('a section that is clean says so', (tester) async {
       await _openInsights(tester);
-      await tester.tap(find.text('Integrity (26)'));
+      await tester.tap(find.text('Integrity (46)'));
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(_tab('Loops'));
@@ -393,7 +384,7 @@ void main() {
       tester,
     ) async {
       await _openInsights(tester);
-      await tester.tap(find.text('Integrity (26)'));
+      await tester.tap(find.text('Integrity (46)'));
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(_tab('Inactive Managers'));

@@ -60,7 +60,7 @@ class _FeatureFilterBottomSheet2State extends State<FeatureFilterBottomSheet> {
     return Padding(
       padding: EdgeInsets.only(
         left: 16, top: 10, right: 16,
-        bottom: MediaQuery.of(context).padding.bottom + 6
+        bottom: MediaQuery.paddingOf(context).bottom + 6
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

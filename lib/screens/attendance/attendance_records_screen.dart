@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/screens/attendance/widgets/misc_widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -27,7 +26,7 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/attendance_action_modals.dart';
@@ -38,6 +37,7 @@ import 'modals/employee_report_modals.dart';
 import 'utils/attendance_records_utils.dart';
 import 'widgets/pending_request_chips.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 class AttendanceRecordsScreen extends StatefulWidget {
   const AttendanceRecordsScreen({super.key});
@@ -48,7 +48,6 @@ class AttendanceRecordsScreen extends StatefulWidget {
 }
 
 class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
 
   final TextEditingController _filterCompanySearchController =
@@ -117,7 +116,6 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _filterCompanySearchController.dispose();
     _filterLocationSearchController.dispose();
@@ -367,135 +365,125 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     return AppShell(
       currentRoute: AppRoutes.attendanceRecords,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.records.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: _buildFab(context, provider),
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: 'Attendance Records',
-                  subtitle: provider.selectedCompany?.name,
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        bottom: 8,
-                        top: 6,
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: 'Attendance Records',
+                    subtitle: provider.selectedCompany?.name,
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          bottom: 8,
+                          top: 6,
+                        ),
+                        child: CustomTextFormField(
+                          controller: _searchController,
+                          hint: 'Search by employee name or ID...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffix: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.close_rounded),
+                                )
+                              : null,
+                          suffixIcon: IconButton(
+                            tooltip: 'Attendance Records Filters',
+                            onPressed: () =>
+                                Scaffold.of(context).openEndDrawer(),
+                            icon: Badge(
+                              isLabelVisible: provider.activeFilterCount > 0,
+                              label: Text('${provider.activeFilterCount}'),
+                              child: const Icon(Icons.filter_alt_rounded),
+                            ),
+                          ),
+                          onChanged: (v) => _onSearchChanged(v ?? ''),
+                          maxLines: 1,
+                        ),
                       ),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: 'Search by employee name or ID...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: 'Attendance Records Filters',
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: Badge(
-                            isLabelVisible: provider.activeFilterCount > 0,
-                            label: Text('${provider.activeFilterCount}'),
-                            child: const Icon(Icons.filter_alt_rounded),
+                    ),
+                    actions: [
+                      IconButton(
+                        tooltip: 'View Analytics',
+                        onPressed: () => _openAnalyticsModal(context),
+                        icon: const Icon(Icons.insert_chart_outlined_rounded),
+                      ),
+                    ],
+                  ),
+
+                  if (provider.permissionStatus == DataUiStatus.initial ||
+                      provider.permissionStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  ] else if (!provider.hasViewPermission) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: NoPermissionDialog(
+                        requiredPermission: PermissionCheckRequest(
+                          PermissionFeature.attendanceRecords,
+                          PermissionAction.view,
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.loading ||
+                      provider.listStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 6,
+                        itemHeight: 150,
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.error) ...[
+                    SliverFillRemaining(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            provider.utilsError ?? 'Failed to load filter data',
                           ),
                         ),
-                        onChanged: (v) => _onSearchChanged(v ?? ''),
-                        maxLines: 1,
                       ),
                     ),
-                  ),
-                  actions: [
-                    IconButton(
-                      tooltip: 'View Analytics',
-                      onPressed: () => _openAnalyticsModal(context),
-                      icon: const Icon(Icons.insert_chart_outlined_rounded),
+                  ] else if (provider.selectedCompany == null) ...[
+                    _noCompanySelectedView(),
+                  ] else if (provider.listStatus == DataUiStatus.error) ...[
+                    SliverFillRemaining(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            provider.listError ??
+                                'Failed to load attendance records',
+                          ),
+                        ),
+                      ),
                     ),
+                  ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                    ?_buildIngestHealthBanner(provider),
+                    _buildInfoBanner(provider),
+                    _noItemsView(provider),
+                  ] else if (provider.listStatus == DataUiStatus.initial) ...[
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ] else ...[
+                    ?_buildIngestHealthBanner(provider),
+                    _buildInfoBanner(provider),
+                    _buildListView(context, provider),
                   ],
-                ),
-
-                if (provider.permissionStatus == DataUiStatus.initial ||
-                    provider.permissionStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                ] else if (!provider.hasViewPermission) ...[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: NoPermissionDialog(
-                      requiredPermission: PermissionCheckRequest(
-                        PermissionFeature.attendanceRecords,
-                        PermissionAction.view,
-                      ),
-                    ),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.loading ||
-                    provider.listStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 6, itemHeight: 150),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.error) ...[
-                  SliverFillRemaining(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          provider.utilsError ?? 'Failed to load filter data',
-                        ),
-                      ),
-                    ),
-                  ),
-                ] else if (provider.selectedCompany == null) ...[
-                  _noCompanySelectedView(),
-                ] else if (provider.listStatus == DataUiStatus.error) ...[
-                  SliverFillRemaining(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          provider.listError ??
-                              'Failed to load attendance records',
-                        ),
-                      ),
-                    ),
-                  ),
-                ] else if (provider.listStatus == DataUiStatus.empty) ...[
-                  ?_buildIngestHealthBanner(provider),
-                  _buildInfoBanner(provider),
-                  _noItemsView(provider),
-                ] else if (provider.listStatus == DataUiStatus.initial) ...[
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ] else ...[
-                  ?_buildIngestHealthBanner(provider),
-                  _buildInfoBanner(provider),
-                  _buildListView(context, provider),
                 ],
-              ],
+              ),
             ),
           );
         },
@@ -821,26 +809,32 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     BuildContext context,
     AttendanceRecordProvider provider,
   ) {
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64, top: 4),
-      sliver: SliverList.builder(
-        itemCount: provider.records.length,
-        itemBuilder: (context, index) {
-          final item = provider.records[index];
-          return AttendanceRecordCard(
-            item: item,
-            statusChoices: provider.statusChoices,
-            methodChoices: provider.methodChoices,
-            hasAuditViewPermission: provider.hasAuditViewPermission,
-            onViewHistory: () =>
-                _openHistoryByIdModal(context, item.id, item.employeeName),
-            hasExcelExportPermission: provider.hasExcelExportPermission,
-            hasPdfExportPermission: provider.hasExportPermission,
-            onOpenEmployeeReport: () => _openEmployeeReportModal(context, item),
-            onTap: () => _openRecordDetail(context, item),
-          );
-        },
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.only(top: 4),
+          sliver: SliverList.builder(
+            itemCount: provider.records.length,
+            itemBuilder: (context, index) {
+              final item = provider.records[index];
+              return AttendanceRecordCard(
+                item: item,
+                statusChoices: provider.statusChoices,
+                methodChoices: provider.methodChoices,
+                hasAuditViewPermission: provider.hasAuditViewPermission,
+                onViewHistory: () =>
+                    _openHistoryByIdModal(context, item.id, item.employeeName),
+                hasExcelExportPermission: provider.hasExcelExportPermission,
+                hasPdfExportPermission: provider.hasExportPermission,
+                onOpenEmployeeReport: () =>
+                    _openEmployeeReportModal(context, item),
+                onTap: () => _openRecordDetail(context, item),
+              );
+            },
+          ),
+        ),
+        PagedListFooter(list: context.read<AttendanceRecordProvider>().list),
+      ],
     );
   }
 
@@ -852,7 +846,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
             : constraints.maxWidth;
         return Consumer<AttendanceRecordProvider>(
           builder: (context, provider, _) {
-            _filterDateController.text = DateFormat(
+            _filterDateController.text = dateFormat(
               'dd/MM/yyyy',
             ).format(provider.selectedDate);
 

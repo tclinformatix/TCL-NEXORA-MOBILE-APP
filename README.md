@@ -13,5 +13,4 @@ Use the pinned SDK (`.fvmrc`). Linux builds need
 
 - [config/README.md](config/README.md): which servers a build talks to
 - [TESTING.md](TESTING.md): the tests and how to run them
-- [docs/RELEASING.md](docs/RELEASING.md): releases, and what to set up for them
 - `FEATURE_DEVELOPMENT_GUIDE.md`: how features are built

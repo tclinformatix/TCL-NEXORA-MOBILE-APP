@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/offboarding/offboarding_common_models.dart';
 import '../../models/offboarding/offboarding_policy_models.dart';
@@ -78,6 +79,7 @@ abstract class OffboardingPolicyRepositoryBase
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return OffboardingPolicyListResponse.fromJson(
       await getJson(
@@ -89,6 +91,7 @@ abstract class OffboardingPolicyRepositoryBase
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch notice period policies',
+        cancelToken: cancelToken,
       ),
     );
   }

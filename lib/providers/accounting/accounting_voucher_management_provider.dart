@@ -1,5 +1,6 @@
 import 'dart:developer';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:file_saver/file_saver.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/accounting/accounting_voucher_management_models.dart';
@@ -17,6 +18,7 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
+import '../common/paged_list.dart';
 import '../permissions_provider.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 import 'package:nexora/utils/error_message.dart';
@@ -45,7 +47,6 @@ class AccountingVoucherManagementProvider extends SafeChangeNotifier {
   bool _hasResubmitPermission = false;
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _vouchersStatus = DataUiStatus.initial;
 
   List<AccountingConfigCompanyModel> _companiesFromUtils = const [];
   List<VoucherTypeModel> _companyVouchersFromUtils = const [];
@@ -63,16 +64,17 @@ class AccountingVoucherManagementProvider extends SafeChangeNotifier {
 
   String? _utilsError;
 
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = 20;
-
-  List<VoucherModelBasic> _vouchers = const [];
+  late final list = PagedList<VoucherModelBasic>(
+    fetch: _fetchPage,
+    idOf: (item) => item.uuid,
+    notify: notifyListeners,
+    failure: 'Failed to load vouchers',
+  );
+  String? _searchQuery;
 
   AuditHistoryByIdResponse<VoucherHistoryByIdResponse>? _voucherHistoryById;
   String? _lastVoucherHistoryById;
 
-  String? _vouchersError;
   String? _voucherTypeHistoryByIdError;
 
   bool get hasViewPermission => _hasViewPermission;
@@ -89,10 +91,10 @@ class AccountingVoucherManagementProvider extends SafeChangeNotifier {
   bool get hasResubmitPermission => _hasResubmitPermission;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get vouchersStatus => _vouchersStatus;
+  DataUiStatus get vouchersStatus => list.status;
   DataUiStatus get voucherHistoryByIdStatus => _voucherTypeHistoryByIdStatus;
   String? get voucherHistoryByIdError => _voucherTypeHistoryByIdError;
-  String? get vouchersError => _vouchersError;
+  String? get vouchersError => list.error;
 
   List<AccountingConfigCompanyModel> get companies => _companiesFromUtils;
   List<VoucherTypeModel> get companyVoucherTypes => _companyVouchersFromUtils;
@@ -141,14 +143,7 @@ class AccountingVoucherManagementProvider extends SafeChangeNotifier {
 
   String? get utilsError => _utilsError;
 
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext => _currentPage != null && _currentPage! < _totalPages!;
-
-  List<VoucherModelBasic> get vouchers => _vouchers;
+  List<VoucherModelBasic> get vouchers => list.items;
 
   AuditHistoryByIdResponse<VoucherHistoryByIdResponse>? get voucherHistoryById => _voucherHistoryById;
 
@@ -412,9 +407,7 @@ class AccountingVoucherManagementProvider extends SafeChangeNotifier {
     notifyListeners();
 
     if (uuid == null) {
-      _vouchers = const [];
-      _vouchersStatus = DataUiStatus.empty;
-
+      list.reset();
       notifyListeners();
       return;
     }
@@ -457,110 +450,73 @@ class AccountingVoucherManagementProvider extends SafeChangeNotifier {
     await fetchVouchers();
   }
 
-  Future<void> fetchVouchers({String? searchText, int? page}) async {
-    if (_vouchersStatus == DataUiStatus.loading) {
+  String? get searchQuery => _searchQuery;
+
+  Future<void> handleSearch(String? query) async {
+    final text = query?.trim() ?? '';
+    _searchQuery = text.isEmpty ? null : text;
+    await fetchVouchers();
+  }
+
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchVouchers({bool silent = false}) async {
+    if (_selectedCompanyUuid == null) {
+      list.reset();
+      notifyListeners();
       return;
     }
-
-    _vouchersStatus = DataUiStatus.loading;
-    _vouchersError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchVoucherEntries(
-        companyUuid: _selectedCompanyUuid!,
-        voucherTypeUuid: _selectedVoucherTypeUuid,
-        dateFrom: _selectedDateFrom,
-        dateTo: _selectedDateTo,
-        voucherEntryStatus: _selectedVoucherEntryStatus,
-        search: searchText,
-        page: page,
-        pageSize: _pageSize,
-      );
-
-      _vouchers = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-
-      _vouchersStatus = DataUiStatus.loaded;
-      notifyListeners();
-    }
-    on ApiException catch (e) {
-      log(e.message ?? 'Failed to load vouchers', name: "AccountingVoucherTypeProvider.fetchVouchers.ApiException");
-      _vouchersStatus = DataUiStatus.error;
-      _vouchersError = e.message ?? 'Failed to load vouchers';
-      notifyListeners();
-    }
-    catch (e) {
-      log(e.toString(), name: "AccountingVoucherTypeProvider.fetchVouchers.Exception");
-      _vouchersStatus = DataUiStatus.error;
-      _vouchersError = describeError(e);
-      notifyListeners();
-    }
+    await list.refresh(silent: silent);
   }
 
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchVouchers(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchVouchers(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchVouchers(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchVouchers(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchVouchers(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchVouchers(page: 1);
+  Future<PageResult<VoucherModelBasic>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchVoucherEntries(
+      companyUuid: _selectedCompanyUuid!,
+      voucherTypeUuid: _selectedVoucherTypeUuid,
+      dateFrom: _selectedDateFrom,
+      dateTo: _selectedDateTo,
+      voucherEntryStatus: _selectedVoucherEntryStatus,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   Future<void> archiveVoucherEntry(String voucherUuid) async {
-    _vouchersStatus = DataUiStatus.loading;
-    _vouchersError = null;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
       final message = await _repository.archiveVoucherEntry(voucherUuid: voucherUuid);
       CustomToast.showToast(message ?? 'Voucher archived successfully');
-      _vouchersStatus = DataUiStatus.loaded;
-      await fetchVouchers();
+      list.isSaving = false;
+      await fetchVouchers(silent: true);
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to archive voucher');
     } catch (e) {
       CustomToast.showToast(describeError(e));
     }
     finally {
-      _vouchersStatus = DataUiStatus.loaded;
-      notifyListeners();
+      list.isSaving = false;
     }
   }
 
   Future<void> createVoucherEntry({required Map<String, dynamic> data}) async {
-    _vouchersStatus = DataUiStatus.loading;
-    _vouchersError = null;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
       await _repository.createVoucherEntry(data: data);
       CustomToast.showToast('Voucher created successfully', type: ToastType.success);
-      _vouchersStatus = DataUiStatus.loaded;
+      list.isSaving = false;
       await fetchVouchers();
     } on ApiException catch (e) {
       log(
@@ -578,27 +534,24 @@ class AccountingVoucherManagementProvider extends SafeChangeNotifier {
         type: ToastType.error,
       );
     } finally {
-      _vouchersStatus = DataUiStatus.loaded;
-      notifyListeners();
+      list.isSaving = false;
     }
   }
 
   Future<void> updateVoucherEntry({required String voucherUuid, required Map<String, dynamic> data}) async {
-    _vouchersStatus = DataUiStatus.loading;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
       if (data.isEmpty) {
         CustomToast.showToast('No changes to update', type: ToastType.warning);
-        _vouchersStatus = DataUiStatus.loaded;
-        notifyListeners();
+        list.isSaving = false;
         return;
       }
 
       await _repository.updateVoucherEntry(voucherUuid: voucherUuid, data: data);
       CustomToast.showToast('Voucher updated successfully', type: ToastType.success);
-      _vouchersStatus = DataUiStatus.loaded;
-      await fetchVouchers();
+      list.isSaving = false;
+      await fetchVouchers(silent: true);
     } on ApiException catch (e) {
       log(
         e.message ?? 'Failed to update voucher entry',
@@ -615,8 +568,7 @@ class AccountingVoucherManagementProvider extends SafeChangeNotifier {
         type: ToastType.error,
       );
     } finally {
-      _vouchersStatus = DataUiStatus.loaded;
-      notifyListeners();
+      list.isSaving = false;
     }
   }
 
@@ -651,7 +603,7 @@ class AccountingVoucherManagementProvider extends SafeChangeNotifier {
     try {
       final message = await _repository.submitVoucherEntry(voucherUuid: voucherUuid);
       CustomToast.showToast(message ?? 'Voucher submitted', type: ToastType.success);
-      await fetchVouchers();
+      await fetchVouchers(silent: true);
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to submit voucher', type: ToastType.error);
     } catch (error) {

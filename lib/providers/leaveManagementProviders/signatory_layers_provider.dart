@@ -7,7 +7,7 @@ import '../../models/permission_models.dart';
 import '../../repositories/leaveManagementRepositories/signatory_layer_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
+import '../common/paged_list.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
@@ -159,201 +159,140 @@ class SignatoryLayersProvider extends SafeChangeNotifier {
   Future<void> _enterStep(SignatoryLayerStep step) async {
     _step = step;
     _searchQuery = null;
-    _currentPage = null;
-    _totalPages = null;
     _selectedDepartmentId = null;
     _selectedDepartment = null;
     _filterDepartments.reset();
     _filterStatus = DataUiStatus.initial;
     _filterError = null;
     clearHistoryById();
-    switch (step) {
-      case SignatoryLayerStep.company:
-        _companies = const [];
-        _locations = const [];
-        _leaveTypes = const [];
-        _layers = const [];
-      case SignatoryLayerStep.location:
-        _locations = const [];
-        _leaveTypes = const [];
-        _layers = const [];
-      case SignatoryLayerStep.leaveType:
-        _leaveTypes = const [];
-        _layers = const [];
-      case SignatoryLayerStep.layers:
-        _layers = const [];
+    // Set before the screen draws, so the new step never shows the rows of an
+    // earlier visit.
+    for (final later in _lists.skip(step.index)) {
+      later.reset();
     }
-    // Set synchronously so the screen never renders the new step with the
-    // previous step's status.
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
     await Future.wait([
-      fetchStep(force: true),
+      fetchStep(),
       if (step == SignatoryLayerStep.layers) fetchFilterDepartments(),
     ]);
   }
 
   // ── Step lists ──────────────────────────────────────────────────────────
 
-  DataUiStatus _listStatus = DataUiStatus.initial;
-  String? _listError;
-  List<SignatoryLayerCompanyModel> _companies = const [];
-  List<SignatoryLayerLocationModel> _locations = const [];
-  List<SignatoryLayerLeaveTypeModel> _leaveTypes = const [];
-  List<SignatoryLayerListItemModel> _layers = const [];
+  late final companiesList = PagedList<SignatoryLayerCompanyModel>(
+    fetch: (page, pageSize, cancel) async {
+      final result = await _repository.fetchCompanies(
+        search: _searchQuery,
+        page: page,
+        pageSize: pageSize,
+        cancelToken: cancel,
+      );
+      return (
+        items: result.results,
+        count: result.count,
+        totalPages: result.totalPages,
+      );
+    },
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load ${SignatoryLayerStep.company.label}',
+  );
+  late final locationsList = PagedList<SignatoryLayerLocationModel>(
+    fetch: (page, pageSize, cancel) async {
+      final result = await _repository.fetchLocations(
+        companyId: _selectedCompany!.id,
+        search: _searchQuery,
+        page: page,
+        pageSize: pageSize,
+        cancelToken: cancel,
+      );
+      return (
+        items: result.results,
+        count: result.count,
+        totalPages: result.totalPages,
+      );
+    },
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load ${SignatoryLayerStep.location.label}',
+  );
+  late final leaveTypesList = PagedList<SignatoryLayerLeaveTypeModel>(
+    fetch: (page, pageSize, cancel) async {
+      final result = await _repository.fetchLeaveTypes(
+        companyId: _selectedCompany!.id,
+        locationId: _selectedLocation!.id,
+        search: _searchQuery,
+        page: page,
+        pageSize: pageSize,
+        cancelToken: cancel,
+      );
+      return (
+        items: result.results,
+        count: result.count,
+        totalPages: result.totalPages,
+      );
+    },
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load ${SignatoryLayerStep.leaveType.label}',
+  );
+  late final layersList = PagedList<SignatoryLayerListItemModel>(
+    fetch: (page, pageSize, cancel) async {
+      final result = await _repository.fetchLayers(
+        companyId: _selectedCompany!.id,
+        locationId: _selectedLocation!.id,
+        policyId: _selectedLeaveType!.id,
+        departmentId: _selectedDepartmentId,
+        search: _searchQuery,
+        page: page,
+        pageSize: pageSize,
+        cancelToken: cancel,
+      );
+      return (
+        items: result.results,
+        count: result.count,
+        totalPages: result.totalPages,
+      );
+    },
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load ${SignatoryLayerStep.layers.label}',
+  );
+
+  /// One list per step, in the order of [SignatoryLayerStep].
+  late final _lists = <PagedList<Object?>>[
+    companiesList,
+    locationsList,
+    leaveTypesList,
+    layersList,
+  ];
+
+  /// The list of the step on screen.
+  PagedList<Object?> get list => _lists[_step.index];
+
   String? _searchQuery;
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
-  int _fetchToken = 0;
 
-  DataUiStatus get listStatus => _listStatus;
-  String? get listError => _listError;
-  List<SignatoryLayerCompanyModel> get companies => _companies;
-  List<SignatoryLayerLocationModel> get locations => _locations;
-  List<SignatoryLayerLeaveTypeModel> get leaveTypes => _leaveTypes;
-  List<SignatoryLayerListItemModel> get layers => _layers;
+  DataUiStatus get listStatus => list.status;
+  String? get listError => list.error;
+  List<SignatoryLayerCompanyModel> get companies => companiesList.items;
+  List<SignatoryLayerLocationModel> get locations => locationsList.items;
+  List<SignatoryLayerLeaveTypeModel> get leaveTypes => leaveTypesList.items;
+  List<SignatoryLayerListItemModel> get layers => layersList.items;
   String? get searchQuery => _searchQuery;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
 
-  int get currentItemCount => switch (_step) {
-    SignatoryLayerStep.company => _companies.length,
-    SignatoryLayerStep.location => _locations.length,
-    SignatoryLayerStep.leaveType => _leaveTypes.length,
-    SignatoryLayerStep.layers => _layers.length,
-  };
+  int get currentItemCount => list.items.length;
 
-  /// Fetches the page for the step currently on screen.
-  Future<void> fetchStep({int? page, bool force = false}) async {
-    if (!force && _listStatus == DataUiStatus.loading) return;
-    final step = _step;
-    final company = _selectedCompany;
-    final location = _selectedLocation;
-    final leaveType = _selectedLeaveType;
-    final missingSelection = switch (step) {
-      SignatoryLayerStep.company => false,
-      SignatoryLayerStep.location => company == null,
-      SignatoryLayerStep.leaveType => company == null || location == null,
-      SignatoryLayerStep.layers =>
-        company == null || location == null || leaveType == null,
-    };
-    if (missingSelection) {
-      _listStatus = DataUiStatus.initial;
-      notifyListeners();
-      return;
-    }
-
-    final token = ++_fetchToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-    try {
-      final ({int currentPage, int totalPages}) meta;
-      switch (step) {
-        case SignatoryLayerStep.company:
-          final result = await _repository.fetchCompanies(
-            search: _searchQuery,
-            page: page,
-            pageSize: _pageSize,
-          );
-          if (token != _fetchToken) return;
-          _companies = result.results;
-          meta = (
-            currentPage: result.currentPage,
-            totalPages: result.totalPages,
-          );
-        case SignatoryLayerStep.location:
-          final result = await _repository.fetchLocations(
-            companyId: company!.id,
-            search: _searchQuery,
-            page: page,
-            pageSize: _pageSize,
-          );
-          if (token != _fetchToken) return;
-          _locations = result.results;
-          meta = (
-            currentPage: result.currentPage,
-            totalPages: result.totalPages,
-          );
-        case SignatoryLayerStep.leaveType:
-          final result = await _repository.fetchLeaveTypes(
-            companyId: company!.id,
-            locationId: location!.id,
-            search: _searchQuery,
-            page: page,
-            pageSize: _pageSize,
-          );
-          if (token != _fetchToken) return;
-          _leaveTypes = result.results;
-          meta = (
-            currentPage: result.currentPage,
-            totalPages: result.totalPages,
-          );
-        case SignatoryLayerStep.layers:
-          final result = await _repository.fetchLayers(
-            companyId: company!.id,
-            locationId: location!.id,
-            policyId: leaveType!.id,
-            departmentId: _selectedDepartmentId,
-            search: _searchQuery,
-            page: page,
-            pageSize: _pageSize,
-          );
-          if (token != _fetchToken) return;
-          _layers = result.results;
-          meta = (
-            currentPage: result.currentPage,
-            totalPages: result.totalPages,
-          );
-      }
-      _currentPage = meta.currentPage;
-      _totalPages = meta.totalPages;
-      _listStatus = currentItemCount == 0
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (error) {
-      if (token != _fetchToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = error.message ?? 'Failed to load ${step.label}';
-    } catch (_) {
-      if (token != _fetchToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-    }
-    notifyListeners();
-  }
+  /// Reads the list of the step on screen from the start. [silent] keeps the
+  /// rows and the place on screen: for after a change to one of them.
+  Future<void> fetchStep({bool silent = false}) => list.refresh(silent: silent);
 
   Future<void> handleSearch(String value) async {
     _searchQuery = value.trim().isEmpty ? null : value.trim();
-    await fetchStep(page: 1, force: true);
+    await fetchStep();
   }
 
   Future<void> clearSearch() async {
     _searchQuery = null;
-    await fetchStep(page: 1, force: true);
-  }
-
-  Future<void> goToFirstPage() => fetchStep(page: 1, force: true);
-  Future<void> goToPreviousPage() =>
-      fetchStep(page: (_currentPage ?? 2) - 1, force: true);
-  Future<void> goToNextPage() =>
-      fetchStep(page: (_currentPage ?? 0) + 1, force: true);
-  Future<void> goToLastPage() => fetchStep(page: _totalPages, force: true);
-  Future<void> jumpToPage(int page) => fetchStep(page: page, force: true);
-
-  Future<void> changePageSize(int value) async {
-    if (_pageSize == value) return;
-    _pageSize = value;
-    notifyListeners();
-    await fetchStep(page: 1, force: true);
+    await fetchStep();
   }
 
   // ── Department filter (layers step only) ────────────────────────────────
@@ -443,7 +382,7 @@ class SignatoryLayersProvider extends SafeChangeNotifier {
         ? null
         : filterDepartments.where((d) => d.id == id).firstOrNull;
     notifyListeners();
-    await fetchStep(page: 1, force: true);
+    await fetchStep();
   }
 
   Future<void> resetFilters() async {
@@ -451,7 +390,7 @@ class SignatoryLayersProvider extends SafeChangeNotifier {
     _selectedDepartment = null;
     _searchQuery = null;
     notifyListeners();
-    await fetchStep(page: 1, force: true);
+    await fetchStep();
   }
 
   // ── Mutations ───────────────────────────────────────────────────────────
@@ -475,6 +414,7 @@ class SignatoryLayersProvider extends SafeChangeNotifier {
   Future<bool> updateLayer(int id, Map<String, dynamic> data) {
     return _mutate(
       () => _repository.update(id, data),
+      keepPlace: true,
       success: 'Signatory layer updated successfully',
       failure: 'Failed to update signatory layer',
     );
@@ -483,22 +423,27 @@ class SignatoryLayersProvider extends SafeChangeNotifier {
   Future<bool> deleteLayer(int id) {
     return _mutate(
       () => _repository.delete(id),
+      keepPlace: true,
       success: 'Signatory layer deleted successfully',
       failure: 'Failed to delete signatory layer',
     );
   }
 
   /// Runs a write, toasts the outcome and re-fetches the list on success so
-  /// the UI never has to guess what the server did.
+  /// the UI never has to guess what the server did: a new layer from the top,
+  /// a changed one in its place ([keepPlace]).
   Future<bool> _mutate(
     Future<void> Function() action, {
+    bool keepPlace = false,
     required String success,
     required String failure,
   }) async {
     try {
       await action();
       CustomToast.showToast(success, type: ToastType.success);
-      if (_step == SignatoryLayerStep.layers) await fetchStep(force: true);
+      if (_step == SignatoryLayerStep.layers) {
+        await fetchStep(silent: keepPlace);
+      }
       return true;
     } on ApiException catch (error) {
       CustomToast.showToast(error.message ?? failure, type: ToastType.error);
@@ -560,7 +505,6 @@ class SignatoryLayersProvider extends SafeChangeNotifier {
   }
 
   void resetDataAndState() {
-    _fetchToken++;
     _permissionStatus = DataUiStatus.initial;
     _hasViewPermission = false;
     _hasCreatePermission = false;
@@ -572,16 +516,10 @@ class SignatoryLayersProvider extends SafeChangeNotifier {
     _selectedCompany = null;
     _selectedLocation = null;
     _selectedLeaveType = null;
-    _listStatus = DataUiStatus.initial;
-    _listError = null;
-    _companies = const [];
-    _locations = const [];
-    _leaveTypes = const [];
-    _layers = const [];
+    for (final list in _lists) {
+      list.reset();
+    }
     _searchQuery = null;
-    _currentPage = null;
-    _totalPages = null;
-    _pageSize = PaginationUtils.defaultPageSize;
     _filterStatus = DataUiStatus.initial;
     _filterError = null;
     _selectedDepartmentId = null;

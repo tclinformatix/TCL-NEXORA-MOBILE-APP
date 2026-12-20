@@ -70,10 +70,8 @@ class _SalaryAppraisalSettingDetailsScreenState
 
   /// The list provider doesn't share state with this one, so refresh it
   /// explicitly after a change or the list would be stale on going back.
-  Future<void> _refreshList({bool afterDelete = false}) {
-    return context.read<SalaryAppraisalSettingProvider>().refreshList(
-      afterDelete: afterDelete,
-    );
+  Future<void> _refreshList() {
+    return context.read<SalaryAppraisalSettingProvider>().refreshList();
   }
 
   // ── Actions ───────────────────────────────────────────────────────────────
@@ -119,7 +117,7 @@ class _SalaryAppraisalSettingDetailsScreenState
               .read<SalaryAppraisalSettingDetailsProvider>()
               .deleteSetting(_id);
           if (!mounted || !success) return;
-          await _refreshList(afterDelete: true);
+          await _refreshList();
           AppRoutes.navigatorKey.currentState?.pop();
         },
       ),

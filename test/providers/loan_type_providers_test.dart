@@ -38,7 +38,7 @@ void main() {
       expect(query['interest_method'], isNull);
       expect(query['allow_multiple'], isNull);
       expect(query['is_active'], isNull);
-      expect(query['page_size'], 20);
+      expect(query['page_size'], 30);
     });
 
     test(
@@ -146,10 +146,8 @@ void main() {
       final provider = LoanTypeProvider(repository: repo);
       await provider.fetchUtils();
 
-      await provider.changePageSize(50);
-
       expect(repo.listQueries.last['page'], 1);
-      expect(repo.listQueries.last['page_size'], 50);
+      expect(repo.listQueries.last['page_size'], 30);
     });
 
     testWidgets('create sends the payload and shows the newest first', (
@@ -188,21 +186,20 @@ void main() {
       await _settleToasts(tester);
     });
 
-    test('refreshing keeps the page, and steps back after a delete', () async {
+    test('refreshing keeps the rows scrolled to', () async {
       final repo = FakeLoanTypeRepository(
-        types: [for (var i = 21; i >= 1; i--) loanType(id: i)],
+        types: [for (var i = 31; i >= 1; i--) loanType(id: i)],
       );
       final provider = LoanTypeProvider(repository: repo);
       await provider.fetchUtils();
-      await provider.goToLastPage();
-      expect(provider.loanTypes.map((t) => t.id), [1]);
-
-      await provider.refreshList();
+      await provider.list.loadMore();
       expect(repo.listQueries.last['page'], 2);
+      expect(provider.loanTypes, hasLength(31));
 
       repo.types = repo.types.where((t) => t.id != 1).toList();
-      await provider.refreshList(afterDelete: true);
-      expect(repo.listQueries.last['page'], 1);
+      await provider.refreshList();
+      expect(provider.loanTypes, hasLength(30));
+      expect(repo.listQueries.last['page_size'], 60);
     });
 
     test(

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -8,11 +9,11 @@ import '../../models/permission_models.dart';
 import '../../repositories/payrollRepositories/tax_bracket_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../common/paged_list.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 class TaxBracketProvider extends SafeChangeNotifier {
@@ -100,19 +101,17 @@ class TaxBracketProvider extends SafeChangeNotifier {
   // ── Statuses / errors ─────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
   String? _historyByIdError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get historyByIdError => _historyByIdError;
 
   // ── Filters ───────────────────────────────────────────────────────────────
@@ -146,25 +145,14 @@ class TaxBracketProvider extends SafeChangeNotifier {
 
   // ── List data ─────────────────────────────────────────────────────────────
 
-  List<TaxBracketModel> _brackets = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
+  late final list = PagedList<TaxBracketModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load tax brackets',
+  );
 
-  /// Bumped per list request (and on reset): only the latest one may land, so
-  /// a slow answer to an earlier filter can never overwrite a newer one.
-  int _listToken = 0;
-
-  List<TaxBracketModel> get brackets => _brackets;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  List<TaxBracketModel> get brackets => list.items;
 
   // ── History ───────────────────────────────────────────────────────────────
 
@@ -222,9 +210,7 @@ class TaxBracketProvider extends SafeChangeNotifier {
     if (id != null) {
       await fetchBrackets();
     } else {
-      _listToken++;
-      _brackets = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
     }
   }
@@ -260,78 +246,33 @@ class TaxBracketProvider extends SafeChangeNotifier {
 
   Future<void> clearSearch() => handleSearch('');
 
-  // ── Pagination ────────────────────────────────────────────────────────────
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchBrackets(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchBrackets(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchBrackets(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchBrackets(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchBrackets(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchBrackets(page: 1);
-  }
-
   // ── List ──────────────────────────────────────────────────────────────────
 
-  Future<void> fetchBrackets({int? page}) async {
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchBrackets({bool silent = false}) async {
+    if (_selectedCompanyId == null) return;
+    await list.refresh(silent: silent);
+  }
 
-    final token = ++_listToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchBrackets(
-        companyId: companyId,
-        gender: _selectedGender,
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (token != _listToken) return;
-      _brackets = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _listStatus = response.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load tax brackets';
-      notifyListeners();
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = _networkError;
-      notifyListeners();
-    }
+  Future<PageResult<TaxBracketModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchBrackets(
+      companyId: _selectedCompanyId!,
+      gender: _selectedGender,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   // ── Create / update / delete ──────────────────────────────────────────────
@@ -354,7 +295,7 @@ class TaxBracketProvider extends SafeChangeNotifier {
       CustomToast.showToast(_networkError, type: ToastType.error);
     }
     // The list is ordered by newest, so the new bracket is on the first page.
-    if (success) await fetchBrackets(page: 1);
+    if (success) await fetchBrackets();
     return success;
   }
 
@@ -375,7 +316,7 @@ class TaxBracketProvider extends SafeChangeNotifier {
     } catch (_) {
       CustomToast.showToast(_networkError, type: ToastType.error);
     }
-    if (success) await fetchBrackets(page: _currentPage);
+    if (success) await fetchBrackets(silent: true);
     return success;
   }
 
@@ -397,11 +338,7 @@ class TaxBracketProvider extends SafeChangeNotifier {
       CustomToast.showToast(_networkError, type: ToastType.error);
     }
     if (success) {
-      // Deleting a page's only row would leave the current page past the end
-      // (the backend answers 404 for it): step back one page.
-      final page = _currentPage ?? 1;
-      final emptiesPage = _brackets.length == 1 && page > 1;
-      await fetchBrackets(page: emptiesPage ? page - 1 : page);
+      await fetchBrackets(silent: true);
     }
     return success;
   }
@@ -451,14 +388,10 @@ class TaxBracketProvider extends SafeChangeNotifier {
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _listToken++;
-
     _permissionStatus = DataUiStatus.initial;
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _historyByIdStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
     _historyByIdError = null;
 
     _companies = const [];
@@ -466,9 +399,7 @@ class TaxBracketProvider extends SafeChangeNotifier {
     _selectedGender = null;
     _searchQuery = null;
 
-    _brackets = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
 
     _historyById = null;
     _lastHistoryByIdId = null;

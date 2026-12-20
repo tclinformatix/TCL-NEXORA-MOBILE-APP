@@ -22,7 +22,6 @@ import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/general/selection_mode_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
@@ -44,7 +43,6 @@ class EmployeePermissionsScreen extends StatefulWidget {
 }
 
 class _EmployeePermissionsScreenState extends State<EmployeePermissionsScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
 
@@ -71,7 +69,6 @@ class _EmployeePermissionsScreenState extends State<EmployeePermissionsScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _searchDebounce?.cancel();
     super.dispose();
@@ -225,23 +222,6 @@ class _EmployeePermissionsScreenState extends State<EmployeePermissionsScreen> {
     return AppShell(
       currentRoute: AppRoutes.employeePermissions,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.employees.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage,
-              totalPages: provider.totalPages,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: selecting
           ? _buildBulkBar(provider)
           : _buildFab(provider),
@@ -372,7 +352,7 @@ class _EmployeePermissionsScreenState extends State<EmployeePermissionsScreen> {
         ];
       case DataUiStatus.loaded:
         final selecting = provider.isSelectionMode;
-        final employees = provider.employees;
+        final employees = provider.filtered;
         return [
           SliverPadding(
             padding: const EdgeInsets.only(bottom: 80),
@@ -481,7 +461,7 @@ class _EmployeePermissionsScreenState extends State<EmployeePermissionsScreen> {
       return const [];
     }
     final entries = <PopupMenuEntry<void>>[
-      if (provider.canSelect && provider.employees.isNotEmpty)
+      if (provider.canSelect && provider.filtered.isNotEmpty)
         PopupMenuItem(
           onTap: provider.enterSelectionMode,
           child: const PermissionMenuRow(
@@ -728,7 +708,7 @@ class EmployeeAccessCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 2,
                 children: [
-                  if (job.isNotEmpty)...[
+                  if (job.isNotEmpty) ...[
                     Text(
                       job,
                       maxLines: 3,
@@ -737,11 +717,8 @@ class EmployeeAccessCard extends StatelessWidget {
                     ),
                   ],
 
-                  if (place.isNotEmpty)...[
-                    Text(
-                      place,
-                      style: theme.textTheme.labelLarge,
-                    ),
+                  if (place.isNotEmpty) ...[
+                    Text(place, style: theme.textTheme.labelLarge),
                   ],
 
                   Padding(
@@ -792,10 +769,18 @@ class EmployeeAccessCard extends StatelessWidget {
   Widget _statusChip(BuildContext context) {
     final fontSize = Theme.of(context).textTheme.labelLarge?.fontSize;
     if (employee.isSuperuser) {
-      return SolidColorChip(label: 'Superuser', color: roleWarningColor, fontSize: fontSize,);
+      return SolidColorChip(
+        label: 'Superuser',
+        color: roleWarningColor,
+        fontSize: fontSize,
+      );
     }
     if (!employee.hasLogin) {
-      return SolidColorChip(label: 'No login', color: Colors.grey, fontSize: fontSize,);
+      return SolidColorChip(
+        label: 'No login',
+        color: Colors.grey,
+        fontSize: fontSize,
+      );
     }
     final status = employee.status.isEmpty ? 'Active' : employee.status;
     return SolidColorChip(

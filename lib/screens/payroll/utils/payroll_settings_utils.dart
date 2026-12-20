@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../models/payroll/attendance_pay_rule_models.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/general/chips.dart';
+import '../../../utils/date_formats.dart';
+import '../../../utils/number_text.dart';
 
 // ── Formatting ──────────────────────────────────────────────────────────────
 
@@ -11,8 +13,7 @@ import '../../../widgets/general/chips.dart';
 String formatPayrollDay(int day) => 'Day $day';
 
 /// `80`, `51.5`, `3.25`: two decimals at most, no trailing zeros.
-String formatPayrollNumber(double value) =>
-    value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+String formatPayrollNumber(double value) => trimTrailingZeros(value);
 
 /// `80%`, `51.5%`, `3.25%`.
 String formatPayrollPercent(double value) => '${formatPayrollNumber(value)}%';
@@ -31,11 +32,11 @@ String formatPayrollDays(double value) {
 }
 
 String formatPayrollDate(DateTime? date) =>
-    date == null ? '-' : DateFormat('MMM dd, yyyy').format(date);
+    date == null ? '-' : dateFormat('MMM dd, yyyy').format(date);
 
 String formatPayrollDateTime(DateTime? date) => date == null
     ? '-'
-    : DateFormat('MMM dd, yyyy  hh:mm a').format(date.toLocal());
+    : dateFormat('MMM dd, yyyy  hh:mm a').format(date.toLocal());
 
 /// The fiscal year [now] falls in, July to June as the web's defaults assume.
 ({DateTime start, DateTime end}) defaultFiscalYear([DateTime? now]) {

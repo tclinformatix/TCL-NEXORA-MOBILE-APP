@@ -38,7 +38,7 @@ Future<T?> _showSheet<T>(
             left: 16,
             right: 16,
             top: 8,
-            bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 8,
+            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 8,
           ),
           child: CustomScrollView(
             shrinkWrap: true,

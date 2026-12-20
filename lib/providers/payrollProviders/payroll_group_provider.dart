@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -8,11 +9,11 @@ import '../../repositories/payrollRepositories/payroll_group_repository.dart';
 import '../../routes/navigation_restorable.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../common/paged_list.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The payroll group list: scoped to one company, with search, a status filter,
@@ -106,19 +107,17 @@ class PayrollGroupProvider extends SafeChangeNotifier
   // ── Statuses / errors ─────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
   String? _historyByIdError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get historyByIdError => _historyByIdError;
 
   // ── Company scope and filters ─────────────────────────────────────────────
@@ -178,14 +177,14 @@ class PayrollGroupProvider extends SafeChangeNotifier
     _selectedCompanyId = id;
     clearHistoryById();
     notifyListeners();
-    await fetchGroups(page: 1);
+    await fetchGroups();
   }
 
   Future<void> setActiveFilter(bool? value) async {
     if (value == _isActive) return;
     _isActive = value;
     notifyListeners();
-    await fetchGroups(page: 1);
+    await fetchGroups();
   }
 
   /// Clears the search and the status; the company stays.
@@ -194,120 +193,60 @@ class PayrollGroupProvider extends SafeChangeNotifier
     _isActive = null;
     clearHistoryById();
     notifyListeners();
-    await fetchGroups(page: 1);
+    await fetchGroups();
   }
 
   Future<void> handleSearch(String query) async {
     final next = query.isEmpty ? null : query;
     if (next == _searchQuery) return;
     _searchQuery = next;
-    await fetchGroups(page: 1);
+    await fetchGroups();
   }
 
   Future<void> clearSearch() => handleSearch('');
 
   // ── List data ─────────────────────────────────────────────────────────────
 
-  List<PayrollGroupModel> _groups = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
+  late final list = PagedList<PayrollGroupModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load payroll groups',
+  );
 
-  /// Only the latest list request may land.
-  int _listToken = 0;
+  List<PayrollGroupModel> get groups => list.items;
 
-  List<PayrollGroupModel> get groups => _groups;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchGroups(page: 1);
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchGroups({bool silent = false}) async {
+    if (_selectedCompanyId == null) return;
+    await list.refresh(silent: silent);
   }
 
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchGroups(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchGroups(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchGroups(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchGroups(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchGroups(page: 1);
-  }
-
-  Future<void> fetchGroups({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchGroups(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchGroups(page: 1);
-      return;
-    }
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
-
-    final token = ++_listToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchGroups(
-        companyId: companyId,
-        search: _searchQuery,
-        isActive: _isActive,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (token != _listToken) return;
-      _groups = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _listStatus = response.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load payroll groups';
-      notifyListeners();
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = _networkError;
-      notifyListeners();
-    }
+  Future<PageResult<PayrollGroupModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchGroups(
+      companyId: _selectedCompanyId!,
+      search: _searchQuery,
+      isActive: _isActive,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   /// The form sheet saved a group: a new one is the newest, so the list goes to
   /// its first page; an edit stays where it was.
   Future<void> reloadAfterSave({required bool created}) =>
-      fetchGroups(page: created ? 1 : _currentPage);
+      fetchGroups(silent: !created);
 
   // ── Details (members) ─────────────────────────────────────────────────────
 
@@ -336,11 +275,7 @@ class PayrollGroupProvider extends SafeChangeNotifier
       CustomToast.showToast(_networkError, type: ToastType.error);
     }
     if (success) {
-      // Deleting a page's only row would leave the current page past the end:
-      // step back one page.
-      final page = _currentPage ?? 1;
-      final emptiesPage = _groups.length == 1 && page > 1;
-      await fetchGroups(page: emptiesPage ? page - 1 : page);
+      await fetchGroups(silent: true);
     }
     return success;
   }
@@ -396,18 +331,9 @@ class PayrollGroupProvider extends SafeChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'search': _searchQuery,
       'active': _isActive,
@@ -419,22 +345,16 @@ class PayrollGroupProvider extends SafeChangeNotifier
     _selectedCompanyId = state['company'] as int?;
     _searchQuery = state['search'] as String?;
     _isActive = state['active'] as bool?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
-    _listToken++;
-
     _permissionStatus = DataUiStatus.initial;
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _historyByIdStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
     _historyByIdError = null;
 
     _companies = const [];
@@ -442,9 +362,7 @@ class PayrollGroupProvider extends SafeChangeNotifier
     _searchQuery = null;
     _isActive = null;
 
-    _groups = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
 
     _historyById = null;
     _lastHistoryByIdId = null;

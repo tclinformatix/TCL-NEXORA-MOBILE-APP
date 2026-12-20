@@ -64,7 +64,7 @@ void main() {
       expect(query['employee_id'], isNull);
       expect(query['notice_period_type'], isNull);
       expect(query['page'], 1);
-      expect(query['page_size'], 20);
+      expect(query['page_size'], 30);
     });
 
     test('the built-in statuses stand in until the utils answer', () {
@@ -171,45 +171,27 @@ void main() {
       expect(repo.listQueries.last['search'], anyOf(isNull, isEmpty));
     });
 
-    test('pages move one at a time and stay in range', () async {
+    test('the next page keeps the filters', () async {
       final repo = FakeMyResignationRepository()
         ..resignations = List.generate(45, (i) => resignationItem(id: i + 1));
       final provider = MyResignationsProvider(repository: repo);
       await provider.fetchUtils();
+      await provider.selectStatus('DRAFT');
+      repo.listQueries.clear();
 
-      expect(provider.currentPage, 1);
-      expect(provider.totalPages, 3);
-      expect(provider.canGoPrevious, isFalse);
-      expect(provider.canGoNext, isTrue);
+      await provider.list.loadMore();
 
-      await provider.goToNextPage();
-      expect(repo.listQueries.last['page'], 2);
-      expect(provider.currentPage, 2);
-
-      await provider.goToLastPage();
-      expect(provider.currentPage, 3);
-      expect(provider.items, hasLength(5));
-
-      await provider.goToNextPage();
-      expect(repo.listQueries.last['page'], 3);
-
-      final asked = repo.listQueries.length;
-      await provider.jumpToPage(9);
-      expect(repo.listQueries.length, asked);
-
-      await provider.goToFirstPage();
-      expect(provider.currentPage, 1);
+      expect(repo.listQueries.single['page'], 2);
+      expect(repo.listQueries.single['status'], 'DRAFT');
     });
 
-    test('page size is sent and starts over at page one', () async {
+    test('the list starts at page one', () async {
       final repo = FakeMyResignationRepository();
       final provider = MyResignationsProvider(repository: repo);
       await provider.fetchUtils();
 
-      await provider.changePageSize(50);
-
       expect(repo.listQueries.last['page'], 1);
-      expect(repo.listQueries.last['page_size'], 50);
+      expect(repo.listQueries.last['page_size'], 30);
     });
 
     testWidgets('create returns the new id and reloads the list', (
@@ -260,7 +242,6 @@ void main() {
       expect(provider.items, isEmpty);
       expect(provider.utilsStatus, DataUiStatus.initial);
       expect(provider.selectedStatus, isNull);
-      expect(provider.currentPage, isNull);
     });
   });
 
@@ -650,18 +631,6 @@ void main() {
       expect(provider.listError, 'Boom');
     });
 
-    test('pages move one at a time', () async {
-      final repo = FakeEmployeeTerminationRepository()
-        ..terminations = List.generate(45, (i) => terminationItem(id: i + 1));
-      final provider = EmployeeTerminationsProvider(repository: repo);
-      await provider.fetchUtils();
-
-      await provider.goToNextPage();
-
-      expect(repo.listQueries.last['page'], 2);
-      expect(provider.totalPages, 3);
-    });
-
     testWidgets('create returns the new id and reloads the list', (
       tester,
     ) async {
@@ -976,21 +945,22 @@ void main() {
       await _settleToasts(tester);
     });
 
-    testWidgets('deleting the last row of a later page steps back', (
+    testWidgets('a refresh after a delete keeps the rows loaded', (
       tester,
     ) async {
       await _withToasts(tester);
       final repo = FakeResignationPolicyRepository()
-        ..policies = List.generate(21, (i) => policyModel(id: i + 1));
+        ..policies = List.generate(31, (i) => policyModel(id: i + 1));
       final provider = ResignationPoliciesProvider(repository: repo);
       await provider.fetchUtils();
-      await provider.goToNextPage();
-      expect(provider.items, hasLength(1));
+      await provider.list.loadMore();
+      expect(provider.items, hasLength(31));
 
-      await provider.deletePolicy(provider.items.single.id);
+      await provider.deletePolicy(provider.items.last.id);
 
       expect(repo.listQueries.last['page'], 1);
-      expect(provider.currentPage, 1);
+      expect(repo.listQueries.last['page_size'], 60);
+      expect(provider.items, hasLength(30));
       await _settleToasts(tester);
     });
 

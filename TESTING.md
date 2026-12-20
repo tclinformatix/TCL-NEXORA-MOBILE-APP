@@ -16,7 +16,14 @@ prefix commands with `TZ=Asia/Dhaka` on Linux and macOS.
 | The app against a real API (read-only) | `test/contract/live_api_test.dart` | see the file | nightly, once staging credentials exist |
 
 The crawls and full runs can use up a desktop's memory. On Linux, run them under
-a memory cap, two files at a time: `tool/safe_test.sh -j 2 test/crawl`.
+a memory cap: `tool/safe_test.sh` for everything, or `tool/safe_test.sh -j 2
+test/crawl`. `dart_test.yaml` runs at most four files at once. The script also
+passes `--enable-vmservice`, which the crawl needs to collect garbage between
+pages (`test/helpers/collect_garbage.dart`); without it each crawl file grows to
+2.5-4 GB.
+
+A test that boots the whole app and presses "preview" or "open" must pass
+`buildApp(openFile: ...)` a fake, or the real viewer starts on your desktop.
 
 ## Fakes
 

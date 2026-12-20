@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/color_resolver.dart';
 import '../../../utils/string_transformations.dart';
+import '../../../utils/date_formats.dart';
 
 final NumberFormat _money = NumberFormat('#,##0.00');
 final NumberFormat _compact = NumberFormat.compact();
@@ -33,12 +34,12 @@ String formatHours(num? hours) {
 }
 
 String formatDay(DateTime? date) =>
-    date == null ? '—' : DateFormat('d MMM yyyy').format(date);
+    date == null ? '—' : dateFormat('d MMM yyyy').format(date);
 
 String formatShortDay(DateTime? date) =>
-    date == null ? '—' : DateFormat('d MMM').format(date);
+    date == null ? '—' : dateFormat('d MMM').format(date);
 
-String dayKey(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
+String dayKey(DateTime date) => dateFormat('yyyy-MM-dd').format(date);
 
 String greetingFor(DateTime now) => now.hour < 12
     ? 'Good morning'

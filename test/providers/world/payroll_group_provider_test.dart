@@ -16,12 +16,7 @@ void main() {
     await w.attempt(() => p.resetFilters());
     await w.attempt(() => p.handleSearch('a'));
     await w.attempt(() => p.clearSearch());
-    await w.attempt(() => p.goToFirstPage());
-    await w.attempt(() => p.goToPreviousPage());
-    await w.attempt(() => p.goToNextPage());
-    await w.attempt(() => p.goToLastPage());
-    await w.attempt(() => p.jumpToPage(1));
-    await w.attempt(() => p.changePageSize(1));
+    await w.attempt(() => p.list.loadMore());
     await w.attempt(() => p.fetchGroups());
     await w.attempt(() => p.reloadAfterSave(created: true));
     await w.attempt(() => p.fetchGroupDetails(1));

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -7,12 +8,12 @@ import '../../models/permission_models.dart';
 import '../../repositories/businessCompanyRepositories/company_relationship_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Which tab of the list screen is showing, for the selected company.
@@ -27,7 +28,7 @@ enum CompanyRelationshipViewMode {
 
 /// The company relationship list: scoped to one company (a relationship counts
 /// when the company is either end of it), with search, a relationship type
-/// filter, a validity filter, pagination, create and per-record history, plus
+/// filter, a validity filter, paging, create and per-record history, plus
 /// the hierarchy view of the same company. Editing and deleting live on the
 /// details page ([CompanyRelationshipDetailsProvider]).
 class CompanyRelationshipProvider extends SafeChangeNotifier
@@ -105,22 +106,20 @@ class CompanyRelationshipProvider extends SafeChangeNotifier
   // ── Statuses / errors ─────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _hierarchyStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
   String? _hierarchyError;
   String? _historyByIdError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get hierarchyStatus => _hierarchyStatus;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get hierarchyError => _hierarchyError;
   String? get historyByIdError => _historyByIdError;
 
@@ -176,7 +175,7 @@ class CompanyRelationshipProvider extends SafeChangeNotifier
     notifyListeners();
     if (_selectedCompanyId == null) return;
     if (mode == CompanyRelationshipViewMode.table) {
-      if (_listStale) await fetchRelationships(page: _currentPage);
+      if (_listStale) await fetchRelationships();
     } else {
       if (_hierarchyStale || _hierarchyStatus == DataUiStatus.initial) {
         await fetchHierarchy();
@@ -185,13 +184,13 @@ class CompanyRelationshipProvider extends SafeChangeNotifier
   }
 
   /// Fetches whichever view is showing and marks the other one out of date.
-  Future<void> _refreshActiveView({int? page = 1}) {
+  Future<void> _refreshActiveView() {
     if (_viewMode == CompanyRelationshipViewMode.hierarchy) {
       _listStale = true;
       return fetchHierarchy();
     }
     _hierarchyStale = true;
-    return fetchRelationships(page: page);
+    return fetchRelationships();
   }
 
   // ── Utils ─────────────────────────────────────────────────────────────────
@@ -250,14 +249,14 @@ class CompanyRelationshipProvider extends SafeChangeNotifier
     if (next == _selectedType) return;
     _selectedType = next;
     notifyListeners();
-    await fetchRelationships(page: 1);
+    await fetchRelationships();
   }
 
   Future<void> selectIsActive(bool? value) async {
     if (value == _selectedIsActive) return;
     _selectedIsActive = value;
     notifyListeners();
-    await fetchRelationships(page: 1);
+    await fetchRelationships();
   }
 
   /// Clears the type, the validity filter and the search; the company stays.
@@ -267,7 +266,7 @@ class CompanyRelationshipProvider extends SafeChangeNotifier
     _searchQuery = null;
     clearHistoryById();
     notifyListeners();
-    await fetchRelationships(page: 1);
+    await fetchRelationships();
   }
 
   // ── Search ────────────────────────────────────────────────────────────────
@@ -276,130 +275,61 @@ class CompanyRelationshipProvider extends SafeChangeNotifier
     final next = query.isEmpty ? null : query;
     if (next == _searchQuery) return;
     _searchQuery = next;
-    await fetchRelationships(page: 1);
+    await fetchRelationships();
   }
 
   Future<void> clearSearch() => handleSearch('');
 
   // ── List data ─────────────────────────────────────────────────────────────
 
-  List<CompanyRelationshipListItem> _relationships = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
+  late final list = PagedList<CompanyRelationshipListItem>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load company relationships',
+  );
 
-  /// Bumped per list request (and on reset): only the latest one may land, so
-  /// a slow answer to an earlier company or filter can never overwrite a newer
-  /// one.
-  int _listToken = 0;
+  List<CompanyRelationshipListItem> get relationships => list.items;
 
-  List<CompanyRelationshipListItem> get relationships => _relationships;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchRelationships(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchRelationships(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchRelationships(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchRelationships(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchRelationships(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchRelationships(page: 1);
-  }
-
-  /// Fetches a page for the selected company. Without one (the user has no
-  /// company, or utils failed) there is nothing to ask for.
-  Future<void> fetchRelationships({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchRelationships(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchRelationships(page: 1);
-      return;
-    }
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
-
-    final token = ++_listToken;
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchRelationships({bool silent = false}) async {
+    if (_selectedCompanyId == null) return;
     _listStale = false;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchRelationships(
-        companyId: companyId,
-        relationshipType: _selectedType,
-        isActive: _selectedIsActive,
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (token != _listToken) return;
-      _relationships = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _listStatus = response.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load company relationships';
-      notifyListeners();
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = _networkError;
-      notifyListeners();
-    }
+    await list.refresh(silent: silent);
   }
 
-  /// Re-fetches the current page. The details provider shares no state with
-  /// this one, so its screen calls this after an edit or a delete;
-  /// [afterDelete] steps back a page when the deleted row was the only one on
-  /// it (the backend answers 404 for a page past the end). The hierarchy may
-  /// have changed too, so it is refetched when it is the view showing and
-  /// otherwise on the next switch to it.
-  Future<void> refreshList({bool afterDelete = false}) {
-    final page = _currentPage ?? 1;
-    final emptiesPage = afterDelete && _relationships.length == 1 && page > 1;
+  Future<PageResult<CompanyRelationshipListItem>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchRelationships(
+      companyId: _selectedCompanyId!,
+      relationshipType: _selectedType,
+      isActive: _selectedIsActive,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
+  }
+
+  /// Reads the loaded rows again and keeps the place on screen. The details
+  /// provider shares no state with this one, so its screen calls this after a
+  /// change there.
+  Future<void> refreshList() {
     _hierarchyStale = true;
     if (_viewMode == CompanyRelationshipViewMode.hierarchy) {
       _listStale = true;
       return fetchHierarchy();
     }
-    return fetchRelationships(page: emptiesPage ? page - 1 : page);
+    return fetchRelationships(silent: true);
   }
 
   // ── Hierarchy ─────────────────────────────────────────────────────────────
@@ -528,20 +458,9 @@ class CompanyRelationshipProvider extends SafeChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'type': _selectedType,
       'isActive': _selectedIsActive,
@@ -555,24 +474,19 @@ class CompanyRelationshipProvider extends SafeChangeNotifier
     _selectedType = state['type'] as String?;
     _selectedIsActive = state['isActive'] as bool?;
     _searchQuery = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
-    _listToken++;
     _hierarchyToken++;
 
     _permissionStatus = DataUiStatus.initial;
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _hierarchyStatus = DataUiStatus.initial;
     _historyByIdStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
     _hierarchyError = null;
     _historyByIdError = null;
 
@@ -586,9 +500,7 @@ class CompanyRelationshipProvider extends SafeChangeNotifier
     _listStale = false;
     _hierarchyStale = false;
 
-    _relationships = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
     _hierarchy = null;
 
     _historyById = null;

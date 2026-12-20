@@ -29,6 +29,8 @@ class PrimaryFeatureModel {
       final known = {
         for (final feature in group == null ? const <FeatureSpec>[] : FeatureRegistry.listedFeatures(group))
           feature.slug,
+        for (final feature in group == null ? const <FeatureSpec>[] : FeatureRegistry.listedFeatures(group))
+          ...feature.aliases,
       };
       children = (json['children'] as List<dynamic>).where((e) {
         return known.contains(e['name']);
@@ -69,7 +71,7 @@ class SecondaryFeatureModel {
   factory SecondaryFeatureModel.fromJson(Map<String, dynamic> json, String groupKey) {
     final group = FeatureRegistry.listedGroup(groupKey);
     final features = group == null ? const <FeatureSpec>[] : FeatureRegistry.listedFeatures(group);
-    final index = features.indexWhere((feature) => feature.slug == json['name']);
+    final index = features.indexWhere((feature) => feature.answersTo(json['name'] as String?));
     final feature = index < 0 ? null : features[index];
 
     return SecondaryFeatureModel(

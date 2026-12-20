@@ -72,8 +72,8 @@ class _EmployeePayItemDetailsScreenState<
 
   /// The list provider doesn't share state with this one, so refresh it
   /// explicitly after a change or the list would be stale on going back.
-  Future<void> _refreshList({bool afterDelete = false}) {
-    return context.read<L>().refreshList(afterDelete: afterDelete);
+  Future<void> _refreshList() {
+    return context.read<L>().refreshList();
   }
 
   Future<void> _openEdit(EmployeePayItemDetail details) async {
@@ -105,7 +105,7 @@ class _EmployeePayItemDetailsScreenState<
       onDelete: () => provider.deleteItem(_id),
     );
     if (!deleted || !mounted) return;
-    await _refreshList(afterDelete: true);
+    await _refreshList();
     AppRoutes.navigatorKey.currentState?.pop();
   }
 

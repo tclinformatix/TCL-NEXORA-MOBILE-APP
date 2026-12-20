@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/foundation.dart' show protected;
 
 import '../../models/audit_history_models.dart';
@@ -253,12 +254,14 @@ abstract class SalaryIncrementRepositoryBase
     String endpoint, {
     Map<String, dynamic>? queryParams,
     required String failureMessage,
+    CancelToken? cancelToken,
   }) async {
     final response = await apiService.get(
       endpoint,
       queryParams: queryParams,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = apiService.safeDecode(response.data);
     if (isSuccessful(response.statusCode)) return asMap(decoded);
@@ -302,6 +305,7 @@ class SalaryIncrementManagementRepository
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return SalaryIncrementListResponse.fromJson(
       await getJson(
@@ -316,6 +320,7 @@ class SalaryIncrementManagementRepository
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch salary increment requests',
+        cancelToken: cancelToken,
       ),
     );
   }
@@ -364,6 +369,7 @@ class MySalaryIncrementRepository extends SalaryIncrementRepositoryBase {
     String? status,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return SalaryIncrementListResponse.fromJson(
       await getJson(
@@ -374,6 +380,7 @@ class MySalaryIncrementRepository extends SalaryIncrementRepositoryBase {
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch your salary increment requests',
+        cancelToken: cancelToken,
       ),
     );
   }

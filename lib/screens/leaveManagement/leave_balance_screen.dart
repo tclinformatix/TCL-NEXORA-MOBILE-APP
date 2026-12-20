@@ -24,19 +24,14 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/leave_balance_modals.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/number_text.dart';
 
-String _formatBalance(double value) {
-  if (value == value.truncateToDouble()) return value.toInt().toString();
-  return value
-      .toStringAsFixed(2)
-      .replaceFirst(RegExp(r'0+$'), '')
-      .replaceFirst(RegExp(r'\.$'), '');
-}
+String _formatBalance(double value) => trimTrailingZeros(value);
 
 class LeaveBalanceScreen extends StatefulWidget {
   const LeaveBalanceScreen({super.key});
@@ -50,7 +45,6 @@ class _LeaveBalanceScreenState extends State<LeaveBalanceScreen> {
   final _companySearchController = TextEditingController();
   final _policySearchController = TextEditingController();
   final _employeeSearchController = TextEditingController();
-  final _jumpController = TextEditingController();
   Timer? _searchDebounce;
   Timer? _policySearchDebounce;
 
@@ -99,7 +93,6 @@ class _LeaveBalanceScreenState extends State<LeaveBalanceScreen> {
     _companySearchController.dispose();
     _policySearchController.dispose();
     _employeeSearchController.dispose();
-    _jumpController.dispose();
     super.dispose();
   }
 
@@ -220,80 +213,66 @@ class _LeaveBalanceScreenState extends State<LeaveBalanceScreen> {
     return AppShell(
       currentRoute: AppRoutes.leaveBalance,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.balances.isEmpty
-          ? null
-          : PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              onPageSizeChanged: provider.changePageSize,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            ),
       floatingActionButton: _buildFab(provider),
       child: Builder(
         builder: (context) => RefreshIndicator(
           onRefresh: _refresh,
-          child: CustomScrollView(
-            slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                title: 'Leave Balances',
-                subtitle: provider.selectedCompany?.name,
-                appBarBottomWidget: PreferredSize(
-                  preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-                    child: CustomTextFormField(
-                      controller: _searchController,
-                      hint: 'Search leave balances...',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffix: _searchController.text.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Clear search',
-                              onPressed: _clearSearch,
-                              icon: const Icon(Icons.close_rounded),
-                            ),
-                      suffixIcon: IconButton(
-                        tooltip: 'Leave Balance Filters',
-                        onPressed: () => Scaffold.of(context).openEndDrawer(),
-                        icon: Badge(
-                          isLabelVisible: provider.activeFilterCount > 0,
-                          label: Text('${provider.activeFilterCount}'),
-                          child: const Icon(Icons.filter_alt_rounded),
+          child: InfiniteScroll(
+            list: provider.list,
+            child: CustomScrollView(
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: 'Leave Balances',
+                  subtitle: provider.selectedCompany?.name,
+                  appBarBottomWidget: PreferredSize(
+                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                      child: CustomTextFormField(
+                        controller: _searchController,
+                        hint: 'Search leave balances...',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffix: _searchController.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Clear search',
+                                onPressed: _clearSearch,
+                                icon: const Icon(Icons.close_rounded),
+                              ),
+                        suffixIcon: IconButton(
+                          tooltip: 'Leave Balance Filters',
+                          onPressed: () => Scaffold.of(context).openEndDrawer(),
+                          icon: Badge(
+                            isLabelVisible: provider.activeFilterCount > 0,
+                            label: Text('${provider.activeFilterCount}'),
+                            child: const Icon(Icons.filter_alt_rounded),
+                          ),
                         ),
+                        onChanged: (value) =>
+                            _onSearchChanged(value?.trim() ?? ''),
                       ),
-                      onChanged: (value) =>
-                          _onSearchChanged(value?.trim() ?? ''),
                     ),
                   ),
-                ),
-                actions: [
-                  PopupMenuButton(
-                    tooltip: 'More',
-                    itemBuilder: (context) => [
-                      if (provider.hasUpdatePermission &&
-                          provider.companies.isNotEmpty) ...[
-                        PopupMenuItem(
-                          onTap: () => _openBulkCarryForward(provider),
-                          child: const Text('Bulk Carry Forward'),
-                        ),
+                  actions: [
+                    PopupMenuButton(
+                      tooltip: 'More',
+                      itemBuilder: (context) => [
+                        if (provider.hasUpdatePermission &&
+                            provider.companies.isNotEmpty) ...[
+                          PopupMenuItem(
+                            onTap: () => _openBulkCarryForward(provider),
+                            child: const Text('Bulk Carry Forward'),
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
-                ],
-              ),
-              ..._body(provider),
-            ],
+                    ),
+                  ],
+                ),
+                ..._body(provider),
+              ],
+            ),
           ),
         ),
       ),
@@ -340,50 +319,52 @@ class _LeaveBalanceScreenState extends State<LeaveBalanceScreen> {
       return const [SliverToBoxAdapter(child: SizedBox.shrink())];
     }
     return [
-      SliverPadding(
-        padding: const EdgeInsets.only(bottom: 88),
-        sliver: SliverList.builder(
-          itemCount: provider.balances.length,
-          itemBuilder: (context, index) {
-            final balance = provider.balances[index];
-            return InkWell(
-              onTap: () => _openDetails(balance.id),
-              child: LeaveBalanceListCard(
-                balance: balance,
-                onCarryForward: provider.hasUpdatePermission
-                    ? () async {
-                        await showDialog<void>(
-                          context: context,
-                          builder: (dialogContext) => ActionConfirmationDialog(
-                            icon: Icons.forward_rounded,
-                            primaryColor: Colors.deepOrange,
-                            title: 'Carry Forward Leave Balance',
-                            subtitle:
-                                'Carry ${balance.employee.fullName}’s unused '
-                                '${balance.leavePolicy.leaveType} balance from ${balance.year} '
-                                'to ${balance.year + 1}?',
-                            isIrreversible: false,
-                            confirmLabel: 'Carry Forward',
-                            confirmIcon: Icons.forward_rounded,
-                            onConfirm: () async {
-                              Navigator.pop(dialogContext);
-                              final success = await provider.carryForward(
-                                balance.id,
-                              );
-                              if (!context.mounted || !success) return;
-                              await provider.fetchLeaveBalances(force: true);
-                            },
-                          ),
-                        );
-                      }
-                    : null,
-                onHistory: provider.hasAuditViewPermission
-                    ? () => _openHistory(balance)
-                    : null,
-              ),
-            );
-          },
-        ),
+      SliverMainAxisGroup(
+        slivers: [
+          SliverList.builder(
+            itemCount: provider.balances.length,
+            itemBuilder: (context, index) {
+              final balance = provider.balances[index];
+              return InkWell(
+                onTap: () => _openDetails(balance.id),
+                child: LeaveBalanceListCard(
+                  balance: balance,
+                  onCarryForward: provider.hasUpdatePermission
+                      ? () async {
+                          await showDialog<void>(
+                            context: context,
+                            builder: (dialogContext) => ActionConfirmationDialog(
+                              icon: Icons.forward_rounded,
+                              primaryColor: Colors.deepOrange,
+                              title: 'Carry Forward Leave Balance',
+                              subtitle:
+                                  'Carry ${balance.employee.fullName}’s unused '
+                                  '${balance.leavePolicy.leaveType} balance from ${balance.year} '
+                                  'to ${balance.year + 1}?',
+                              isIrreversible: false,
+                              confirmLabel: 'Carry Forward',
+                              confirmIcon: Icons.forward_rounded,
+                              onConfirm: () async {
+                                Navigator.pop(dialogContext);
+                                final success = await provider.carryForward(
+                                  balance.id,
+                                );
+                                if (!context.mounted || !success) return;
+                                await provider.fetchLeaveBalances();
+                              },
+                            ),
+                          );
+                        }
+                      : null,
+                  onHistory: provider.hasAuditViewPermission
+                      ? () => _openHistory(balance)
+                      : null,
+                ),
+              );
+            },
+          ),
+          PagedListFooter(list: provider.list),
+        ],
       ),
     ];
   }

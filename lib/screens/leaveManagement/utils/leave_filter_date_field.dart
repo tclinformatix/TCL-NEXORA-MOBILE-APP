@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 
 import '../../../widgets/forms/custom_text_form_field.dart';
+import '../../../utils/date_formats.dart';
 
 /// Read-only date field used by the leave list filters (Start Date / End
 /// Date): opens a date picker on tap and shows a clear button once a date is
@@ -47,7 +47,7 @@ class LeaveFilterDateField extends StatelessWidget {
           lastDate: DateTime(2100),
         );
         if (picked == null) return;
-        controller.text = DateFormat('yyyy-MM-dd').format(picked);
+        controller.text = dateFormat('yyyy-MM-dd').format(picked);
         onChanged(picked);
       },
     );

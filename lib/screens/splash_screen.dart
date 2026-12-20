@@ -21,10 +21,23 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  /// Long enough for the logo to be seen; the session check runs meanwhile.
+  static const _minimumTime = Duration(seconds: 1);
+
+  Timer? _minimumTimer;
+  final _minimumShown = Completer<void>();
+
   @override
   void initState() {
     super.initState();
+    _minimumTimer = Timer(_minimumTime, _minimumShown.complete);
     _initializeApp();
+  }
+
+  @override
+  void dispose() {
+    _minimumTimer?.cancel();
+    super.dispose();
   }
 
   /// The initialization process.
@@ -44,32 +57,27 @@ class _SplashScreenState extends State<SplashScreen> {
       commonPropertiesProvider.clear();
     }
 
-    Timer(const Duration(seconds: 1), () {
-      if (mounted) {
-        if (authProvider.isAuthenticated) {
-          // The dashboard, or AppNavigation.devLaunchRoute in debug builds.
-          AppNavigation.launch(useDevLaunchRoute: true);
-        } else {
-          // Slow fade so the shared logo Hero flight is clearly visible.
-          Navigator.pushReplacement(
-            context,
-            PageRouteBuilder(
-              settings: const RouteSettings(name: AppRoutes.login),
-              transitionDuration: const Duration(milliseconds: 800),
-              reverseTransitionDuration: const Duration(milliseconds: 400),
-              pageBuilder: (_, _, _) => const LoginScreen(),
-              transitionsBuilder: (_, animation, _, child) => FadeTransition(
-                opacity: CurvedAnimation(
-                  parent: animation,
-                  curve: Curves.easeInOut,
-                ),
-                child: child,
-              ),
-            ),
-          );
-        }
-      }
-    });
+    await _minimumShown.future;
+    if (!mounted) return;
+    if (authProvider.isAuthenticated) {
+      // The dashboard, or AppNavigation.devLaunchRoute in debug builds.
+      AppNavigation.launch(useDevLaunchRoute: true);
+      return;
+    }
+    // Slow fade so the shared logo Hero flight is clearly visible.
+    Navigator.pushReplacement(
+      context,
+      PageRouteBuilder(
+        settings: const RouteSettings(name: AppRoutes.login),
+        transitionDuration: const Duration(milliseconds: 800),
+        reverseTransitionDuration: const Duration(milliseconds: 400),
+        pageBuilder: (_, _, _) => const LoginScreen(),
+        transitionsBuilder: (_, animation, _, child) => FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: Curves.easeInOut),
+          child: child,
+        ),
+      ),
+    );
   }
 
   @override

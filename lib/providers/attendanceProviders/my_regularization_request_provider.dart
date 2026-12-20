@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -13,6 +14,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 class MyRegularizationRequestProvider extends SafeChangeNotifier
@@ -127,24 +129,16 @@ class MyRegularizationRequestProvider extends SafeChangeNotifier
     return null;
   }
 
-  DataUiStatus _listStatus = DataUiStatus.initial;
-  String? _listError;
-  List<EmployeeRegularizationListItemModel> _items = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = 20;
+  late final list = PagedList<EmployeeRegularizationListItemModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load regularization requests',
+  );
 
-  DataUiStatus get listStatus => _listStatus;
-  String? get listError => _listError;
-  List<EmployeeRegularizationListItemModel> get items => _items;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  DataUiStatus get listStatus => list.status;
+  String? get listError => list.error;
+  List<EmployeeRegularizationListItemModel> get items => list.items;
 
   AuditHistoryByIdResponse<EmployeeRegularizationHistoryDataModel>?
   _historyById;
@@ -187,42 +181,32 @@ class MyRegularizationRequestProvider extends SafeChangeNotifier
     }
   }
 
-  Future<void> fetchRequests({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchRequests(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchRequests(page: 1);
-      return;
-    }
-    if (_listStatus == DataUiStatus.loading) return;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchRequests({bool silent = false}) async {
+    await list.refresh(silent: silent);
+  }
 
-    try {
-      final response = await _repository.fetchRequests(
-        companyId: _selectedCompanyId,
-        requestedStatus: _selectedRequestedStatus,
-        status: _selectedStatus,
-        startDate: _selectedStartDate,
-        endDate: _selectedEndDate,
-        page: page,
-        pageSize: _pageSize,
-      );
-      _items = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _listStatus = _items.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-    } on ApiException catch (e) {
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load regularization requests';
-    } catch (_) {
-      _listStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-    } finally {
-      notifyListeners();
-    }
+  Future<PageResult<EmployeeRegularizationListItemModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchRequests(
+      companyId: _selectedCompanyId,
+      requestedStatus: _selectedRequestedStatus,
+      status: _selectedStatus,
+      startDate: _selectedStartDate,
+      endDate: _selectedEndDate,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   Future<void> selectCompany(int? id) async {
@@ -230,8 +214,7 @@ class MyRegularizationRequestProvider extends SafeChangeNotifier
     _selectedCompanyId = id;
     notifyListeners();
     if (id == null) {
-      _items = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
       return;
     }
@@ -282,29 +265,6 @@ class MyRegularizationRequestProvider extends SafeChangeNotifier
     _selectedEndDate = null;
     notifyListeners();
     if (_selectedCompanyId != null) await fetchRequests();
-  }
-
-  Future<void> goToFirstPage() => fetchRequests(page: 1);
-
-  Future<void> goToPreviousPage() =>
-      canGoPrevious ? fetchRequests(page: _currentPage! - 1) : Future.value();
-
-  Future<void> goToNextPage() =>
-      canGoNext ? fetchRequests(page: _currentPage! + 1) : Future.value();
-
-  Future<void> goToLastPage() =>
-      _totalPages == null ? Future.value() : fetchRequests(page: _totalPages);
-
-  Future<void> jumpToPage(int page) =>
-      _totalPages == null || page < 1 || page > _totalPages!
-      ? Future.value()
-      : fetchRequests(page: page);
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchRequests(page: 1);
   }
 
   Future<void> fetchHistoryById({required int id, bool force = false}) async {
@@ -486,20 +446,9 @@ class MyRegularizationRequestProvider extends SafeChangeNotifier
   }
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'requestedStatus': _selectedRequestedStatus,
       'status': _selectedStatus,
@@ -515,12 +464,10 @@ class MyRegularizationRequestProvider extends SafeChangeNotifier
     _selectedStatus = state['status'] as String?;
     _selectedStartDate = state['startDate'] as DateTime?;
     _selectedEndDate = state['endDate'] as DateTime?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   void resetDataAndState() {
-    _restoredPage = null;
     _permissionStatus = DataUiStatus.initial;
     _hasViewPermission = false;
     _hasCreatePermission = false;
@@ -536,11 +483,7 @@ class MyRegularizationRequestProvider extends SafeChangeNotifier
     _selectedStatus = null;
     _selectedStartDate = null;
     _selectedEndDate = null;
-    _listStatus = DataUiStatus.initial;
-    _listError = null;
-    _items = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
     _historyById = null;
     _historyByIdStatus = DataUiStatus.initial;
     _historyByIdError = null;

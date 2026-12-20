@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart' show CancelToken;
+import 'package:material_ui/material_ui.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../models/employee/employee_common_models.dart';
@@ -9,6 +11,7 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
+import '../common/paged_list.dart';
 import 'employee_provider_mixins.dart';
 import 'hierarchy_provider_mixins.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
@@ -25,7 +28,6 @@ class HierarchyLinesProvider extends SafeChangeNotifier
     with
         EmployeePermissionsMixin,
         HierarchyPermissionsMixin,
-        EmployeePaginationMixin,
         EmployeeHistoryMixin {
   final EmployeeHierarchyRepository repository;
 
@@ -35,19 +37,17 @@ class HierarchyLinesProvider extends SafeChangeNotifier
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
   DataUiStatus _optionsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
 
   /// The company-scoped lists of the filter drawer. A failure leaves those
   /// dropdowns empty; it never blocks the list.
   DataUiStatus get optionsStatus => _optionsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
 
   // ── Filters ───────────────────────────────────────────────────────────────
 
@@ -115,10 +115,14 @@ class HierarchyLinesProvider extends SafeChangeNotifier
 
   // ── List data ─────────────────────────────────────────────────────────────
 
-  List<HierarchyLine> _lines = const [];
-  int _listSerial = 0;
+  late final list = PagedList<HierarchyLine>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load reporting lines',
+  );
 
-  List<HierarchyLine> get lines => _lines;
+  List<HierarchyLine> get lines => list.items;
 
   // ── Utils / company selection ─────────────────────────────────────────────
 
@@ -156,7 +160,7 @@ class HierarchyLinesProvider extends SafeChangeNotifier
 
     // The list is what the user is waiting for; the drawer's lists load beside it.
     if (_selectedCompanyId != null) {
-      await Future.wait([fetchLines(page: 1), _loadScopedOptions()]);
+      await Future.wait([fetchLines(), _loadScopedOptions()]);
     }
   }
 
@@ -300,11 +304,9 @@ class HierarchyLinesProvider extends SafeChangeNotifier
     notifyListeners();
 
     if (id != null) {
-      await Future.wait([fetchLines(page: 1), _loadScopedOptions()]);
+      await Future.wait([fetchLines(), _loadScopedOptions()]);
     } else {
-      _listSerial++;
-      _lines = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
     }
   }
@@ -317,7 +319,7 @@ class HierarchyLinesProvider extends SafeChangeNotifier
     _selectedDepartmentId = null;
     _selectedEmployeeId = null;
     notifyListeners();
-    await Future.wait([_reloadDependentOptions(), fetchLines(page: 1)]);
+    await Future.wait([_reloadDependentOptions(), fetchLines()]);
   }
 
   /// A new department narrows the employees.
@@ -326,7 +328,7 @@ class HierarchyLinesProvider extends SafeChangeNotifier
     _selectedDepartmentId = id;
     _selectedEmployeeId = null;
     notifyListeners();
-    await Future.wait([_reloadDependentOptions(), fetchLines(page: 1)]);
+    await Future.wait([_reloadDependentOptions(), fetchLines()]);
   }
 
   Future<void> _reloadDependentOptions() async {
@@ -344,14 +346,14 @@ class HierarchyLinesProvider extends SafeChangeNotifier
     if (id == _selectedDesignationId) return;
     _selectedDesignationId = id;
     notifyListeners();
-    await fetchLines(page: 1);
+    await fetchLines();
   }
 
   Future<void> selectEmployee(String? id) async {
     if (id == _selectedEmployeeId) return;
     _selectedEmployeeId = id;
     notifyListeners();
-    await fetchLines(page: 1);
+    await fetchLines();
   }
 
   /// Clears every filter and the search, back to the first company.
@@ -370,11 +372,9 @@ class HierarchyLinesProvider extends SafeChangeNotifier
     notifyListeners();
 
     if (_selectedCompanyId != null) {
-      await Future.wait([fetchLines(page: 1), _loadScopedOptions()]);
+      await Future.wait([fetchLines(), _loadScopedOptions()]);
     } else if (companyChanged) {
-      _listSerial++;
-      _lines = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
     }
   }
@@ -386,65 +386,46 @@ class HierarchyLinesProvider extends SafeChangeNotifier
     if (trimmed == _searchQuery) return;
     _searchQuery = trimmed;
     notifyListeners();
-    await fetchLines(page: 1);
+    await fetchLines();
   }
 
   Future<void> clearSearch() => handleSearch('');
 
   // ── List ──────────────────────────────────────────────────────────────────
 
-  @override
-  Future<void> loadPage({int? page}) => fetchLines(page: page);
-
-  Future<void> fetchLines({int? page}) async {
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
-
-    final serial = ++_listSerial;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final result = await repository.fetchLines(
-        companyId: companyId,
-        locationId: _selectedLocationId,
-        departmentId: _selectedDepartmentId,
-        designationId: _selectedDesignationId,
-        employeeId: _selectedEmployeeId,
-        search: _searchQuery,
-        page: page,
-        pageSize: pageSize,
-      );
-      if (serial != _listSerial) return;
-      _lines = result.results;
-      setPageInfo(
-        currentPage: result.page.currentPage,
-        totalPages: result.page.totalPages,
-      );
-      _listStatus = result.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (e) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load reporting lines';
-    } catch (_) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = employeeNetworkError;
-    }
-    notifyListeners();
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchLines({bool silent = false}) async {
+    if (_selectedCompanyId == null) return;
+    await list.refresh(silent: silent);
   }
 
-  /// Reloads the page the list is on after a change. After a delete, a page that
-  /// held only that row steps back one page (the backend answers 404 for a page
-  /// past the end).
-  Future<void> refreshList({bool afterDelete = false}) {
-    final page = currentPage ?? 1;
-    final emptiesPage = afterDelete && _lines.length == 1 && page > 1;
-    return fetchLines(page: emptiesPage ? page - 1 : page);
+  Future<PageResult<HierarchyLine>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final result = await repository.fetchLines(
+      companyId: _selectedCompanyId!,
+      locationId: _selectedLocationId,
+      departmentId: _selectedDepartmentId,
+      designationId: _selectedDesignationId,
+      employeeId: _selectedEmployeeId,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: result.results,
+      count: result.page.count,
+      totalPages: result.page.totalPages,
+    );
   }
+
+  /// Reads the loaded rows again and keeps the place on screen, after a change
+  /// made here or on the details page.
+  Future<void> refreshList() => fetchLines(silent: true);
 
   // ── Actions ───────────────────────────────────────────────────────────────
 
@@ -454,7 +435,6 @@ class HierarchyLinesProvider extends SafeChangeNotifier
     Future<String?> Function() request, {
     required String success,
     required String failure,
-    bool afterDelete = false,
   }) async {
     var ok = false;
     try {
@@ -467,8 +447,8 @@ class HierarchyLinesProvider extends SafeChangeNotifier
       CustomToast.showToast(employeeNetworkError, type: ToastType.error);
     }
     // The list is ordered by employee, not by when a line was filed, so a new
-    // line has no better page to be shown on than the one the user is on.
-    if (ok) await refreshList(afterDelete: afterDelete);
+    // line has no better place to be shown than where the user is.
+    if (ok) await refreshList();
     return ok;
   }
 
@@ -503,7 +483,6 @@ class HierarchyLinesProvider extends SafeChangeNotifier
     },
     success: 'Reporting line deleted',
     failure: 'Failed to delete the reporting line',
-    afterDelete: true,
   );
 
   /// Assigns a manager to several employees at once. All or nothing: a refusal
@@ -538,14 +517,11 @@ class HierarchyLinesProvider extends SafeChangeNotifier
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _listSerial++;
     resetPermissions();
     resetHistory();
 
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
 
     _companies = const [];
     _selectedCompanyId = null;
@@ -556,8 +532,7 @@ class HierarchyLinesProvider extends SafeChangeNotifier
     _searchQuery = '';
     _resetScopedOptions();
 
-    _lines = const [];
-    resetPagination();
+    list.reset();
 
     notifyListeners();
   }

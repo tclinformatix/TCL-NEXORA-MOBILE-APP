@@ -12,7 +12,6 @@ import 'package:nexora/screens/permissions/employee_permissions_screen.dart';
 import 'package:nexora/utils/permission_registry.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
-import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
@@ -129,7 +128,6 @@ void main() {
       expect(find.text('1 denied'), findsOneWidget);
       expect(find.text('No login'), findsOneWidget);
       expect(find.text('No roles'), findsNWidgets(2));
-      expect(find.byType(PaginationNavigationWidget), findsOneWidget);
     });
 
     testWidgets('a total narrows the list', (tester) async {

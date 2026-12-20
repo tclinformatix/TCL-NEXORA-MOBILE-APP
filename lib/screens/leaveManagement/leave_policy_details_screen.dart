@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/leaveManagement/leave_policy_models.dart';
@@ -20,6 +19,7 @@ import '../../widgets/general/no_permission.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'utils/leave_policy_approval_workflow.dart';
 import 'modals/leave_policy_form_modal.dart';
+import '../../utils/date_formats.dart';
 
 class LeavePolicyDetailsScreen extends StatefulWidget {
   final int leavePolicyId;
@@ -73,7 +73,7 @@ class _LeavePolicyDetailsScreenState extends State<LeavePolicyDetailsScreen> {
         .read<LeavePolicyDetailsProvider>()
         .updatePolicy(widget.leavePolicyId, result);
     if (!mounted || !success) return;
-    await listProvider.fetchLeavePolicies(force: true);
+    await listProvider.fetchLeavePolicies(silent: true);
   }
 
   Future<void> _confirmDelete(LeavePolicyDetailModel details) async {
@@ -90,7 +90,7 @@ class _LeavePolicyDetailsScreenState extends State<LeavePolicyDetailsScreen> {
               .deletePolicy(widget.leavePolicyId);
           if (!mounted || !success) return;
           await context.read<LeavePolicyProvider>().fetchLeavePolicies(
-            force: true,
+            silent: true,
           );
           AppRoutes.navigatorKey.currentState?.pop();
         },
@@ -351,7 +351,7 @@ class _LeavePolicyDetailsScreenState extends State<LeavePolicyDetailsScreen> {
       color: Colors.indigo,
       title: 'Terms & Conditions',
       rows: [
-        for (int i=0; i<terms.length; i++)...[
+        for (int i = 0; i < terms.length; i++) ...[
           Padding(
             padding: EdgeInsets.only(bottom: i == terms.length - 1 ? 0 : 6),
             child: Text(
@@ -367,7 +367,7 @@ class _LeavePolicyDetailsScreenState extends State<LeavePolicyDetailsScreen> {
   Widget _auditCard(LeavePolicyDetailModel details) {
     String formatted(DateTime? date) => date == null
         ? 'N/A'
-        : DateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
+        : dateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
     return InfoCardDetailed(
       icon: Icons.history_rounded,
       color: Colors.blueGrey,

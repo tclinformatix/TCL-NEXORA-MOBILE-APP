@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/businessCompany/company_relationship_models.dart';
@@ -49,6 +50,7 @@ class _OfflineAfterUtilsRepository extends FakeCompanyRelationshipRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) => Future.error(StateError('offline'));
 
   @override
@@ -178,7 +180,7 @@ void main() {
         expect(query['search'], isNull);
         expect(query['relationship_type'], isNull);
         expect(query['is_active'], isNull);
-        expect(query['page_size'], 20);
+        expect(query['page_size'], 30);
         expect(provider.hasActiveFilters, isFalse);
       },
     );
@@ -216,7 +218,7 @@ void main() {
         );
         final provider = await _ready(repo);
         await provider.fetchRelationships();
-        await provider.goToNextPage();
+        await provider.list.loadMore();
         await provider.fetchHistoryById(id: 5);
         expect(provider.historyById, isNotNull);
 
@@ -365,43 +367,14 @@ void main() {
   });
 
   group('paging', () {
-    test('walks forward, back, to the ends and to a page', () async {
+    test('the next page keeps the filters', () async {
       final repo = FakeCompanyRelationshipRepository(relationships: _many(45));
       final provider = await _ready(repo);
       await provider.fetchRelationships();
 
-      expect(provider.currentPage, 1);
-      expect(provider.totalPages, 3);
-      expect(provider.canGoPrevious, isFalse);
-      expect(provider.canGoNext, isTrue);
+      await provider.list.loadMore();
 
-      await provider.goToNextPage();
-      expect(provider.currentPage, 2);
-      await provider.goToLastPage();
-      expect(provider.currentPage, 3);
-      expect(provider.canGoNext, isFalse);
-      await provider.goToPreviousPage();
-      expect(provider.currentPage, 2);
-      await provider.goToFirstPage();
-      expect(provider.currentPage, 1);
-      await provider.jumpToPage(3);
-      expect(provider.currentPage, 3);
-
-      await provider.jumpToPage(9);
-      expect(provider.currentPage, 3);
-    });
-
-    test('a new page size goes back to page 1', () async {
-      final repo = FakeCompanyRelationshipRepository(relationships: _many(45));
-      final provider = await _ready(repo);
-      await provider.fetchRelationships();
-      await provider.goToNextPage();
-
-      await provider.changePageSize(10);
-
-      expect(repo.listQueries.last['page_size'], 10);
-      expect(repo.listQueries.last['page'], 1);
-      expect(provider.totalPages, 5);
+      expect(repo.listQueries.last['page'], 2);
     });
 
     test('a slow answer for a company the user left never overwrites the '
@@ -420,18 +393,17 @@ void main() {
       expect(provider.relationships.map((r) => r.id), [3]);
     });
 
-    test('refreshList reloads the current page, stepping back after deleting '
-        'the only row on the last one', () async {
-      final repo = FakeCompanyRelationshipRepository(relationships: _many(21));
+    test('a refresh after a delete keeps the rows loaded', () async {
+      final repo = FakeCompanyRelationshipRepository(relationships: _many(31));
       final provider = await _ready(repo);
       await provider.fetchRelationships();
-      await provider.goToNextPage();
-      expect(provider.relationships, hasLength(1));
+      await provider.list.loadMore();
+      expect(provider.relationships, hasLength(31));
 
       await provider.refreshList();
-      expect(repo.listQueries.last['page'], 2);
+      expect(repo.listQueries.last['page_size'], 60);
 
-      await provider.refreshList(afterDelete: true);
+      await provider.refreshList();
       expect(repo.listQueries.last['page'], 1);
     });
   });
@@ -543,7 +515,7 @@ void main() {
       final repo = FakeCompanyRelationshipRepository(relationships: _many(45));
       final provider = await _ready(repo);
       await provider.fetchRelationships();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
       final ok = await provider.createRelationship(_form);
       await _showToast(tester);

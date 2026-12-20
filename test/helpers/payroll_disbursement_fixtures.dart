@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/payroll/payroll_disbursement_models.dart';
 import 'package:nexora/models/payroll/payroll_disbursement_settings_models.dart';
@@ -295,6 +296,7 @@ class FakePayrollDisbursementRepository extends Fake
     String? search,
     int page = 1,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     runListRequests.add({
       'company': companyId,
@@ -361,6 +363,9 @@ class FakePayrollDisbursementRepository extends Fake
   /// The company's active payroll groups (the records filter).
   List<PayrollGroupOption> payrollGroups = const [];
 
+  /// Who is in each payroll group; a group not listed here filters nothing.
+  Map<int, Set<String>> groupMembers = const {};
+
   @override
   Future<List<PayrollGroupOption>> fetchPayrollGroups(int companyId) async =>
       payrollGroups;
@@ -376,6 +381,7 @@ class FakePayrollDisbursementRepository extends Fake
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     recordRequests.add({
       'state': state,
@@ -389,6 +395,7 @@ class FakePayrollDisbursementRepository extends Fake
       for (final r in records)
         if (_inState(r, state) &&
             (locationId == null || r.locationId == locationId) &&
+            (groupMembers[payrollGroupId]?.contains(r.employeeId) ?? true) &&
             (needle.isEmpty ||
                 r.employeeFullName.toLowerCase().contains(needle) ||
                 r.employeeId.toLowerCase().contains(needle) ||
@@ -421,6 +428,7 @@ class FakePayrollDisbursementRepository extends Fake
     String? search,
     int page = 1,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async =>
       PayrollPaymentsPage(payments: const [], page: _page(0, page, pageSize));
 
@@ -432,6 +440,7 @@ class FakePayrollDisbursementRepository extends Fake
     String? search,
     int page = 1,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) async {
     final needle = (search ?? '').toLowerCase();
     final matching = [

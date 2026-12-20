@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -15,6 +14,7 @@ import '../../../widgets/general/show_toast_message.dart';
 import '../../salaryAdvance/utils/salary_advance_utils.dart' show formatAmount;
 import '../utils/loan_form_widgets.dart';
 import '../utils/loan_utils.dart';
+import '../../../utils/date_formats.dart';
 
 // ── Loan Form Modal (create + edit) ─────────────────────────────────────────
 
@@ -154,7 +154,7 @@ class _LoanFormModalState extends State<LoanFormModal> {
     if (mounted) setState(() {});
   }
 
-  static String _dateParam(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+  static String _dateParam(DateTime d) => dateFormat('yyyy-MM-dd').format(d);
 
   void _onEmployeeSearchChanged() {
     final companyId = _selectedCompanyId;
@@ -382,7 +382,7 @@ class _LoanFormModalState extends State<LoanFormModal> {
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
         ),
         child: CustomScrollView(
           slivers: [

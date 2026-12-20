@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -7,15 +8,15 @@ import '../../models/permission_models.dart';
 import '../../repositories/businessCompanyRepositories/company_department_type_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
-/// The department type list: scoped to one company, with search, pagination and
+/// The department type list: scoped to one company, with search, paging and
 /// create / edit / delete / history on the list itself (the API has no details
 /// endpoint, so there is no details page).
 class CompanyDepartmentTypeProvider extends SafeChangeNotifier
@@ -108,19 +109,17 @@ class CompanyDepartmentTypeProvider extends SafeChangeNotifier
   // ── Statuses / errors ─────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
   String? _historyByIdError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get historyByIdError => _historyByIdError;
 
   // ── Company scope ─────────────────────────────────────────────────────────
@@ -180,7 +179,7 @@ class CompanyDepartmentTypeProvider extends SafeChangeNotifier
     _selectedCompanyId = id;
     clearHistoryById();
     notifyListeners();
-    await fetchDepartmentTypes(page: 1);
+    await fetchDepartmentTypes();
   }
 
   /// Clears the search; the company stays.
@@ -188,7 +187,7 @@ class CompanyDepartmentTypeProvider extends SafeChangeNotifier
     _searchQuery = null;
     clearHistoryById();
     notifyListeners();
-    await fetchDepartmentTypes(page: 1);
+    await fetchDepartmentTypes();
   }
 
   // ── Search ────────────────────────────────────────────────────────────────
@@ -197,112 +196,46 @@ class CompanyDepartmentTypeProvider extends SafeChangeNotifier
     final next = query.isEmpty ? null : query;
     if (next == _searchQuery) return;
     _searchQuery = next;
-    await fetchDepartmentTypes(page: 1);
+    await fetchDepartmentTypes();
   }
 
   Future<void> clearSearch() => handleSearch('');
 
   // ── List data ─────────────────────────────────────────────────────────────
 
-  List<DepartmentTypeModel> _departmentTypes = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
+  late final list = PagedList<DepartmentTypeModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load department types',
+  );
 
-  /// Bumped per list request (and on reset): only the latest one may land, so
-  /// a slow answer to an earlier company or search can never overwrite a newer
-  /// one.
-  int _listToken = 0;
+  List<DepartmentTypeModel> get departmentTypes => list.items;
 
-  List<DepartmentTypeModel> get departmentTypes => _departmentTypes;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
-
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchDepartmentTypes(page: 1);
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchDepartmentTypes({bool silent = false}) async {
+    if (_selectedCompanyId == null) return;
+    await list.refresh(silent: silent);
   }
 
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchDepartmentTypes(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchDepartmentTypes(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchDepartmentTypes(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchDepartmentTypes(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchDepartmentTypes(page: 1);
-  }
-
-  /// Fetches a page for the selected company. Without one (the user has no
-  /// company, or utils failed) there is nothing to ask for.
-  Future<void> fetchDepartmentTypes({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchDepartmentTypes(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) {
-        await fetchDepartmentTypes(page: 1);
-      }
-      return;
-    }
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
-
-    final token = ++_listToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchDepartmentTypes(
-        companyId: companyId,
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (token != _listToken) return;
-      _departmentTypes = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _listStatus = response.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load department types';
-      notifyListeners();
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = _networkError;
-      notifyListeners();
-    }
+  Future<PageResult<DepartmentTypeModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchDepartmentTypes(
+      companyId: _selectedCompanyId!,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   // ── Create / update / delete ──────────────────────────────────────────────
@@ -326,7 +259,7 @@ class CompanyDepartmentTypeProvider extends SafeChangeNotifier
     } catch (_) {
       CustomToast.showToast(_networkError, type: ToastType.error);
     }
-    if (success) await fetchDepartmentTypes(page: 1);
+    if (success) await fetchDepartmentTypes();
     return success;
   }
 
@@ -347,7 +280,7 @@ class CompanyDepartmentTypeProvider extends SafeChangeNotifier
     } catch (_) {
       CustomToast.showToast(_networkError, type: ToastType.error);
     }
-    if (success) await fetchDepartmentTypes(page: _currentPage);
+    if (success) await fetchDepartmentTypes(silent: true);
     return success;
   }
 
@@ -371,11 +304,7 @@ class CompanyDepartmentTypeProvider extends SafeChangeNotifier
       CustomToast.showToast(_networkError, type: ToastType.error);
     }
     if (success) {
-      // Deleting a page's only row would leave the current page past the end
-      // (the backend answers 404 for it): step back one page.
-      final page = _currentPage ?? 1;
-      final emptiesPage = _departmentTypes.length == 1 && page > 1;
-      await fetchDepartmentTypes(page: emptiesPage ? page - 1 : page);
+      await fetchDepartmentTypes(silent: true);
     }
     return success;
   }
@@ -431,54 +360,32 @@ class CompanyDepartmentTypeProvider extends SafeChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
-    return {
-      'page': _currentPage ?? _restoredPage,
-      'company': _selectedCompanyId,
-      'search': _searchQuery,
-    };
+    return {'company': _selectedCompanyId, 'search': _searchQuery};
   }
 
   @override
   void restoreNavigationState(Map<String, Object?> state) {
     _selectedCompanyId = state['company'] as int?;
     _searchQuery = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
-    _listToken++;
-
     _permissionStatus = DataUiStatus.initial;
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _historyByIdStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
     _historyByIdError = null;
 
     _companies = const [];
     _selectedCompanyId = null;
     _searchQuery = null;
 
-    _departmentTypes = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
 
     _historyById = null;
     _lastHistoryByIdId = null;

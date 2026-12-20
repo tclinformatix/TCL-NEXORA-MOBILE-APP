@@ -1,10 +1,11 @@
+import 'package:material_ui/material_ui.dart';
 
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_hierarchy_models.dart';
 import '../../repositories/employeeRepositories/employee_hierarchy_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
+import '../common/paged_list.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'employee_provider_mixins.dart';
 import 'hierarchy_provider_mixins.dart';
@@ -14,11 +15,9 @@ import 'package:nexora/providers/safe_change_notifier.dart';
 /// figures and the integrity check, each with its own status so one failing never
 /// blanks the other. The only thing either depends on is the company.
 ///
-/// Every integrity section is a paginated list of its own. The endpoint answers
-/// all of them in each response, each at the page its `<key>_page` asks for and
-/// all of them [pageSize] rows long, so paging one section asks again with every
-/// section's current page; a section other than the one being paged keeps what it
-/// shows because the page it asks for has not changed.
+/// Every integrity section is a list of its own that reads on as the user
+/// scrolls. The endpoint answers all of them in each response, each at the page
+/// its `<key>_page` asks for, so the first pages come from one request.
 class HierarchyInsightsProvider extends SafeChangeNotifier
     with EmployeePermissionsMixin, HierarchyPermissionsMixin {
   final EmployeeHierarchyRepository repository;
@@ -61,35 +60,34 @@ class HierarchyInsightsProvider extends SafeChangeNotifier
 
   HierarchyAnalytics? _analytics;
   HierarchyIntegrity? _integrity;
-  final Map<HierarchyIssueKind, int> _pages = {};
-  int _pageSize = PaginationUtils.defaultPageSize;
 
-  /// The section a page change is loading, which keeps showing its rows under a
-  /// spinner instead of going blank.
-  HierarchyIssueKind? _loadingSection;
+  /// The first page of every section comes in one answer; each section's list
+  /// takes its rows from it and reads its own next pages.
+  Future<HierarchyIntegrity>? _report;
+  late final Map<HierarchyIssueKind, PagedList<HierarchyIssueRow>> _issues = {
+    for (final kind in HierarchyIssueKind.values)
+      kind: PagedList<HierarchyIssueRow>(
+        fetch: (page, pageSize, cancel) => _fetchIssues(kind, page, pageSize),
+        // One employee can be listed for two managers or two levels.
+        idOf: (row) => (row.employeeId, row.managerId, row.hierarchyLevel),
+        notify: notifyListeners,
+        failure: 'Failed to load the rest of the list',
+      ),
+  };
 
   int _analyticsSerial = 0;
   int _integritySerial = 0;
 
   HierarchyAnalytics? get analytics => _analytics;
   HierarchyIntegrity? get integrity => _integrity;
-  int get pageSize => _pageSize;
-  HierarchyIssueKind? get loadingSection => _loadingSection;
+  PagedList<HierarchyIssueRow> issuesOf(HierarchyIssueKind kind) =>
+      _issues[kind]!;
 
   /// Problems found, across every section (not the rows on the pages).
   int get issueCount => _integrity?.issueCount ?? 0;
 
   HierarchyIssueSection sectionOf(HierarchyIssueKind kind) =>
       _integrity?.section(kind) ?? const HierarchyIssueSection();
-
-  int pageOf(HierarchyIssueKind kind) => _pages[kind] ?? sectionOf(kind).page;
-  int totalPagesOf(HierarchyIssueKind kind) {
-    final total = sectionOf(kind).totalPages;
-    return total < 1 ? 1 : total;
-  }
-
-  bool canGoPrevious(HierarchyIssueKind kind) => pageOf(kind) > 1;
-  bool canGoNext(HierarchyIssueKind kind) => pageOf(kind) < totalPagesOf(kind);
 
   // ── Utils / company selection ─────────────────────────────────────────────
 
@@ -148,7 +146,6 @@ class HierarchyInsightsProvider extends SafeChangeNotifier
   /// Reads the analytics and runs the integrity check from the first page.
   Future<void> fetchAll() async {
     if (_selectedCompanyId == null || !hasAnalysisPermission) return;
-    _pages.clear();
     await Future.wait([fetchAnalytics(), fetchIntegrity()]);
   }
 
@@ -178,75 +175,57 @@ class HierarchyInsightsProvider extends SafeChangeNotifier
     notifyListeners();
   }
 
-  /// Runs the integrity check at the pages held now. With [section] only that
-  /// section is shown as loading (a page change); without, the whole report is.
-  Future<void> fetchIntegrity({HierarchyIssueKind? section}) async {
+  /// Runs the integrity check, with the first rows of every section.
+  Future<void> fetchIntegrity() async {
     final companyId = _selectedCompanyId;
     if (companyId == null) return;
 
     final serial = ++_integritySerial;
-    _loadingSection = section;
-    if (section == null) _integrityStatus = DataUiStatus.loading;
+    _integrityStatus = DataUiStatus.loading;
     _integrityError = null;
+    final report = _report = repository.fetchIntegrity(
+      companyId: companyId,
+      pageSize: PagedList.defaultPageSize,
+    );
     notifyListeners();
 
     try {
-      final result = await repository.fetchIntegrity(
-        companyId: companyId,
-        pageSize: _pageSize,
-        pages: Map.of(_pages),
-      );
+      final result = await report;
       if (serial != _integritySerial) return;
       _integrity = result;
-      // A page past the end comes back as the last page; follow what was served.
-      for (final kind in HierarchyIssueKind.values) {
-        _pages[kind] = result.section(kind).page;
-      }
+      await Future.wait([for (final list in _issues.values) list.refresh()]);
+      if (serial != _integritySerial) return;
       _integrityStatus = DataUiStatus.loaded;
     } on ApiException catch (e) {
       if (serial != _integritySerial) return;
-      _integrityStatus = section == null
-          ? DataUiStatus.error
-          : DataUiStatus.loaded;
+      _integrityStatus = DataUiStatus.error;
       _integrityError = e.message ?? 'Failed to run the integrity check';
-      if (section != null) {
-        CustomToast.showToast(_integrityError!, type: ToastType.error);
-      }
     } catch (_) {
       if (serial != _integritySerial) return;
-      _integrityStatus = section == null
-          ? DataUiStatus.error
-          : DataUiStatus.loaded;
+      _integrityStatus = DataUiStatus.error;
       _integrityError = employeeNetworkError;
-      if (section != null) {
-        CustomToast.showToast(_integrityError!, type: ToastType.error);
-      }
     }
-    _loadingSection = null;
     notifyListeners();
   }
 
-  Future<void> goToPage(HierarchyIssueKind kind, int page) async {
-    if (page < 1 || page > totalPagesOf(kind)) return;
-    _pages[kind] = page;
-    await fetchIntegrity(section: kind);
-  }
-
-  Future<void> goToFirstPage(HierarchyIssueKind kind) => goToPage(kind, 1);
-  Future<void> goToPreviousPage(HierarchyIssueKind kind) =>
-      goToPage(kind, pageOf(kind) - 1);
-  Future<void> goToNextPage(HierarchyIssueKind kind) =>
-      goToPage(kind, pageOf(kind) + 1);
-  Future<void> goToLastPage(HierarchyIssueKind kind) =>
-      goToPage(kind, totalPagesOf(kind));
-
-  /// One page size for every section: the endpoint takes a single
-  /// `issue_page_size`, so changing it puts every section back on its first page.
-  Future<void> changePageSize(HierarchyIssueKind kind, int value) async {
-    if (value == _pageSize) return;
-    _pageSize = value;
-    _pages.clear();
-    await fetchIntegrity(section: kind);
+  Future<PageResult<HierarchyIssueRow>> _fetchIssues(
+    HierarchyIssueKind kind,
+    int page,
+    int pageSize,
+  ) async {
+    final result = page == 1
+        ? await _report!
+        : await repository.fetchIntegrity(
+            companyId: _selectedCompanyId!,
+            pageSize: pageSize,
+            pages: {kind: page},
+          );
+    final section = result.section(kind);
+    return (
+      items: section.rows,
+      count: section.count,
+      totalPages: section.totalPages,
+    );
   }
 
   // ── Fix ───────────────────────────────────────────────────────────────────
@@ -288,8 +267,10 @@ class HierarchyInsightsProvider extends SafeChangeNotifier
     _integritySerial++;
     _analytics = null;
     _integrity = null;
-    _pages.clear();
-    _loadingSection = null;
+    _report = null;
+    for (final list in _issues.values) {
+      list.reset();
+    }
     _analyticsStatus = DataUiStatus.initial;
     _integrityStatus = DataUiStatus.initial;
     _analyticsError = null;
@@ -299,7 +280,6 @@ class HierarchyInsightsProvider extends SafeChangeNotifier
   void resetDataAndState() {
     resetPermissions();
     _clearReports();
-    _pageSize = PaginationUtils.defaultPageSize;
 
     _utilsStatus = DataUiStatus.initial;
     _utilsError = null;

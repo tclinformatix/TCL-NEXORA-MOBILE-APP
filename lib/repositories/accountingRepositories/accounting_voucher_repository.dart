@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:nexora/models/accounting/accounting_voucher_management_models.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import '../../models/accounting/accounting_voucher_type_models.dart';
@@ -430,6 +431,7 @@ class AccountingVoucherRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final queryParams = {
       'company_id': companyUuid,
@@ -447,6 +449,7 @@ class AccountingVoucherRepository {
       requiresAuth: true,
       backend: backend,
       queryParams: queryParams,
+      cancelToken: cancelToken,
     );
 
     final decoded = _apiService.safeDecode(response.data);

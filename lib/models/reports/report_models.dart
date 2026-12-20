@@ -77,6 +77,11 @@ class ReportPreviewResponse {
     required this.hasNext,
   });
 
+  /// The table the server sends page by page: the first one. Any other section
+  /// always comes whole.
+  ReportSection? get detail =>
+      sections.where((section) => section.kind == 'table').firstOrNull;
+
   factory ReportPreviewResponse.fromJson(Map<String, dynamic> json) {
     return ReportPreviewResponse(
       report: _asString(json['report'], 'Report'),
@@ -103,6 +108,10 @@ class ReportSection {
   final ReportChartDefinition? chart;
   final String? shareColumn;
   final Map<String, dynamic> totals;
+
+  /// [totals] worked out by the server over the whole report, not only the rows
+  /// sent. Null from a server that does not send them.
+  final Map<String, dynamic>? resolvedTotals;
   final bool serial;
   final bool repeatHeader;
   final bool grouped;
@@ -118,6 +127,7 @@ class ReportSection {
     required this.chart,
     required this.shareColumn,
     required this.totals,
+    this.resolvedTotals,
     required this.serial,
     required this.repeatHeader,
     required this.grouped,
@@ -139,6 +149,9 @@ class ReportSection {
           : null,
       shareColumn: _asNullableString(json['share_column']),
       totals: _asMap(json['totals']),
+      resolvedTotals: json['resolved_totals'] is Map
+          ? _asMap(json['resolved_totals'])
+          : null,
       serial: json['serial'] == true,
       repeatHeader: json['repeat_header'] == true,
       grouped: json['grouped'] == true,

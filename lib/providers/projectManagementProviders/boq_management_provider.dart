@@ -1,5 +1,6 @@
 import 'dart:developer';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -15,13 +16,14 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../common/paged_list.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 class BoqManagementProvider extends SafeChangeNotifier {
   final BoqManagementRepository _repository;
 
   BoqManagementProvider({required BoqManagementRepository repository})
-      : _repository = repository;
+    : _repository = repository;
 
   // Permissions
   bool _hasViewPermission = false;
@@ -40,32 +42,18 @@ class BoqManagementProvider extends SafeChangeNotifier {
 
   // Status
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
-
-  // Pagination
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = 20;
-
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext => _currentPage != null && _totalPages != null && _currentPage! < _totalPages!;
 
   // Errors
   String? _utilsError;
-  String? _listError;
   String? _historyByIdError;
 
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get historyByIdError => _historyByIdError;
 
   // Utils / filter data
@@ -127,35 +115,62 @@ class BoqManagementProvider extends SafeChangeNotifier {
     }
   }
 
-  // List data
-  List<BoqHeaderListItem> _items = const [];
-  List<BoqHeaderListItem>? _localSearchResults;
+  late final list = PagedList<BoqHeaderListItem>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load BOQ headers',
+  );
   String? _currentSearchQuery;
 
-  List<BoqHeaderListItem> get items => _localSearchResults ?? _items;
+  List<BoqHeaderListItem> get items => list.items;
   String? get currentSearchQuery => _currentSearchQuery;
 
   // History
   AuditHistoryByIdResponse<BoqHeaderHistoryByIdData>? _historyById;
   String? _lastHistoryByIdId;
 
-  AuditHistoryByIdResponse<BoqHeaderHistoryByIdData>? get historyById => _historyById;
+  AuditHistoryByIdResponse<BoqHeaderHistoryByIdData>? get historyById =>
+      _historyById;
 
   // ─── Permissions ───────────────────────────────────────────────────────────
 
-  Future<void> checkActionPermissions({required BuildContext context, bool forceRefresh = false}) async {
+  Future<void> checkActionPermissions({
+    required BuildContext context,
+    bool forceRefresh = false,
+  }) async {
     final permissionProvider = context.read<PermissionsProvider>();
 
     final results = await permissionProvider.bulkCheckPermissions(
       requests: [
-        PermissionCheckRequest(PermissionFeature.boqManagement, PermissionAction.view),
-        PermissionCheckRequest(PermissionFeature.boqManagement, PermissionAction.create),
-        PermissionCheckRequest(PermissionFeature.boqManagement, PermissionAction.update),
-        PermissionCheckRequest(PermissionFeature.boqManagement, PermissionAction.delete),
-        PermissionCheckRequest(PermissionFeature.boqManagement, PermissionAction.auditView),
-        PermissionCheckRequest(PermissionFeature.boqManagement, PermissionAction.auditViewModel),
+        PermissionCheckRequest(
+          PermissionFeature.boqManagement,
+          PermissionAction.view,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.boqManagement,
+          PermissionAction.create,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.boqManagement,
+          PermissionAction.update,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.boqManagement,
+          PermissionAction.delete,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.boqManagement,
+          PermissionAction.auditView,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.boqManagement,
+          PermissionAction.auditViewModel,
+        ),
       ],
-      userId: permissionProvider.loadedUserId ?? context.read<AuthProvider>().currentUser!.username,
+      userId:
+          permissionProvider.loadedUserId ??
+          context.read<AuthProvider>().currentUser!.username,
       forceRefresh: forceRefresh,
     );
 
@@ -187,7 +202,9 @@ class BoqManagementProvider extends SafeChangeNotifier {
   // ─── Utils ─────────────────────────────────────────────────────────────────
 
   Future<void> fetchUtils({bool force = false}) async {
-    if (!force && (_utilsStatus == DataUiStatus.loading || _utilsStatus == DataUiStatus.loaded)) {
+    if (!force &&
+        (_utilsStatus == DataUiStatus.loading ||
+            _utilsStatus == DataUiStatus.loaded)) {
       return;
     }
 
@@ -205,14 +222,18 @@ class BoqManagementProvider extends SafeChangeNotifier {
       _utilsStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load utils', name: 'BoqManagementProvider.fetchUtils');
+      log(
+        e.message ?? 'Failed to load utils',
+        name: 'BoqManagementProvider.fetchUtils',
+      );
       _utilsStatus = DataUiStatus.error;
       _utilsError = e.message ?? 'Failed to load companies';
       notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'BoqManagementProvider.fetchUtils.Exception');
       _utilsStatus = DataUiStatus.error;
-      _utilsError = 'Network error. Please check your connection and try again.';
+      _utilsError =
+          'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
@@ -224,26 +245,46 @@ class BoqManagementProvider extends SafeChangeNotifier {
       _filterProjectWorks = const [];
       notifyListeners();
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load company filter data', name: 'BoqManagementProvider.fetchUtilsForCompany');
+      log(
+        e.message ?? 'Failed to load company filter data',
+        name: 'BoqManagementProvider.fetchUtilsForCompany',
+      );
     } catch (e) {
-      log(e.toString(), name: 'BoqManagementProvider.fetchUtilsForCompany.Exception');
+      log(
+        e.toString(),
+        name: 'BoqManagementProvider.fetchUtilsForCompany.Exception',
+      );
     }
   }
 
-  Future<void> fetchUtilsForProject(String companyId, String projectCode) async {
+  Future<void> fetchUtilsForProject(
+    String companyId,
+    String projectCode,
+  ) async {
     try {
-      final utils = await _repository.fetchBoqHeaderUtils(companyId: companyId, projectCode: projectCode);
+      final utils = await _repository.fetchBoqHeaderUtils(
+        companyId: companyId,
+        projectCode: projectCode,
+      );
       _filterProjectWorks = utils.projectWorks;
       notifyListeners();
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load project works', name: 'BoqManagementProvider.fetchUtilsForProject');
+      log(
+        e.message ?? 'Failed to load project works',
+        name: 'BoqManagementProvider.fetchUtilsForProject',
+      );
     } catch (e) {
-      log(e.toString(), name: 'BoqManagementProvider.fetchUtilsForProject.Exception');
+      log(
+        e.toString(),
+        name: 'BoqManagementProvider.fetchUtilsForProject.Exception',
+      );
     }
   }
 
   // For modal use: fetch projects and project works for a company
-  Future<List<BoqUtilsProjectModel>> fetchProjectsForCompany(String companyId) async {
+  Future<List<BoqUtilsProjectModel>> fetchProjectsForCompany(
+    String companyId,
+  ) async {
     try {
       final utils = await _repository.fetchBoqHeaderUtils(companyId: companyId);
       return utils.projects;
@@ -252,9 +293,15 @@ class BoqManagementProvider extends SafeChangeNotifier {
     }
   }
 
-  Future<List<BoqUtilsProjectWorkModel>> fetchProjectWorksForProject(String companyId, String projectCode) async {
+  Future<List<BoqUtilsProjectWorkModel>> fetchProjectWorksForProject(
+    String companyId,
+    String projectCode,
+  ) async {
     try {
-      final utils = await _repository.fetchBoqHeaderUtils(companyId: companyId, projectCode: projectCode);
+      final utils = await _repository.fetchBoqHeaderUtils(
+        companyId: companyId,
+        projectCode: projectCode,
+      );
       return utils.projectWorks;
     } catch (_) {
       return const [];
@@ -269,28 +316,22 @@ class BoqManagementProvider extends SafeChangeNotifier {
     _selectedProjectWorkId = null;
     _filterProjects = const [];
     _filterProjectWorks = const [];
-    _localSearchResults = null;
     _currentSearchQuery = null;
     notifyListeners();
 
     if (id == null) {
-      _items = const [];
-      _listStatus = DataUiStatus.empty;
+      list.reset();
       notifyListeners();
       return;
     }
 
-    await Future.wait([
-      fetchUtilsForCompany(id),
-      fetchBoqHeaders(),
-    ]);
+    await Future.wait([fetchUtilsForCompany(id), fetchBoqHeaders()]);
   }
 
   Future<void> selectProject(String? code) async {
     _selectedProjectCode = code;
     _selectedProjectWorkId = null;
     _filterProjectWorks = const [];
-    _localSearchResults = null;
     _currentSearchQuery = null;
     notifyListeners();
 
@@ -302,7 +343,6 @@ class BoqManagementProvider extends SafeChangeNotifier {
 
   Future<void> selectProjectWork(String? id) async {
     _selectedProjectWorkId = id;
-    _localSearchResults = null;
     _currentSearchQuery = null;
     notifyListeners();
     await fetchBoqHeaders();
@@ -310,7 +350,6 @@ class BoqManagementProvider extends SafeChangeNotifier {
 
   Future<void> selectStatus(String? status) async {
     _selectedStatus = status;
-    _localSearchResults = null;
     _currentSearchQuery = null;
     notifyListeners();
     await fetchBoqHeaders();
@@ -321,7 +360,6 @@ class BoqManagementProvider extends SafeChangeNotifier {
     _selectedProjectWorkId = null;
     _selectedStatus = null;
     _filterProjectWorks = const [];
-    _localSearchResults = null;
     _currentSearchQuery = null;
     await fetchBoqHeaders();
   }
@@ -329,211 +367,213 @@ class BoqManagementProvider extends SafeChangeNotifier {
   // ─── Search ────────────────────────────────────────────────────────────────
 
   Future<void> handleSearch(String query) async {
-    if (query.isEmpty) {
-      _localSearchResults = null;
-      _currentSearchQuery = null;
-      notifyListeners();
-      await fetchBoqHeaders();
-      return;
-    }
-
-    final lower = query.toLowerCase();
-    final local = _items.where((item) =>
-      item.code.toLowerCase().contains(lower) ||
-      item.title.toLowerCase().contains(lower) ||
-      item.projectName.toLowerCase().contains(lower) ||
-      item.projectCode.toLowerCase().contains(lower) ||
-      item.projectWorkName.toLowerCase().contains(lower) ||
-      item.statusDisplay.toLowerCase().contains(lower),
-    ).toList();
-
-    if (local.isNotEmpty) {
-      _localSearchResults = local;
-      _currentSearchQuery = query;
-      notifyListeners();
-      return;
-    }
-
-    _localSearchResults = null;
-    _currentSearchQuery = query;
-    notifyListeners();
-    await fetchBoqHeaders(searchQuery: query);
+    _currentSearchQuery = query.trim().isEmpty ? null : query.trim();
+    await fetchBoqHeaders();
   }
 
-  void clearSearch() {
-    _localSearchResults = null;
-    _currentSearchQuery = null;
-    notifyListeners();
-    fetchBoqHeaders();
-  }
+  void clearSearch() => handleSearch('');
 
   // ─── BOQ Headers CRUD ──────────────────────────────────────────────────────
 
-  Future<void> fetchBoqHeaders({int? page, String? searchQuery}) async {
-    if (_listStatus == DataUiStatus.loading) return;
-
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchBoqHeaders(
-        companyId: _selectedCompanyId ?? '',
-        projectCode: _selectedProjectCode,
-        projectWorkId: _selectedProjectWorkId,
-        status: _selectedStatus,
-        search: searchQuery ?? _currentSearchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      _items = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _listStatus = response.results.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load BOQ headers', name: 'BoqManagementProvider.fetchBoqHeaders');
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load BOQ headers';
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'BoqManagementProvider.fetchBoqHeaders.Exception');
-      _listStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchBoqHeaders({bool silent = false}) async {
+    await list.refresh(silent: silent);
   }
 
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchBoqHeaders(page: 1);
-  }
-
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchBoqHeaders(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchBoqHeaders(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchBoqHeaders(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchBoqHeaders(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchBoqHeaders(page: 1);
+  Future<PageResult<BoqHeaderListItem>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchBoqHeaders(
+      companyId: _selectedCompanyId ?? '',
+      projectCode: _selectedProjectCode,
+      projectWorkId: _selectedProjectWorkId,
+      status: _selectedStatus,
+      search: _currentSearchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   Future<BoqHeaderDetail?> fetchBoqHeaderById(int id) async {
     try {
       return await _repository.fetchBoqHeaderById(id);
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load BOQ header', name: 'BoqManagementProvider.fetchBoqHeaderById');
-      CustomToast.showToast(e.message ?? 'Failed to load BOQ header details', type: ToastType.error);
+      log(
+        e.message ?? 'Failed to load BOQ header',
+        name: 'BoqManagementProvider.fetchBoqHeaderById',
+      );
+      CustomToast.showToast(
+        e.message ?? 'Failed to load BOQ header details',
+        type: ToastType.error,
+      );
       return null;
     } catch (e) {
-      log(e.toString(), name: 'BoqManagementProvider.fetchBoqHeaderById.Exception');
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      log(
+        e.toString(),
+        name: 'BoqManagementProvider.fetchBoqHeaderById.Exception',
+      );
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
       return null;
     }
   }
 
-  Future<String?> previewBoqHeaderCode({required Map<String, dynamic> data}) async {
+  Future<String?> previewBoqHeaderCode({
+    required Map<String, dynamic> data,
+  }) async {
     try {
       return await _repository.previewBoqHeaderCode(data: data);
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to preview BOQ code', name: 'BoqManagementProvider.previewBoqHeaderCode');
-      CustomToast.showToast(e.message ?? 'Failed to preview BOQ code', type: ToastType.error);
+      log(
+        e.message ?? 'Failed to preview BOQ code',
+        name: 'BoqManagementProvider.previewBoqHeaderCode',
+      );
+      CustomToast.showToast(
+        e.message ?? 'Failed to preview BOQ code',
+        type: ToastType.error,
+      );
       return null;
     } catch (_) {
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
       return null;
     }
   }
 
   Future<void> createBoqHeader({required Map<String, dynamic> data}) async {
-    _listStatus = DataUiStatus.loading;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
       await _repository.createBoqHeader(data: data);
-      CustomToast.showToast('BOQ header created successfully', type: ToastType.success);
-      _listStatus = DataUiStatus.loaded;
+      CustomToast.showToast(
+        'BOQ header created successfully',
+        type: ToastType.success,
+      );
+      list.isSaving = false;
       await fetchBoqHeaders();
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to create BOQ header', name: 'BoqManagementProvider.createBoqHeader');
-      CustomToast.showToast(e.message ?? 'Failed to create BOQ header', type: ToastType.error);
-      _listStatus = DataUiStatus.loaded;
+      log(
+        e.message ?? 'Failed to create BOQ header',
+        name: 'BoqManagementProvider.createBoqHeader',
+      );
+      CustomToast.showToast(
+        e.message ?? 'Failed to create BOQ header',
+        type: ToastType.error,
+      );
+      list.isSaving = false;
       notifyListeners();
     } catch (e) {
-      log(e.toString(), name: 'BoqManagementProvider.createBoqHeader.Exception');
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      _listStatus = DataUiStatus.loaded;
+      log(
+        e.toString(),
+        name: 'BoqManagementProvider.createBoqHeader.Exception',
+      );
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+      list.isSaving = false;
       notifyListeners();
     }
   }
 
-  Future<void> updateBoqHeader({required int id, required Map<String, dynamic> data}) async {
-    _listStatus = DataUiStatus.loading;
-    notifyListeners();
+  Future<void> updateBoqHeader({
+    required int id,
+    required Map<String, dynamic> data,
+  }) async {
+    list.isSaving = true;
 
     try {
       await _repository.updateBoqHeader(id: id, data: data);
-      CustomToast.showToast('BOQ header updated successfully', type: ToastType.success);
-      _listStatus = DataUiStatus.loaded;
-      await fetchBoqHeaders();
+      CustomToast.showToast(
+        'BOQ header updated successfully',
+        type: ToastType.success,
+      );
+      list.isSaving = false;
+      await fetchBoqHeaders(silent: true);
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to update BOQ header', name: 'BoqManagementProvider.updateBoqHeader');
-      CustomToast.showToast(e.message ?? 'Failed to update BOQ header', type: ToastType.error);
-      _listStatus = DataUiStatus.loaded;
+      log(
+        e.message ?? 'Failed to update BOQ header',
+        name: 'BoqManagementProvider.updateBoqHeader',
+      );
+      CustomToast.showToast(
+        e.message ?? 'Failed to update BOQ header',
+        type: ToastType.error,
+      );
+      list.isSaving = false;
       notifyListeners();
     } catch (e) {
-      log(e.toString(), name: 'BoqManagementProvider.updateBoqHeader.Exception');
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      _listStatus = DataUiStatus.loaded;
+      log(
+        e.toString(),
+        name: 'BoqManagementProvider.updateBoqHeader.Exception',
+      );
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+      list.isSaving = false;
       notifyListeners();
     }
   }
 
   Future<void> deleteBoqHeader(int id) async {
-    _listStatus = DataUiStatus.loading;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
       final message = await _repository.deleteBoqHeader(id);
-      CustomToast.showToast(message ?? 'BOQ header deleted successfully', type: ToastType.success);
-      _listStatus = DataUiStatus.loaded;
-      await fetchBoqHeaders();
+      CustomToast.showToast(
+        message ?? 'BOQ header deleted successfully',
+        type: ToastType.success,
+      );
+      list.isSaving = false;
+      await fetchBoqHeaders(silent: true);
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to delete BOQ header', name: 'BoqManagementProvider.deleteBoqHeader');
-      CustomToast.showToast(e.message ?? 'Failed to delete BOQ header', type: ToastType.error);
-      _listStatus = DataUiStatus.loaded;
+      log(
+        e.message ?? 'Failed to delete BOQ header',
+        name: 'BoqManagementProvider.deleteBoqHeader',
+      );
+      CustomToast.showToast(
+        e.message ?? 'Failed to delete BOQ header',
+        type: ToastType.error,
+      );
+      list.isSaving = false;
       notifyListeners();
     } catch (e) {
-      log(e.toString(), name: 'BoqManagementProvider.deleteBoqHeader.Exception');
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      _listStatus = DataUiStatus.loaded;
+      log(
+        e.toString(),
+        name: 'BoqManagementProvider.deleteBoqHeader.Exception',
+      );
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+      list.isSaving = false;
       notifyListeners();
     }
   }
 
   // ─── History By ID ─────────────────────────────────────────────────────────
 
-  Future<void> fetchHistoryById({required String id, bool force = false}) async {
-    if (!force && (_historyByIdStatus == DataUiStatus.loading ||
-        (_historyByIdStatus == DataUiStatus.loaded && _lastHistoryByIdId == id))) {
+  Future<void> fetchHistoryById({
+    required String id,
+    bool force = false,
+  }) async {
+    if (!force &&
+        (_historyByIdStatus == DataUiStatus.loading ||
+            (_historyByIdStatus == DataUiStatus.loaded &&
+                _lastHistoryByIdId == id))) {
       return;
     }
 
@@ -545,7 +585,9 @@ class BoqManagementProvider extends SafeChangeNotifier {
     try {
       final result = await _repository.fetchBoqHeaderHistoryById(int.parse(id));
       _historyById = result;
-      _historyByIdStatus = result.history.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      _historyByIdStatus = result.history.isEmpty
+          ? DataUiStatus.empty
+          : DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       _historyById = null;
@@ -555,7 +597,8 @@ class BoqManagementProvider extends SafeChangeNotifier {
     } catch (_) {
       _historyById = null;
       _historyByIdStatus = DataUiStatus.error;
-      _historyByIdError = 'Network error. Please check your connection and try again.';
+      _historyByIdError =
+          'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }

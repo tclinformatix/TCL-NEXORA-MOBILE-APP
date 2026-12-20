@@ -101,13 +101,13 @@ void main() {
   group('HierarchyIntegrity', () {
     test('reads each section with its full count and page', () {
       final integrity = sampleIntegrity(unassignedPage: 2);
-      expect(integrity.issueCount, 26);
+      expect(integrity.issueCount, 46);
       final unassigned = integrity.section(
         HierarchyIssueKind.employeesWithoutLine,
       );
-      expect(unassigned.count, 25);
+      expect(unassigned.count, 45);
       expect(unassigned.page, 2);
-      expect(unassigned.totalPages, 3);
+      expect(unassigned.totalPages, 5);
       expect(unassigned.rows.length, 10);
       expect(unassigned.rows.first.employeeId, 'EMP-110');
       final inactive = integrity.section(HierarchyIssueKind.inactiveManagers);

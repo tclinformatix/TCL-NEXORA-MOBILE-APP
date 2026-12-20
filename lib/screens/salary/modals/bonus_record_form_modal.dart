@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -17,6 +16,7 @@ import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/general/show_toast_message.dart';
 import '../utils/bonus_utils.dart';
 import '../utils/salary_type_utils.dart';
+import '../../../utils/date_formats.dart';
 
 /// Create and edit form for a bonus record. It validates locally and pops the
 /// request payload; the caller sends it (`BonusRecordProvider.createBonusRecord`
@@ -136,7 +136,7 @@ class _BonusRecordFormState extends State<_BonusRecordForm> {
       if (!mounted) return;
       await context.read<BonusRecordFormProvider>().load();
       // Editing: show how the record's own type works out for its employee.
-      if (mounted && _isEdit) _refreshPreview(autofill: false);
+      if (mounted && _isEdit) unawaited(_refreshPreview(autofill: false));
     });
   }
 
@@ -144,7 +144,7 @@ class _BonusRecordFormState extends State<_BonusRecordForm> {
     if (mounted) setState(() {});
   }
 
-  static String _dateParam(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+  static String _dateParam(DateTime d) => dateFormat('yyyy-MM-dd').format(d);
 
   void _debounced(
     TextEditingController controller,
@@ -315,7 +315,7 @@ class _BonusRecordFormState extends State<_BonusRecordForm> {
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
         ),
         child: CustomScrollView(
           slivers: [

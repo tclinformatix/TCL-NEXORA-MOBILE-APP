@@ -59,7 +59,7 @@ void main() {
       expect(query['employee_id'], isNull);
       expect(query['type'], isNull);
       expect(query['status'], isNull);
-      expect(query['page_size'], 20);
+      expect(query['page_size'], 30);
     });
 
     testWidgets('says so when there are none, and offers to create', (

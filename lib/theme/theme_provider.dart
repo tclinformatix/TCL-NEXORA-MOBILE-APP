@@ -48,19 +48,37 @@ class ThemeProvider extends SafeChangeNotifier {
     _loadSettings();
   }
 
+  // Preferences the device cannot keep are lost at the next start, no more.
+  Future<String?> _read(String key) async {
+    try {
+      return await _storage.read(key: key);
+    } on Object catch (error) {
+      debugPrint('ThemeProvider could not read $key: $error');
+      return null;
+    }
+  }
+
+  Future<void> _write(String key, String value) async {
+    try {
+      await _storage.write(key: key, value: value);
+    } on Object catch (error) {
+      debugPrint('ThemeProvider could not write $key: $error');
+    }
+  }
+
   Future<void> _loadSettings() async {
-    final storedThemeMode = await _storage.read(key: _themeModeKey);
+    final storedThemeMode = await _read(_themeModeKey);
     _themeMode = switch (storedThemeMode) {
       "dark" => ThemeMode.dark,
       "system" => ThemeMode.system,
       _ => ThemeMode.light,
     };
 
-    final storedFontSizeMode = await _storage.read(key: _fontSizeModeKey);
+    final storedFontSizeMode = await _read(_fontSizeModeKey);
     _fontSizeMode =
         storedFontSizeMode == "custom" ? FontSizeMode.custom : FontSizeMode.system;
 
-    final storedFontScaleFactor = await _storage.read(key: _fontScaleFactorKey);
+    final storedFontScaleFactor = await _read(_fontScaleFactorKey);
     final parsedFactor = double.tryParse(storedFontScaleFactor ?? '');
     if (parsedFactor != null) {
       _fontScaleFactor = parsedFactor.clamp(kMinFontScaleFactor, kMaxFontScaleFactor);
@@ -81,9 +99,9 @@ class ThemeProvider extends SafeChangeNotifier {
   void setThemeMode(ThemeMode mode) {
     _themeMode = mode;
     notifyListeners();
-    _storage.write(
-      key: _themeModeKey,
-      value: switch (mode) {
+    _write(
+      _themeModeKey,
+      switch (mode) {
         ThemeMode.dark => "dark",
         ThemeMode.system => "system",
         ThemeMode.light => "light",
@@ -95,9 +113,9 @@ class ThemeProvider extends SafeChangeNotifier {
   void setFontSizeMode(FontSizeMode mode) {
     _fontSizeMode = mode;
     notifyListeners();
-    _storage.write(
-      key: _fontSizeModeKey,
-      value: mode == FontSizeMode.custom ? "custom" : "system",
+    _write(
+      _fontSizeModeKey,
+      mode == FontSizeMode.custom ? "custom" : "system",
     );
   }
 
@@ -106,6 +124,6 @@ class ThemeProvider extends SafeChangeNotifier {
   void setFontScaleFactor(double factor) {
     _fontScaleFactor = factor.clamp(kMinFontScaleFactor, kMaxFontScaleFactor);
     notifyListeners();
-    _storage.write(key: _fontScaleFactorKey, value: _fontScaleFactor.toString());
+    _write(_fontScaleFactorKey, _fontScaleFactor.toString());
   }
 }

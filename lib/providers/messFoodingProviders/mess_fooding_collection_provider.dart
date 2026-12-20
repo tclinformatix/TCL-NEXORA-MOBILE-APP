@@ -1,9 +1,12 @@
+import 'package:dio/dio.dart' show CancelToken;
+
 import '../../models/audit_history_models.dart';
 import '../../models/employee/employee_bulk_models.dart';
 import '../../models/messFooding/mess_fooding_common_models.dart';
 import '../../models/messFooding/mess_fooding_entry_models.dart';
 import '../../repositories/messFoodingRepositories/mess_fooding_collection_repository.dart';
 import '../../utils/permission_registry.dart';
+import '../common/paged_list.dart';
 import 'mess_fooding_entry_provider_base.dart';
 
 /// The Collections tab of a header: what each employee owes the mess for a day,
@@ -50,14 +53,15 @@ class MessFoodingCollectionProvider
   bool get hasBulkUploadPermission => bulkFormats.isNotEmpty;
 
   @override
-  Future<MessFoodingEntryPage<MessFoodingCollectionModel>> requestPage({
+  Future<PageResult<MessFoodingCollectionModel>> requestPage({
     required int companyId,
     required int headerId,
     String? startDate,
     String? endDate,
     String? search,
-    int? page,
+    required int page,
     required int pageSize,
+    required CancelToken cancelToken,
   }) async {
     final response = await _repository.fetchCollections(
       companyId: companyId,
@@ -67,9 +71,17 @@ class MessFoodingCollectionProvider
       search: search,
       page: page,
       pageSize: pageSize,
+      cancelToken: cancelToken,
     );
-    return MessFoodingEntryPage(items: response.results, page: response.page);
+    return (
+      items: response.results,
+      count: response.page.count,
+      totalPages: response.page.totalPages,
+    );
   }
+
+  @override
+  int idOf(MessFoodingCollectionModel item) => item.id;
 
   @override
   Future<void> requestCreate(Map<String, dynamic> data) =>

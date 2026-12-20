@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/payroll/payroll_group_models.dart';
 import 'package:nexora/providers/payrollProviders/payroll_group_form_provider.dart';
@@ -161,7 +162,8 @@ void main() {
       final provider = PayrollGroupFormProvider(
         repository: repo,
         initial: groupRow(id: 2),
-      )..load();
+      );
+      unawaited(provider.load());
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);
 

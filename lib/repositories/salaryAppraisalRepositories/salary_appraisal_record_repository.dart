@@ -139,6 +139,7 @@ abstract class SalaryAppraisalRecordRepositoryBase
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return SalaryAppraisalListResponse.fromJson(
       await getJson(
@@ -158,6 +159,7 @@ abstract class SalaryAppraisalRecordRepositoryBase
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch salary appraisals',
+        cancelToken: cancelToken,
       ),
     );
   }
@@ -224,12 +226,14 @@ abstract class SalaryAppraisalRecordRepositoryBase
     String endpoint, {
     Map<String, dynamic>? queryParams,
     required String failureMessage,
+    CancelToken? cancelToken,
   }) async {
     final response = await apiService.get(
       endpoint,
       queryParams: queryParams,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final body = apiService.safeDecode(response.data);
     if (isSuccessful(response.statusCode)) return asMap(body);

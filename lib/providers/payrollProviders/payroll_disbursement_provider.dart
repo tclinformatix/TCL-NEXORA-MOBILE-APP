@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -11,7 +12,7 @@ import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
-import 'payroll_paged_list.dart';
+import '../common/paged_list.dart';
 import '../../routes/navigation_restorable.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
@@ -178,18 +179,19 @@ class PayrollDisbursementProvider extends SafeChangeNotifier
 
   // ── The queue ─────────────────────────────────────────────────────────────
 
-  final PayrollPagedList<PayrollDisbursementRun> _runs = PayrollPagedList();
+  late final list = PagedList<PayrollDisbursementRun>(
+    fetch: _runsPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load the payroll runs',
+  );
+  String _search = '';
 
-  DataUiStatus get listStatus => _runs.status;
-  String? get listError => _runs.error;
-  List<PayrollDisbursementRun> get runs => _runs.items;
-  int get currentPage => _runs.currentPage;
-  int get totalPages => _runs.totalPages;
-  int get totalRuns => _runs.count;
-  int get pageSize => _runs.pageSize;
-  String get searchQuery => _runs.search;
-  bool get canGoPrevious => _runs.canGoPrevious;
-  bool get canGoNext => _runs.canGoNext;
+  DataUiStatus get listStatus => list.status;
+  String? get listError => list.error;
+  List<PayrollDisbursementRun> get runs => list.items;
+  int get totalRuns => list.count;
+  String get searchQuery => _search;
   // ── Back navigation ───────────────────────────────────────────────────────
 
   @override
@@ -228,7 +230,8 @@ class PayrollDisbursementProvider extends SafeChangeNotifier
     _selectedPayPeriodId = null;
     _locations.reset();
     _payPeriods.reset();
-    _runs.reset();
+    list.reset();
+    _search = '';
     notifyListeners();
   }
 
@@ -268,7 +271,7 @@ class PayrollDisbursementProvider extends SafeChangeNotifier
   /// Locations and pay periods in one request (§5), then the queue and totals.
   Future<void> _loadCompanyScopedData() async {
     await _fetchScopedOptions();
-    await Future.wait([fetchRuns(page: 1), fetchSummary()]);
+    await Future.wait([fetchRuns(), fetchSummary()]);
   }
 
   Future<void> _fetchScopedOptions() async {
@@ -297,7 +300,7 @@ class PayrollDisbursementProvider extends SafeChangeNotifier
     _selectedCompanyId = id;
     _selectedLocationId = null;
     _selectedPayPeriodId = null;
-    _runs.search = '';
+    _search = '';
     notifyListeners();
     await _loadCompanyScopedData();
   }
@@ -305,19 +308,19 @@ class PayrollDisbursementProvider extends SafeChangeNotifier
   Future<void> selectLocation(int? id) async {
     _selectedLocationId = id;
     notifyListeners();
-    await Future.wait([fetchRuns(page: 1), fetchSummary()]);
+    await Future.wait([fetchRuns(), fetchSummary()]);
   }
 
   Future<void> selectPayPeriod(int? id) async {
     _selectedPayPeriodId = id;
     notifyListeners();
-    await Future.wait([fetchRuns(page: 1), fetchSummary()]);
+    await Future.wait([fetchRuns(), fetchSummary()]);
   }
 
   Future<void> resetFilters() async {
     _selectedLocationId = null;
     _selectedPayPeriodId = null;
-    _runs.search = '';
+    _search = '';
     _selectedCompanyId = _companies.firstOrNull?.id;
     notifyListeners();
     if (_selectedCompanyId != null) await _loadCompanyScopedData();
@@ -374,31 +377,30 @@ class PayrollDisbursementProvider extends SafeChangeNotifier
 
   // ── Queue + totals ────────────────────────────────────────────────────────
 
-  Future<PayrollPagedResult<PayrollDisbursementRun>> _runsPage(
+  Future<PageResult<PayrollDisbursementRun>> _runsPage(
     int page,
     int pageSize,
-    String search,
+    CancelToken cancel,
   ) async {
     final result = await _repository.fetchRuns(
       companyId: _selectedCompanyId!,
       locationId: _selectedLocationId,
       payPeriodId: _selectedPayPeriodId,
-      search: search,
+      search: _search,
       page: page,
       pageSize: pageSize,
+      cancelToken: cancel,
     );
-    return (items: result.runs, page: result.page);
+    return (
+      items: result.runs,
+      count: result.page.count,
+      totalPages: result.page.totalPages,
+    );
   }
 
-  Future<void> fetchRuns({int? page, bool silent = false}) async {
+  Future<void> fetchRuns({bool silent = false}) async {
     if (_selectedCompanyId == null) return;
-    await _runs.load(
-      _runsPage,
-      notifyListeners,
-      page: page,
-      silent: silent,
-      failure: 'Failed to load the payroll runs',
-    );
+    await list.refresh(silent: silent);
   }
 
   /// KPI totals for the same filters. A failure leaves the sheet's tiles
@@ -415,7 +417,7 @@ class PayrollDisbursementProvider extends SafeChangeNotifier
         companyId: companyId,
         locationId: _selectedLocationId,
         payPeriodId: _selectedPayPeriodId,
-        search: _runs.search,
+        search: _search,
       );
       if (token != _summaryToken) return;
       _summary = summary;
@@ -439,20 +441,9 @@ class PayrollDisbursementProvider extends SafeChangeNotifier
   }
 
   Future<void> handleSearch(String query) async {
-    _runs.search = query.trim();
-    await Future.wait([fetchRuns(page: 1), fetchSummary()]);
+    _search = query.trim();
+    await Future.wait([fetchRuns(), fetchSummary()]);
   }
 
   Future<void> clearSearch() => handleSearch('');
-
-  // ── Pagination ────────────────────────────────────────────────────────────
-
-  Future<void> goToPage(int page) =>
-      _runs.goTo(page, _runsPage, notifyListeners);
-  Future<void> goToNextPage() => goToPage(currentPage + 1);
-  Future<void> goToPreviousPage() => goToPage(currentPage - 1);
-  Future<void> goToFirstPage() => goToPage(1);
-  Future<void> goToLastPage() => goToPage(totalPages);
-  Future<void> changePageSize(int value) =>
-      _runs.changePageSize(value, _runsPage, notifyListeners);
 }

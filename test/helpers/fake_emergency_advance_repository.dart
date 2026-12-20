@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:nexora/models/salaryAdvance/emergency_advance_payout_models.dart';
 import 'package:nexora/models/salaryAdvance/my_early_payout_models.dart';
 import 'package:nexora/models/salaryAdvance/salary_advance_details_models.dart';
@@ -559,6 +560,9 @@ class FakeEmergencyAdvanceRepository
   final List<Map<String, dynamic>?> payrollPayments = [];
 
   final List<Map<String, dynamic>> listCalls = [];
+
+  /// How many pages of [rows] the server says it has.
+  int totalPages = 1;
   final List<Map<String, dynamic>> summaryCalls = [];
   final List<Map<String, dynamic>> scopedCalls = [];
   final List<Map<String, dynamic>> employeeCalls = [];
@@ -733,6 +737,7 @@ class FakeEmergencyAdvanceRepository
     String? search,
     int? page,
     int pageSize = 10,
+    CancelToken? cancelToken,
   }) async {
     listCalls.add({
       'companyId': companyId,
@@ -747,7 +752,7 @@ class FakeEmergencyAdvanceRepository
     });
     return EmergencyAdvancePayoutListResponse.fromJson({
       'count': 1,
-      'total_pages': 3,
+      'total_pages': totalPages,
       'current_page': page ?? 1,
       'page_size': pageSize,
       'results': rows,

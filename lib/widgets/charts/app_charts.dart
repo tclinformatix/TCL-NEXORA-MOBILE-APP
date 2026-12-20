@@ -463,7 +463,7 @@ class AppBarChart extends StatelessWidget {
                     .toDouble()
               : valueAxisReservedSize;
 
-          return BarChart(
+          return RepaintBoundary(child: BarChart(
             BarChartData(
               rotationQuarterTurns: swapAxes ? 1 : 0,
               alignment: BarChartAlignment.spaceEvenly,
@@ -572,7 +572,7 @@ class AppBarChart extends StatelessWidget {
                   ),
               ],
             ),
-          );
+          ));
         },
       ),
     );
@@ -654,7 +654,7 @@ class _AppStackedBarChartState extends State<AppStackedBarChart> {
     final tooltipStyle = _tooltipStyle(context, widget.tooltipTextStyle);
     final chart = SizedBox(
       height: widget.height,
-      child: BarChart(
+      child: RepaintBoundary(child: BarChart(
         BarChartData(
           rotationQuarterTurns: 1,
           minY: 0,
@@ -705,7 +705,7 @@ class _AppStackedBarChartState extends State<AppStackedBarChart> {
             ),
           ],
         ),
-      ),
+      )),
     );
 
     if (!widget.showLegend) return chart;
@@ -837,7 +837,7 @@ class _AppDonutChartState extends State<AppDonutChart> {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          PieChart(
+          RepaintBoundary(child: PieChart(
             PieChartData(
               startDegreeOffset: -90,
               centerSpaceRadius: widget.centerSpaceRadius,
@@ -869,7 +869,7 @@ class _AppDonutChartState extends State<AppDonutChart> {
                   ),
               ],
             ),
-          ),
+          )),
           SizedBox(
             width: widget.centerSpaceRadius * 1.65,
             child: FittedBox(
@@ -1060,7 +1060,7 @@ class AppTrendChart extends StatelessWidget {
                   ? (widest + 12).clamp(48, 130).toDouble()
                   : 32);
 
-          return LineChart(
+          return RepaintBoundary(child: LineChart(
             LineChartData(
               rotationQuarterTurns: swapAxes ? 1 : 0,
               minX: 0,
@@ -1169,7 +1169,7 @@ class AppTrendChart extends StatelessWidget {
                 ),
               ],
             ),
-          );
+          ));
         },
       ),
     );
@@ -1371,7 +1371,7 @@ class AppMultiTrendChart extends StatelessWidget {
                   ? (widest + 12).clamp(48, 130).toDouble()
                   : 32);
 
-          return LineChart(
+          return RepaintBoundary(child: LineChart(
             LineChartData(
               rotationQuarterTurns: swapAxes ? 1 : 0,
               minX: 0,
@@ -1484,7 +1484,7 @@ class AppMultiTrendChart extends StatelessWidget {
                   ),
               ],
             ),
-          );
+          ));
         },
       ),
     );
@@ -1610,7 +1610,7 @@ class AppStackedColumnChart extends StatelessWidget {
         );
         final chart = SizedBox(
           width: width,
-          child: BarChart(
+          child: RepaintBoundary(child: BarChart(
             BarChartData(
               alignment: BarChartAlignment.spaceAround,
               minY: 0,
@@ -1677,7 +1677,7 @@ class AppStackedColumnChart extends StatelessWidget {
             ),
             duration: duration,
             curve: Curves.easeInOutCubic,
-          ),
+          )),
         );
         if (width <= constraints.maxWidth) return chart;
         return SingleChildScrollView(

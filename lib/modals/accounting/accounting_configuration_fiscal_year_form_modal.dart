@@ -1,7 +1,6 @@
 import 'dart:developer';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/utils/api_exception.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
@@ -12,6 +11,7 @@ import 'package:provider/provider.dart';
 import '../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
+import '../../utils/date_formats.dart';
 
 enum AccountingConfigurationFiscalYearFormMode { create, edit, view }
 
@@ -66,7 +66,7 @@ class _AccountingConfigurationFiscalYearFormModalState extends State<AccountingC
 
   String _formatDate(DateTime? d) {
     if (d == null) return '';
-    return DateFormat('dd-MM-yyyy').format(d);
+    return dateFormat('dd-MM-yyyy').format(d);
   }
 
   int? _durationDays() {

@@ -19,10 +19,11 @@ import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/reports/report_sections.dart';
+import '../../widgets/reports/report_sliver_table.dart';
 import '../app_shell.dart';
 
 class ReportScreen extends StatelessWidget {
@@ -112,7 +113,6 @@ class _ReportView extends StatefulWidget {
 
 class _ReportViewState extends State<_ReportView> {
   final _searchController = TextEditingController();
-  final _jumpController = TextEditingController();
   final Map<String, TextEditingController> _filterControllers = {};
   // One long-lived search controller per dropdown: they must outlive the
   // filter drawer, which is disposed on close (see EntityFilterDropdown).
@@ -157,7 +157,6 @@ class _ReportViewState extends State<_ReportView> {
     _searchDebounce?.cancel();
     _filterDebounce?.cancel();
     _searchController.dispose();
-    _jumpController.dispose();
     for (final controller in _filterControllers.values) {
       controller.dispose();
     }
@@ -239,101 +238,88 @@ class _ReportViewState extends State<_ReportView> {
     return AppShell(
       currentRoute: widget.currentRoute,
       endDrawer: _buildFilters(provider),
-      bottomNavBar:
-          provider.previewStatus == DataUiStatus.loaded &&
-              provider.totalPages > 1
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage,
-              totalPages: provider.totalPages,
-              pageSize: provider.pageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              onPageSizeChanged: provider.changePageSize,
-              isLoading: provider.previewStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       child: Builder(
         builder: (scaffoldContext) => RefreshIndicator(
           onRefresh: _refresh,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                leading: IconButton(
-                  tooltip: 'Back to reports',
-                  onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                ),
-                title: provider.preview?.report ?? widget.report.title,
-                subtitle: provider.preview?.subTitle.isNotEmpty == true
-                    ? provider.preview!.subTitle
-                    : widget.report.subtitle.isEmpty
-                    ? null
-                    : widget.report.subtitle,
-                actions: [
-                  if (!hasSearch)
-                    IconButton(
-                      tooltip: 'Report filters',
-                      onPressed: () =>
-                          Scaffold.of(scaffoldContext).openEndDrawer(),
-                      icon: Badge(
-                        isLabelVisible: provider.activeFilterCount > 0,
-                        label: Text('${provider.activeFilterCount}'),
-                        child: const Icon(Icons.filter_alt_rounded),
+          child: InfiniteScroll(
+            list: provider.rows,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  leading: IconButton(
+                    tooltip: 'Back to reports',
+                    onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                  ),
+                  title: provider.preview?.report ?? widget.report.title,
+                  subtitle: provider.preview?.subTitle.isNotEmpty == true
+                      ? provider.preview!.subTitle
+                      : widget.report.subtitle.isEmpty
+                      ? null
+                      : widget.report.subtitle,
+                  actions: [
+                    if (!hasSearch)
+                      IconButton(
+                        tooltip: 'Report filters',
+                        onPressed: () =>
+                            Scaffold.of(scaffoldContext).openEndDrawer(),
+                        icon: Badge(
+                          isLabelVisible: provider.activeFilterCount > 0,
+                          label: Text('${provider.activeFilterCount}'),
+                          child: const Icon(Icons.filter_alt_rounded),
+                        ),
                       ),
-                    ),
-                  if (provider.hasExportPermission)
-                    _ExportMenu(provider: provider),
-                ],
-                appBarBottomWidget: hasSearch
-                    ? PreferredSize(
-                        preferredSize: const Size.fromHeight(
-                          kToolbarHeight + 6,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-                          child: CustomTextFormField(
-                            controller: _searchController,
-                            hint:
-                                widget.report.filters
-                                    .where((filter) => filter.key == 'search')
-                                    .firstOrNull
-                                    ?.placeholder ??
-                                'Search report...',
-                            prefixIcon: const Icon(Icons.search_rounded),
-                            suffix: _searchController.text.isEmpty
-                                ? null
-                                : IconButton(
-                                    tooltip: 'Clear search',
-                                    onPressed: _clearSearch,
-                                    icon: const Icon(Icons.close_rounded),
-                                  ),
-                            suffixIcon: IconButton(
-                              tooltip: 'Report filters',
-                              onPressed: () =>
-                                  Scaffold.of(scaffoldContext).openEndDrawer(),
-                              icon: Badge(
-                                isLabelVisible: provider.activeFilterCount > 0,
-                                label: Text('${provider.activeFilterCount}'),
-                                child: const Icon(Icons.filter_alt_rounded),
-                              ),
-                            ),
-                            onChanged: (value) => _onSearchChanged(value ?? ''),
+                    if (provider.hasExportPermission)
+                      _ExportMenu(provider: provider),
+                  ],
+                  appBarBottomWidget: hasSearch
+                      ? PreferredSize(
+                          preferredSize: const Size.fromHeight(
+                            kToolbarHeight + 6,
                           ),
-                        ),
-                      )
-                    : null,
-              ),
-              ..._body(provider, scaffoldContext),
-            ],
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                            child: CustomTextFormField(
+                              controller: _searchController,
+                              hint:
+                                  widget.report.filters
+                                      .where((filter) => filter.key == 'search')
+                                      .firstOrNull
+                                      ?.placeholder ??
+                                  'Search report...',
+                              prefixIcon: const Icon(Icons.search_rounded),
+                              suffix: _searchController.text.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      tooltip: 'Clear search',
+                                      onPressed: _clearSearch,
+                                      icon: const Icon(Icons.close_rounded),
+                                    ),
+                              suffixIcon: IconButton(
+                                tooltip: 'Report filters',
+                                onPressed: () => Scaffold.of(
+                                  scaffoldContext,
+                                ).openEndDrawer(),
+                                icon: Badge(
+                                  isLabelVisible:
+                                      provider.activeFilterCount > 0,
+                                  label: Text('${provider.activeFilterCount}'),
+                                  child: const Icon(Icons.filter_alt_rounded),
+                                ),
+                              ),
+                              onChanged: (value) =>
+                                  _onSearchChanged(value ?? ''),
+                            ),
+                          ),
+                        )
+                      : null,
+                ),
+                ..._body(provider, scaffoldContext),
+              ],
+            ),
           ),
         ),
       ),
@@ -449,18 +435,27 @@ class _ReportViewState extends State<_ReportView> {
     if (preview == null) {
       return const [SliverToBoxAdapter(child: SizedBox.shrink())];
     }
+    final detail = preview.detail;
     return [
       SliverToBoxAdapter(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1400),
+            constraints: const BoxConstraints(
+              maxWidth: ReportSliverTable.maxWidth,
+            ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: ReportSections(preview: preview),
             ),
           ),
         ),
       ),
+      if (detail != null)
+        ReportSliverTable(
+          section: detail,
+          list: provider.rows,
+          pinTotals: preview.totalPages > 1,
+        ),
     ];
   }
 

@@ -111,7 +111,7 @@ class EmployeeEarlyPayoutsProvider extends EarlyPayoutsProviderBase
     if (id == _selectedEmployeeId) return;
     _selectedEmployeeId = id;
     notifyListeners();
-    await fetchRequests(page: 1);
+    await fetchRequests();
   }
 
   Future<void> searchFilterEmployees(String query) async {

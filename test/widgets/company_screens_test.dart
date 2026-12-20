@@ -330,7 +330,7 @@ void main() {
       expect(query['search'], isNull);
       expect(query['company_type'], isNull);
       expect(query['status'], isNull);
-      expect(query['page_size'], 20);
+      expect(query['page_size'], 30);
       expect(
         find.text('Search by name, short name, city, type or status...'),
         findsOneWidget,

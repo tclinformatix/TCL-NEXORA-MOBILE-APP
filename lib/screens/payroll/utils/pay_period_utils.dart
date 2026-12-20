@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../models/payroll/pay_period_models.dart';
 import '../../../theme/app_theme.dart';
+import '../../../utils/date_formats.dart';
 
 final NumberFormat _moneyFormat = NumberFormat('#,##0.00');
 final DateFormat _apiDate = DateFormat('yyyy-MM-dd');
@@ -19,12 +20,12 @@ String payPeriodPercent(double? value) =>
 /// viewer's calendar day; a plain date is already local, so this changes nothing
 /// for it.
 String payPeriodDate(DateTime? date) =>
-    date == null ? '—' : DateFormat('dd MMM yyyy').format(date.toLocal());
+    date == null ? '—' : dateFormat('dd MMM yyyy').format(date.toLocal());
 
 /// A timestamp in the viewer's zone: `01 Jan 2026, 09:30 AM`.
 String payPeriodDateTime(DateTime? date) => date == null
     ? '—'
-    : DateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
+    : dateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
 
 /// `01 Jan 2026 – 31 Jan 2026`.
 String payPeriodRange(DateTime? start, DateTime? end) {

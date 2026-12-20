@@ -18,12 +18,7 @@ void main() {
     await w.attempt(() => p.deleteWorkshift(1));
     await w.attempt(() => p.fetchEmployees(1));
     await w.attempt(() => p.searchEmployees(1, 'a'));
-    await w.attempt(() => p.goToFirstEmployeesPage(1));
-    await w.attempt(() => p.goToPreviousEmployeesPage(1));
-    await w.attempt(() => p.goToNextEmployeesPage(1));
-    await w.attempt(() => p.goToLastEmployeesPage(1));
-    await w.attempt(() => p.jumpToEmployeesPage(1, 1));
-    await w.attempt(() => p.changeEmployeesPageSize(1, 1));
+    await w.attempt(() => p.employeesList.loadMore());
     await w.attempt(() => p.fetchHistoryById(1, force: true));
     await w.attempt(() async => p.resetState());
   });

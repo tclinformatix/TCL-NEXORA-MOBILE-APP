@@ -1,7 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:nexora/utils/open_external.dart';
 
 import '../../models/businessCompany/company_group_models.dart';
 import '../../models/permission_models.dart';
@@ -21,6 +21,7 @@ import '../../widgets/general/no_permission.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'modals/company_group_modals.dart';
 import 'utils/company_group_utils.dart';
+import '../../utils/decode_size.dart';
 
 /// One company group, from `{pk}/detail/`: overview, description, the four
 /// brand images, the companies in the group, and edit / delete / audit history
@@ -55,10 +56,8 @@ class _CompanyGroupDetailsScreenState extends State<CompanyGroupDetailsScreen> {
 
   /// The list provider doesn't share state with this one, so refresh it
   /// explicitly after a change or the list would be stale on going back.
-  Future<void> _refreshList({bool afterDelete = false}) {
-    return context.read<CompanyGroupProvider>().refreshList(
-      afterDelete: afterDelete,
-    );
+  Future<void> _refreshList() {
+    return context.read<CompanyGroupProvider>().refreshList();
   }
 
   Future<void> _openEdit(CompanyGroupDetailModel details) async {
@@ -102,7 +101,7 @@ class _CompanyGroupDetailsScreenState extends State<CompanyGroupDetailsScreen> {
               .read<CompanyGroupDetailsProvider>()
               .deleteCompanyGroup(widget.companyGroupId);
           if (!mounted || !success) return;
-          await _refreshList(afterDelete: true);
+          await _refreshList();
           AppRoutes.navigatorKey.currentState?.pop();
         },
       ),
@@ -146,7 +145,7 @@ class _CompanyGroupDetailsScreenState extends State<CompanyGroupDetailsScreen> {
   Future<void> _openWebsite(String url) async {
     final uri = Uri.tryParse(normalizeWebsite(url));
     if (uri == null) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    await openExternal(uri);
   }
 
   void _previewImage(String title, String url) {
@@ -586,6 +585,7 @@ class _AssetPreviewTile extends StatelessWidget {
                   )
                 : CachedNetworkImage(
                     imageUrl: address,
+                    memCacheHeight: DecodeSize.of(context, 80),
                     fit: BoxFit.contain,
                     placeholder: (_, _) => const SizedBox.shrink(),
                     errorWidget: (_, _, _) =>

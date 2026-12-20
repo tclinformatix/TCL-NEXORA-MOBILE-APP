@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/payroll/manual_tax_models.dart';
 import '../../models/payroll/tax_common_models.dart';
@@ -34,12 +35,14 @@ class ManualTaxRepository {
     String endpoint,
     String fallbackMessage, {
     Map<String, dynamic>? queryParams,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       endpoint,
       queryParams: queryParams,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (!_isSuccess(response.statusCode)) {
@@ -111,6 +114,7 @@ class ManualTaxRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     final decoded = await _get(
       ApiEndpoints.manualTaxFetch,
@@ -126,6 +130,7 @@ class ManualTaxRepository {
         'page': ?page,
         'page_size': pageSize,
       },
+      cancelToken: cancelToken,
     );
     return ManualTaxListResponse.fromJson(
       decoded is Map<String, dynamic> ? decoded : {},

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/audit_history_models.dart';
@@ -10,9 +11,9 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'offboarding_history_mixin.dart';
 import 'offboarding_messages.dart';
-import 'offboarding_pagination_mixin.dart';
 import 'offboarding_permissions_mixin.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State of a notice-policy list screen — Resignation Policy and Termination
@@ -23,10 +24,7 @@ import 'package:nexora/providers/safe_change_notifier.dart';
 /// A subclass names the repository, the permission feature and what it calls a
 /// policy in messages ([policyName]: "Resignation policy").
 abstract class OffboardingPoliciesProviderBase extends SafeChangeNotifier
-    with
-        OffboardingPermissionsMixin,
-        OffboardingPaginationMixin,
-        OffboardingHistoryMixin
+    with OffboardingPermissionsMixin, OffboardingHistoryMixin
     implements NavigationRestorable {
   final OffboardingPolicyRepositoryBase _repository;
   @override
@@ -69,14 +67,12 @@ abstract class OffboardingPoliciesProviderBase extends SafeChangeNotifier
   // ── Status ────────────────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   String? _utilsError;
-  String? _listError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
 
   // ── Utils + filters ───────────────────────────────────────────────────────
 
@@ -100,10 +96,13 @@ abstract class OffboardingPoliciesProviderBase extends SafeChangeNotifier
 
   // ── List ──────────────────────────────────────────────────────────────────
 
-  List<OffboardingPolicyModel> _items = const [];
-  int _listSerial = 0;
-
-  List<OffboardingPolicyModel> get items => _items;
+  late final list = PagedList<OffboardingPolicyModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load notice period policies',
+  );
+  List<OffboardingPolicyModel> get items => list.items;
 
   /// Loads the companies, auto-selects the first and loads the first page.
   Future<void> fetchUtils({bool force = false}) async {
@@ -135,14 +134,14 @@ abstract class OffboardingPoliciesProviderBase extends SafeChangeNotifier
       notifyListeners();
       return;
     }
-    await fetchPolicies(page: 1);
+    await fetchPolicies();
   }
 
   Future<void> selectCompany(int? id) async {
     if (id == _selectedCompanyId) return;
     _selectedCompanyId = id;
     notifyListeners();
-    await fetchPolicies(page: 1);
+    await fetchPolicies();
   }
 
   Future<void> handleSearch(String query) async {
@@ -150,7 +149,7 @@ abstract class OffboardingPoliciesProviderBase extends SafeChangeNotifier
     if (trimmed == _searchQuery) return;
     _searchQuery = trimmed;
     notifyListeners();
-    await fetchPolicies(page: 1);
+    await fetchPolicies();
   }
 
   Future<void> clearSearch() => handleSearch('');
@@ -160,64 +159,41 @@ abstract class OffboardingPoliciesProviderBase extends SafeChangeNotifier
     _searchQuery = '';
     _selectedCompanyId = _companies.isEmpty ? null : _companies.first.id;
     notifyListeners();
-    await fetchPolicies(page: 1);
+    await fetchPolicies();
   }
 
-  @override
-  Future<void> loadPage({int? page}) => fetchPolicies(page: page);
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchPolicies({bool silent = false}) async {
+    await list.refresh(silent: silent);
+  }
 
-  Future<void> fetchPolicies({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchPolicies(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchPolicies(page: 1);
-      return;
-    }
-    final companyId = _selectedCompanyId;
+  Future<PageResult<OffboardingPolicyModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
     // The list is per company; an account with none has nothing to list.
-    if (companyId == null) {
-      _items = const [];
-      _listStatus = DataUiStatus.empty;
-      notifyListeners();
-      return;
+    if (_selectedCompanyId == null) {
+      return (items: const <OffboardingPolicyModel>[], count: 0, totalPages: 0);
     }
-
-    final serial = ++_listSerial;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-    try {
-      final result = await _repository.fetchPolicies(
-        companyId: companyId,
-        search: _searchQuery,
-        page: page,
-        pageSize: pageSize,
-      );
-      if (serial != _listSerial) return;
-      _items = result.results;
-      setPageInfo(
-        currentPage: result.page.currentPage,
-        totalPages: result.page.totalPages,
-      );
-      _listStatus = result.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (error) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = error.message ?? 'Failed to load notice period policies';
-    } catch (_) {
-      if (serial != _listSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = offboardingNetworkError;
-    }
-    notifyListeners();
+    final result = await _repository.fetchPolicies(
+      companyId: _selectedCompanyId!,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: result.results,
+      count: result.page.count,
+      totalPages: result.page.totalPages,
+    );
   }
 
-  /// Re-syncs the current list page after the details screen changed or deleted a
+  /// Reads the loaded rows again after the details screen changed or deleted a
   /// policy (the two providers share no state).
-  Future<void> refreshAfterChange() => refreshCurrentPage();
+  Future<void> refreshAfterChange() => fetchPolicies(silent: true);
 
   // ── Create / update / delete ──────────────────────────────────────────────
 
@@ -239,7 +215,7 @@ abstract class OffboardingPoliciesProviderBase extends SafeChangeNotifier
       success: '$policyName created successfully',
       failure: 'Failed to create ${policyName.toLowerCase()}',
     );
-    if (ok) await fetchPolicies(page: 1);
+    if (ok) await fetchPolicies();
     return ok;
   }
 
@@ -264,25 +240,15 @@ abstract class OffboardingPoliciesProviderBase extends SafeChangeNotifier
   }
 
   /// Deletes a policy. The backend refuses while resignations / terminations use
-  /// it, and its message is toasted. Steps back a page when the last row of a
-  /// later page goes.
+  /// it, and its message is toasted.
   Future<bool> deletePolicy(int id) async {
     final ok = await _run(
       () => _repository.deletePolicy(id),
       success: '$policyName deleted successfully',
       failure: 'Failed to delete ${policyName.toLowerCase()}',
     );
-    if (ok) {
-      final page = _currentPageAfterDelete();
-      await fetchPolicies(page: page);
-    }
+    if (ok) await fetchPolicies(silent: true);
     return ok;
-  }
-
-  int? _currentPageAfterDelete() {
-    final page = currentPage;
-    if (page == null) return null;
-    return _items.length == 1 && page > 1 ? page - 1 : page;
   }
 
   /// Runs [call], toasts the outcome and says whether it succeeded.
@@ -311,52 +277,32 @@ abstract class OffboardingPoliciesProviderBase extends SafeChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
-    return {
-      'page': currentPage ?? _restoredPage,
-      'company': _selectedCompanyId,
-      'search': _searchQuery,
-    };
+    return {'company': _selectedCompanyId, 'search': _searchQuery};
   }
 
   @override
   void restoreNavigationState(Map<String, Object?> state) {
     _selectedCompanyId = state['company'] as int?;
     _searchQuery = (state['search'] as String?) ?? '';
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
-    _restoredPage = null;
     resetPermissions();
     resetHistory();
 
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
 
     _companies = const [];
     _selectedCompanyId = null;
     _searchQuery = '';
 
-    _items = const [];
-    resetPagination();
-    _listSerial = 0;
+    list.reset();
     notifyListeners();
   }
 }

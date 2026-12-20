@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/permissions/default_permission_models.dart';
 import '../../models/permissions/permission_matrix_models.dart';
 import '../../models/permissions/role_access_models.dart';
@@ -65,11 +66,13 @@ class DefaultPermissionRepository extends PermissionRepository {
   Future<BulkOperationPage> fetchOperations({
     int page = 1,
     int pageSize = 10,
+    CancelToken? cancelToken,
   }) async {
     final decoded = await getJson(
       ApiEndpoints.defaultPermissionOperations,
       'Failed to load operations',
       queryParams: {'page': page, 'page_size': pageSize},
+      cancelToken: cancelToken,
     );
     return BulkOperationPage.fromJson(asMap(decoded));
   }

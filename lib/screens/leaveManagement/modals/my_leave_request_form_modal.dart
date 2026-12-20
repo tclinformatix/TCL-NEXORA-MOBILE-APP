@@ -14,6 +14,7 @@ import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/general/show_toast_message.dart';
 import '../utils/leave_request_form_widgets.dart';
+import '../../../utils/date_formats.dart';
 
 /// Payload popped by [MyLeaveRequestFormModal]. The modal only validates
 /// locally and builds this — the caller (list screen for create, details
@@ -157,7 +158,7 @@ class _MyLeaveRequestFormModalState extends State<MyLeaveRequestFormModal> {
   }
 
   String _display(DateTime? date) =>
-      date == null ? '' : DateFormat('dd/MM/yyyy').format(date);
+      date == null ? '' : dateFormat('dd/MM/yyyy').format(date);
 
   String _apiDate(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
 
@@ -345,7 +346,7 @@ class _MyLeaveRequestFormModalState extends State<MyLeaveRequestFormModal> {
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
         ),
         child: CustomScrollView(
           slivers: [

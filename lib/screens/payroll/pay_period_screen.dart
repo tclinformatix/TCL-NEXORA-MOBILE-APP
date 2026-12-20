@@ -24,7 +24,7 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/selection_mode_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
@@ -49,7 +49,6 @@ class PayPeriodScreen extends StatefulWidget {
 }
 
 class _PayPeriodScreenState extends State<PayPeriodScreen> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _filterCompanySearchController =
       TextEditingController();
@@ -84,7 +83,6 @@ class _PayPeriodScreenState extends State<PayPeriodScreen> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _filterCompanySearchController.dispose();
     _filterStatusSearchController.dispose();
@@ -130,7 +128,7 @@ class _PayPeriodScreenState extends State<PayPeriodScreen> {
     PayPeriodProvider provider,
     PayPeriodModel period,
   ) async {
-    provider.fetchDetail(period.id);
+    unawaited(provider.fetchDetail(period.id));
     await showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -317,23 +315,6 @@ class _PayPeriodScreenState extends State<PayPeriodScreen> {
     return AppShell(
       currentRoute: AppRoutes.payPeriod,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.payPeriods.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: isSelecting
           ? _buildBulkActionBar(context, provider)
           : _buildFab(context, provider),
@@ -341,122 +322,134 @@ class _PayPeriodScreenState extends State<PayPeriodScreen> {
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              key: const PageStorageKey('pay_period_list'),
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: isSelecting
-                      ? '${provider.selectedCount} Selected'
-                      : 'Pay Periods',
-                  subtitle: isSelecting ? null : provider.selectedCompany?.name,
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: Size.fromHeight(
-                      kToolbarHeight + 6 + (isSelecting ? 28 : 0),
-                    ),
-                    child: Column(
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.only(
-                            left: 16,
-                            right: 16,
-                            bottom: isSelecting ? 4 : 8,
-                            top: 6,
-                          ),
-                          child: CustomTextFormField(
-                            controller: _searchController,
-                            hint: 'Search by period name...',
-                            prefixIcon: const Icon(Icons.search_rounded),
-                            suffix: _searchController.text.isNotEmpty
-                                ? IconButton(
-                                    onPressed: _clearSearch,
-                                    icon: const Icon(Icons.close_rounded),
-                                  )
-                                : null,
-                            suffixIcon: IconButton(
-                              tooltip: 'Pay Period Filters',
-                              onPressed: () =>
-                                  Scaffold.of(context).openEndDrawer(),
-                              icon: Badge(
-                                isLabelVisible: provider.activeFilterCount > 0,
-                                label: Text('${provider.activeFilterCount}'),
-                                child: const Icon(Icons.filter_alt_rounded),
-                              ),
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                key: const PageStorageKey('pay_period_list'),
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: isSelecting
+                        ? '${provider.selectedCount} Selected'
+                        : 'Pay Periods',
+                    subtitle: isSelecting
+                        ? null
+                        : provider.selectedCompany?.name,
+                    appBarBottomWidget: PreferredSize(
+                      preferredSize: Size.fromHeight(
+                        kToolbarHeight + 6 + (isSelecting ? 28 : 0),
+                      ),
+                      child: Column(
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.only(
+                              left: 16,
+                              right: 16,
+                              bottom: isSelecting ? 4 : 8,
+                              top: 6,
                             ),
-                            onChanged: (v) => _onSearchChanged(v ?? ''),
-                            maxLines: 1,
-                          ),
-                        ),
-                        if (isSelecting)
-                          SelectionModeBar(
-                            selectedCount: provider.selectedCount,
-                            selectableCount: provider.selectableIds.length,
-                            onToggleSelectAll: provider.toggleSelectAll,
-                            onCancel: provider.exitSelectionMode,
-                          ),
-                      ],
-                    ),
-                  ),
-                  actions: isSelecting
-                      ? const []
-                      : [
-                          if (provider.canBulkUpdate &&
-                              provider.selectedCompany != null)
-                            PopupMenuButton(
-                              tooltip: 'More',
-                              style: IconButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              itemBuilder: (context) => [
-                                PopupMenuItem(
-                                  onTap: provider.startBulkSelection,
-                                  child: const Text('Bulk Status Update'),
+                            child: CustomTextFormField(
+                              controller: _searchController,
+                              hint: 'Search by period name...',
+                              prefixIcon: const Icon(Icons.search_rounded),
+                              suffix: _searchController.text.isNotEmpty
+                                  ? IconButton(
+                                      onPressed: _clearSearch,
+                                      icon: const Icon(Icons.close_rounded),
+                                    )
+                                  : null,
+                              suffixIcon: IconButton(
+                                tooltip: 'Pay Period Filters',
+                                onPressed: () =>
+                                    Scaffold.of(context).openEndDrawer(),
+                                icon: Badge(
+                                  isLabelVisible:
+                                      provider.activeFilterCount > 0,
+                                  label: Text('${provider.activeFilterCount}'),
+                                  child: const Icon(Icons.filter_alt_rounded),
                                 ),
-                              ],
+                              ),
+                              onChanged: (v) => _onSearchChanged(v ?? ''),
+                              maxLines: 1,
+                            ),
+                          ),
+                          if (isSelecting)
+                            SelectionModeBar(
+                              selectedCount: provider.selectedCount,
+                              selectableCount: provider.selectableIds.length,
+                              onToggleSelectAll: provider.toggleSelectAll,
+                              onCancel: provider.exitSelectionMode,
                             ),
                         ],
-                ),
-
-                if (provider.permissionStatus == DataUiStatus.initial ||
-                    provider.permissionStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
-                  ),
-                ] else if (!provider.hasViewPermission) ...[
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: NoPermissionDialog(
-                      requiredPermission: PermissionCheckRequest(
-                        PermissionFeature.payPeriod,
-                        PermissionAction.view,
                       ),
                     ),
+                    actions: isSelecting
+                        ? const []
+                        : [
+                            if (provider.canBulkUpdate &&
+                                provider.selectedCompany != null)
+                              PopupMenuButton(
+                                tooltip: 'More',
+                                style: IconButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                itemBuilder: (context) => [
+                                  PopupMenuItem(
+                                    onTap: provider.startBulkSelection,
+                                    child: const Text('Bulk Status Update'),
+                                  ),
+                                ],
+                              ),
+                          ],
                   ),
-                ] else if (provider.utilsStatus == DataUiStatus.loading ||
-                    provider.listStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
-                  ),
-                ] else if (provider.utilsStatus == DataUiStatus.error) ...[
-                  _messageView(
-                    provider.utilsError ?? 'Failed to load filter data',
-                  ),
-                ] else if (provider.selectedCompany == null &&
-                    provider.utilsStatus == DataUiStatus.loaded) ...[
-                  _noCompanySelectedView(),
-                ] else if (provider.listStatus == DataUiStatus.error) ...[
-                  _messageView(
-                    provider.listError ?? 'Failed to load pay periods',
-                  ),
-                ] else if (provider.listStatus == DataUiStatus.empty) ...[
-                  _noItemsView(provider),
-                ] else if (provider.listStatus == DataUiStatus.initial) ...[
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ] else ...[
-                  _buildListView(provider),
+
+                  if (provider.permissionStatus == DataUiStatus.initial ||
+                      provider.permissionStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 110,
+                      ),
+                    ),
+                  ] else if (!provider.hasViewPermission) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: NoPermissionDialog(
+                        requiredPermission: PermissionCheckRequest(
+                          PermissionFeature.payPeriod,
+                          PermissionAction.view,
+                        ),
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.loading ||
+                      provider.listStatus == DataUiStatus.loading) ...[
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(
+                        itemCount: 7,
+                        itemHeight: 110,
+                      ),
+                    ),
+                  ] else if (provider.utilsStatus == DataUiStatus.error) ...[
+                    _messageView(
+                      provider.utilsError ?? 'Failed to load filter data',
+                    ),
+                  ] else if (provider.selectedCompany == null &&
+                      provider.utilsStatus == DataUiStatus.loaded) ...[
+                    _noCompanySelectedView(),
+                  ] else if (provider.listStatus == DataUiStatus.error) ...[
+                    _messageView(
+                      provider.listError ?? 'Failed to load pay periods',
+                    ),
+                  ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                    _noItemsView(provider),
+                  ] else if (provider.listStatus == DataUiStatus.initial) ...[
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ] else ...[
+                    _buildListView(provider),
+                  ],
                 ],
-              ],
+              ),
             ),
           );
         },
@@ -540,40 +533,42 @@ class _PayPeriodScreenState extends State<PayPeriodScreen> {
   Widget _buildListView(PayPeriodProvider provider) {
     final periods = provider.payPeriods;
     final isSelecting = provider.isSelectionMode;
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: periods.length,
-        itemBuilder: (context, index) {
-          final period = periods[index];
-          return SelectableListItem(
-            isSelectionMode: isSelecting,
-            isSelected: provider.isSelected(period.id),
-            onTap: () => _openPeriodPage(period),
-            onLongPress: () => provider.startSelectionMode(period),
-            onToggleSelected: () => provider.toggleItemSelection(period),
-            child: PayPeriodListCard(
-              period: period,
-              hasUpdatePermission: provider.hasUpdatePermission,
-              hasDeletePermission: provider.hasDeletePermission,
-              hasAuditViewPermission: provider.hasAuditViewPermission,
-              // The card's own menu competes with the selection gestures.
-              onView: isSelecting
-                  ? null
-                  : () => _openQuickView(context, provider, period),
-              onEdit: isSelecting
-                  ? null
-                  : () => _openEditModal(context, provider, period),
-              onDelete: isSelecting
-                  ? null
-                  : () => _confirmDelete(context, provider, period),
-              onViewHistory: isSelecting
-                  ? null
-                  : () => _openHistoryByIdModal(context, period),
-            ),
-          );
-        },
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: periods.length,
+          itemBuilder: (context, index) {
+            final period = periods[index];
+            return SelectableListItem(
+              isSelectionMode: isSelecting,
+              isSelected: provider.isSelected(period.id),
+              onTap: () => _openPeriodPage(period),
+              onLongPress: () => provider.startSelectionMode(period),
+              onToggleSelected: () => provider.toggleItemSelection(period),
+              child: PayPeriodListCard(
+                period: period,
+                hasUpdatePermission: provider.hasUpdatePermission,
+                hasDeletePermission: provider.hasDeletePermission,
+                hasAuditViewPermission: provider.hasAuditViewPermission,
+                // The card's own menu competes with the selection gestures.
+                onView: isSelecting
+                    ? null
+                    : () => _openQuickView(context, provider, period),
+                onEdit: isSelecting
+                    ? null
+                    : () => _openEditModal(context, provider, period),
+                onDelete: isSelecting
+                    ? null
+                    : () => _confirmDelete(context, provider, period),
+                onViewHistory: isSelecting
+                    ? null
+                    : () => _openHistoryByIdModal(context, period),
+              ),
+            );
+          },
+        ),
+        PagedListFooter(list: provider.list),
+      ],
     );
   }
 

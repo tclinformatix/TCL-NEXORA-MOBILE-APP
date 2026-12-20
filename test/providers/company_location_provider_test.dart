@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/businessCompany/company_location_models.dart';
@@ -155,7 +156,7 @@ void main() {
         expect(query['company_id'], 1);
         expect(query['search'], isNull);
         expect(query['location_type'], isNull);
-        expect(query['page_size'], 20);
+        expect(query['page_size'], 30);
         expect(provider.hasActiveFilters, isFalse);
       },
     );
@@ -204,7 +205,7 @@ void main() {
       );
       final provider = await _ready(repo);
       await provider.fetchLocations();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
       expect(repo.listQueries.last['page'], 2);
 
       await provider.selectCompany(2);
@@ -325,80 +326,46 @@ void main() {
     );
   });
 
-  group('pagination', () {
-    test('moves between pages and reports the bounds', () async {
+  group('scrolling', () {
+    test('the next page keeps the filters', () async {
       final repo = FakeCompanyLocationRepository(
         locationsByCompany: {1: _locations(45)},
       );
       final provider = await _ready(repo);
       await provider.fetchLocations();
 
-      expect(provider.currentPage, 1);
-      expect(provider.totalPages, 3);
-      expect(provider.canGoPrevious, isFalse);
-      expect(provider.canGoNext, isTrue);
+      await provider.list.loadMore();
 
-      await provider.goToNextPage();
-      expect(provider.currentPage, 2);
-
-      await provider.goToLastPage();
-      expect(provider.currentPage, 3);
-      expect(provider.canGoNext, isFalse);
-
-      await provider.goToPreviousPage();
-      expect(provider.currentPage, 2);
-
-      await provider.goToFirstPage();
-      expect(provider.currentPage, 1);
-
-      await provider.jumpToPage(3);
-      expect(provider.currentPage, 3);
-      await provider.jumpToPage(9);
-      expect(provider.currentPage, 3);
+      expect(repo.listQueries.last['page'], 2);
     });
 
-    test('a new page size starts again at page 1', () async {
+    test('a refresh after a delete keeps the rows loaded', () async {
       final repo = FakeCompanyLocationRepository(
-        locationsByCompany: {1: _locations(45)},
+        locationsByCompany: {1: _locations(31)},
       );
       final provider = await _ready(repo);
       await provider.fetchLocations();
-      await provider.goToNextPage();
-
-      await provider.changePageSize(10);
-
-      expect(repo.listQueries.last['page'], 1);
-      expect(repo.listQueries.last['page_size'], 10);
-      expect(provider.totalPages, 5);
-    });
-
-    test('deleting the only row of the last page steps back a page', () async {
-      final repo = FakeCompanyLocationRepository(
-        locationsByCompany: {1: _locations(21)},
-      );
-      final provider = await _ready(repo);
-      await provider.fetchLocations();
-      await provider.goToNextPage();
-      expect(provider.locations.length, 1);
-      repo.locationsByCompany[1] = _locations(20);
-
-      await provider.refreshList(afterDelete: true);
-
-      expect(provider.currentPage, 1);
-      expect(provider.locations.length, 20);
-    });
-
-    test('a refresh stays on the current page', () async {
-      final repo = FakeCompanyLocationRepository(
-        locationsByCompany: {1: _locations(45)},
-      );
-      final provider = await _ready(repo);
-      await provider.fetchLocations();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
+      expect(provider.locations.length, 31);
+      repo.locationsByCompany[1] = _locations(30);
 
       await provider.refreshList();
 
-      expect(repo.listQueries.last['page'], 2);
+      expect(provider.list.items.length, lessThanOrEqualTo(30));
+      expect(provider.locations.length, 30);
+    });
+
+    test('a refresh keeps the rows already loaded', () async {
+      final repo = FakeCompanyLocationRepository(
+        locationsByCompany: {1: _locations(45)},
+      );
+      final provider = await _ready(repo);
+      await provider.fetchLocations();
+      await provider.list.loadMore();
+
+      await provider.refreshList();
+
+      expect(repo.listQueries.last['page_size'], 60);
     });
   });
 
@@ -412,7 +379,7 @@ void main() {
       );
       final provider = await _ready(repo);
       await provider.fetchLocations();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
       final ok = await provider.createLocation(_form);
       await _showToast(tester);
@@ -679,5 +646,6 @@ class _OnlyListThrows extends FakeCompanyLocationRepository {
     String? search,
     int? page,
     int pageSize = 20,
+    CancelToken? cancelToken,
   }) => Future.error(StateError('offline'));
 }

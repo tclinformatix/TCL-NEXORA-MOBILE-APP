@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/offboarding/offboarding_common_models.dart';
 import '../../models/offboarding/resignation_models.dart';
 import '../../models/utils_paginated_list_model.dart';
@@ -112,6 +113,7 @@ abstract class ResignationRepositoryBase extends OffboardingRepositoryBase
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return ResignationListResponse.fromJson(
       await getJson(
@@ -128,6 +130,7 @@ abstract class ResignationRepositoryBase extends OffboardingRepositoryBase
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch resignation requests',
+        cancelToken: cancelToken,
       ),
     );
   }

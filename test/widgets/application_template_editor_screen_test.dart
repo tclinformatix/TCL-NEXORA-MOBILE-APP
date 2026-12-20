@@ -28,8 +28,6 @@ Future<FakeApplicationTemplateRepository> _open(
   bool canSave = true,
   Size size = const Size(420, 1400),
 }) async {
-  // The sheet's peek height is scaled by the pixel ratio (tuned at 2.875), so
-  // run at that ratio; `size` stays the logical size.
   tester.view.physicalSize = size * _pixelRatio;
   tester.view.devicePixelRatio = _pixelRatio;
   addTearDown(tester.view.reset);

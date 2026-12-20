@@ -1,6 +1,12 @@
 import 'package:nexora/providers/accounting/accounting_voucher_details_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_management_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
+import 'package:nexora/providers/accounting/chart_of_accounts_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_details_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_meter_reading_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_fuel_log_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_work_log_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_maintenance_plan_provider.dart';
 import 'package:nexora/providers/requisitionManagementProviders/approved_requisition_list_provider.dart';
 import 'package:nexora/providers/requisitionManagementProviders/requisition_list_provider.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_fuel_log_repository.dart';
@@ -180,6 +186,7 @@ import 'package:nexora/providers/projectManagementProviders/budget_items_provide
 import 'package:nexora/providers/projectManagementProviders/budget_management_provider.dart';
 import 'package:nexora/providers/signatory_details_provider.dart';
 import 'package:nexora/repositories/accountingRepositories/accounting_voucher_repository.dart';
+import 'package:nexora/repositories/accountingRepositories/chart_of_accounts_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
 import 'package:nexora/repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import 'package:nexora/repositories/permissions_repository.dart';
@@ -281,11 +288,14 @@ import '../repositories/assetManagementRepositories/asset_setup_repository.dart'
 /// [SessionScope]); the three device-wide services are made outside and
 /// handed in, so they outlive the session. [dio] replaces the app's own HTTP
 /// client, for every repository at once: tests pass one that fakes the server.
+/// [openFile] replaces opening a saved file in another app; tests pass a fake, or
+/// a real viewer starts on the machine running them.
 List<SingleChildWidget> appProviders({
   required ThemeProvider themeProvider,
   required NotificationService notificationService,
   required PushService pushService,
   Dio? dio,
+  FileOpener? openFile,
 }) => [
   ChangeNotifierProvider.value(value: themeProvider),
   Provider(create: (_) => AuthStorage()),
@@ -303,6 +313,7 @@ List<SingleChildWidget> appProviders({
     create: (context) => DownloadManager(
       dio: context.read<ApiService>().dio,
       notifications: context.read<NotificationService>(),
+      openFile: openFile,
     ),
   ),
   Provider(
@@ -429,6 +440,10 @@ List<SingleChildWidget> appProviders({
   Provider(
     create: (context) =>
         AccountingVoucherRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) =>
+        ChartOfAccountsRepository(apiService: context.read<ApiService>()),
   ),
   Provider(
     create: (context) => AttendanceRecordRepository(
@@ -1571,6 +1586,11 @@ List<SingleChildWidget> appProviders({
   ChangeNotifierProvider(
     create: (context) => AccountingVoucherTypeProvider(
       repository: context.read<AccountingVoucherRepository>(),
+    ),
+  ),
+  ChangeNotifierProvider(
+    create: (context) => ChartOfAccountsProvider(
+      repository: context.read<ChartOfAccountsRepository>(),
     ),
   ),
   ChangeNotifierProvider(

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -10,13 +11,13 @@ import '../../repositories/leaveManagementRepositories/employee_leave_management
 import '../../services/download_manager.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
 import '../../routes/navigation_restorable.dart';
+import '../common/paged_list.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 class EmployeeLeaveManagementProvider extends SafeChangeNotifier
@@ -107,24 +108,22 @@ class EmployeeLeaveManagementProvider extends SafeChangeNotifier
   }
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _historyStatus = DataUiStatus.initial;
   DataUiStatus _bulkActionStatus = DataUiStatus.initial;
   DataUiStatus _exportStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
   String? _historyError;
   String? _bulkActionError;
   String? _exportError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get historyStatus => _historyStatus;
   DataUiStatus get bulkActionStatus => _bulkActionStatus;
   DataUiStatus get exportStatus => _exportStatus;
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get historyError => _historyError;
   String? get bulkActionError => _bulkActionError;
   String? get exportError => _exportError;
@@ -200,26 +199,19 @@ class EmployeeLeaveManagementProvider extends SafeChangeNotifier
   String? get selectedStartDate => _selectedStartDate;
   String? get selectedEndDate => _selectedEndDate;
 
-  List<EmployeeLeaveRequestListItemModel> _leaveRequests = const [];
+  late final list = PagedList<EmployeeLeaveRequestListItemModel>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load employee leave requests',
+  );
   String? _searchQuery;
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
-  int _listRequestSerial = 0;
 
-  List<EmployeeLeaveRequestListItemModel> get leaveRequests => _leaveRequests;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  List<EmployeeLeaveRequestListItemModel> get leaveRequests => list.items;
 
   final Map<int, EmployeeLeaveRequestListItemModel> _selectedItemCache = {};
 
-  List<int> get selectableIds => _leaveRequests
+  List<int> get selectableIds => list.items
       .where(isItemSelectable)
       .map((request) => request.id)
       .toList(growable: false);
@@ -288,7 +280,7 @@ class EmployeeLeaveManagementProvider extends SafeChangeNotifier
       notifyListeners();
       return;
     }
-    for (final request in _leaveRequests.where(isItemSelectable)) {
+    for (final request in list.items.where(isItemSelectable)) {
       selectedIds.add(request.id);
       _selectedItemCache[request.id] = request;
     }
@@ -382,7 +374,7 @@ class EmployeeLeaveManagementProvider extends SafeChangeNotifier
         UtilsPaginatedList<EmployeeLeavePolicyOptionModel>.initial();
     _utilsStatus = DataUiStatus.loaded;
     notifyListeners();
-    await fetchLeaveRequests(page: 1);
+    await fetchLeaveRequests();
   }
 
   Future<void> selectCompany(int? companyId) async {
@@ -391,8 +383,7 @@ class EmployeeLeaveManagementProvider extends SafeChangeNotifier
     _clearScopedFilters();
     cancelSelectionMode();
     if (companyId == null) {
-      _leaveRequests = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
       return;
     }
@@ -434,8 +425,7 @@ class EmployeeLeaveManagementProvider extends SafeChangeNotifier
     _searchQuery = null;
     cancelSelectionMode();
     if (_selectedCompanyId == null) {
-      _leaveRequests = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
       return;
     }
@@ -464,7 +454,7 @@ class EmployeeLeaveManagementProvider extends SafeChangeNotifier
     _filterEmployeesPage = UtilsPaginatedList.initial();
     notifyListeners();
     await _reloadEmployees();
-    await fetchLeaveRequests(page: 1);
+    await fetchLeaveRequests();
   }
 
   Future<void> searchFilterLocations(String query) async {
@@ -609,117 +599,76 @@ class EmployeeLeaveManagementProvider extends SafeChangeNotifier
     if (employeeId == _selectedEmployeeId) return;
     _selectedEmployeeId = employeeId;
     notifyListeners();
-    await fetchLeaveRequests(page: 1);
+    await fetchLeaveRequests();
   }
 
   Future<void> selectLeavePolicy(int? leavePolicyId) async {
     if (leavePolicyId == _selectedLeavePolicyId) return;
     _selectedLeavePolicyId = leavePolicyId;
     notifyListeners();
-    await fetchLeaveRequests(page: 1);
+    await fetchLeaveRequests();
   }
 
   Future<void> selectStatus(String? status) async {
     if (status == _selectedStatus) return;
     _selectedStatus = status;
     notifyListeners();
-    await fetchLeaveRequests(page: 1);
+    await fetchLeaveRequests();
   }
 
   Future<void> selectStartDate(String? date) async {
     if (date == _selectedStartDate) return;
     _selectedStartDate = date;
     notifyListeners();
-    await fetchLeaveRequests(page: 1);
+    await fetchLeaveRequests();
   }
 
   Future<void> selectEndDate(String? date) async {
     if (date == _selectedEndDate) return;
     _selectedEndDate = date;
     notifyListeners();
-    await fetchLeaveRequests(page: 1);
+    await fetchLeaveRequests();
   }
 
   Future<void> handleSearch(String query) async {
     _searchQuery = query.isEmpty ? null : query;
-    await fetchLeaveRequests(page: 1);
+    await fetchLeaveRequests();
   }
 
   Future<void> clearSearch() async {
     _searchQuery = null;
-    await fetchLeaveRequests(page: 1);
+    await fetchLeaveRequests();
   }
 
-  Future<void> fetchLeaveRequests({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchLeaveRequests(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchLeaveRequests(page: 1);
-      return;
-    }
-    final requestSerial = ++_listRequestSerial;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-    try {
-      final result = await _repository.fetchLeaveRequests(
-        companyId: _selectedCompanyId,
-        locationIds: selectedLocationIds,
-        employeeId: _selectedEmployeeId,
-        leavePolicyId: _selectedLeavePolicyId,
-        status: _selectedStatus,
-        startDate: _selectedStartDate,
-        endDate: _selectedEndDate,
-        page: page,
-        pageSize: _pageSize,
-        search: _searchQuery,
-      );
-      if (requestSerial != _listRequestSerial) return;
-      _leaveRequests = result.results;
-      _currentPage = result.currentPage;
-      _totalPages = result.totalPages;
-      _listStatus = result.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (error) {
-      if (requestSerial != _listRequestSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = error.message ?? 'Failed to load employee leave requests';
-      notifyListeners();
-    } catch (_) {
-      if (requestSerial != _listRequestSerial) return;
-      _listStatus = DataUiStatus.error;
-      _listError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchLeaveRequests({bool silent = false}) async {
+    await list.refresh(silent: silent);
   }
 
-  Future<void> goToFirstPage() async => fetchLeaveRequests(page: 1);
-
-  Future<void> goToPreviousPage() async {
-    if (canGoPrevious) await fetchLeaveRequests(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (canGoNext) await fetchLeaveRequests(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_totalPages != null) await fetchLeaveRequests(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchLeaveRequests(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchLeaveRequests(page: 1);
+  Future<PageResult<EmployeeLeaveRequestListItemModel>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final result = await _repository.fetchLeaveRequests(
+      companyId: _selectedCompanyId,
+      locationIds: selectedLocationIds,
+      employeeId: _selectedEmployeeId,
+      leavePolicyId: _selectedLeavePolicyId,
+      status: _selectedStatus,
+      startDate: _selectedStartDate,
+      endDate: _selectedEndDate,
+      page: page,
+      pageSize: pageSize,
+      search: _searchQuery,
+      cancelToken: cancel,
+    );
+    return (
+      items: result.results,
+      count: result.count,
+      totalPages: result.totalPages,
+    );
   }
 
   Future<EmployeeLeaveBulkActionResult?> performBulkAction({
@@ -748,7 +697,7 @@ class EmployeeLeaveManagementProvider extends SafeChangeNotifier
       );
       _bulkActionStatus = DataUiStatus.loaded;
       cancelSelectionMode();
-      await fetchLeaveRequests(page: _currentPage);
+      await fetchLeaveRequests(silent: true);
       return result;
     } on ApiException catch (error) {
       _bulkActionStatus = DataUiStatus.error;
@@ -1124,7 +1073,7 @@ class EmployeeLeaveManagementProvider extends SafeChangeNotifier
         type: ToastType.success,
       );
       notifyListeners();
-      await fetchLeaveRequests(page: 1);
+      await fetchLeaveRequests();
       return true;
     } on ApiException catch (error) {
       _createStatus = DataUiStatus.error;
@@ -1160,20 +1109,9 @@ class EmployeeLeaveManagementProvider extends SafeChangeNotifier
   }
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'locations': _selectedLocations,
       'employee': _selectedEmployeeId,
@@ -1196,12 +1134,10 @@ class EmployeeLeaveManagementProvider extends SafeChangeNotifier
     _selectedStartDate = state['startDate'] as String?;
     _selectedEndDate = state['endDate'] as String?;
     _searchQuery = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   void resetDataAndState() {
-    _restoredPage = null;
     _hasViewPermission = false;
     _hasCreatePermission = false;
     _hasUpdatePermission = false;
@@ -1213,12 +1149,10 @@ class EmployeeLeaveManagementProvider extends SafeChangeNotifier
     _permissionStatus = DataUiStatus.initial;
 
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _historyStatus = DataUiStatus.initial;
     _bulkActionStatus = DataUiStatus.initial;
     _exportStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
     _historyError = null;
     _bulkActionError = null;
     _exportError = null;
@@ -1228,11 +1162,8 @@ class EmployeeLeaveManagementProvider extends SafeChangeNotifier
     _statuses = const {};
     _clearScopedFilters();
 
-    _leaveRequests = const [];
+    list.reset();
     _searchQuery = null;
-    _currentPage = null;
-    _totalPages = null;
-    _listRequestSerial = 0;
 
     _historyById = null;
     _selectedItemCache.clear();

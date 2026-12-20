@@ -56,10 +56,8 @@ class _SalaryAllowanceTypeDetailsScreenState
 
   /// The list provider doesn't share state with this one, so refresh it
   /// explicitly after a change or the list would be stale on going back.
-  Future<void> _refreshList({bool afterDelete = false}) {
-    return context.read<SalaryAllowanceTypeProvider>().refreshList(
-      afterDelete: afterDelete,
-    );
+  Future<void> _refreshList() {
+    return context.read<SalaryAllowanceTypeProvider>().refreshList();
   }
 
   Future<void> _openEdit(SalaryAllowanceTypeDetailModel details) async {
@@ -108,7 +106,7 @@ class _SalaryAllowanceTypeDetailsScreenState
               .read<SalaryAllowanceTypeDetailsProvider>()
               .deleteAllowanceType(widget.allowanceTypeId);
           if (!mounted || !success) return;
-          await _refreshList(afterDelete: true);
+          await _refreshList();
           AppRoutes.navigatorKey.currentState?.pop();
         },
       ),
@@ -300,7 +298,10 @@ class _SalaryAllowanceTypeDetailsScreenState
           icon: Icons.tag_rounded,
           label: 'Allowance Code',
           valueWidget: details.allowanceCode.isEmpty
-              ? Text('—', style: chipTextStyle?.copyWith(fontWeight: FontWeight.bold),)
+              ? Text(
+                  '—',
+                  style: chipTextStyle?.copyWith(fontWeight: FontWeight.bold),
+                )
               : GenericChip(
                   label: details.allowanceCode,
                   color: AppTheme.primaryColor,

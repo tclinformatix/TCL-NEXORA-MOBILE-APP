@@ -78,10 +78,8 @@ class _SalaryStructureDetailsScreenState
 
   /// The list provider doesn't share state with this one, so refresh it
   /// explicitly after a change or the list would be stale on going back.
-  Future<void> _refreshList({bool afterDelete = false}) {
-    return context.read<SalaryStructureProvider>().refreshList(
-      afterDelete: afterDelete,
-    );
+  Future<void> _refreshList() {
+    return context.read<SalaryStructureProvider>().refreshList();
   }
 
   // ── Actions ───────────────────────────────────────────────────────────────
@@ -139,7 +137,7 @@ class _SalaryStructureDetailsScreenState
               .read<SalaryStructureDetailsProvider>()
               .deleteStructure(_id);
           if (!mounted || !success) return;
-          await _refreshList(afterDelete: true);
+          await _refreshList();
           AppRoutes.navigatorKey.currentState?.pop();
         },
       ),

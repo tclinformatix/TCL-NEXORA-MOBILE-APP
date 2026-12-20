@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -10,13 +11,13 @@ import '../../models/utils_paginated_list_model.dart';
 import '../../repositories/salaryAppraisalRepositories/salary_appraisal_record_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
+import '../common/paged_list.dart';
 
 /// State shared by the two salary appraisal list screens (Employee Salary
 /// Appraisal Management and Automated Salary Appraisals): permissions, the
@@ -97,18 +98,16 @@ abstract class SalaryAppraisalRecordsProviderBase extends SafeChangeNotifier
   // ── Statuses / errors ─────────────────────────────────────────────────────
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
-  DataUiStatus _listStatus = DataUiStatus.initial;
   DataUiStatus _historyStatus = DataUiStatus.initial;
 
   String? _utilsError;
-  String? _listError;
   String? _historyError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
-  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get listStatus => list.status;
   DataUiStatus get historyStatus => _historyStatus;
   String? get utilsError => _utilsError;
-  String? get listError => _listError;
+  String? get listError => list.error;
   String? get historyError => _historyError;
 
   // ── Filters ───────────────────────────────────────────────────────────────
@@ -182,23 +181,14 @@ abstract class SalaryAppraisalRecordsProviderBase extends SafeChangeNotifier
 
   // ── List ──────────────────────────────────────────────────────────────────
 
-  List<SalaryAppraisalListItem> _items = const [];
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = PaginationUtils.defaultPageSize;
+  late final list = PagedList<SalaryAppraisalListItem>(
+    fetch: _fetchPage,
+    idOf: (item) => item.id,
+    notify: notifyListeners,
+    failure: 'Failed to load salary appraisals',
+  );
 
-  /// Bumped per list request (and on reset): only the latest one may land.
-  int _listToken = 0;
-
-  List<SalaryAppraisalListItem> get items => _items;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null &&
-      _totalPages != null &&
-      _currentPage! < _totalPages!;
+  List<SalaryAppraisalListItem> get items => list.items;
 
   // ── Utils ─────────────────────────────────────────────────────────────────
 
@@ -256,7 +246,7 @@ abstract class SalaryAppraisalRecordsProviderBase extends SafeChangeNotifier
     _filterEmployees.setPage(response.employees);
     _utilsStatus = DataUiStatus.loaded;
     notifyListeners();
-    await fetchRecords(page: 1);
+    await fetchRecords();
   }
 
   /// Runs [_loadCompanyScopedData] behind the utils skeleton.
@@ -283,9 +273,7 @@ abstract class SalaryAppraisalRecordsProviderBase extends SafeChangeNotifier
     _selectedEmployeeId = null;
     _filterEmployees.reset();
     if (companyId == null) {
-      _listToken++;
-      _items = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
       return;
     }
@@ -296,28 +284,28 @@ abstract class SalaryAppraisalRecordsProviderBase extends SafeChangeNotifier
     if (employeeId == _selectedEmployeeId) return;
     _selectedEmployeeId = employeeId;
     notifyListeners();
-    await fetchRecords(page: 1);
+    await fetchRecords();
   }
 
   Future<void> selectAppraisalType(String? type) async {
     if (type == _selectedAppraisalType) return;
     _selectedAppraisalType = type;
     notifyListeners();
-    await fetchRecords(page: 1);
+    await fetchRecords();
   }
 
   Future<void> selectActionType(String? type) async {
     if (type == _selectedActionType) return;
     _selectedActionType = type;
     notifyListeners();
-    await fetchRecords(page: 1);
+    await fetchRecords();
   }
 
   Future<void> selectStatus(String? status) async {
     if (status == _selectedStatus) return;
     _selectedStatus = status;
     notifyListeners();
-    await fetchRecords(page: 1);
+    await fetchRecords();
   }
 
   /// Back to the first company with every other filter and the search cleared.
@@ -330,9 +318,7 @@ abstract class SalaryAppraisalRecordsProviderBase extends SafeChangeNotifier
     _searchQuery = null;
     _filterEmployees.reset();
     if (_selectedCompanyId == null) {
-      _listToken++;
-      _items = const [];
-      _listStatus = DataUiStatus.initial;
+      list.reset();
       notifyListeners();
       return;
     }
@@ -373,87 +359,46 @@ abstract class SalaryAppraisalRecordsProviderBase extends SafeChangeNotifier
     final next = trimmed.isEmpty ? null : trimmed;
     if (next == _searchQuery) return;
     _searchQuery = next;
-    await fetchRecords(page: 1);
+    await fetchRecords();
   }
 
   Future<void> clearSearch() => handleSearch('');
 
   // ── List fetch + pagination ───────────────────────────────────────────────
 
-  Future<void> fetchRecords({int? page}) async {
-    final restoredPage = _takeRestoredPage();
-    if (page == null && restoredPage != null && restoredPage != 1) {
-      await fetchRecords(page: restoredPage);
-      // The data may have shrunk since the page was left.
-      if (_listStatus == DataUiStatus.error) await fetchRecords(page: 1);
-      return;
-    }
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
-
-    final token = ++_listToken;
-    _listStatus = DataUiStatus.loading;
-    _listError = null;
-    notifyListeners();
-    try {
-      final result = await _repository.fetchRecords(
-        companyId: companyId,
-        employeeId: _selectedEmployeeId,
-        appraisalType: _selectedAppraisalType,
-        actionType: _selectedActionType,
-        status: _selectedStatus,
-        search: _searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      if (token != _listToken) return;
-      _items = result.results;
-      _currentPage = result.currentPage;
-      _totalPages = result.totalPages;
-      _listStatus = result.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
-    } on ApiException catch (e) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = e.message ?? 'Failed to load salary appraisals';
-    } catch (_) {
-      if (token != _listToken) return;
-      _listStatus = DataUiStatus.error;
-      _listError = _networkError;
-    }
-    notifyListeners();
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchRecords({bool silent = false}) async {
+    if (_selectedCompanyId == null) return;
+    await list.refresh(silent: silent);
   }
 
-  /// Re-syncs the current list page after the details screen changed a record
+  Future<PageResult<SalaryAppraisalListItem>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final result = await _repository.fetchRecords(
+      companyId: _selectedCompanyId!,
+      employeeId: _selectedEmployeeId,
+      appraisalType: _selectedAppraisalType,
+      actionType: _selectedActionType,
+      status: _selectedStatus,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: result.results,
+      count: result.count,
+      totalPages: result.totalPages,
+    );
+  }
+
+  /// Reads the loaded rows again after the details screen changed a record
   /// (the two providers share no state).
-  Future<void> refreshAfterChange() => fetchRecords(page: _currentPage);
-
-  Future<void> goToFirstPage() async => fetchRecords(page: 1);
-
-  Future<void> goToPreviousPage() async {
-    if (canGoPrevious) await fetchRecords(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (canGoNext) await fetchRecords(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_totalPages != null) await fetchRecords(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchRecords(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
-    notifyListeners();
-    await fetchRecords(page: 1);
-  }
+  Future<void> refreshAfterChange() => fetchRecords(silent: true);
 
   // ── Audit history by id ───────────────────────────────────────────────────
 
@@ -488,20 +433,9 @@ abstract class SalaryAppraisalRecordsProviderBase extends SafeChangeNotifier
 
   // ── Back navigation ───────────────────────────────────────────────────────
 
-  /// The page the list was on, used once by the first list fetch after a
-  /// restore (a page that no longer exists falls back to the first).
-  int? _restoredPage;
-
-  int? _takeRestoredPage() {
-    final page = _restoredPage;
-    _restoredPage = null;
-    return page;
-  }
-
   @override
   Map<String, Object?>? captureNavigationState() {
     return {
-      'page': _currentPage ?? _restoredPage,
       'company': _selectedCompanyId,
       'employee': _selectedEmployeeId,
       'appraisalType': _selectedAppraisalType,
@@ -519,24 +453,18 @@ abstract class SalaryAppraisalRecordsProviderBase extends SafeChangeNotifier
     _selectedActionType = state['actionType'] as String?;
     _selectedStatus = state['status'] as String?;
     _searchQuery = state['search'] as String?;
-    _restoredPage = state['page'] as int?;
     notifyListeners();
   }
 
   /// Clears every field. A subclass resets its own state first, then calls this
   /// so listeners are notified once.
   void resetDataAndState() {
-    _restoredPage = null;
-    _listToken++;
-
     _permissionStatus = DataUiStatus.initial;
     _permissions.clear();
 
     _utilsStatus = DataUiStatus.initial;
-    _listStatus = DataUiStatus.initial;
     _historyStatus = DataUiStatus.initial;
     _utilsError = null;
-    _listError = null;
     _historyError = null;
 
     _companies = const [];
@@ -550,9 +478,7 @@ abstract class SalaryAppraisalRecordsProviderBase extends SafeChangeNotifier
     _searchQuery = null;
     _filterEmployees.reset();
 
-    _items = const [];
-    _currentPage = null;
-    _totalPages = null;
+    list.reset();
 
     _historyById = null;
     notifyListeners();

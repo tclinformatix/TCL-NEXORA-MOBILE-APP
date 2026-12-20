@@ -24,11 +24,12 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../routes/app_navigation.dart';
+import '../../utils/date_formats.dart';
 
 Color overtimeRecordStatusColor(String status) {
   return switch (status.toUpperCase()) {
@@ -42,7 +43,7 @@ Color overtimeRecordStatusColor(String status) {
 
 String formatOvertimeDate(DateTime? dt) {
   if (dt == null) return 'N/A';
-  return DateFormat('MMM dd, yyyy').format(dt.toLocal());
+  return dateFormat('MMM dd, yyyy').format(dt.toLocal());
 }
 
 String employeeOptionDisplay(OvertimeEmployeeOptionModel e) =>
@@ -72,7 +73,6 @@ class OvertimeRecordTab extends StatefulWidget {
 }
 
 class _OvertimeRecordTabState extends State<OvertimeRecordTab> {
-  final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
 
   final TextEditingController _filterCompanySearchController =
@@ -134,7 +134,6 @@ class _OvertimeRecordTabState extends State<OvertimeRecordTab> {
 
   @override
   void dispose() {
-    _jumpController.dispose();
     _searchController.dispose();
     _filterCompanySearchController.dispose();
     _filterOvertimeTypeSearchController.dispose();
@@ -286,110 +285,96 @@ class _OvertimeRecordTabState extends State<OvertimeRecordTab> {
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      bottomNavigationBar: provider.records.isNotEmpty
-          ? PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            )
-          : null,
       floatingActionButton: _buildFab(context, provider),
       body: RefreshIndicator(
         onRefresh: _refresh,
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: CustomTextFormField(
-                  controller: _searchController,
-                  hint: 'Search Employee name, ID, Overtime type...',
-                  isDense: true,
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  suffix: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (_searchController.text.isNotEmpty)
+        child: InfiniteScroll(
+          list: provider.list,
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: CustomTextFormField(
+                    controller: _searchController,
+                    hint: 'Search Employee name, ID, Overtime type...',
+                    isDense: true,
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffix: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_searchController.text.isNotEmpty)
+                          IconButton(
+                            onPressed: _clearSearch,
+                            icon: const Icon(Icons.close_rounded),
+                          ),
                         IconButton(
-                          onPressed: _clearSearch,
-                          icon: const Icon(Icons.close_rounded),
+                          tooltip: 'Overtime Record Filters',
+                          onPressed: () => _openFiltersSheet(context),
+                          icon: Badge(
+                            isLabelVisible: provider.activeFilterCount > 0,
+                            label: Text('${provider.activeFilterCount}'),
+                            child: const Icon(Icons.filter_alt_rounded),
+                          ),
                         ),
-                      IconButton(
-                        tooltip: 'Overtime Record Filters',
-                        onPressed: () => _openFiltersSheet(context),
-                        icon: Badge(
-                          isLabelVisible: provider.activeFilterCount > 0,
-                          label: Text('${provider.activeFilterCount}'),
-                          child: const Icon(Icons.filter_alt_rounded),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
+                    onChanged: (v) => _onSearchChanged(v ?? ''),
+                    maxLines: 1,
                   ),
-                  onChanged: (v) => _onSearchChanged(v ?? ''),
-                  maxLines: 1,
                 ),
               ),
-            ),
 
-            if (provider.actionPermissionStatus == DataUiStatus.initial ||
-                provider.actionPermissionStatus == DataUiStatus.loading ||
-                provider.utilsStatus == DataUiStatus.loading ||
-                provider.listStatus == DataUiStatus.loading) ...[
-              const SliverFillRemaining(
-                child: GenericSkeletonLoader(itemCount: 7, itemHeight: 120),
-              ),
-            ] else if (!provider.hasViewPermission) ...[
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: NoPermissionDialog(
-                  requiredPermission: PermissionCheckRequest(
-                    PermissionFeature.overtimeRecord,
-                    PermissionAction.view,
-                  ),
+              if (provider.actionPermissionStatus == DataUiStatus.initial ||
+                  provider.actionPermissionStatus == DataUiStatus.loading ||
+                  provider.utilsStatus == DataUiStatus.loading ||
+                  provider.listStatus == DataUiStatus.loading) ...[
+                const SliverFillRemaining(
+                  child: GenericSkeletonLoader(itemCount: 7, itemHeight: 120),
                 ),
-              ),
-            ] else if (provider.utilsStatus == DataUiStatus.error) ...[
-              SliverFillRemaining(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      provider.utilsError ?? 'Failed to load filter data',
+              ] else if (!provider.hasViewPermission) ...[
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: NoPermissionDialog(
+                    requiredPermission: PermissionCheckRequest(
+                      PermissionFeature.overtimeRecord,
+                      PermissionAction.view,
                     ),
                   ),
                 ),
-              ),
-            ] else if (provider.selectedCompany == null) ...[
-              _noCompanySelectedView(),
-            ] else if (provider.listStatus == DataUiStatus.error) ...[
-              SliverFillRemaining(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      provider.listError ?? 'Failed to load overtime records',
+              ] else if (provider.utilsStatus == DataUiStatus.error) ...[
+                SliverFillRemaining(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        provider.utilsError ?? 'Failed to load filter data',
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ] else if (provider.listStatus == DataUiStatus.empty) ...[
-              _noItemsView(provider),
-            ] else if (provider.listStatus == DataUiStatus.initial) ...[
-              const SliverToBoxAdapter(child: SizedBox.shrink()),
-            ] else ...[
-              _buildListView(provider.records, provider),
+              ] else if (provider.selectedCompany == null) ...[
+                _noCompanySelectedView(),
+              ] else if (provider.listStatus == DataUiStatus.error) ...[
+                SliverFillRemaining(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        provider.listError ?? 'Failed to load overtime records',
+                      ),
+                    ),
+                  ),
+                ),
+              ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                _noItemsView(provider),
+              ] else if (provider.listStatus == DataUiStatus.initial) ...[
+                const SliverToBoxAdapter(child: SizedBox.shrink()),
+              ] else ...[
+                _buildListView(provider.records, provider),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -444,20 +429,23 @@ class _OvertimeRecordTabState extends State<OvertimeRecordTab> {
     List<OvertimeRecordListItemModel> items,
     OvertimeRecordProvider provider,
   ) {
-    return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64),
-      sliver: SliverList.builder(
-        itemCount: items.length,
-        itemBuilder: (context, index) => OvertimeRecordCard(
-          item: items[index],
-          statusLabel: provider.statusLabel(items[index].status),
-          hasDeletePermission: provider.hasDeletePermission,
-          hasAuditViewPermission: provider.hasAuditViewPermission,
-          onViewDetails: () => _openDetails(items[index]),
-          onDelete: () => _confirmDelete(context, items[index]),
-          onViewHistory: () => _openHistoryByIdModal(context, items[index].id),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: items.length,
+          itemBuilder: (context, index) => OvertimeRecordCard(
+            item: items[index],
+            statusLabel: provider.statusLabel(items[index].status),
+            hasDeletePermission: provider.hasDeletePermission,
+            hasAuditViewPermission: provider.hasAuditViewPermission,
+            onViewDetails: () => _openDetails(items[index]),
+            onDelete: () => _confirmDelete(context, items[index]),
+            onViewHistory: () =>
+                _openHistoryByIdModal(context, items[index].id),
+          ),
         ),
-      ),
+        PagedListFooter(list: context.read<OvertimeRecordProvider>().list),
+      ],
     );
   }
 
@@ -1072,7 +1060,7 @@ class _OvertimeRecordFormModalState extends State<OvertimeRecordFormModal> {
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
         ),
         child: CustomScrollView(
           slivers: [

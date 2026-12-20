@@ -1,3 +1,4 @@
+import 'package:material_ui/material_ui.dart';
 
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_export_models.dart';
@@ -18,6 +19,21 @@ import 'package:nexora/providers/safe_change_notifier.dart';
 /// The scope lists are the company's paged, server-searched ones; an empty scope
 /// means "all", exactly as the backend reads it.
 class EmployeeExportProvider extends SafeChangeNotifier {
+  // A download can finish after the page has closed; by then the provider is
+  // disposed and must not notify.
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   final EmployeeRepository _repository;
   final int companyId;
 

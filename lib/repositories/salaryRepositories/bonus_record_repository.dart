@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/salary/bonus_record_models.dart';
 import '../../models/salary/salary_type_common_models.dart';
@@ -34,12 +35,14 @@ class BonusRecordRepository {
     String endpoint, {
     Map<String, dynamic>? queryParams,
     required String failureMessage,
+    CancelToken? cancelToken,
   }) async {
     final response = await _apiService.get(
       endpoint,
       queryParams: queryParams,
       requiresAuth: true,
       backend: backend,
+      cancelToken: cancelToken,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (!_isSuccess(response.statusCode)) {
@@ -127,6 +130,7 @@ class BonusRecordRepository {
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return BonusRecordsListResponseModel.fromJson(
       await _getJson(
@@ -146,6 +150,7 @@ class BonusRecordRepository {
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch bonus records',
+        cancelToken: cancelToken,
       ),
     );
   }

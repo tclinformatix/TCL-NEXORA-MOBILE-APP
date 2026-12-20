@@ -44,7 +44,7 @@ Future<void> _leaveAndComeBack(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('back returns to the list with its filters, search and page', (
+  testWidgets('back returns to the list with its filters and search', (
     tester,
   ) async {
     final fakes = await _open(tester);
@@ -113,32 +113,6 @@ void main() {
   });
 
   test(
-    'a restored page that no longer exists falls back to page one',
-    () async {
-      final repo = FakeEmployeeRepository();
-      final provider = EmployeesProvider(repository: repo);
-      provider.resetDataAndState();
-      provider.restoreNavigationState({
-        'company': 7,
-        'location': null,
-        'department': null,
-        'designation': null,
-        'status': 'Active',
-        'search': '',
-        'page': 3,
-      });
-      // The page-3 request is refused (the data shrank), the retry succeeds.
-      repo.nextListError = employeeError('Invalid page.');
-
-      await provider.fetchUtils();
-
-      expect([for (final q in repo.listQueries) q['page']], [3, 1]);
-      expect(provider.listError, isNull);
-      expect(provider.items, isNotEmpty);
-    },
-  );
-
-  test(
     'capture is empty until a company is chosen, then holds the choices',
     () async {
       final provider = EmployeesProvider(repository: FakeEmployeeRepository());
@@ -155,7 +129,6 @@ void main() {
         'designation': null,
         'status': null,
         'search': 'amina',
-        'page': 1,
       });
     },
   );

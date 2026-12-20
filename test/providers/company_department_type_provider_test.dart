@@ -131,7 +131,7 @@ void main() {
         'HR & Admin',
       ]);
       expect(repo.listQueries.single['company_id'], 1);
-      expect(repo.listQueries.single['page_size'], 20);
+      expect(repo.listQueries.single['page_size'], 30);
     });
 
     test('asks for nothing without a company', () async {
@@ -173,8 +173,8 @@ void main() {
       );
       final provider = await _ready(repo);
       await provider.fetchDepartmentTypes();
-      await provider.goToNextPage();
-      expect(provider.currentPage, 2);
+      await provider.list.loadMore();
+      expect(provider.list.items, hasLength(greaterThan(30)));
 
       await provider.handleSearch('Type 4');
 
@@ -235,7 +235,7 @@ void main() {
       );
       final provider = await _ready(repo);
       await provider.fetchDepartmentTypes();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
       await provider.selectCompany(2);
 
@@ -264,52 +264,17 @@ void main() {
     });
   });
 
-  group('pagination', () {
-    test('walks the pages and respects the bounds', () async {
+  group('scrolling', () {
+    test('the next page keeps the filters', () async {
       final repo = FakeDepartmentTypeRepository(
         typesByCompany: {1: _types(45)},
       );
       final provider = await _ready(repo);
       await provider.fetchDepartmentTypes();
 
-      expect(provider.totalPages, 3);
-      expect(provider.canGoPrevious, isFalse);
-      expect(provider.canGoNext, isTrue);
+      await provider.list.loadMore();
 
-      await provider.goToNextPage();
-      expect(provider.currentPage, 2);
-      await provider.goToLastPage();
-      expect(provider.currentPage, 3);
-      expect(provider.canGoNext, isFalse);
-
-      await provider.goToNextPage();
-      expect(provider.currentPage, 3);
-
-      await provider.goToPreviousPage();
-      expect(provider.currentPage, 2);
-      await provider.goToFirstPage();
-      expect(provider.currentPage, 1);
-
-      await provider.jumpToPage(3);
-      expect(provider.currentPage, 3);
-      await provider.jumpToPage(9);
-      expect(provider.currentPage, 3);
-    });
-
-    test('changing the page size goes back to page 1', () async {
-      final repo = FakeDepartmentTypeRepository(
-        typesByCompany: {1: _types(45)},
-      );
-      final provider = await _ready(repo);
-      await provider.fetchDepartmentTypes();
-      await provider.goToNextPage();
-
-      await provider.changePageSize(10);
-
-      expect(repo.listQueries.last['page'], 1);
-      expect(repo.listQueries.last['page_size'], 10);
-      expect(provider.pageSize, 10);
-      expect(provider.totalPages, 5);
+      expect(repo.listQueries.last['page'], 2);
     });
   });
 
@@ -321,7 +286,7 @@ void main() {
       );
       final provider = await _ready(repo);
       await provider.fetchDepartmentTypes();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
       final future = provider.createDepartmentType(_form);
       await _showToast(tester);
@@ -330,7 +295,7 @@ void main() {
       expect(ok, isTrue);
       expect(find.text('Department type created successfully'), findsOneWidget);
       expect(repo.created.single.departmentType, 'Sales');
-      expect(provider.currentPage, 1);
+      expect(provider.list.items.length, lessThanOrEqualTo(30));
       await _settleToasts(tester);
     });
 
@@ -356,7 +321,7 @@ void main() {
       await _settleToasts(tester);
     });
 
-    testWidgets('update toasts and stays on the page it was on', (
+    testWidgets('update toasts and keeps the rows already loaded', (
       tester,
     ) async {
       await _withToasts(tester);
@@ -365,7 +330,7 @@ void main() {
       );
       final provider = await _ready(repo);
       await provider.fetchDepartmentTypes();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
       final future = provider.updateDepartmentType(25, _form);
       await _showToast(tester);
@@ -374,7 +339,7 @@ void main() {
       expect(ok, isTrue);
       expect(find.text('Department type updated successfully'), findsOneWidget);
       expect(repo.updated.single.id, 25);
-      expect(provider.currentPage, 2);
+      expect(provider.list.items, hasLength(greaterThan(30)));
       await _settleToasts(tester);
     });
 
@@ -412,18 +377,18 @@ void main() {
       await _settleToasts(tester);
     });
 
-    testWidgets('deleting a page\'s only row steps back a page', (
+    testWidgets('a refresh after a delete keeps the rows loaded', (
       tester,
     ) async {
       await _withToasts(tester);
       // 21 rows at 20 a page: page 2 holds one.
       final repo = FakeDepartmentTypeRepository(
-        typesByCompany: {1: _types(21)},
+        typesByCompany: {1: _types(31)},
       );
       final provider = await _ready(repo);
       await provider.fetchDepartmentTypes();
-      await provider.goToNextPage();
-      expect(provider.departmentTypes, hasLength(1));
+      await provider.list.loadMore();
+      expect(provider.departmentTypes, hasLength(31));
 
       final future = provider.deleteDepartmentType(1);
       await _showToast(tester);

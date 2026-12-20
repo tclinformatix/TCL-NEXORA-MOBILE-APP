@@ -18,14 +18,14 @@ void main() {
   });
 
   Future<void> walkToLayers() async {
-    await provider.fetchStep(force: true);
+    await provider.fetchStep();
     await provider.selectCompany(kTestCompany);
     await provider.selectLocation(kTestLocation);
     await provider.selectLeaveType(kTestLeaveType);
   }
 
   test('starts on the company step and loads its list', () async {
-    await provider.fetchStep(force: true);
+    await provider.fetchStep();
 
     expect(provider.step, SignatoryLayerStep.company);
     expect(provider.listStatus, DataUiStatus.loaded);
@@ -58,7 +58,7 @@ void main() {
       'policyId': 3,
       'departmentId': null,
       'search': null,
-      'page': null,
+      'page': 1,
     });
     expect(provider.layers.single.id, 1);
   });
@@ -94,7 +94,7 @@ void main() {
   });
 
   test('only earlier steps can be jumped to', () async {
-    await provider.fetchStep(force: true);
+    await provider.fetchStep();
     await provider.selectCompany(kTestCompany);
     final locationCalls = repository.locationCalls;
 
@@ -107,7 +107,7 @@ void main() {
   });
 
   test('a late response from an abandoned step is ignored', () async {
-    await provider.fetchStep(force: true);
+    await provider.fetchStep();
     final slowLocations =
         Completer<SignatoryLayerPageModel<SignatoryLayerLocationModel>>();
     repository.locations = () => slowLocations.future;
@@ -159,7 +159,7 @@ void main() {
   test('an empty page is reported as empty', () async {
     repository.companies = () async => pageOf(<SignatoryLayerCompanyModel>[]);
 
-    await provider.fetchStep(force: true);
+    await provider.fetchStep();
 
     expect(provider.listStatus, DataUiStatus.empty);
     expect(provider.currentItemCount, 0);
@@ -169,19 +169,31 @@ void main() {
     repository.companies = () async =>
         throw ApiException(statusCode: 403, message: 'Not allowed');
 
-    await provider.fetchStep(force: true);
+    await provider.fetchStep();
 
     expect(provider.listStatus, DataUiStatus.error);
     expect(provider.listError, 'Not allowed');
   });
 
-  test('changing the page size refetches the first page', () async {
+  test('the next page of the step on screen keeps its filters', () async {
+    repository.layers = () async => SignatoryLayerPageModel(
+      count: 2,
+      totalPages: 2,
+      currentPage: 1,
+      pageSize: 1,
+      next: null,
+      previous: null,
+      results: [testLayer(repository.layerCalls.last['page'] == 2 ? 2 : 1)],
+    );
     await walkToLayers();
+    await provider.selectDepartment(7);
 
-    await provider.changePageSize(50);
+    await provider.list.loadMore();
 
-    expect(provider.pageSize, 50);
-    expect(repository.layerCalls.last['page'], 1);
+    expect(repository.layerCalls.last['page'], 2);
+    expect(repository.layerCalls.last['departmentId'], 7);
+    expect(provider.layers.map((layer) => layer.id), [1, 2]);
+    expect(provider.list.hasMore, isFalse);
   });
 
   test('search is scoped to the step and cleared when it changes', () async {

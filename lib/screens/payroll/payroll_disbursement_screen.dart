@@ -9,6 +9,7 @@ import '../../providers/payrollProviders/payroll_disbursement_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/filters/company_filter_dropdown.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
@@ -206,75 +207,68 @@ class _PayrollDisbursementScreenState extends State<PayrollDisbursementScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<PayrollDisbursementProvider>();
-    final status = provider.listStatus;
 
     return AppShell(
       currentRoute: AppRoutes.payrollDisbursement,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.runs.isNotEmpty
-          ? PayrollPageBar(
-              currentPage: provider.currentPage,
-              totalPages: provider.totalPages,
-              pageSize: provider.pageSize,
-              isLoading: status == DataUiStatus.loading,
-              onGoToPage: provider.goToPage,
-              onPageSizeChanged: provider.changePageSize,
-            )
-          : null,
       child: Builder(
         builder: (context) => RefreshIndicator(
           onRefresh: _refresh,
-          child: CustomScrollView(
-            key: const PageStorageKey('payroll_disbursement_list'),
-            slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                title: 'Payroll Disbursement',
-                subtitle: provider.selectedCompany?.name,
-                actions: [
-                  if (provider.hasViewPermission &&
-                      provider.selectedCompany != null) ...[
-                    IconButton(
-                      tooltip: 'Salary hold register',
-                      onPressed: _openHoldRegister,
-                      icon: Badge(
-                        isLabelVisible: (provider.summary?.heldCount ?? 0) > 0,
-                        label: Text('${provider.summary?.heldCount ?? 0}'),
-                        child: const Icon(Icons.front_hand_outlined),
+          child: InfiniteScroll(
+            list: provider.list,
+            child: CustomScrollView(
+              key: const PageStorageKey('payroll_disbursement_list'),
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: 'Payroll Disbursement',
+                  subtitle: provider.selectedCompany?.name,
+                  actions: [
+                    if (provider.hasViewPermission &&
+                        provider.selectedCompany != null) ...[
+                      IconButton(
+                        tooltip: 'Salary hold register',
+                        onPressed: _openHoldRegister,
+                        icon: Badge(
+                          isLabelVisible:
+                              (provider.summary?.heldCount ?? 0) > 0,
+                          label: Text('${provider.summary?.heldCount ?? 0}'),
+                          child: const Icon(Icons.front_hand_outlined),
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: 'Disbursement overview',
-                      onPressed: _openSummary,
-                      icon: const Icon(Icons.insights_rounded),
-                    ),
+                      IconButton(
+                        tooltip: 'Disbursement overview',
+                        onPressed: _openSummary,
+                        icon: const Icon(Icons.insights_rounded),
+                      ),
+                    ],
                   ],
-                ],
-                appBarBottomWidget: PreferredSize(
-                  preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      left: 16,
-                      right: 16,
-                      bottom: 8,
-                      top: 6,
+                  appBarBottomWidget: PreferredSize(
+                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                    child: Padding(
+                      padding: const EdgeInsets.only(
+                        left: 16,
+                        right: 16,
+                        bottom: 8,
+                        top: 6,
+                      ),
+                      child: _searchField(context, provider),
                     ),
-                    child: _searchField(context, provider),
                   ),
                 ),
-              ),
-              // Salaries that would settle an emergency request.
-              if (provider.hasViewPermission &&
-                  provider.selectedCompanyId != null)
-                SliverToBoxAdapter(
-                  child: EmergencyOpenRecordsBanner(
-                    companyId: provider.selectedCompanyId!,
-                    focus: EmergencyBannerFocus.payroll,
+                // Salaries that would settle an emergency request.
+                if (provider.hasViewPermission &&
+                    provider.selectedCompanyId != null)
+                  SliverToBoxAdapter(
+                    child: EmergencyOpenRecordsBanner(
+                      companyId: provider.selectedCompanyId!,
+                      focus: EmergencyBannerFocus.payroll,
+                    ),
                   ),
-                ),
-              ..._statusSlivers(provider),
-            ],
+                ..._statusSlivers(provider),
+              ],
+            ),
           ),
         ),
       ),
@@ -394,16 +388,14 @@ class _PayrollDisbursementScreenState extends State<PayrollDisbursementScreen> {
       return const [SliverToBoxAdapter(child: SizedBox.shrink())];
     }
     return [
-      SliverPadding(
-        padding: const EdgeInsets.only(bottom: 44),
-        sliver: SliverList.builder(
-          itemCount: provider.runs.length,
-          itemBuilder: (context, index) {
-            final run = provider.runs[index];
-            return PayrollRunCard(run: run, onTap: () => _openRun(run));
-          },
-        ),
+      SliverList.builder(
+        itemCount: provider.runs.length,
+        itemBuilder: (context, index) {
+          final run = provider.runs[index];
+          return PayrollRunCard(run: run, onTap: () => _openRun(run));
+        },
       ),
+      PagedListFooter(list: provider.list),
     ];
   }
 

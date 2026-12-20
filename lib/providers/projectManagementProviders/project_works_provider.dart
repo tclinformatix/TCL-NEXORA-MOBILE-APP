@@ -1,5 +1,6 @@
 import 'dart:developer';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -15,13 +16,14 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../common/paged_list.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 class ProjectWorksProvider extends SafeChangeNotifier {
   final ProjectTypesAndWorksRepository _repository;
 
   ProjectWorksProvider({required ProjectTypesAndWorksRepository repository})
-      : _repository = repository;
+    : _repository = repository;
 
   // Current context
   String? _projectCode;
@@ -55,7 +57,6 @@ class ProjectWorksProvider extends SafeChangeNotifier {
   bool get hasBoqHeaderCreatePermission => _hasBoqHeaderCreatePermission;
   bool get hasBoqItemsViewPermission => _hasBoqItemsViewPermission;
 
-
   // Project detail
   ProjectDetail? _projectDetail;
   DataUiStatus _projectDetailStatus = DataUiStatus.initial;
@@ -65,30 +66,23 @@ class ProjectWorksProvider extends SafeChangeNotifier {
   DataUiStatus get projectDetailStatus => _projectDetailStatus;
   String? get projectDetailError => _projectDetailError;
 
-  // Works list
-  List<ProjectWorkListItem> _works = const [];
-  List<ProjectWorkListItem>? _localSearchResults;
+  late final list = PagedList<ProjectWorkListItem>(
+    fetch: _fetchPage,
+    idOf: (item) => item.projectWorkId,
+    notify: notifyListeners,
+    failure: 'Failed to load project works',
+  );
+  String? _searchQuery;
   String? _selectedStatus;
-  DataUiStatus _worksStatus = DataUiStatus.initial;
-  String? _worksError;
-  int? _currentPage;
-  int? _totalPages;
-  int _pageSize = 20;
 
-  List<ProjectWorkListItem> get works => _localSearchResults ?? _works;
+  List<ProjectWorkListItem> get works => list.items;
   String? get selectedStatus => _selectedStatus;
 
   /// How many filters the drawer has set (search excluded); the filter
   /// button's badge shows it.
   int get activeFilterCount => (_selectedStatus != null ? 1 : 0);
-  DataUiStatus get worksStatus => _worksStatus;
-  String? get worksError => _worksError;
-  int? get currentPage => _currentPage;
-  int? get totalPages => _totalPages;
-  int get pageSize => _pageSize;
-  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext =>
-      _currentPage != null && _totalPages != null && _currentPage! < _totalPages!;
+  DataUiStatus get worksStatus => list.status;
+  String? get worksError => list.error;
 
   // History by id
   AuditHistoryByIdResponse<ProjectWorkHistoryByIdData>? _historyById;
@@ -96,7 +90,8 @@ class ProjectWorksProvider extends SafeChangeNotifier {
   String? _historyByIdError;
   String? _lastHistoryByIdId;
 
-  AuditHistoryByIdResponse<ProjectWorkHistoryByIdData>? get historyById => _historyById;
+  AuditHistoryByIdResponse<ProjectWorkHistoryByIdData>? get historyById =>
+      _historyById;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
   String? get historyByIdError => _historyByIdError;
 
@@ -108,41 +103,72 @@ class ProjectWorksProvider extends SafeChangeNotifier {
   }) async {
     _projectCode = projectCode;
     _companyId = companyId;
-    _works = const [];
-    _localSearchResults = null;
+    list.reset();
+    _searchQuery = null;
     _selectedStatus = null;
     _projectDetail = null;
     _projectDetailStatus = DataUiStatus.initial;
-    _worksStatus = DataUiStatus.initial;
     _historyById = null;
     _historyByIdStatus = DataUiStatus.initial;
     notifyListeners();
 
     await checkActionPermissions(context: context);
     if (!context.mounted) return;
-    await Future.wait([
-      fetchProjectDetail(),
-      fetchWorks(),
-    ]);
+    await Future.wait([fetchProjectDetail(), fetchWorks()]);
   }
 
-  Future<void> checkActionPermissions({required BuildContext context, bool forceRefresh = false}) async {
+  Future<void> checkActionPermissions({
+    required BuildContext context,
+    bool forceRefresh = false,
+  }) async {
     final permissionProvider = context.read<PermissionsProvider>();
 
     final results = await permissionProvider.bulkCheckPermissions(
       requests: [
-        PermissionCheckRequest(PermissionFeature.projectWorks, PermissionAction.view),
-        PermissionCheckRequest(PermissionFeature.projectWorks, PermissionAction.create),
-        PermissionCheckRequest(PermissionFeature.projectWorks, PermissionAction.update),
-        PermissionCheckRequest(PermissionFeature.projectWorks, PermissionAction.delete),
-        PermissionCheckRequest(PermissionFeature.projectWorks, PermissionAction.auditView),
-        PermissionCheckRequest(PermissionFeature.projectWorks, PermissionAction.auditViewModel),
-        PermissionCheckRequest(PermissionFeature.project, PermissionAction.view),
-        PermissionCheckRequest(PermissionFeature.project, PermissionAction.update),
-        PermissionCheckRequest(PermissionFeature.boqManagement, PermissionAction.create),
-        PermissionCheckRequest(PermissionFeature.boqItems, PermissionAction.view),
+        PermissionCheckRequest(
+          PermissionFeature.projectWorks,
+          PermissionAction.view,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.projectWorks,
+          PermissionAction.create,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.projectWorks,
+          PermissionAction.update,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.projectWorks,
+          PermissionAction.delete,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.projectWorks,
+          PermissionAction.auditView,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.projectWorks,
+          PermissionAction.auditViewModel,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.project,
+          PermissionAction.view,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.project,
+          PermissionAction.update,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.boqManagement,
+          PermissionAction.create,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.boqItems,
+          PermissionAction.view,
+        ),
       ],
-      userId: permissionProvider.loadedUserId ?? context.read<AuthProvider>().currentUser!.username,
+      userId:
+          permissionProvider.loadedUserId ??
+          context.read<AuthProvider>().currentUser!.username,
       forceRefresh: forceRefresh,
     );
 
@@ -200,12 +226,13 @@ class ProjectWorksProvider extends SafeChangeNotifier {
   DataUiStatus get utilsStatus => _utilsStatus;
   String? get utilsError => _utilsError;
 
-
   List<ProjectTypeUtilsCompanyModel> _companies = const [];
   List<ProjectTypeUtilsCompanyModel> get companies => _companies;
 
   Future<void> fetchUtils({bool force = false}) async {
-    if (!force && (_utilsStatus == DataUiStatus.loading || _utilsStatus == DataUiStatus.loaded)) {
+    if (!force &&
+        (_utilsStatus == DataUiStatus.loading ||
+            _utilsStatus == DataUiStatus.loaded)) {
       return;
     }
 
@@ -219,22 +246,31 @@ class ProjectWorksProvider extends SafeChangeNotifier {
       _utilsStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load utils', name: 'ProjectsProvider.fetchUtils.ApiException');
+      log(
+        e.message ?? 'Failed to load utils',
+        name: 'ProjectsProvider.fetchUtils.ApiException',
+      );
       _utilsStatus = DataUiStatus.error;
       _utilsError = e.message ?? 'Failed to load companies';
       notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'ProjectsProvider.fetchUtils.Exception');
       _utilsStatus = DataUiStatus.error;
-      _utilsError = 'Network error. Please check your connection and try again.';
+      _utilsError =
+          'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
 
-  Future<ProjectsUtilsModel?> fetchUtilsForCompanyAndLocation(
-      {required String companyId, String? locationId}) async {
+  Future<ProjectsUtilsModel?> fetchUtilsForCompanyAndLocation({
+    required String companyId,
+    String? locationId,
+  }) async {
     try {
-      final utils = await _repository.fetchProjectsUtils(companyId: companyId, locationId: locationId);
+      final utils = await _repository.fetchProjectsUtils(
+        companyId: companyId,
+        locationId: locationId,
+      );
       return utils;
     } catch (_) {
       return null;
@@ -255,14 +291,21 @@ class ProjectWorksProvider extends SafeChangeNotifier {
       _projectDetailStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load project detail', name: 'ProjectWorksProvider.fetchProjectDetail.ApiException');
+      log(
+        e.message ?? 'Failed to load project detail',
+        name: 'ProjectWorksProvider.fetchProjectDetail.ApiException',
+      );
       _projectDetailStatus = DataUiStatus.error;
       _projectDetailError = e.message ?? 'Failed to load project details';
       notifyListeners();
     } catch (e) {
-      log(e.toString(), name: 'ProjectWorksProvider.fetchProjectDetail.Exception');
+      log(
+        e.toString(),
+        name: 'ProjectWorksProvider.fetchProjectDetail.Exception',
+      );
       _projectDetailStatus = DataUiStatus.error;
-      _projectDetailError = 'Network error. Please check your connection and try again.';
+      _projectDetailError =
+          'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
@@ -282,152 +325,104 @@ class ProjectWorksProvider extends SafeChangeNotifier {
         projectCode: projectCode,
         data: {'project_name': projectName},
       );
-      CustomToast.showToast('Project updated successfully', type: ToastType.success);
+      CustomToast.showToast(
+        'Project updated successfully',
+        type: ToastType.success,
+      );
       await fetchProjectDetail();
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to update project', name: 'ProjectWorksProvider.updateProject.ApiException');
-      CustomToast.showToast(e.message ?? 'Failed to update project', type: ToastType.error);
+      log(
+        e.message ?? 'Failed to update project',
+        name: 'ProjectWorksProvider.updateProject.ApiException',
+      );
+      CustomToast.showToast(
+        e.message ?? 'Failed to update project',
+        type: ToastType.error,
+      );
     } catch (e) {
       log(e.toString(), name: 'ProjectWorksProvider.updateProject.Exception');
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
     }
   }
 
   // Works list
 
-  Future<void> fetchWorks({int? page, String? searchQuery}) async {
-    final code = _projectCode;
-    final company = _companyId;
-    if (code == null || company == null) return;
-    if (_worksStatus == DataUiStatus.loading) return;
+  /// Reads the list from the start, with the filters in force. [silent] keeps
+  /// the rows and the place on screen: for after a change to one of them.
+  Future<void> fetchWorks({bool silent = false}) async {
+    if (_projectCode == null || _companyId == null) return;
+    await list.refresh(silent: silent);
+  }
 
-    _worksStatus = DataUiStatus.loading;
-    _worksError = null;
-    notifyListeners();
-
-    try {
-      final response = await _repository.fetchProjectWorks(
-        companyId: company,
-        projectCode: code,
-        status: _selectedStatus,
-        search: searchQuery,
-        page: page,
-        pageSize: _pageSize,
-      );
-      _works = response.results;
-      _currentPage = response.currentPage;
-      _totalPages = response.totalPages;
-      _worksStatus = response.results.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load works', name: 'ProjectWorksProvider.fetchWorks.ApiException');
-      _worksStatus = DataUiStatus.error;
-      _worksError = e.message ?? 'Failed to load project works';
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'ProjectWorksProvider.fetchWorks.Exception');
-      _worksStatus = DataUiStatus.error;
-      _worksError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
+  Future<PageResult<ProjectWorkListItem>> _fetchPage(
+    int page,
+    int pageSize,
+    CancelToken cancel,
+  ) async {
+    final response = await _repository.fetchProjectWorks(
+      companyId: _companyId!,
+      projectCode: _projectCode!,
+      status: _selectedStatus,
+      search: _searchQuery,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancel,
+    );
+    return (
+      items: response.results,
+      count: response.count,
+      totalPages: response.totalPages,
+    );
   }
 
   Future<void> handleSearch(String query) async {
-    if (query.isEmpty) {
-      _clearSearch();
-      notifyListeners();
-      await fetchWorks();
-      return;
-    }
-
-    final lower = query.toLowerCase();
-    final local = _works.where((w) =>
-      w.projectWorkName.toLowerCase().contains(lower) ||
-      w.projectWorkId.toLowerCase().contains(lower) ||
-      w.statusDisplay.toLowerCase().contains(lower) ||
-      (w.parentWorkName?.toLowerCase().contains(lower) ?? false)
-    ).toList();
-
-    if (local.isNotEmpty) {
-      _localSearchResults = local;
-      notifyListeners();
-      return;
-    }
-
-    _localSearchResults = null;
-    notifyListeners();
-    await fetchWorks(searchQuery: query);
-  }
-
-  void clearSearch() {
-    _clearSearch();
-    notifyListeners();
-    fetchWorks();
-  }
-
-  void _clearSearch() {
-    _localSearchResults = null;
-  }
-
-  Future<void> selectStatus(String? status) async {
-    _selectedStatus = status;
-    _clearSearch();
-    notifyListeners();
+    _searchQuery = query.trim().isEmpty ? null : query.trim();
     await fetchWorks();
   }
 
-  Future<void> goToFirstPage() async {
-    if (_currentPage == 1) return;
-    await fetchWorks(page: 1);
-  }
+  void clearSearch() => handleSearch('');
 
-  Future<void> goToPreviousPage() async {
-    if (!canGoPrevious) return;
-    await fetchWorks(page: _currentPage! - 1);
-  }
-
-  Future<void> goToNextPage() async {
-    if (!canGoNext) return;
-    await fetchWorks(page: _currentPage! + 1);
-  }
-
-  Future<void> goToLastPage() async {
-    if (_currentPage == _totalPages) return;
-    await fetchWorks(page: _totalPages);
-  }
-
-  Future<void> jumpToPage(int page) async {
-    if (_totalPages == null || page < 1 || page > (_totalPages ?? 1)) return;
-    await fetchWorks(page: page);
-  }
-
-  Future<void> changePageSize(int pageSize) async {
-    if (_pageSize == pageSize) return;
-    _pageSize = pageSize;
+  Future<void> selectStatus(String? status) async {
+    _selectedStatus = status;
+    _searchQuery = null;
     notifyListeners();
-    await fetchWorks(page: 1);
+    await fetchWorks();
   }
 
   // CRUD
 
   Future<void> createWork({required Map<String, dynamic> data}) async {
-    _worksStatus = DataUiStatus.loading;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
       await _repository.createProjectWork(data: data);
-      CustomToast.showToast('Project work created successfully', type: ToastType.success);
-      _worksStatus = DataUiStatus.loaded;
+      CustomToast.showToast(
+        'Project work created successfully',
+        type: ToastType.success,
+      );
+      list.isSaving = false;
       await Future.wait([fetchWorks(), fetchProjectDetail()]);
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to create work', name: 'ProjectWorksProvider.createWork.ApiException');
-      CustomToast.showToast(e.message ?? 'Failed to create project work', type: ToastType.error);
-      _worksStatus = DataUiStatus.loaded;
+      log(
+        e.message ?? 'Failed to create work',
+        name: 'ProjectWorksProvider.createWork.ApiException',
+      );
+      CustomToast.showToast(
+        e.message ?? 'Failed to create project work',
+        type: ToastType.error,
+      );
+      list.isSaving = false;
       notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'ProjectWorksProvider.createWork.Exception');
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      _worksStatus = DataUiStatus.loaded;
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+      list.isSaving = false;
       notifyListeners();
     }
   }
@@ -446,58 +441,90 @@ class ProjectWorksProvider extends SafeChangeNotifier {
       return;
     }
 
-    _worksStatus = DataUiStatus.loading;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
       final data = <String, dynamic>{};
       if (nameChanged) data['project_work_name'] = projectWorkName;
       if (statusChanged) data['project_work_status'] = status;
 
-      await _repository.updateProjectWork(projectWorkId: projectWorkId, data: data);
-      CustomToast.showToast('Project work updated successfully', type: ToastType.success);
-      _worksStatus = DataUiStatus.loaded;
-      await Future.wait([fetchWorks(), fetchProjectDetail()]);
+      await _repository.updateProjectWork(
+        projectWorkId: projectWorkId,
+        data: data,
+      );
+      CustomToast.showToast(
+        'Project work updated successfully',
+        type: ToastType.success,
+      );
+      list.isSaving = false;
+      await Future.wait([fetchWorks(silent: true), fetchProjectDetail()]);
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to update work', name: 'ProjectWorksProvider.updateWork.ApiException');
-      CustomToast.showToast(e.message ?? 'Failed to update project work', type: ToastType.error);
-      _worksStatus = DataUiStatus.loaded;
+      log(
+        e.message ?? 'Failed to update work',
+        name: 'ProjectWorksProvider.updateWork.ApiException',
+      );
+      CustomToast.showToast(
+        e.message ?? 'Failed to update project work',
+        type: ToastType.error,
+      );
+      list.isSaving = false;
       notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'ProjectWorksProvider.updateWork.Exception');
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      _worksStatus = DataUiStatus.loaded;
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+      list.isSaving = false;
       notifyListeners();
     }
   }
 
   Future<void> deleteWork({required String projectWorkId}) async {
-    _worksStatus = DataUiStatus.loading;
-    notifyListeners();
+    list.isSaving = true;
 
     try {
-      final message = await _repository.deleteProjectWork(projectWorkId: projectWorkId);
-      CustomToast.showToast(message ?? 'Project work deleted successfully', type: ToastType.success);
-      _worksStatus = DataUiStatus.loaded;
-      await Future.wait([fetchWorks(), fetchProjectDetail()]);
+      final message = await _repository.deleteProjectWork(
+        projectWorkId: projectWorkId,
+      );
+      CustomToast.showToast(
+        message ?? 'Project work deleted successfully',
+        type: ToastType.success,
+      );
+      list.isSaving = false;
+      await Future.wait([fetchWorks(silent: true), fetchProjectDetail()]);
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to delete work', name: 'ProjectWorksProvider.deleteWork.ApiException');
-      CustomToast.showToast(e.message ?? 'Failed to delete project work', type: ToastType.error);
-      _worksStatus = DataUiStatus.loaded;
+      log(
+        e.message ?? 'Failed to delete work',
+        name: 'ProjectWorksProvider.deleteWork.ApiException',
+      );
+      CustomToast.showToast(
+        e.message ?? 'Failed to delete project work',
+        type: ToastType.error,
+      );
+      list.isSaving = false;
       notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'ProjectWorksProvider.deleteWork.Exception');
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      _worksStatus = DataUiStatus.loaded;
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+      list.isSaving = false;
       notifyListeners();
     }
   }
 
   // History by id
 
-  Future<void> fetchHistoryById({required String id, bool force = false}) async {
-    if (!force && (_historyByIdStatus == DataUiStatus.loading ||
-        (_historyByIdStatus == DataUiStatus.loaded && _lastHistoryByIdId == id))) {
+  Future<void> fetchHistoryById({
+    required String id,
+    bool force = false,
+  }) async {
+    if (!force &&
+        (_historyByIdStatus == DataUiStatus.loading ||
+            (_historyByIdStatus == DataUiStatus.loaded &&
+                _lastHistoryByIdId == id))) {
       return;
     }
 
@@ -507,9 +534,13 @@ class ProjectWorksProvider extends SafeChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await _repository.fetchProjectWorkHistoryById(projectWorkId: id);
+      final result = await _repository.fetchProjectWorkHistoryById(
+        projectWorkId: id,
+      );
       _historyById = result;
-      _historyByIdStatus = result.history.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      _historyByIdStatus = result.history.isEmpty
+          ? DataUiStatus.empty
+          : DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       _historyById = null;
@@ -519,36 +550,61 @@ class ProjectWorksProvider extends SafeChangeNotifier {
     } catch (_) {
       _historyById = null;
       _historyByIdStatus = DataUiStatus.error;
-      _historyByIdError = 'Network error. Please check your connection and try again.';
+      _historyByIdError =
+          'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
 
   Future<void> createBoqHeader({required Map<String, dynamic> data}) async {
-
     try {
       await _repository.createBoqHeader(data: data);
-      CustomToast.showToast('BOQ header created successfully', type: ToastType.success);
+      CustomToast.showToast(
+        'BOQ header created successfully',
+        type: ToastType.success,
+      );
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to create BOQ header', name: 'BoqManagementProvider.createBoqHeader');
-      CustomToast.showToast(e.message ?? 'Failed to create BOQ header', type: ToastType.error);
+      log(
+        e.message ?? 'Failed to create BOQ header',
+        name: 'BoqManagementProvider.createBoqHeader',
+      );
+      CustomToast.showToast(
+        e.message ?? 'Failed to create BOQ header',
+        type: ToastType.error,
+      );
     } catch (e) {
-      log(e.toString(), name: 'BoqManagementProvider.createBoqHeader.Exception');
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      log(
+        e.toString(),
+        name: 'BoqManagementProvider.createBoqHeader.Exception',
+      );
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
     }
   }
 
-  Future<String?> previewBoqHeaderCode({required Map<String, dynamic> data}) async {
+  Future<String?> previewBoqHeaderCode({
+    required Map<String, dynamic> data,
+  }) async {
     try {
       return await _repository.previewBoqHeaderCode(data: data);
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to preview BOQ code', name: 'BoqManagementProvider.previewBoqHeaderCode');
-      CustomToast.showToast(e.message ?? 'Failed to preview BOQ code', type: ToastType.error);
+      log(
+        e.message ?? 'Failed to preview BOQ code',
+        name: 'BoqManagementProvider.previewBoqHeaderCode',
+      );
+      CustomToast.showToast(
+        e.message ?? 'Failed to preview BOQ code',
+        type: ToastType.error,
+      );
       return null;
     } catch (_) {
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
       return null;
     }
   }
-
 }

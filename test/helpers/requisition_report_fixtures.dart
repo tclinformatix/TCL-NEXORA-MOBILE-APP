@@ -263,6 +263,7 @@ class FakeReportApi extends Fake implements ApiService {
     Map<String, dynamic>? queryParams,
     bool requiresAuth = true,
     BackendSource? backend,
+    CancelToken? cancelToken,
   }) async {
     expect(backend, BackendSource.erp);
     final query = queryParams ?? const <String, dynamic>{};

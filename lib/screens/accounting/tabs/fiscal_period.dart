@@ -20,6 +20,7 @@ import '../../../utils/api_endpoints.dart';
 import '../../../utils/common_primitives.dart';
 import '../../../utils/permission_registry.dart';
 import '../../../widgets/general/no_permission.dart';
+import '../../../utils/date_formats.dart';
 
 class FiscalPeriod extends StatefulWidget {
   final Function() refresh;
@@ -92,7 +93,7 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
 
     try {
       final fy = years.firstWhere((e) => e.id == fiscalYearId);
-      return '${DateFormat('dd-MM-yyyy').format(fy.startDate)} to ${DateFormat('dd-MM-yyyy').format(fy.endDate)}';
+      return '${dateFormat('dd-MM-yyyy').format(fy.startDate)} to ${dateFormat('dd-MM-yyyy').format(fy.endDate)}';
     } catch (_) {
       return '';
     }
@@ -117,69 +118,78 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AccountingConfigurationProvider>(
-      builder: (context, provider, _) {
-        return Scaffold(
-          floatingActionButton: provider.fiscalPeriodsByCompany.isNotEmpty && provider.fiscalPeriodsStatus == DataUiStatus.loaded
-              ? provider.hasCreatePermission || provider.hasAuditViewPermission
-              ? ExpandableFab(
-                  children: [
-                    if (provider.hasAuditViewPermission)...[
-                      ActionButton(
-                        onPressed: () {
-                          showModalBottomSheet(
-                            context: context,
-                            useSafeArea: true,
-                            isScrollControlled: true,
-                            requestFocus: false,
-                            builder: (context) => AuditHistoryModal(
-                              baseEndpoint: ApiEndpoints.accountingFiscalPeriodHistory,
-                              fallbackModelName: 'Fiscal Period',
-                              extraQueryParams: {'company_uuid': provider.selectedCompanyUuid ?? ''},
-                            ),
-                          );
-                        },
-                        icon: Icons.history_rounded,
-                        color: AppTheme.secondaryColor,
-                        tooltip: 'View Fiscal Period History',
-                      ),
-                    ],
+    // The tabs share one provider: rebuild only for what this one shows.
+    context.select<AccountingConfigurationProvider, Object?>(
+      (p) => (
+        p.fiscalPeriodsByCompany,
+        p.fiscalPeriodsStatus,
+        p.fiscalPeriodsError,
+        p.fiscalYearsByCompany,
+        p.hasViewPermission,
+        p.hasCreatePermission,
+        p.hasAuditViewPermission,
+      ),
+    );
+    final provider = context.read<AccountingConfigurationProvider>();
+    return Scaffold(
+      floatingActionButton: provider.fiscalPeriodsByCompany.isNotEmpty && provider.fiscalPeriodsStatus == DataUiStatus.loaded
+          ? provider.hasCreatePermission || provider.hasAuditViewPermission
+          ? ExpandableFab(
+              children: [
+                if (provider.hasAuditViewPermission)...[
+                  ActionButton(
+                    onPressed: () {
+                      showModalBottomSheet(
+                        context: context,
+                        useSafeArea: true,
+                        isScrollControlled: true,
+                        requestFocus: false,
+                        builder: (context) => AuditHistoryModal(
+                          baseEndpoint: ApiEndpoints.accountingFiscalPeriodHistory,
+                          fallbackModelName: 'Fiscal Period',
+                          extraQueryParams: {'company_uuid': provider.selectedCompanyUuid ?? ''},
+                        ),
+                      );
+                    },
+                    icon: Icons.history_rounded,
+                    color: AppTheme.secondaryColor,
+                    tooltip: 'View Fiscal Period History',
+                  ),
+                ],
 
-                    if (provider.hasCreatePermission)...[
-                      ActionButton(
-                        onPressed: () => _openCreateModal(context),
-                        icon: Icons.add_rounded,
-                        color: AppTheme.primaryColor,
-                        tooltip: 'Add New Fiscal Period',
-                      ),
-                    ],
+                if (provider.hasCreatePermission)...[
+                  ActionButton(
+                    onPressed: () => _openCreateModal(context),
+                    icon: Icons.add_rounded,
+                    color: AppTheme.primaryColor,
+                    tooltip: 'Add New Fiscal Period',
+                  ),
+                ],
 
-                  ],
-                ) : null
-              : provider.hasCreatePermission ? FloatingActionButton(
-                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-                  onPressed: () => _openCreateModal(context),
-                  tooltip: 'Add New Fiscal Period',
-                  child: const Icon(Icons.add_rounded),
-                ) : null,
-          body: !provider.hasViewPermission
-              ? NoPermissionDialog(
-                  requiredPermission: PermissionCheckRequest(
-                    PermissionFeature.accountingConfiguration,
-                    PermissionAction.view
-                  )
-                )
-              : provider.fiscalPeriodsStatus == DataUiStatus.loading
-              ? const GenericSkeletonLoader(itemCount: 7, itemHeight: 130)
-              : provider.fiscalPeriodsStatus == DataUiStatus.error
-                  ? Center(child: Text(provider.fiscalPeriodsError ?? 'Failed to load fiscal periods'))
-                  : provider.fiscalPeriodsStatus == DataUiStatus.empty || provider.fiscalPeriodsByCompany.isEmpty
-                      ? _noConfigView()
-                      : provider.fiscalPeriodsStatus == DataUiStatus.initial
-                          ? const SizedBox.shrink()
-                          : _buildFiscalPeriodsView(),
-        );
-      },
+              ],
+            ) : null
+          : provider.hasCreatePermission ? FloatingActionButton(
+              shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+              onPressed: () => _openCreateModal(context),
+              tooltip: 'Add New Fiscal Period',
+              child: const Icon(Icons.add_rounded),
+            ) : null,
+      body: !provider.hasViewPermission
+          ? NoPermissionDialog(
+              requiredPermission: PermissionCheckRequest(
+                PermissionFeature.accountingConfiguration,
+                PermissionAction.view
+              )
+            )
+          : provider.fiscalPeriodsStatus == DataUiStatus.loading
+          ? const GenericSkeletonLoader(itemCount: 7, itemHeight: 130)
+          : provider.fiscalPeriodsStatus == DataUiStatus.error
+              ? Center(child: Text(provider.fiscalPeriodsError ?? 'Failed to load fiscal periods'))
+              : provider.fiscalPeriodsStatus == DataUiStatus.empty || provider.fiscalPeriodsByCompany.isEmpty
+                  ? _noConfigView()
+                  : provider.fiscalPeriodsStatus == DataUiStatus.initial
+                      ? const SizedBox.shrink()
+                      : _buildFiscalPeriodsView(),
     );
   }
 
@@ -224,7 +234,7 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
                         },
                         icon: Badge(
                           isLabelVisible: const {'Open', 'Closed', 'Locked'}.contains(_statusFilter),
-                          label: Text('1'),
+                          label: const Text('1'),
                           child: Icon(
                             _filterExpansibleController.isExpanded
                                 ? Icons.filter_alt_off_rounded
@@ -345,7 +355,7 @@ class FiscalPeriodListTile extends StatelessWidget {
     final years = provider.fiscalYearsByCompany;
     try {
       final fy = years.firstWhere((e) => e.id == fiscalPeriod.fiscalYearId);
-      return '${DateFormat('dd-MM-yyyy').format(fy.startDate)} to ${DateFormat('dd-MM-yyyy').format(fy.endDate)}';
+      return '${dateFormat('dd-MM-yyyy').format(fy.startDate)} to ${dateFormat('dd-MM-yyyy').format(fy.endDate)}';
     } catch (_) {
       return '';
     }
@@ -456,7 +466,7 @@ class FiscalPeriodListTile extends StatelessWidget {
                       icon: Icons.calendar_today_rounded,
                       child: RichText(
                         text: TextSpan(
-                          text: DateFormat('dd MMM yyyy').format(fiscalPeriod.startDate),
+                          text: dateFormat('dd MMM yyyy').format(fiscalPeriod.startDate),
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -469,7 +479,7 @@ class FiscalPeriodListTile extends StatelessWidget {
                               alignment: PlaceholderAlignment.middle,
                             ),
                             TextSpan(
-                              text: DateFormat('dd MMM yyyy').format(fiscalPeriod.endDate),
+                              text: dateFormat('dd MMM yyyy').format(fiscalPeriod.endDate),
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
@@ -582,7 +592,7 @@ class FiscalPeriodListTile extends StatelessWidget {
   Widget _fiscalPeriodHeader(BuildContext context, DateTime? startDate, DateTime? endDate) {
     return RichText(
       text: TextSpan(
-        text: startDate != null ? DateFormat('dd MMM yyyy').format(startDate) : 'N/A',
+        text: startDate != null ? dateFormat('dd MMM yyyy').format(startDate) : 'N/A',
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
           fontWeight: FontWeight.bold,
         ),
@@ -595,7 +605,7 @@ class FiscalPeriodListTile extends StatelessWidget {
             alignment: PlaceholderAlignment.middle,
           ),
           TextSpan(
-              text: endDate != null ? DateFormat('dd MMM yyyy').format(endDate) : 'N/A',
+              text: endDate != null ? dateFormat('dd MMM yyyy').format(endDate) : 'N/A',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.bold,
               )
@@ -651,7 +661,7 @@ class _DeleteFiscalPeriodDialog extends StatelessWidget {
                 const SizedBox(height: 8),
                 RichText(
                   text: TextSpan(
-                    text: DateFormat('dd MMM yyyy').format(fiscalPeriod.startDate),
+                    text: dateFormat('dd MMM yyyy').format(fiscalPeriod.startDate),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
                     children: [
                       const WidgetSpan(
@@ -662,7 +672,7 @@ class _DeleteFiscalPeriodDialog extends StatelessWidget {
                         alignment: PlaceholderAlignment.middle,
                       ),
                       TextSpan(
-                        text: DateFormat('dd MMM yyyy').format(fiscalPeriod.endDate),
+                        text: dateFormat('dd MMM yyyy').format(fiscalPeriod.endDate),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
                       ),
                     ],

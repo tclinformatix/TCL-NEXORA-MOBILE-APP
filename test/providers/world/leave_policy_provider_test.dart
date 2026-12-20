@@ -14,15 +14,10 @@ void main() {
     await w.attempt(() => p.selectCompany(1));
     await w.attempt(() => p.selectStatus(true));
     await w.attempt(() => p.resetFilters());
-    await w.attempt(() => p.fetchLeavePolicies(force: true));
+    await w.attempt(() => p.fetchLeavePolicies());
     await w.attempt(() => p.handleSearch('a'));
     await w.attempt(() => p.clearSearch());
-    await w.attempt(() => p.goToFirstPage());
-    await w.attempt(() => p.goToPreviousPage());
-    await w.attempt(() => p.goToNextPage());
-    await w.attempt(() => p.goToLastPage());
-    await w.attempt(() => p.jumpToPage(1));
-    await w.attempt(() => p.changePageSize(1));
+    await w.attempt(() => p.list.loadMore());
     await w.attempt(() => p.createPolicy(const {}));
     await w.attempt(() => p.deletePolicy(1));
     await w.attempt(() => p.fetchHistoryById(1, force: true));

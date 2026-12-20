@@ -10,7 +10,7 @@ import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/my_encashment_request_form_modal.dart';
@@ -33,8 +33,6 @@ class MyEncashmentRequestsScreen extends StatefulWidget {
 
 class _MyEncashmentRequestsScreenState
     extends State<MyEncashmentRequestsScreen> {
-  final _jumpController = TextEditingController();
-
   @override
   void initState() {
     super.initState();
@@ -60,7 +58,6 @@ class _MyEncashmentRequestsScreenState
 
   @override
   void dispose() {
-    _jumpController.dispose();
     super.dispose();
   }
 
@@ -104,23 +101,6 @@ class _MyEncashmentRequestsScreenState
     return AppShell(
       currentRoute: AppRoutes.myEncashmentRequests,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.items.isEmpty
-          ? null
-          : PaginationNavigationWidget(
-              currentPage: provider.currentPage ?? 1,
-              totalPages: provider.totalPages ?? 1,
-              pageSize: provider.pageSize,
-              onPageSizeChanged: provider.changePageSize,
-              canGoPrevious: provider.canGoPrevious,
-              canGoNext: provider.canGoNext,
-              onPrevious: provider.goToPreviousPage,
-              onNext: provider.goToNextPage,
-              onFirst: provider.goToFirstPage,
-              onLast: provider.goToLastPage,
-              jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == DataUiStatus.loading,
-              jumpController: _jumpController,
-            ),
       floatingActionButton: _buildFab(provider),
       child: Builder(
         builder: (context) {
@@ -130,38 +110,41 @@ class _MyEncashmentRequestsScreenState
               ?.canEncash;
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: CustomScrollView(
-              slivers: [
-                CustomSliverAppBar(
-                  floating: true,
-                  pinned: true,
-                  title: 'My Encashment Requests',
-                  actions: [
-                    IconButton(
-                      tooltip: 'Encashment Summary',
-                      onPressed: _openSummaryDialog,
-                      icon: Icon(
-                        Icons.account_balance_wallet_outlined,
-                        color: canEncash == null
-                            ? null
-                            : canEncash
-                            ? Colors.green
-                            : Colors.orange,
+            child: InfiniteScroll(
+              list: provider.list,
+              child: CustomScrollView(
+                slivers: [
+                  CustomSliverAppBar(
+                    floating: true,
+                    pinned: true,
+                    title: 'My Encashment Requests',
+                    actions: [
+                      IconButton(
+                        tooltip: 'Encashment Summary',
+                        onPressed: _openSummaryDialog,
+                        icon: Icon(
+                          Icons.account_balance_wallet_outlined,
+                          color: canEncash == null
+                              ? null
+                              : canEncash
+                              ? Colors.green
+                              : Colors.orange,
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: 'Filters',
-                      onPressed: () => Scaffold.of(context).openEndDrawer(),
-                      icon: Badge(
-                        isLabelVisible: provider.activeFilterCount > 0,
-                        label: Text('${provider.activeFilterCount}'),
-                        child: const Icon(Icons.filter_alt_rounded),
+                      IconButton(
+                        tooltip: 'Filters',
+                        onPressed: () => Scaffold.of(context).openEndDrawer(),
+                        icon: Badge(
+                          isLabelVisible: provider.activeFilterCount > 0,
+                          label: Text('${provider.activeFilterCount}'),
+                          child: const Icon(Icons.filter_alt_rounded),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                ..._buildBody(provider),
-              ],
+                    ],
+                  ),
+                  ..._buildBody(provider),
+                ],
+              ),
             ),
           );
         },
@@ -231,7 +214,7 @@ class _MyEncashmentRequestsScreenState
         builder: (dialogContext, provider, _) => Dialog(
           elevation: 0,
           constraints: BoxConstraints(
-            maxWidth: (MediaQuery.of(context).size.width * 0.9).clamp(300, 640),
+            maxWidth: (MediaQuery.sizeOf(context).width * 0.9).clamp(300, 640),
           ),
           insetPadding: const EdgeInsets.all(16),
           child: SingleChildScrollView(
@@ -365,18 +348,23 @@ class _MyEncashmentRequestsScreenState
         ];
       case DataUiStatus.loaded:
         return [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(0, 4, 0, 88),
-            sliver: SliverList.builder(
-              itemCount: provider.items.length,
-              itemBuilder: (context, index) {
-                final request = provider.items[index];
-                return MyEncashmentListCard(
-                  request: request,
-                  onTap: () => _openDetails(request.id),
-                );
-              },
-            ),
+          SliverMainAxisGroup(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(0, 4, 0, 0),
+                sliver: SliverList.builder(
+                  itemCount: provider.items.length,
+                  itemBuilder: (context, index) {
+                    final request = provider.items[index];
+                    return MyEncashmentListCard(
+                      request: request,
+                      onTap: () => _openDetails(request.id),
+                    );
+                  },
+                ),
+              ),
+              PagedListFooter(list: provider.list),
+            ],
           ),
         ];
     }

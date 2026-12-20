@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/cards/info_cards.dart';
 
@@ -11,6 +10,7 @@ import '../../../widgets/general/show_toast_message.dart';
 import '../../payroll/utils/payroll_cheque_leaf_picker.dart';
 import '../../payroll/utils/payroll_cheque_leaves.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
+import '../../../utils/date_formats.dart';
 
 enum SalaryAdvancePaymentMethod { bank, cash, cheque }
 
@@ -34,7 +34,7 @@ extension SalaryAdvancePaymentMethodX on SalaryAdvancePaymentMethod {
   };
 }
 
-String _formatDate(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
+String _formatDate(DateTime date) => dateFormat('yyyy-MM-dd').format(date);
 
 /// The state of a disbursement form's payment half — date, reference, method,
 /// the account / cheque-book choices and remarks — shared by the bulk modal

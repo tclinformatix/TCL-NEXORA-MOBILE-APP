@@ -85,6 +85,22 @@ class BackendConfig {
   static bool isPresignedUrl(Uri url) => url.query.contains('X-Amz-Signature=');
 }
 
+/// How long a request may take before it counts as failed.
+abstract final class HttpTimeouts {
+  static const connect = Duration(seconds: 15);
+  static const send = Duration(seconds: 120);
+
+  /// The longest silence from the server while it answers.
+  static const receive = Duration(seconds: 60);
+
+  /// For a write, and for a file the server builds first (a report): giving up
+  /// on one the server is still working on invites doing it twice.
+  static const receiveSlow = Duration(minutes: 5);
+
+  /// For files going up.
+  static const sendFiles = Duration(minutes: 10);
+}
+
 /// ApiService class for making HTTP requests to the API.
 class ApiService {
   static String get baseUrl => BackendConfig.apiBaseUrl(BackendSource.hrm);
@@ -104,6 +120,9 @@ class ApiService {
         _dio = dio ?? Dio(
           BaseOptions(
             baseUrl: baseUrl,
+            connectTimeout: HttpTimeouts.connect,
+            sendTimeout: HttpTimeouts.send,
+            receiveTimeout: HttpTimeouts.receive,
             validateStatus: (_) => true,
             headers: const {
               'Content-Type': 'application/json',
@@ -118,7 +137,10 @@ class ApiService {
       device: device,
       refreshAdapter: dio?.httpClientAdapter,
     );
-    _dio.interceptors.add(_authInterceptor);
+    _dio.interceptors
+      ..add(_authInterceptor)
+      ..add(_TimeoutInterceptor())
+      ..add(_RetryInterceptor(_dio));
   }
 
   /// Gets a new access token now, rather than at the next 401. The refresh
@@ -126,7 +148,7 @@ class ApiService {
   /// changed while signed in reaches it. False when it could not be done; the
   /// session is left as it is.
   Future<bool> refreshSession() async =>
-      await _authInterceptor.refreshTokens() != null;
+      (await _authInterceptor.refreshTokens()).tokens != null;
 
   Dio get dio => _dio;
 
@@ -154,12 +176,14 @@ class ApiService {
       Map<String, dynamic>? queryParams,
       bool requiresAuth = false,
       BackendSource? backend,
+      CancelToken? cancelToken,
   }) async {
     try {
       log(endpoint, name: "ApiService.${backend != null ? '${backend.name}.' : ''}POST");
       return await _dio.post(
         endpoint,
         queryParameters: queryParams,
+        cancelToken: cancelToken,
         data: data,
         options: Options(
           extra: {
@@ -181,12 +205,14 @@ class ApiService {
       Map<String, dynamic>? queryParams,
       bool requiresAuth = true,
       BackendSource? backend,
+      CancelToken? cancelToken,
   }) async {
     try {
       log("Endpoint: $endpoint\nQuery Parameters: $queryParams", name: "ApiService.${backend != null ? '${backend.name}.' : ''}GET");
       return await _dio.get(
         endpoint,
         queryParameters: queryParams,
+        cancelToken: cancelToken,
         options: Options(
           extra: {
             'requiresAuth': requiresAuth,
@@ -206,6 +232,7 @@ class ApiService {
       Map<String, dynamic>? queryParams,
       bool requiresAuth = true,
       BackendSource? backend,
+      CancelToken? cancelToken,
     }
   ) async {
     try {
@@ -213,6 +240,7 @@ class ApiService {
       return await _dio.put(
         endpoint,
         queryParameters: queryParams,
+        cancelToken: cancelToken,
         data: data,
         options: Options(
           extra: {
@@ -233,6 +261,7 @@ class ApiService {
       Map<String, dynamic>? queryParams,
       bool requiresAuth = true,
       BackendSource? backend,
+      CancelToken? cancelToken,
     }
   ) async {
     try {
@@ -240,6 +269,7 @@ class ApiService {
       return await _dio.patch(
         endpoint,
         queryParameters: queryParams,
+        cancelToken: cancelToken,
         data: data,
         options: Options(
           extra: {
@@ -260,6 +290,7 @@ class ApiService {
       Map<String, dynamic>? queryParams,
       bool requiresAuth = true,
       BackendSource? backend,
+      CancelToken? cancelToken,
     }
   ) async {
     try {
@@ -267,6 +298,7 @@ class ApiService {
       return await _dio.delete(
         endpoint,
         queryParameters: queryParams,
+        cancelToken: cancelToken,
         options: Options(
           extra: {
             'requiresAuth': requiresAuth,
@@ -319,6 +351,64 @@ class ApiService {
   }
 }
 
+/// Gives the requests that rightly take long the time they need. A request that
+/// names its own timeout keeps it.
+class _TimeoutInterceptor extends Interceptor {
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    // Dio.download asks for a stream, whatever its caller named.
+    final slow =
+        options.method != 'GET' ||
+        options.responseType == ResponseType.stream ||
+        options.responseType == ResponseType.bytes;
+    if (slow && options.receiveTimeout == HttpTimeouts.receive) {
+      options.receiveTimeout = HttpTimeouts.receiveSlow;
+    }
+    if (options.data is FormData && options.sendTimeout == HttpTimeouts.send) {
+      options.sendTimeout = HttpTimeouts.sendFiles;
+    }
+    handler.next(options);
+  }
+}
+
+/// Asks once more when the server could not be reached: a phone changing
+/// networks drops a connection that the next attempt gets. Only a GET, which
+/// changes nothing if the first one did arrive.
+class _RetryInterceptor extends Interceptor {
+  _RetryInterceptor(this._dio);
+
+  static const _pause = Duration(milliseconds: 300);
+  static const _retried = '__connectionRetried';
+
+  final Dio _dio;
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) async {
+    final options = err.requestOptions;
+    final unreachable =
+        err.type == DioExceptionType.connectionError ||
+        err.type == DioExceptionType.connectionTimeout;
+    if (!unreachable ||
+        options.method != 'GET' ||
+        options.extra[_retried] == true) {
+      handler.next(err);
+      return;
+    }
+    options.extra[_retried] = true;
+    await Future<void>.delayed(_pause);
+    try {
+      handler.resolve(await _dio.fetch<dynamic>(options));
+    } on DioException catch (again) {
+      handler.next(again);
+    }
+  }
+}
+
+/// What came of asking for new tokens. [refused] means the session is over; no
+/// tokens and not refused means it could not be told (no network, a server
+/// error), and the session stays.
+typedef _Refresh = ({AuthTokens? tokens, bool refused});
+
 class _AuthInterceptor extends Interceptor {
   final Dio _dio;
   final AuthStorage _authStorage;
@@ -326,7 +416,7 @@ class _AuthInterceptor extends Interceptor {
   final DeviceRegistration? _device;
   final HttpClientAdapter? _refreshAdapter;
   final Lock _refreshLock = Lock();
-  Future<AuthTokens?>? _refreshing;
+  Future<_Refresh>? _refreshing;
 
   _AuthInterceptor({
     required Dio dio,
@@ -380,9 +470,9 @@ class _AuthInterceptor extends Interceptor {
     }
 
     try {
-      final tokens = await refreshTokens();
+      final (:tokens, :refused) = await refreshTokens();
       if (tokens == null) {
-        await _logout();
+        if (refused) await _logout();
         handler.next(response);
         return;
       }
@@ -398,8 +488,8 @@ class _AuthInterceptor extends Interceptor {
     }
   }
 
-  Future<AuthTokens?> refreshTokens() async {
-    late Future<AuthTokens?> refreshFuture;
+  Future<_Refresh> refreshTokens() async {
+    late Future<_Refresh> refreshFuture;
 
     await _refreshLock.synchronized(() async {
       if (_refreshing != null) {
@@ -407,7 +497,7 @@ class _AuthInterceptor extends Interceptor {
         return;
       }
 
-      final completer = Completer<AuthTokens?>();
+      final completer = Completer<_Refresh>();
       _refreshing = completer.future;
       refreshFuture = completer.future;
       unawaited(_doRefresh(completer));
@@ -416,17 +506,22 @@ class _AuthInterceptor extends Interceptor {
     return await refreshFuture;
   }
 
-  Future<void> _doRefresh(Completer<AuthTokens?> completer) async {
+  Future<void> _doRefresh(Completer<_Refresh> completer) async {
+    const unknown = (tokens: null, refused: false);
+    const refused = (tokens: null, refused: true);
     try {
-      final refreshToken = await _authStorage.readRefreshToken();
+      final refreshToken = await _authStorage.readRefreshTokenOrThrow();
       if (refreshToken == null || refreshToken.isEmpty) {
-        completer.complete(null);
+        completer.complete(refused);
         return;
       }
 
       final refreshDio = Dio(
         BaseOptions(
           baseUrl: ApiService.baseUrl,
+          connectTimeout: HttpTimeouts.connect,
+          sendTimeout: HttpTimeouts.send,
+          receiveTimeout: HttpTimeouts.receive,
           validateStatus: (_) => true,
           headers: const {
             'Content-Type': 'application/json',
@@ -455,24 +550,26 @@ class _AuthInterceptor extends Interceptor {
         final newRefresh = (data['refresh'] as String?) ?? refreshToken;
 
         if (access == null || access.isEmpty) {
-          completer.complete(null);
+          completer.complete(unknown);
           return;
         }
 
         final tokens = AuthTokens(access: access, refresh: newRefresh);
         await _authStorage.saveTokens(tokens);
         _device?.confirmed(device);
-        completer.complete(tokens);
+        completer.complete((tokens: tokens, refused: false));
         return;
       }
 
-      completer.complete(null);
+      completer.complete(
+        const {400, 401, 403}.contains(res.statusCode) ? refused : unknown,
+      );
     } on DioException catch (e) {
       customDebugPrint('Token refresh failed: ${e.response?.statusCode} ${e.response?.data}');
-      completer.complete(null);
+      completer.complete(unknown);
     } catch (e) {
       customDebugPrint('Token refresh error: $e');
-      completer.complete(null);
+      completer.complete(unknown);
     } finally {
       _refreshing = null;
     }

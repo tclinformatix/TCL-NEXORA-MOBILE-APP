@@ -88,6 +88,7 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
           }
         } catch (_) {}
       }
+      if (!mounted) return;
 
       _hydrateInitialSelections(provider);
 
@@ -335,7 +336,7 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
       child: Padding(
         padding: EdgeInsetsGeometry.only(
           left: 16, right: 16, top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom,
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: Form(
           key: _formKey,

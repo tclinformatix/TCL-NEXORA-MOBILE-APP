@@ -57,6 +57,7 @@ class _Api extends Fake implements ApiService {
     Map<String, dynamic>? queryParams,
     bool requiresAuth = false,
     BackendSource? backend,
+    CancelToken? cancelToken,
   }) async {
     requests.add(endpoint);
     await gate?.future;

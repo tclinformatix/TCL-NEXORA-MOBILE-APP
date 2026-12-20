@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/payroll_breakdown_models.dart';
 import '../../theme/app_theme.dart';
 import '../general/chips.dart';
+import '../../utils/date_formats.dart';
 
 final _amountFormat = NumberFormat('#,##0.00');
 
@@ -301,7 +302,7 @@ class _LedgerCard extends StatelessWidget {
                         GenericChip(
                           label:
                               'Disbursed: '
-                              '${DateFormat('dd MMM yyyy').format(payment.paymentDate!.toLocal())}',
+                              '${dateFormat('dd MMM yyyy').format(payment.paymentDate!.toLocal())}',
                           color: Colors.blueGrey,
                         ),
                     ],

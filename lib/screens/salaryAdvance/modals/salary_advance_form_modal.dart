@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/widgets/cards/info_cards.dart';
 import 'package:provider/provider.dart';
 
@@ -20,6 +19,7 @@ import '../../../widgets/general/show_toast_message.dart';
 import '../utils/early_payout_prefill.dart';
 import '../utils/salary_advance_headroom_widgets.dart';
 import '../utils/salary_advance_utils.dart';
+import '../../../utils/date_formats.dart';
 
 // ── Salary Advance Form Modal (create + edit) ───────────────────────────────
 
@@ -160,7 +160,7 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
     if (mounted) setState(() {});
   }
 
-  static String _dateParam(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+  static String _dateParam(DateTime d) => dateFormat('yyyy-MM-dd').format(d);
 
   /// `5000.00` → `5000`, `5000.50` → `5000.5`, so the edit field doesn't open
   /// with noise the user didn't type.
@@ -494,7 +494,7 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
         ),
         child: CustomScrollView(
           slivers: [

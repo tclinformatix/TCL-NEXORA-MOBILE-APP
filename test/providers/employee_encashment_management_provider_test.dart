@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:toastification/toastification.dart';
@@ -133,6 +134,7 @@ class _FakeRepository implements EmployeeEncashmentManagementRepository {
     int? page,
     int pageSize = 20,
     String? search,
+    CancelToken? cancelToken,
   }) async {
     listCalls.add({
       'companyId': companyId,
@@ -188,7 +190,6 @@ void main() {
       expect(repository.employeeCalls.single['companyId'], 1);
       expect(provider.listStatus, DataUiStatus.loaded);
       expect(provider.items.single.id, 6);
-      expect(provider.totalPages, 3);
       // company_id is always sent; nothing else narrows the first load.
       expect(repository.listCalls.single, {
         'companyId': 1,
@@ -196,7 +197,7 @@ void main() {
         'status': null,
         'year': null,
         'page': 1,
-        'pageSize': 20,
+        'pageSize': 30,
         'search': null,
       });
       expect(provider.hasActiveFilters, isFalse);
@@ -250,7 +251,7 @@ void main() {
     'employee, status and year filters each reload the list from page 1',
     () async {
       await provider.fetchUtils();
-      await provider.goToNextPage();
+      await provider.list.loadMore();
 
       await provider.selectEmployee('TCL1A');
       expect(repository.listCalls.last['employeeId'], 'TCL1A');
@@ -301,7 +302,7 @@ void main() {
   });
 
   test(
-    'resetFilters returns to the first company and clears everything but the page size',
+    'resetFilters returns to the first company and clears everything',
     () async {
       await provider.fetchUtils();
       await provider.selectCompany(2);
@@ -309,7 +310,6 @@ void main() {
       await provider.selectStatus('Draft');
       await provider.selectYear(2025);
       await provider.handleSearch('x');
-      await provider.changePageSize(50);
 
       await provider.resetFilters();
 
@@ -321,29 +321,20 @@ void main() {
         'status': null,
         'year': null,
         'page': 1,
-        'pageSize': 50,
+        'pageSize': 30,
         'search': null,
       });
     },
   );
 
-  test('pagination moves between pages and respects the bounds', () async {
+  test('the next page keeps the filters', () async {
     await provider.fetchUtils();
+    await provider.selectStatus('Draft');
 
-    await provider.goToNextPage();
+    await provider.list.loadMore();
+
     expect(repository.listCalls.last['page'], 2);
-
-    await provider.goToLastPage();
-    expect(repository.listCalls.last['page'], 3);
-    expect(provider.canGoNext, isFalse);
-
-    final callsBefore = repository.listCalls.length;
-    await provider.goToNextPage();
-    await provider.jumpToPage(9);
-    expect(repository.listCalls.length, callsBefore);
-
-    await provider.goToPreviousPage();
-    expect(repository.listCalls.last['page'], 2);
+    expect(repository.listCalls.last['status'], 'Draft');
   });
 
   test(

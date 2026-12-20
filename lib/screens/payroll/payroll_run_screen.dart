@@ -15,6 +15,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../widgets/filters/company_filter_dropdown.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
@@ -311,7 +312,6 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<PayrollRunProvider>();
-    final status = provider.listStatus;
     final can = provider.permissions;
     final ready =
         provider.hasViewPermission && provider.selectedCompany != null;
@@ -320,98 +320,92 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
       currentRoute: AppRoutes.payrollRun,
       endDrawer: _buildFilters(),
       floatingActionButton: _buildFab(provider),
-      bottomNavBar: provider.runs.isNotEmpty
-          ? PayrollPageBar(
-              currentPage: provider.currentPage,
-              totalPages: provider.totalPages,
-              pageSize: provider.pageSize,
-              isLoading: status == DataUiStatus.loading,
-              onGoToPage: provider.goToPage,
-              onPageSizeChanged: provider.changePageSize,
-            )
-          : null,
       child: Builder(
         builder: (context) => RefreshIndicator(
           onRefresh: _refresh,
-          child: CustomScrollView(
-            key: const PageStorageKey('payroll_run_list'),
-            slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                title: 'Payroll Runs',
-                subtitle: provider.selectedCompany?.name,
-                actions: [
-                  if (ready) ...[
-                    IconButton(
-                      tooltip: 'Payroll pipeline',
-                      onPressed: _openPipeline,
-                      icon: Badge(
-                        isLabelVisible: provider.selectedStatus != null,
-                        smallSize: 8,
-                        child: const Icon(Icons.account_tree_outlined),
-                      ),
-                    ),
-                    PopupMenuButton<_RunMenu>(
-                      // The cost centres' warning count is on the menu, as
-                      // it was on the icon that used to sit beside it.
-                      icon: Badge(
-                        isLabelVisible: provider.unassignedCostCenterCount > 0,
-                        smallSize: 8,
-                        child: const Icon(Icons.more_vert_rounded),
-                      ),
-                      onSelected: (item) => switch (item) {
-                        _RunMenu.costCenters => _openCostCenters(),
-                        _RunMenu.simulate => _openSimulate(),
-                        _RunMenu.exportPayPeriod => _sheet<void>(
-                          const PayrollRunPayPeriodExportModal(),
+          child: InfiniteScroll(
+            list: provider.list,
+            child: CustomScrollView(
+              key: const PageStorageKey('payroll_run_list'),
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: 'Payroll Runs',
+                  subtitle: provider.selectedCompany?.name,
+                  actions: [
+                    if (ready) ...[
+                      IconButton(
+                        tooltip: 'Payroll pipeline',
+                        onPressed: _openPipeline,
+                        icon: Badge(
+                          isLabelVisible: provider.selectedStatus != null,
+                          smallSize: 8,
+                          child: const Icon(Icons.account_tree_outlined),
                         ),
-                      },
-                      itemBuilder: (context) => [
-                        PopupMenuItem(
-                          value: _RunMenu.costCenters,
-                          child: Row(
-                            spacing: 8,
-                            children: [
-                              const Text('Employee Cost Centres'),
-                              if (provider.unassignedCostCenterCount > 0)
-                                Badge(
-                                  label: Text(
-                                    '${provider.unassignedCostCenterCount}',
+                      ),
+                      PopupMenuButton<_RunMenu>(
+                        // The cost centres' warning count is on the menu, as
+                        // it was on the icon that used to sit beside it.
+                        icon: Badge(
+                          isLabelVisible:
+                              provider.unassignedCostCenterCount > 0,
+                          smallSize: 8,
+                          child: const Icon(Icons.more_vert_rounded),
+                        ),
+                        onSelected: (item) => switch (item) {
+                          _RunMenu.costCenters => _openCostCenters(),
+                          _RunMenu.simulate => _openSimulate(),
+                          _RunMenu.exportPayPeriod => _sheet<void>(
+                            const PayrollRunPayPeriodExportModal(),
+                          ),
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: _RunMenu.costCenters,
+                            child: Row(
+                              spacing: 8,
+                              children: [
+                                const Text('Employee Cost Centres'),
+                                if (provider.unassignedCostCenterCount > 0)
+                                  Badge(
+                                    label: Text(
+                                      '${provider.unassignedCostCenterCount}',
+                                    ),
                                   ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        if (can.simulate)
-                          const PopupMenuItem(
-                            value: _RunMenu.simulate,
-                            child: Text('Simulate Payroll'),
-                          ),
-                        if (can.canExport)
-                          const PopupMenuItem(
-                            value: _RunMenu.exportPayPeriod,
-                            child: Text('Export by Pay Period'),
-                          ),
-                      ],
-                    ),
+                          if (can.simulate)
+                            const PopupMenuItem(
+                              value: _RunMenu.simulate,
+                              child: Text('Simulate Payroll'),
+                            ),
+                          if (can.canExport)
+                            const PopupMenuItem(
+                              value: _RunMenu.exportPayPeriod,
+                              child: Text('Export by Pay Period'),
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
-                ],
-                appBarBottomWidget: PreferredSize(
-                  preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      left: 16,
-                      right: 16,
-                      bottom: 8,
-                      top: 6,
+                  appBarBottomWidget: PreferredSize(
+                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                    child: Padding(
+                      padding: const EdgeInsets.only(
+                        left: 16,
+                        right: 16,
+                        bottom: 8,
+                        top: 6,
+                      ),
+                      child: _searchField(context, provider),
                     ),
-                    child: _searchField(context, provider),
                   ),
                 ),
-              ),
-              ..._statusSlivers(provider),
-            ],
+                ..._statusSlivers(provider),
+              ],
+            ),
           ),
         ),
       ),
@@ -598,26 +592,24 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
     }
     return [
       ?alert,
-      SliverPadding(
-        padding: const EdgeInsets.only(bottom: 72),
-        sliver: SliverList.builder(
-          itemCount: provider.runs.length,
-          itemBuilder: (context, index) {
-            final run = provider.runs[index];
-            return PayrollRunListCard(
-              run: run,
-              onTap: () => _openRun(run.id),
-              onDelete: can.delete && run.canDelete
-                  ? () => _confirmDelete(run)
-                  : null,
-              onViewHistory: can.auditView ? () => _openHistoryById(run) : null,
-              onDisburse: can.canPay && run.isApproved
-                  ? () => _openDisbursement(run)
-                  : null,
-            );
-          },
-        ),
+      SliverList.builder(
+        itemCount: provider.runs.length,
+        itemBuilder: (context, index) {
+          final run = provider.runs[index];
+          return PayrollRunListCard(
+            run: run,
+            onTap: () => _openRun(run.id),
+            onDelete: can.delete && run.canDelete
+                ? () => _confirmDelete(run)
+                : null,
+            onViewHistory: can.auditView ? () => _openHistoryById(run) : null,
+            onDisburse: can.canPay && run.isApproved
+                ? () => _openDisbursement(run)
+                : null,
+          );
+        },
       ),
+      PagedListFooter(list: provider.list),
     ];
   }
 

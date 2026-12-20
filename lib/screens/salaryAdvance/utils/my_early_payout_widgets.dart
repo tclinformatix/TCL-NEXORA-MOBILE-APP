@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../models/salaryAdvance/my_early_payout_models.dart';
@@ -8,6 +7,7 @@ import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/text_item_display_widgets.dart';
 import '../../../widgets/sections/payroll_breakdown_view.dart';
 import 'salary_advance_utils.dart';
+import '../../../utils/date_formats.dart';
 
 // Building blocks of the My Early Payouts feature: the date-time formatter, the
 // list card and the two message slivers both of its screens use.
@@ -15,7 +15,7 @@ import 'salary_advance_utils.dart';
 /// "08 Sep 2026, 03:16 PM", or an em dash for no date.
 String formatEarlyPayoutDateTime(DateTime? date) => date == null
     ? '—'
-    : DateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
+    : dateFormat('dd MMM yyyy, hh:mm a').format(date.toLocal());
 
 /// "November 2026 • payout test 4" — whichever of the two is known.
 Widget earlyPayoutRunDisplay({
@@ -100,7 +100,7 @@ class EarlyPayoutAutoClosedNotice extends StatelessWidget {
     final at = details.autoClosedAt;
     final when = at == null
         ? ''
-        : ' on ${DateFormat('dd MMM yyyy').format(at.toLocal())}';
+        : ' on ${dateFormat('dd MMM yyyy').format(at.toLocal())}';
     final outcome = paid
         ? 'It is marked paid; no further payout is needed.'
         : 'There is nothing left to collect, so it was cancelled.';

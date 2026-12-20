@@ -11,6 +11,7 @@ import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/general/show_toast_message.dart';
 import '../utils/company_group_utils.dart';
+import '../../../utils/decode_size.dart';
 
 /// Create and edit form for a company group. It validates locally and pops a
 /// [CompanyGroupFormData]; the caller sends it (`createCompanyGroup` /
@@ -189,7 +190,7 @@ class _CompanyGroupFormModalState extends State<CompanyGroupFormModal> {
           left: 16,
           right: 16,
           top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
         ),
         child: CustomScrollView(
           slivers: [
@@ -366,13 +367,18 @@ class _AssetTile extends StatelessWidget {
 
     final Widget preview;
     if (pickedBytes != null) {
-      preview = Image.memory(pickedBytes!, fit: BoxFit.contain);
+      preview = Image.memory(
+        pickedBytes!,
+        cacheHeight: DecodeSize.of(context, 80),
+        fit: BoxFit.contain,
+      );
     } else if (_hasPicked) {
       // Picked, but the bytes could not be read for a preview.
       preview = const Icon(Icons.image_rounded, size: 32);
     } else if (stored != null) {
       preview = CachedNetworkImage(
         imageUrl: stored,
+        memCacheHeight: DecodeSize.of(context, 80),
         fit: BoxFit.contain,
         placeholder: (_, _) => const SizedBox.shrink(),
         errorWidget: (_, _, _) => const Icon(Icons.broken_image_outlined),

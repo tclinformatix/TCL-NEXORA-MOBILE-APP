@@ -18,20 +18,20 @@ const double selectionModeLeadingInset = 16;
 class SelectionModeBar extends StatelessWidget {
   final int selectedCount;
   final int selectableCount;
+
+  /// Whether everything selectable is ticked. Pass it when ticks can be on rows
+  /// outside the list shown, where comparing the two counts proves nothing.
+  final bool? allSelected;
   final VoidCallback onToggleSelectAll;
   final VoidCallback onCancel;
-
-  /// Set when Select All covers only some rows (those matching a search), so
-  /// the counts alone can't say whether they are all ticked.
-  final bool? allSelected;
 
   const SelectionModeBar({
     super.key,
     required this.selectedCount,
     required this.selectableCount,
+    this.allSelected,
     required this.onToggleSelectAll,
     required this.onCancel,
-    this.allSelected,
   });
 
   @override

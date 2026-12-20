@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../models/salary/salary_type_common_models.dart';
 import '../../../theme/app_theme.dart';
+import '../../../utils/date_formats.dart';
+import '../../../utils/number_text.dart';
 
 /// Helpers shared by the Salary Allowance Type and Salary Deduction Type
 /// screens.
@@ -15,13 +17,8 @@ String formatSalaryTypeAmount(double amount) => _amountFormat.format(amount);
 
 /// `"40%"` / `"12.5%"`: a percentage keeps at most two decimals and drops
 /// trailing zeros.
-String formatSalaryTypePercentage(double value) {
-  final text = value.toStringAsFixed(2);
-  final trimmed = text.contains('.')
-      ? text.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '')
-      : text;
-  return '$trimmed%';
-}
+String formatSalaryTypePercentage(double value) =>
+    '${trimTrailingZeros(value)}%';
 
 /// A default amount as the type's calculation says it is read: a rate for a
 /// percentage type, taka for a fixed one.
@@ -35,7 +32,7 @@ String salaryTypeAmountText(double value) => value.toStringAsFixed(2);
 
 String formatSalaryTypeDateTime(DateTime? dt) {
   if (dt == null) return '—';
-  return DateFormat('MMM dd, yyyy  hh:mm a').format(dt.toLocal());
+  return dateFormat('MMM dd, yyyy  hh:mm a').format(dt.toLocal());
 }
 
 Color salaryTypeStatusColor(bool isActive) =>

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:file_picker/file_picker.dart';
 
 import '../../models/audit_history_models.dart';
@@ -86,6 +87,7 @@ class EmployeeTerminationRepository extends OffboardingRepositoryBase
     String? search,
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
+    CancelToken? cancelToken,
   }) async {
     return TerminationListResponse.fromJson(
       await getJson(
@@ -105,6 +107,7 @@ class EmployeeTerminationRepository extends OffboardingRepositoryBase
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch terminations',
+        cancelToken: cancelToken,
       ),
     );
   }

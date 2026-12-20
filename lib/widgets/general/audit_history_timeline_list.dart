@@ -92,10 +92,30 @@ class AuditHistoryTimelineList extends StatelessWidget {
 /// The field-level changes of one audit entry: field, old value and new value,
 /// in a tinted box with a divider between changes. Shared so that any list of
 /// changes reads the same as the audit history.
-class AuditHistoryChangesTable extends StatelessWidget {
+class AuditHistoryChangesTable extends StatefulWidget {
   final List<AuditHistoryChange> changes;
 
   const AuditHistoryChangesTable({super.key, required this.changes});
+
+  @override
+  State<AuditHistoryChangesTable> createState() =>
+      _AuditHistoryChangesTableState();
+}
+
+class _AuditHistoryChangesTableState extends State<AuditHistoryChangesTable> {
+  /// Values already looked at: indented JSON, or null when not an object, a
+  /// list or a literal. Kept so that a rebuild does not decode them again.
+  final Map<String, String?> _prettyValues = {};
+
+  String? _prettyJson(String value) => _prettyValues.putIfAbsent(value, () {
+    try {
+      final decoded = jsonDecode(value);
+      if (decoded is String || decoded is num) return null;
+      return const JsonEncoder.withIndent('   ').convert(decoded);
+    } on FormatException {
+      return null;
+    }
+  });
 
   Widget _valueDisplay({
     required String label,
@@ -103,11 +123,8 @@ class AuditHistoryChangesTable extends StatelessWidget {
     required TextStyle labelStyle,
     required TextStyle valueStyle,
   }) {
-    try {
-      final decodedJson = jsonDecode(unformattedValue);
-      if (decodedJson is String || decodedJson is num) throw Exception();
-      final formattedValue = const JsonEncoder.withIndent("   ").convert(decodedJson);
-
+    final formattedValue = _prettyJson(unformattedValue);
+    if (formattedValue != null) {
       return LabelValueText(
         label: '$label: ',
         textStyle: labelStyle.copyWith(
@@ -133,15 +150,13 @@ class AuditHistoryChangesTable extends StatelessWidget {
           ),
         ),
       );
-
-    } catch (e) {
-      return TitleValueText(
-        title: '$label: ',
-        value: unformattedValue,
-        style: labelStyle,
-        valueStyle: valueStyle,
-      );
     }
+    return TitleValueText(
+      title: '$label: ',
+      value: unformattedValue,
+      style: labelStyle,
+      valueStyle: valueStyle,
+    );
   }
 
   Widget _changeItem(BuildContext context, AuditHistoryChange c) {
@@ -189,6 +204,7 @@ class AuditHistoryChangesTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final changes = widget.changes;
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 4),

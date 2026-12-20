@@ -6,6 +6,7 @@ import '../../providers/payrollProviders/payroll_disbursement_details_provider.d
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
+import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_bottom_sheet.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
@@ -125,7 +126,8 @@ class _PayrollToPayTabState extends State<PayrollToPayTab>
   }
 
   Widget? _buildFab(PayrollDisbursementDetailsProvider provider) {
-    if (provider.run == null || provider.toPay.isLoading) return null;
+    if (provider.run == null || provider.toPay.status == DataUiStatus.loading)
+      return null;
 
     if (provider.isSelectionMode) {
       final none = !provider.hasSelection;
@@ -225,101 +227,93 @@ class _PayrollToPayTabState extends State<PayrollToPayTab>
     final provider = context.watch<PayrollDisbursementDetailsProvider>();
     final list = provider.toPay;
     final status = list.status;
-    final filtered = list.search.isNotEmpty || provider.toPayFilterCount > 0;
+    final filtered =
+        provider.toPaySearch.isNotEmpty || provider.toPayFilterCount > 0;
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: Colors.transparent,
-      bottomNavigationBar: list.items.isNotEmpty
-          ? PayrollPageBar(
-              currentPage: list.currentPage,
-              totalPages: list.totalPages,
-              pageSize: list.pageSize,
-              isLoading: list.isLoading,
-              onGoToPage: provider.toPayGoTo,
-              onPageSizeChanged: provider.toPayChangePageSize,
-            )
-          : null,
       floatingActionButton: _buildFab(provider),
       body: RefreshIndicator(
         onRefresh: provider.refreshAfterChange,
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: PayrollSearchBar(
-                hint: 'Search name, ID or location...',
-                initialText: list.search,
-                onSearch: provider.searchToPay,
-                onFilter: _openFilters,
-                filterCount: provider.toPayFilterCount,
-                filterTooltip: 'Who is owed filters',
-              ),
-            ),
-            if (provider.emergency != null && !provider.isSelectionMode)
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                sliver: SliverToBoxAdapter(
-                  child: PayrollEmergencyBanner(records: provider.emergency!),
+        child: InfiniteScroll(
+          list: list,
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: PayrollSearchBar(
+                  hint: 'Search name, ID or location...',
+                  initialText: provider.toPaySearch,
+                  onSearch: provider.searchToPay,
+                  onFilter: _openFilters,
+                  filterCount: provider.toPayFilterCount,
+                  filterTooltip: 'Who is owed filters',
                 ),
               ),
-            if (provider.isSelectionMode) ...[
-              SliverToBoxAdapter(
-                child: SelectionModeBar(
-                  selectedCount: provider.selectedCount,
-                  selectableCount: list.count,
-                  onToggleSelectAll: provider.toggleSelectAllMatching,
-                  onCancel: provider.endSelection,
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    selectionModeLeadingInset,
-                    0,
-                    16,
-                    4,
+              if (provider.emergency != null && !provider.isSelectionMode)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  sliver: SliverToBoxAdapter(
+                    child: PayrollEmergencyBanner(records: provider.emergency!),
                   ),
-                  child: provider.selectingAll
-                      ? const LinearProgressIndicator(minHeight: 2)
-                      : Text(
-                          '${payrollMoney(provider.selectedOutstanding)} owed '
-                          'to the ticked people'
-                          '${provider.allMatchingSelected ? ' — everyone matching' : ''}',
-                          style: Theme.of(context).textTheme.labelLarge,
-                        ),
                 ),
-              ),
-            ],
-            if (status == DataUiStatus.initial ||
-                status == DataUiStatus.loading)
-              const SliverFillRemaining(
-                child: GenericSkeletonLoader(itemCount: 5, itemHeight: 140),
-              )
-            else if (status == DataUiStatus.error)
-              PayrollListMessage(
-                icon: Icons.error_outline_rounded,
-                title: 'Could not load the list',
-                message: list.error ?? 'Failed to load who is left to pay',
-                action: OutlinedButton.icon(
-                  onPressed: () => provider.fetchToPay(),
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Retry'),
+              if (provider.isSelectionMode) ...[
+                SliverToBoxAdapter(
+                  child: SelectionModeBar(
+                    selectedCount: provider.selectedCount,
+                    selectableCount: list.count,
+                    allSelected: provider.allMatchingSelected,
+                    onToggleSelectAll: provider.toggleSelectAllMatching,
+                    onCancel: provider.endSelection,
+                  ),
                 ),
-              )
-            else if (status == DataUiStatus.empty)
-              PayrollListMessage(
-                icon: filtered
-                    ? Icons.search_off_rounded
-                    : Icons.task_alt_rounded,
-                title: filtered ? 'No Results Found' : 'Nothing to Pay',
-                message: filtered
-                    ? 'Nobody matches your search and filters.'
-                    : _emptyMessage(provider),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.only(bottom: 96),
-                sliver: SliverList.builder(
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      selectionModeLeadingInset,
+                      0,
+                      16,
+                      4,
+                    ),
+                    child: provider.selectingAll
+                        ? const LinearProgressIndicator(minHeight: 2)
+                        : Text(
+                            '${payrollMoney(provider.selectedOutstanding)} owed '
+                            'to the ticked people'
+                            '${provider.allMatchingSelected ? ' — everyone matching' : ''}',
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                  ),
+                ),
+              ],
+              if (status == DataUiStatus.initial ||
+                  status == DataUiStatus.loading)
+                const SliverFillRemaining(
+                  child: GenericSkeletonLoader(itemCount: 5, itemHeight: 140),
+                )
+              else if (status == DataUiStatus.error)
+                PayrollListMessage(
+                  icon: Icons.error_outline_rounded,
+                  title: 'Could not load the list',
+                  message: list.error ?? 'Failed to load who is left to pay',
+                  action: OutlinedButton.icon(
+                    onPressed: () => provider.fetchToPay(),
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Retry'),
+                  ),
+                )
+              else if (status == DataUiStatus.empty)
+                PayrollListMessage(
+                  icon: filtered
+                      ? Icons.search_off_rounded
+                      : Icons.task_alt_rounded,
+                  title: filtered ? 'No Results Found' : 'Nothing to Pay',
+                  message: filtered
+                      ? 'Nobody matches your search and filters.'
+                      : _emptyMessage(provider),
+                )
+              else ...[
+                SliverList.builder(
                   itemCount: list.items.length,
                   itemBuilder: (context, index) {
                     final record = list.items[index];
@@ -341,8 +335,10 @@ class _PayrollToPayTabState extends State<PayrollToPayTab>
                     );
                   },
                 ),
-              ),
-          ],
+                PagedListFooter(list: list),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -526,84 +522,82 @@ class _PayrollPaidTabState extends State<PayrollPaidTab>
     final provider = context.watch<PayrollDisbursementDetailsProvider>();
     final list = provider.paid;
     final status = list.status;
-    final filtered = list.search.isNotEmpty || provider.paidFilterCount > 0;
+    final filtered =
+        provider.paidSearch.isNotEmpty || provider.paidFilterCount > 0;
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: Colors.transparent,
-      bottomNavigationBar: list.items.isNotEmpty
-          ? PayrollPageBar(
-              currentPage: list.currentPage,
-              totalPages: list.totalPages,
-              pageSize: list.pageSize,
-              isLoading: list.isLoading,
-              onGoToPage: provider.paidGoTo,
-              onPageSizeChanged: provider.paidChangePageSize,
-            )
-          : null,
       body: RefreshIndicator(
         onRefresh: provider.refreshAfterChange,
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: PayrollSearchBar(
-                hint: 'Search name, ID or location...',
-                initialText: list.search,
-                onSearch: provider.searchPaid,
-                onFilter: _openFilters,
-                filterCount: provider.paidFilterCount,
-                filterTooltip: 'Paid filters',
-              ),
-            ),
-            if (status == DataUiStatus.initial ||
-                status == DataUiStatus.loading)
-              const SliverFillRemaining(
-                child: GenericSkeletonLoader(itemCount: 5, itemHeight: 130),
-              )
-            else if (status == DataUiStatus.error)
-              PayrollListMessage(
-                icon: Icons.error_outline_rounded,
-                title: 'Could not load the list',
-                message: list.error ?? 'Failed to load who was paid',
-                action: OutlinedButton.icon(
-                  onPressed: () => provider.fetchPaid(),
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Retry'),
+        child: InfiniteScroll(
+          list: list,
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: PayrollSearchBar(
+                  hint: 'Search name, ID or location...',
+                  initialText: provider.paidSearch,
+                  onSearch: provider.searchPaid,
+                  onFilter: _openFilters,
+                  filterCount: provider.paidFilterCount,
+                  filterTooltip: 'Paid filters',
                 ),
-              )
-            else if (status == DataUiStatus.empty)
-              PayrollListMessage(
-                icon: filtered
-                    ? Icons.search_off_rounded
-                    : Icons.hourglass_empty_rounded,
-                title: filtered ? 'No Results Found' : 'Nobody Paid Yet',
-                message: filtered
-                    ? 'Nobody paid in full matches these filters.'
-                    : 'Nobody has been paid in full yet.',
-              )
-            else ...[
-              SliverList.builder(
-                itemCount: list.items.length,
-                itemBuilder: (context, index) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: PayrollRecordCard(
-                    record: list.items[index],
-                    showOwed: false,
-                    showPaymentDate: true,
-                    showVouchers: true,
-                    onOpenVoucher: _openVoucher,
+              ),
+              if (status == DataUiStatus.initial ||
+                  status == DataUiStatus.loading)
+                const SliverFillRemaining(
+                  child: GenericSkeletonLoader(itemCount: 5, itemHeight: 130),
+                )
+              else if (status == DataUiStatus.error)
+                PayrollListMessage(
+                  icon: Icons.error_outline_rounded,
+                  title: 'Could not load the list',
+                  message: list.error ?? 'Failed to load who was paid',
+                  action: OutlinedButton.icon(
+                    onPressed: () => provider.fetchPaid(),
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Retry'),
+                  ),
+                )
+              else if (status == DataUiStatus.empty)
+                PayrollListMessage(
+                  icon: filtered
+                      ? Icons.search_off_rounded
+                      : Icons.hourglass_empty_rounded,
+                  title: filtered ? 'No Results Found' : 'Nobody Paid Yet',
+                  message: filtered
+                      ? 'Nobody paid in full matches these filters.'
+                      : 'Nobody has been paid in full yet.',
+                )
+              else ...[
+                SliverList.builder(
+                  itemCount: list.items.length,
+                  itemBuilder: (context, index) => Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: PayrollRecordCard(
+                      record: list.items[index],
+                      showOwed: false,
+                      showPaymentDate: true,
+                      showVouchers: true,
+                      onOpenVoucher: _openVoucher,
+                    ),
                   ),
                 ),
-              ),
-              // The web's "Disbursed Amount" footer: this page's total.
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                sliver: SliverToBoxAdapter(
-                  child: PayrollPaidTotalCard(records: list.items),
+                // The web's "Disbursed Amount" footer, over the rows loaded.
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverToBoxAdapter(
+                    child: PayrollPaidTotalCard(
+                      records: list.items,
+                      hasMore: list.hasMore,
+                    ),
+                  ),
                 ),
-              ),
+                PagedListFooter(list: list),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

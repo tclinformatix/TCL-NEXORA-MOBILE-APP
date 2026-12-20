@@ -19,15 +19,10 @@ void main() {
     await w.attempt(() => p.loadMoreFilterPolicies());
     await w.attempt(() => p.loadMoreFilterEmployees());
     await w.attempt(() => p.resetFilters());
-    await w.attempt(() => p.fetchLeaveBalances(force: true));
+    await w.attempt(() => p.fetchLeaveBalances());
     await w.attempt(() => p.handleSearch('a'));
     await w.attempt(() => p.clearSearch());
-    await w.attempt(() => p.goToFirstPage());
-    await w.attempt(() => p.goToPreviousPage());
-    await w.attempt(() => p.goToNextPage());
-    await w.attempt(() => p.goToLastPage());
-    await w.attempt(() => p.jumpToPage(1));
-    await w.attempt(() => p.changePageSize(1));
+    await w.attempt(() => p.list.loadMore());
     await w.attempt(() => p.createBalance(const {}));
     await w.attempt(() => p.carryForward(1));
     await w.attempt(() => p.bulkCarryForward(companyId: 1, sourceYear: 1));
