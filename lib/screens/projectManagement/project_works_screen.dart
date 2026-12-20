@@ -20,6 +20,7 @@ import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/projectManagement/project/project_models.dart';
@@ -1425,7 +1426,7 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
                       label: 'Expected Delivery Date',
                       hint: 'dd-mm-yyyy',
                       onTap: () async {
-                        final date = await showDatePicker(
+                        final date = await showAppDatePicker(
                           context: context,
                           initialDate: DateTime.now(),
                           firstDate: DateTime.now(),
