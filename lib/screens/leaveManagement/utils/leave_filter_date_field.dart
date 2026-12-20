@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../utils/date_formats.dart';
@@ -40,7 +41,7 @@ class LeaveFilterDateField extends StatelessWidget {
               icon: const Icon(Icons.close_rounded, size: 18),
             ),
       onTap: () async {
-        final picked = await showDatePicker(
+        final picked = await showAppDatePicker(
           context: context,
           initialDate: selectedDate ?? DateTime.now(),
           firstDate: DateTime(2000),

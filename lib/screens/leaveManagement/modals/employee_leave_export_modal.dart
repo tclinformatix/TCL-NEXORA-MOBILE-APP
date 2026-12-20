@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/leaveManagement/employee_leave_management_models.dart';
 import '../../../providers/leaveManagementProviders/employee_leave_management_provider.dart';
@@ -78,7 +79,7 @@ class _EmployeeLeaveExportSummaryModalState
   }
 
   Future<DateTime?> _pickDate(DateTime initialDate) {
-    return showDatePicker(
+    return showAppDatePicker(
       context: context,
       initialDate: initialDate,
       firstDate: DateTime(2000),

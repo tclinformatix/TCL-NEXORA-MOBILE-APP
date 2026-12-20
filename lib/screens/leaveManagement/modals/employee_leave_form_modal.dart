@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/leaveManagement/employee_leave_management_models.dart';
 import '../../../providers/leaveManagementProviders/employee_leave_management_provider.dart';
@@ -249,7 +250,7 @@ class _EmployeeLeaveFormModalState extends State<EmployeeLeaveFormModal> {
   }
 
   Future<void> _pickStartDate() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _startDate ?? DateTime.now(),
       firstDate: _allowPreviousDate ? DateTime(2000) : DateTime.now(),
@@ -268,7 +269,7 @@ class _EmployeeLeaveFormModalState extends State<EmployeeLeaveFormModal> {
   }
 
   Future<void> _pickEndDate() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _endDate ?? _startDate ?? DateTime.now(),
       firstDate:
