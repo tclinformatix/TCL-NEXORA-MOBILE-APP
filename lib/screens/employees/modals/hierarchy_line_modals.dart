@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/employee/employee_common_models.dart';
 import '../../../models/employee/employee_hierarchy_models.dart';
@@ -319,7 +320,7 @@ class _LineFormState extends State<_LineForm> {
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _effectiveFrom ?? DateTime.now(),
       firstDate: DateTime(2000),
