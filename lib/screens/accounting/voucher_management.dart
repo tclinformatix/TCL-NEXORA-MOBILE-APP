@@ -12,6 +12,7 @@ import 'package:nexora/widgets/general/infinite_scroll.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
 import '../../models/accounting/accounting_voucher_management_models.dart';
@@ -183,7 +184,7 @@ class _VoucherEntryFormModalState extends State<VoucherEntryFormModal> {
 
   Future<void> _pickDate() async {
     final current = _selectedDate ?? DateTime.now();
-    final date = await showDatePicker(
+    final date = await showAppDatePicker(
       context: context,
       initialDate: current,
       firstDate: DateTime(2000),
@@ -548,7 +549,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
   }
 
   Future<void> _pickStartDate() async {
-    final date = await showDatePicker(
+    final date = await showAppDatePicker(
       context: context,
       initialDate: DateTime.now(),
       firstDate: DateTime(2000),
@@ -562,7 +563,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
   }
 
   Future<void> _pickEndDate() async {
-    final date = await showDatePicker(
+    final date = await showAppDatePicker(
       context: context,
       initialDate: DateTime.now(),
       firstDate: DateTime(2000),

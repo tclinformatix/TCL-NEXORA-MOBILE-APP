@@ -14,6 +14,7 @@ import 'package:nexora/theme/breakpoints.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/widgets/sections/signatory_details_section.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/accounting/accounting_voucher_type_models.dart';
 import '../../models/accounting/configuration/accounting_config_fiscal_models.dart';
@@ -119,7 +120,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
   Future<void> _pickDate() async {
     final current = _selectedDate ?? DateTime.now();
-    final date = await showDatePicker(
+    final date = await showAppDatePicker(
       context: context,
       initialDate: current,
       firstDate: DateTime(2000),
