@@ -18,6 +18,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/no_permission.dart';
@@ -34,7 +35,7 @@ class VoucherTypeManagement extends StatefulWidget {
 class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
 
   Future<void> _openCreateModal(BuildContext context) async {
-    final VoucherTypeModel? result = await showModalBottomSheet<VoucherTypeModel>(
+    final VoucherTypeModel? result = await showAppSheet<VoucherTypeModel>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -47,7 +48,7 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
   }
 
   Future<void> _openEditModal(BuildContext context, {required VoucherTypeModel existing}) async {
-    final VoucherTypeModel? result = await showModalBottomSheet<VoucherTypeModel>(
+    final VoucherTypeModel? result = await showAppSheet<VoucherTypeModel>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -60,7 +61,7 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
   }
 
   Future<void> _openViewModal(BuildContext context, {required VoucherTypeModel existing}) async {
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -70,7 +71,7 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -83,7 +84,7 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
   }
 
   void _openHistoryByIdModal(BuildContext context, {required VoucherTypeModel voucher}) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

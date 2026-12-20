@@ -13,6 +13,7 @@ import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../../models/permission_models.dart';
@@ -104,7 +105,7 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
     final companyUuid = provider.selectedCompanyUuid;
     if (companyUuid == null) return;
 
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -139,7 +140,7 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
                 if (provider.hasAuditViewPermission)...[
                   ActionButton(
                     onPressed: () {
-                      showModalBottomSheet(
+                      showAppSheet(
                         context: context,
                         useSafeArea: true,
                         isScrollControlled: true,
@@ -366,7 +367,7 @@ class FiscalPeriodListTile extends StatelessWidget {
     final companyUuid = provider.selectedCompanyUuid;
     if (companyUuid == null) return;
 
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -384,7 +385,7 @@ class FiscalPeriodListTile extends StatelessWidget {
     final companyUuid = provider.selectedCompanyUuid;
     if (companyUuid == null) return;
 
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -520,7 +521,7 @@ class FiscalPeriodListTile extends StatelessWidget {
               items.add(
                 PopupMenuItem(
                   onTap: () {
-                    showModalBottomSheet(
+                    showAppSheet(
                       context: context,
                       useSafeArea: true,
                       isScrollControlled: true,

@@ -8,6 +8,7 @@ import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 import '../../../modals/audit_history_modal.dart';
 import '../../../modals/accounting/accounting_configuration_form_modal.dart';
 import '../../../utils/api_endpoints.dart';
@@ -48,7 +49,7 @@ class _ConfigurationState extends State<Configuration> {
   // }
 
   Future<void> _openCreateModal(BuildContext context) async {
-    final AccountingConfig? result = await showModalBottomSheet<AccountingConfig>(
+    final AccountingConfig? result = await showAppSheet<AccountingConfig>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -69,7 +70,7 @@ class _ConfigurationState extends State<Configuration> {
   }
 
   Future<void> _openEditModal(BuildContext context, {required String companyUuid, required AccountingConfig existing}) async {
-    final AccountingConfig? result = await showModalBottomSheet<AccountingConfig>(
+    final AccountingConfig? result = await showAppSheet<AccountingConfig>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -142,7 +143,7 @@ class _ConfigurationState extends State<Configuration> {
                     ActionButton(
                       onPressed: () {
                         // Open history modal
-                        showModalBottomSheet(
+                        showAppSheet(
                           context: context,
                           useSafeArea: true,
                           isScrollControlled: true,

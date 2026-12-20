@@ -8,6 +8,7 @@ import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/permission_models.dart';
 import '../../../providers/accounting/accounting_configuration_provider.dart';
@@ -60,7 +61,7 @@ class _CurrencyState extends State<Currency> {
   // }
 
   Future<void> _openCreateModal(BuildContext context) async {
-    final CurrencyModel? result = await showModalBottomSheet<CurrencyModel>(
+    final CurrencyModel? result = await showAppSheet<CurrencyModel>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -96,7 +97,7 @@ class _CurrencyState extends State<Currency> {
           if (provider.hasAuditViewPermission)...[
             ActionButton(
               onPressed: () {
-                showModalBottomSheet(
+                showAppSheet(
                   context: context,
                   useSafeArea: true,
                   isScrollControlled: true,
@@ -270,7 +271,7 @@ class CurrencyListTile extends StatelessWidget {
   const CurrencyListTile({super.key, required this.currency});
 
   Future<void> _openEditModal(BuildContext context, {required CurrencyModel existing}) async {
-    final CurrencyModel? result = await showModalBottomSheet<CurrencyModel>(
+    final CurrencyModel? result = await showAppSheet<CurrencyModel>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -286,7 +287,7 @@ class CurrencyListTile extends StatelessWidget {
   }
 
   void _openViewModal(BuildContext context, {required CurrencyModel existing}) async {
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -334,7 +335,7 @@ class CurrencyListTile extends StatelessWidget {
             if (provider.hasAuditViewPermission && provider.historyById() != null)...[
               PopupMenuItem(
                 onTap: () {
-                  showModalBottomSheet(
+                  showAppSheet(
                     context: context,
                     useSafeArea: true,
                     isScrollControlled: true,

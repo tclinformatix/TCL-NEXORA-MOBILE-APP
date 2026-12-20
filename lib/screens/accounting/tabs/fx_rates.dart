@@ -7,6 +7,7 @@ import 'package:nexora/widgets/cards/outlined_cards.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/accounting/configuration/currency_model.dart';
 import '../../../models/permission_models.dart';
@@ -92,7 +93,7 @@ class _FxRatesState extends State<FxRates> {
   // }
 
   Future<void> _openCreateModal(BuildContext context) async {
-    final FxRateModel? result = await showModalBottomSheet<FxRateModel>(
+    final FxRateModel? result = await showAppSheet<FxRateModel>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -141,7 +142,7 @@ class _FxRatesState extends State<FxRates> {
                 if (provider.hasAuditViewPermission)...[
                   ActionButton(
                     onPressed: () {
-                      showModalBottomSheet(
+                      showAppSheet(
                         context: context,
                         useSafeArea: true,
                         isScrollControlled: true,
@@ -421,7 +422,7 @@ class FxRateListTile extends StatelessWidget {
     BuildContext context, {
     required FxRateModel existing,
   }) async {
-    final FxRateModel? result = await showModalBottomSheet<FxRateModel>(
+    final FxRateModel? result = await showAppSheet<FxRateModel>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -447,7 +448,7 @@ class FxRateListTile extends StatelessWidget {
     BuildContext context, {
     required FxRateModel existing,
   }) async {
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -501,7 +502,7 @@ class FxRateListTile extends StatelessWidget {
             if (provider.hasAuditViewPermission && provider.fxRateHistoryById != null)...[
               PopupMenuItem(
                 onTap: () {
-                  showModalBottomSheet(
+                  showAppSheet(
                     context: context,
                     useSafeArea: true,
                     isScrollControlled: true,
