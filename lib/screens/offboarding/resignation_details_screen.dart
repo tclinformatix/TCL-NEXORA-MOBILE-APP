@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/offboarding/offboarding_common_models.dart';
 import '../../models/offboarding/resignation_models.dart';
@@ -86,7 +87,7 @@ class _ResignationDetailsScreenState extends State<ResignationDetailsScreen> {
   Future<void> _openEditModal(ResignationDetailModel details) async {
     final reasons = await _provider.loadReasons();
     if (reasons == null || !mounted) return;
-    final result = await showModalBottomSheet<ResignationFormData>(
+    final result = await showAppSheet<ResignationFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
