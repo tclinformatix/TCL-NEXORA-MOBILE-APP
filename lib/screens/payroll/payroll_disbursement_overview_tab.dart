@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/general/kpi_grid.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/payroll/payroll_disbursement_models.dart';
 import '../../providers/payrollProviders/payroll_disbursement_details_provider.dart';
@@ -223,7 +224,7 @@ class PayrollDisbursementOverviewTab extends StatelessWidget {
     BuildContext context,
     List<PayrollDisbursementLocation> locations,
   ) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

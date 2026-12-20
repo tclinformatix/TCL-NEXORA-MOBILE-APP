@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/payroll/payroll_disbursement_models.dart';
 import '../../../models/payroll/payroll_run_models.dart'
@@ -135,7 +136,7 @@ class _PayrollDisbursementPayModalState
     final provider = context.read<PayrollDisbursementDetailsProvider>();
     final runId = provider.runId;
     if (runId == null) return;
-    final raised = await showModalBottomSheet<BankAdviceGenerated>(
+    final raised = await showAppSheet<BankAdviceGenerated>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

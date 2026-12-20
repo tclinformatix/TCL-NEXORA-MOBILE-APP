@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/payroll/pay_period_models.dart';
 import '../../models/permission_models.dart';
@@ -129,7 +130,7 @@ class _PayPeriodScreenState extends State<PayPeriodScreen> {
     PayPeriodModel period,
   ) async {
     unawaited(provider.fetchDetail(period.id));
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -140,7 +141,7 @@ class _PayPeriodScreenState extends State<PayPeriodScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -154,7 +155,7 @@ class _PayPeriodScreenState extends State<PayPeriodScreen> {
   }
 
   void _openHistoryByIdModal(BuildContext context, PayPeriodModel period) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -184,7 +185,7 @@ class _PayPeriodScreenState extends State<PayPeriodScreen> {
     BuildContext context,
     PayPeriodProvider provider,
   ) async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -205,7 +206,7 @@ class _PayPeriodScreenState extends State<PayPeriodScreen> {
     PayPeriodProvider provider,
     PayPeriodModel period,
   ) async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -226,7 +227,7 @@ class _PayPeriodScreenState extends State<PayPeriodScreen> {
     BuildContext context,
     PayPeriodProvider provider,
   ) async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -249,7 +250,7 @@ class _PayPeriodScreenState extends State<PayPeriodScreen> {
     PayPeriodProvider provider,
   ) async {
     if (!provider.hasSelection) return;
-    final status = await showModalBottomSheet<String>(
+    final status = await showAppSheet<String>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

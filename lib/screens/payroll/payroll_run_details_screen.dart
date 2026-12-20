@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/payroll/payroll_run_models.dart';
@@ -111,7 +112,7 @@ class _PayrollRunDetailsViewState extends State<_PayrollRunDetailsView>
   }
 
   Future<T?> _sheet<T>(Widget child) {
-    return showModalBottomSheet<T>(
+    return showAppSheet<T>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

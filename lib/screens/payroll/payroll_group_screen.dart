@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -128,7 +129,7 @@ class _PayrollGroupScreenState extends State<PayrollGroupScreen> {
     PayrollGroupProvider provider,
     PayrollGroupModel group,
   ) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -141,7 +142,7 @@ class _PayrollGroupScreenState extends State<PayrollGroupScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -155,7 +156,7 @@ class _PayrollGroupScreenState extends State<PayrollGroupScreen> {
   }
 
   void _openHistoryByIdModal(BuildContext context, PayrollGroupModel group) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -188,7 +189,7 @@ class _PayrollGroupScreenState extends State<PayrollGroupScreen> {
     PayrollGroupProvider provider, {
     PayrollGroupModel? group,
   }) async {
-    final saved = await showModalBottomSheet<PayrollGroupModel>(
+    final saved = await showAppSheet<PayrollGroupModel>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

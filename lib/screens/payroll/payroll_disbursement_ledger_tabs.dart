@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/payroll/payroll_disbursement_models.dart';
 import '../../models/payroll/payroll_run_models.dart' show BankAdviceGenerated;
@@ -227,7 +228,7 @@ class _PayrollAdvicesTabState extends State<PayrollAdvicesTab>
     final run = provider.run;
     final runId = provider.runId;
     if (run == null || runId == null) return;
-    final raised = await showModalBottomSheet<BankAdviceGenerated>(
+    final raised = await showAppSheet<BankAdviceGenerated>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

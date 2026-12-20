@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../providers/payrollProviders/payroll_disbursement_details_provider.dart';
 import 'modals/payroll_disbursement_hold_modals.dart';
@@ -21,7 +22,7 @@ Future<void> openPayrollDisburseSheet(
   final roster = await provider.loadRoster();
   if (roster == null || !context.mounted) return;
 
-  await showModalBottomSheet<void>(
+  await showAppSheet<void>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
@@ -45,7 +46,7 @@ Future<void> openPayrollHoldSheet(BuildContext context) async {
   await provider.ensureHoldCategories();
   if (!context.mounted) return;
 
-  final request = await showModalBottomSheet<PayrollHoldRequest>(
+  final request = await showAppSheet<PayrollHoldRequest>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
