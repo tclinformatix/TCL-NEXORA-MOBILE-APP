@@ -1,5 +1,6 @@
 import 'package:fading_edge_scrollview/fading_edge_scrollview.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../utils/common_primitives.dart';
 import '../cards/outlined_cards.dart';
@@ -137,7 +138,7 @@ Future<T?> showFeatureFilterBottomSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
 }) {
-  return showModalBottomSheet<T>(
+  return showAppSheet<T>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,

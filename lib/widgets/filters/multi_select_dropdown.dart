@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../theme/app_theme.dart';
 import '../forms/custom_text_form_field.dart';
@@ -100,8 +101,11 @@ class MultiSelectField extends StatelessWidget {
 /// sheet is reopened (which is a real limitation of [SearchableDropdown],
 /// since its dropdown_button2 menu route snapshots items once on open).
 Future<void> showMultiSelectPickerSheet(BuildContext context, {required WidgetBuilder builder}) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
+    // The sheet is a DraggableScrollableSheet, which only makes sense
+    // pinned to the bottom of the window.
+    forceSheet: true,
     useSafeArea: true,
     isScrollControlled: true,
     requestFocus: false,
