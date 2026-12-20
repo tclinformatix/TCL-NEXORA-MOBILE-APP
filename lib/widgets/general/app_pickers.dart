@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:material_ui/material_ui.dart';
 
 /// How a picker is shown on the platform the app runs on.
@@ -62,6 +63,7 @@ Future<DateTime?> showAppDatePicker({
     helpText: helpText,
     initialEntryMode: initialEntryMode ??
         (style == AppPickerStyle.input ? DatePickerEntryMode.input : DatePickerEntryMode.calendar),
+    builder: _dayFirst,
   );
 }
 
@@ -120,7 +122,60 @@ Future<DateTimeRange?> showAppDateRangePicker({
     helpText: helpText,
     initialEntryMode: initialEntryMode ??
         (style == AppPickerStyle.input ? DatePickerEntryMode.input : DatePickerEntryMode.calendar),
+    builder: _dayFirst,
   );
+}
+
+/// The date pickers' typed fields read and show day/month/year, the order of
+/// the app's own date fields. The app ships no localizations, so Flutter's
+/// fallback would otherwise expect month first (12/01 = 1 December).
+Widget _dayFirst(BuildContext context, Widget? child) => Localizations.override(
+      context: context,
+      delegates: const [_DayFirstLocalizationsDelegate()],
+      child: child,
+    );
+
+class _DayFirstLocalizationsDelegate extends LocalizationsDelegate<MaterialLocalizations> {
+  const _DayFirstLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) =>
+      SynchronousFuture<MaterialLocalizations>(const DayFirstMaterialLocalizations());
+
+  @override
+  bool shouldReload(_DayFirstLocalizationsDelegate old) => false;
+}
+
+/// Flutter's English localizations with compact dates as dd/mm/yyyy.
+class DayFirstMaterialLocalizations extends DefaultMaterialLocalizations {
+  const DayFirstMaterialLocalizations();
+
+  @override
+  String get dateHelpText => 'dd/mm/yyyy';
+
+  @override
+  String formatCompactDate(DateTime date) =>
+      '${_two(date.day)}/${_two(date.month)}/${date.year.toString().padLeft(4, '0')}';
+
+  @override
+  DateTime? parseCompactDate(String? inputString) {
+    final parts = inputString?.trim().split('/');
+    if (parts == null || parts.length != 3 || parts[2].length != 4) return null;
+    final day = int.tryParse(parts[0]);
+    final month = int.tryParse(parts[1]);
+    final year = int.tryParse(parts[2]);
+    if (day == null || month == null || year == null || month < 1 || month > 12 || day < 1) {
+      return null;
+    }
+    final date = DateTime(year, month, day);
+    // 31/02 would roll over into March.
+    return date.month == month && date.day == day ? date : null;
+  }
+
+  static String _two(int n) => n.toString().padLeft(2, '0');
 }
 
 DateTime _clamp(DateTime d, DateTime first, DateTime last) =>

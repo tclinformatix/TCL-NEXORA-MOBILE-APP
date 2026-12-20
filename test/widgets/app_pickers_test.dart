@@ -88,10 +88,12 @@ void main() {
       final results = <Object?>[];
       await _pump(tester, TargetPlatform.linux, _date, results);
       expect(_dateMode(tester), DatePickerEntryMode.input);
+      // Day first, like the app's own date fields.
+      expect(find.text('15/06/2026'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '07/04/2026');
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
-      expect(results, [DateTime(2026, 7, 4)]);
+      expect(results, [DateTime(2026, 4, 7)]);
     });
 
     testWidgets('Linux: cancel returns null', (tester) async {
@@ -147,6 +149,39 @@ void main() {
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(results, [_last]);
+    });
+  });
+
+  group('day-first typed dates', () {
+    const l = DayFirstMaterialLocalizations();
+    test('format and parse', () {
+      expect(l.formatCompactDate(DateTime(2026, 4, 7)), '07/04/2026');
+      expect(l.parseCompactDate('07/04/2026'), DateTime(2026, 4, 7));
+      expect(l.parseCompactDate('7/4/2026'), DateTime(2026, 4, 7));
+      expect(l.parseCompactDate('31/12/2026'), DateTime(2026, 12, 31));
+      expect(l.dateHelpText, 'dd/mm/yyyy');
+    });
+    test('rejects impossible or partial dates', () {
+      for (final bad in ['31/02/2026', '13/13/2026', '00/01/2026', '01/2026', '01/01/26', 'a/b/cdef', '', null]) {
+        expect(l.parseCompactDate(bad), isNull, reason: '$bad');
+      }
+    });
+
+    testWidgets('an invalid day shows the error and keeps the picker open', (tester) async {
+      final results = <Object?>[];
+      await _pump(tester, TargetPlatform.linux, _date, results);
+      await tester.enterText(find.byType(TextField), '31/02/2026');
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+      expect(results, isEmpty);
+    });
+
+    testWidgets('range: both fields are day first', (tester) async {
+      final results = <Object?>[];
+      await _pump(tester, TargetPlatform.linux, _range, results);
+      expect(find.text('15/06/2026'), findsOneWidget);
+      expect(find.text('20/06/2026'), findsOneWidget);
     });
   });
 
