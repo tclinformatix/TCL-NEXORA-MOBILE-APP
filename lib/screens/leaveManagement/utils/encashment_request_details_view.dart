@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/leaveManagement/my_encashment_request_models.dart';
 import '../../../models/permission_models.dart';
@@ -27,7 +28,7 @@ import 'my_leave_balance_widgets.dart';
 
 /// Asks before submitting the request for approval. True when confirmed.
 Future<bool> confirmEncashmentSubmit(BuildContext context) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (_) => ActionConfirmationDialog(
       icon: Icons.send_rounded,
@@ -46,7 +47,7 @@ Future<bool> confirmEncashmentSubmit(BuildContext context) async {
 
 /// Asks before cancelling the request. True when confirmed.
 Future<bool> confirmEncashmentCancel(BuildContext context) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (_) => ActionConfirmationDialog(
       icon: Icons.block_rounded,

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/leaveManagement/leave_balance_models.dart';
 import '../../models/permission_models.dart';
@@ -145,7 +146,7 @@ class _LeaveBalanceScreenState extends State<LeaveBalanceScreen> {
   }
 
   Future<void> _openBulkCarryForward(LeaveBalanceProvider provider) async {
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       barrierDismissible: true,
       builder: (_) => BulkCarryForwardDialog(
@@ -332,7 +333,7 @@ class _LeaveBalanceScreenState extends State<LeaveBalanceScreen> {
                   balance: balance,
                   onCarryForward: provider.hasUpdatePermission
                       ? () async {
-                          await showDialog<void>(
+                          await showAppDialog<void>(
                             context: context,
                             builder: (dialogContext) => ActionConfirmationDialog(
                               icon: Icons.forward_rounded,

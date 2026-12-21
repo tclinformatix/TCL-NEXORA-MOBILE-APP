@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/leaveManagement/employee_leave_management_models.dart';
 import '../../models/permission_models.dart';
@@ -87,7 +88,7 @@ class _EmployeeLeaveManagementDetailsScreenState
     BuildContext context,
     EmployeeLeaveRequestDetailModel details,
   ) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (_) => ActionConfirmationDialog(
         icon: Icons.event_busy_rounded,
