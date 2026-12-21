@@ -16,6 +16,7 @@ import 'package:nexora/widgets/general/infinite_scroll.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -480,7 +481,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   existing: item,
                 ),
                 onDelete: () {
-                  showDialog(
+                  showAppDialog(
                     context: context,
                     builder: (context) => DeleteDialog(
                       title: 'Delete Project',

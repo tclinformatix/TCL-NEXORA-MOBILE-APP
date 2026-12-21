@@ -24,6 +24,7 @@ import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:nexora/widgets/sections/signatory_details_section.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/projectManagement/budget/budget_items_models.dart';
@@ -162,7 +163,7 @@ class _BudgetItemsFromHeaderScreenState
     final header = provider.selectedBudgetHeader;
     if (header == null) return;
 
-    await showDialog(
+    await showAppDialog(
       context: context,
       builder: (context) => ActionConfirmationDialog(
         icon: Icons.send,
@@ -183,7 +184,7 @@ class _BudgetItemsFromHeaderScreenState
     final header = provider.selectedBudgetHeader;
     if (header == null) return;
 
-    await showDialog(
+    await showAppDialog(
       context: context,
       builder: (context) => ActionConfirmationDialog(
         icon: Icons.send,
@@ -348,7 +349,7 @@ class _BudgetItemsFromHeaderScreenState
                             mode: BudgetItemFromHeaderFormMode.edit,
                             existing: line,
                           ),
-                          onDelete: (context, line) => showDialog(
+                          onDelete: (context, line) => showAppDialog(
                             context: context,
                             builder: (ctx) => DeleteDialog(
                               title: 'Delete Budget Item',

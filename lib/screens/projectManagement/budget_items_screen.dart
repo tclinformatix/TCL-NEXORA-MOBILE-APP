@@ -23,6 +23,7 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/projectManagement/budget/budget_items_models.dart';
@@ -277,7 +278,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                               mode: BudgetItemFormMode.edit,
                               existing: line,
                             ),
-                            onDelete: (context, line) => showDialog(
+                            onDelete: (context, line) => showAppDialog(
                               context: context,
                               builder: (ctx) => DeleteDialog(
                                 title: 'Delete Budget Item',

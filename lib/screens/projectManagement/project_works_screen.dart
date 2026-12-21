@@ -21,6 +21,7 @@ import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/projectManagement/project/project_models.dart';
@@ -619,7 +620,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                       ? () => _openWorkFormModal(context, existing: item)
                       : null,
                   onDelete: provider.hasDeletePermission
-                      ? () => showDialog(
+                      ? () => showAppDialog(
                           context: context,
                           builder: (context) => DeleteDialog(
                             title: 'Delete Project Work',

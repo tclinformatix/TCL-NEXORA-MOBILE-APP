@@ -20,6 +20,7 @@ import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/projectManagement/boq/boq_items_models.dart';
@@ -824,7 +825,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
                         )
                       : null,
                   onDelete: provider.hasDeletePermission
-                      ? () => showDialog(
+                      ? () => showAppDialog(
                           context: context,
                           builder: (context) => DeleteDialog(
                             title: 'Delete BOQ Item',
