@@ -37,6 +37,7 @@ import '../../widgets/forms/read_only_field.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import 'budget_items_from_header_screen.dart';
 import '../../utils/date_formats.dart';
+import '../../widgets/general/details_selection_area.dart';
 
 class BoqHeaderLineItemsScreen extends StatefulWidget {
   const BoqHeaderLineItemsScreen({super.key});
@@ -656,10 +657,10 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => BudgetItemsFromHeaderScreen(
+              builder: (context) => DetailsSelectionArea(child: BudgetItemsFromHeaderScreen(
                 budgetHeaderPk: budgetHeaderId,
                 companyId: _companyId ?? provider.selectedCompanyId!,
-              ),
+              )),
             ),
           ).then((_) {
             if (context.mounted) {
@@ -799,11 +800,11 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
                       ? () => Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => BudgetItemsFromHeaderScreen(
+                            builder: (context) => DetailsSelectionArea(child: BudgetItemsFromHeaderScreen(
                               budgetHeaderPk: item.boqBudgetingHeaderPk!,
                               companyId:
                                   _companyId ?? provider.selectedCompanyId!,
-                            ),
+                            )),
                           ),
                         )
                       : null,

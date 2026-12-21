@@ -35,6 +35,7 @@ import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'asset_subcategory_details.dart';
+import '../../widgets/general/details_selection_area.dart';
 
 class AssetSubCategoryScreen extends StatefulWidget {
   const AssetSubCategoryScreen({super.key});
@@ -496,10 +497,10 @@ class _AssetSubCategoryCard extends StatelessWidget {
     return InkWell(
       onTap: () {
         Navigator.push(context, MaterialPageRoute(builder: (context) {
-          return AssetSubCategoryDetailsScreen(
+          return DetailsSelectionArea(child: AssetSubCategoryDetailsScreen(
             subCategoryId: subCategory.id.toString(),
             companyId: provider.selectedCompanyId ?? '',
-          );
+          ));
         }));
       },
       child: Card(

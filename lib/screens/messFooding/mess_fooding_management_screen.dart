@@ -539,6 +539,13 @@ class _MessFoodingManagementScreenState
             final header = headers[index];
             return SelectableListItem(
               isSelectionMode: provider.isSelectionMode,
+              onRangeSelect: () => provider.selectRangeTo(
+                headers,
+                header,
+                idOf: (e) => e.id,
+                isSelectable: provider.isItemSelectable,
+                select: provider.toggleItemSelection,
+              ),
               isSelected: provider.isSelected(header.id),
               isSelectable: provider.isItemSelectable(header),
               onTap: () => _openDetails(header),

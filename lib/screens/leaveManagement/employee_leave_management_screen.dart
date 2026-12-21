@@ -563,6 +563,13 @@ class _EmployeeLeaveManagementScreenState
             final isSelectionMode = provider.isSelectionMode;
             return SelectableListItem(
               isSelectionMode: isSelectionMode,
+              onRangeSelect: () => provider.selectRangeTo(
+                provider.leaveRequests,
+                request,
+                idOf: (e) => e.id,
+                isSelectable: provider.isItemSelectable,
+                select: provider.toggleItemSelection,
+              ),
               isSelected: provider.isSelected(request.id),
               isSelectable: provider.isItemSelectable(request),
               onTap: () => _openDetails(request.id),

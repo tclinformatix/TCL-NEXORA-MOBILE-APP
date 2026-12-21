@@ -543,6 +543,13 @@ class _BonusRecordsScreenState extends State<BonusRecordsScreen> {
             final isSelecting = provider.isSelectionMode;
             return SelectableListItem(
               isSelectionMode: isSelecting,
+              onRangeSelect: () => provider.selectRangeTo(
+                items,
+                item,
+                idOf: (e) => e.id,
+                isSelectable: provider.isItemSelectable,
+                select: provider.toggleItemSelection,
+              ),
               isSelected: provider.isSelected(item.id),
               isSelectable: provider.isItemSelectable(item),
               onTap: () => _openDetails(item, provider.selectedCompanyId),

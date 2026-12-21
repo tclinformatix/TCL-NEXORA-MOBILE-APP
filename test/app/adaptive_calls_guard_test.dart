@@ -116,6 +116,39 @@ void main() {
         reason: 'use showAppDialog: it keeps Esc on macOS and the caller\'s themes on iOS');
   });
 
+  test('every selectable list row takes Shift-click ranges', () {
+    final offenders = <String>[];
+    for (final f in Directory('lib/screens').listSync(recursive: true).whereType<File>()) {
+      if (!f.path.endsWith('.dart')) continue;
+      final s = f.readAsStringSync();
+      for (final m in RegExp(r'\bSelectableListItem\s*\(').allMatches(s)) {
+        final text = _callText(s, m.end - 1);
+        if (text.contains('onToggleSelected:') && !text.contains('onRangeSelect:')) {
+          offenders.add('${f.path}:${'\n'.allMatches(s.substring(0, m.start)).length + 1}');
+        }
+      }
+    }
+    expect(offenders, isEmpty,
+        reason: 'pass onRangeSelect: () => provider.selectRangeTo(...) (SelectionModeMixin)');
+  });
+
+  test('details pages pushed without a route name still get DetailsSelectionArea', () {
+    final offenders = <String>[];
+    for (final f in Directory('lib/screens').listSync(recursive: true).whereType<File>()) {
+      if (!f.path.endsWith('.dart')) continue;
+      final s = f.readAsStringSync();
+      for (final m in RegExp(r'\bMaterialPageRoute\s*(<[^()]*>)?\s*\(').allMatches(s)) {
+        final text = _callText(s, m.end - 1);
+        if (RegExp(r'\b\w*Details\w*Screen\s*\(').hasMatch(text) &&
+            !text.contains('DetailsSelectionArea(')) {
+          offenders.add('${f.path}:${'\n'.allMatches(s.substring(0, m.start)).length + 1}');
+        }
+      }
+    }
+    expect(offenders, isEmpty,
+        reason: 'wrap the page: builder: (_) => DetailsSelectionArea(child: ...)');
+  });
+
   for (final control in ['Switch', 'SwitchListTile']) {
     test('$control is always .adaptive', () {
       expect(_callsOutside(control, '<nowhere>'), isEmpty,

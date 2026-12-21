@@ -40,6 +40,7 @@ import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../utils/string_transformations.dart';
 import '../../utils/date_formats.dart';
+import '../../widgets/general/details_selection_area.dart';
 
 class AssetScreen extends StatefulWidget {
   const AssetScreen({super.key});
@@ -687,10 +688,10 @@ class _AssetListCard extends StatelessWidget {
       onTap: () {
         final companyId = context.read<AssetProvider>().selectedCompanyId ?? '';
         Navigator.push(context, MaterialPageRoute(
-          builder: (context) => AssetDetailsScreen(
+          builder: (context) => DetailsSelectionArea(child: AssetDetailsScreen(
             assetId: asset.id.toString(),
             companyId: companyId,
-          ),
+          )),
         ));
       },
       child: Card(

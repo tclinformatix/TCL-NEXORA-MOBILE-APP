@@ -19,6 +19,11 @@ mixin SelectionModeMixin<T> on ChangeNotifier {
   bool _isSelectionMode = false;
   final Set<T> _selectedIds = {};
 
+  /// The row a Shift-click range starts from: the last row ticked or unticked
+  /// one at a time, or the row that started selection mode.
+  T? _rangeAnchor;
+  T? get rangeAnchor => _rangeAnchor;
+
   bool get isSelectionMode => _isSelectionMode;
   Set<T> get selectedIds => _selectedIds;
   int get selectedCount => _selectedIds.length;
@@ -31,18 +36,62 @@ mixin SelectionModeMixin<T> on ChangeNotifier {
   /// in selection mode is a no-op beyond adding [initialId].
   void enterSelectionMode([T? initialId]) {
     _isSelectionMode = true;
-    if (initialId != null) _selectedIds.add(initialId);
+    if (initialId != null) {
+      _selectedIds.add(initialId);
+      _rangeAnchor = initialId;
+    }
     notifyListeners();
   }
 
   void exitSelectionMode() {
     _isSelectionMode = false;
     _selectedIds.clear();
+    _rangeAnchor = null;
     notifyListeners();
   }
 
   void toggleSelection(T id) {
     if (!_selectedIds.add(id)) _selectedIds.remove(id);
+    _rangeAnchor = id;
+    notifyListeners();
+  }
+
+  /// Shift-click: ticks every selectable row of [items] (in list order) from
+  /// [rangeAnchor] to [target], both included. Rows already ticked stay ticked
+  /// and the anchor does not move, so a second Shift-click re-ranges from the
+  /// same row. With no anchor in [items] (none yet, or it was filtered out)
+  /// only [target] is ticked, and it becomes the anchor.
+  ///
+  /// [select] ticks one row; pass the provider's own per-row method when it
+  /// keeps more than the id (say a map of the ticked rows). It is only called
+  /// for rows [isSelectable] allows and that are not yet ticked.
+  void selectRangeTo<I>(
+    List<I> items,
+    I target, {
+    required T Function(I item) idOf,
+    bool Function(I item)? isSelectable,
+    void Function(I item)? select,
+  }) {
+    final targetIndex = items.indexOf(target);
+    if (targetIndex < 0) return;
+    final anchor = _rangeAnchor;
+    final anchorIndex = anchor == null
+        ? -1
+        : items.indexWhere((item) => idOf(item) == anchor);
+    final from = anchorIndex < 0 ? targetIndex : anchorIndex;
+    final start = from < targetIndex ? from : targetIndex;
+    final end = from < targetIndex ? targetIndex : from;
+    for (var i = start; i <= end; i++) {
+      final item = items[i];
+      if (isSelectable != null && !isSelectable(item)) continue;
+      if (_selectedIds.contains(idOf(item))) continue;
+      if (select != null) {
+        select(item);
+      } else {
+        _selectedIds.add(idOf(item));
+      }
+    }
+    _rangeAnchor = anchorIndex < 0 ? idOf(target) : anchor;
     notifyListeners();
   }
 
@@ -66,5 +115,6 @@ mixin SelectionModeMixin<T> on ChangeNotifier {
   void resetSelectionMode() {
     _isSelectionMode = false;
     _selectedIds.clear();
+    _rangeAnchor = null;
   }
 }

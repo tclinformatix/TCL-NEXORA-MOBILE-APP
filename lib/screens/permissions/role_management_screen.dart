@@ -391,6 +391,11 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
                   final role = provider.roles[index];
                   return SelectableListItem(
                     isSelectionMode: selecting,
+                    onRangeSelect: () => provider.selectRangeTo(
+                      provider.roles,
+                      role,
+                      idOf: (e) => e.id,
+                    ),
                     isSelected: provider.isSelected(role.id),
                     onTap: () => _openDetails(role.id),
                     onLongPress: bulk

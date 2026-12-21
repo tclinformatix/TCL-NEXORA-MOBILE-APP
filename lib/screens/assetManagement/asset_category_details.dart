@@ -28,6 +28,7 @@ import '../../widgets/general/text_item_display_widgets.dart';
 import 'asset_category_screen.dart';
 import 'asset_details_screen.dart';
 import 'asset_subcategory_details.dart';
+import '../../widgets/general/details_selection_area.dart';
 
 class AssetCategoryDetailsScreen extends StatefulWidget {
   final String assetCategoryId;
@@ -853,10 +854,10 @@ class _SubCategoryCard extends StatelessWidget {
     return InkWell(
       onTap: () {
         Navigator.push(context, MaterialPageRoute(builder: (context) {
-          return AssetSubCategoryDetailsScreen(
+          return DetailsSelectionArea(child: AssetSubCategoryDetailsScreen(
             subCategoryId: subCategory.id.toString(),
             companyId: companyId,
-          );
+          ));
         }));
       },
       child: Card(
@@ -1078,10 +1079,10 @@ class AssetListCard extends StatelessWidget {
           : () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => AssetDetailsScreen(
+                  builder: (context) => DetailsSelectionArea(child: AssetDetailsScreen(
                     assetId: asset.id.toString(),
                     companyId: companyId!,
-                  ),
+                  )),
                 ),
               ),
       child: Card(

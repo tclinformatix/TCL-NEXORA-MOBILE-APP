@@ -249,6 +249,11 @@ class _SalaryAppraisalSettingExemptedTabState
                     final employee = visible[index];
                     return SelectableListItem(
                       isSelectionMode: provider.isSelectionMode,
+                      onRangeSelect: () => provider.selectRangeTo(
+                        visible,
+                        employee,
+                        idOf: (e) => e.employeeId,
+                      ),
                       isSelected: provider.isSelected(employee.employeeId),
                       onLongPress:
                           provider.canChangeExempted &&

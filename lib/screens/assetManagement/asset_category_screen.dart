@@ -35,6 +35,7 @@ import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import 'asset_category_details.dart';
+import '../../widgets/general/details_selection_area.dart';
 
 class AssetCategoryScreen extends StatefulWidget {
   const AssetCategoryScreen({super.key});
@@ -466,7 +467,7 @@ class _AssetCategoryCard extends StatelessWidget {
     return InkWell(
       onTap: () {
         Navigator.push(context, MaterialPageRoute(builder: (context) {
-          return AssetCategoryDetailsScreen(assetCategoryId: assetCategory.id.toString());
+          return DetailsSelectionArea(child: AssetCategoryDetailsScreen(assetCategoryId: assetCategory.id.toString()));
         }));
       },
       child: Card(

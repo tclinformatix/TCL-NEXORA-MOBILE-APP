@@ -320,6 +320,13 @@ class _PayrollToPayTabState extends State<PayrollToPayTab>
                     final record = list.items[index];
                     return SelectableListItem(
                       isSelectionMode: provider.isSelectionMode,
+                      onRangeSelect: () => provider.selectRangeTo(
+                        list.items,
+                        record,
+                        idOf: (e) => e.employeeId,
+                        isSelectable: (e) => e.isPayable,
+                        select: provider.toggleRow,
+                      ),
                       isSelected: provider.isSelected(record.employeeId),
                       isSelectable: record.isPayable,
                       onLongPress:

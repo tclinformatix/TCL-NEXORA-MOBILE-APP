@@ -168,6 +168,13 @@ class _PayrollHoldsPanelState extends State<PayrollHoldsPanel>
                     final hold = provider.holds[index];
                     return SelectableListItem(
                       isSelectionMode: provider.isSelectionMode,
+                      onRangeSelect: () => provider.selectRangeTo(
+                        provider.holds,
+                        hold,
+                        idOf: (e) => e.id,
+                        isSelectable: (e) => e.isActive,
+                        select: provider.toggleHold,
+                      ),
                       isSelected: provider.isSelected(hold.id),
                       isSelectable: hold.isActive,
                       onLongPress:

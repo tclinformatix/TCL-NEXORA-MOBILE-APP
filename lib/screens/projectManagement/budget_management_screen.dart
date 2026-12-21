@@ -32,6 +32,7 @@ import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import '../../widgets/general/details_selection_area.dart';
 
 class BudgetManagementScreen extends StatefulWidget {
   const BudgetManagementScreen({super.key});
@@ -310,14 +311,14 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => BudgetItemsFromHeaderScreen(
+                      builder: (context) => DetailsSelectionArea(child: BudgetItemsFromHeaderScreen(
                         budgetHeaderPk: item.uuid,
                         companyId:
                             context
                                 .read<BudgetManagementProvider>()
                                 .selectedCompanyId ??
                             '',
-                      ),
+                      )),
                     ),
                   );
                 }

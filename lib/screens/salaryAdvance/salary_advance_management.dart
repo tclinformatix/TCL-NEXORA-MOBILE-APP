@@ -632,6 +632,13 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
             final isSelectionMode = provider.isSelectionMode;
             return SelectableListItem(
               isSelectionMode: isSelectionMode,
+              onRangeSelect: () => provider.selectRangeTo(
+                items,
+                item,
+                idOf: (e) => e.id,
+                isSelectable: provider.isItemSelectable,
+                select: provider.toggleItemSelection,
+              ),
               isSelected: provider.isSelected(item.id),
               isSelectable: provider.isItemSelectable(item),
               onTap: () => _openDetails(item.id, provider.selectedCompanyId),

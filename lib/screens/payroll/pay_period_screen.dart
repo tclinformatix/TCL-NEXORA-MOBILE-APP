@@ -543,6 +543,12 @@ class _PayPeriodScreenState extends State<PayPeriodScreen> {
             final period = periods[index];
             return SelectableListItem(
               isSelectionMode: isSelecting,
+              onRangeSelect: () => provider.selectRangeTo(
+                periods,
+                period,
+                idOf: (e) => e.id,
+                select: provider.toggleItemSelection,
+              ),
               isSelected: provider.isSelected(period.id),
               onTap: () => _openPeriodPage(period),
               onLongPress: () => provider.startSelectionMode(period),

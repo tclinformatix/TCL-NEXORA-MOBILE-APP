@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/breakpoints.dart';
@@ -98,6 +99,15 @@ class SelectionModeBar extends StatelessWidget {
 /// margin between rows. [padding] only insets the *visible* checkbox+child
 /// row; the ink splash itself still reaches both screen edges, since it's
 /// painted by the outer, unpadded `InkWell`.
+///
+/// With a mouse and keyboard:
+/// - a right-click does what a long-press does ([onLongPress]);
+/// - outside selection mode, a Ctrl-, Cmd- or Shift-click also does that, so
+///   it starts selection mode the way a file manager would;
+/// - in selection mode a Ctrl- or Cmd-click toggles the row (as a plain
+///   click does), and a Shift-click calls [onRangeSelect] to tick every row
+///   from the last one toggled to this one. Without [onRangeSelect] it
+///   toggles the row.
 class SelectableListItem extends StatelessWidget {
   final Widget child;
   final bool isSelectionMode;
@@ -106,6 +116,10 @@ class SelectableListItem extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final VoidCallback? onToggleSelected;
+
+  /// Shift-click in selection mode. Wire it to the provider's
+  /// `selectRangeTo` (see `SelectionModeMixin`).
+  final VoidCallback? onRangeSelect;
   final EdgeInsetsGeometry padding;
 
   const SelectableListItem({
@@ -117,14 +131,38 @@ class SelectableListItem extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.onToggleSelected,
+    this.onRangeSelect,
     this.padding = const EdgeInsets.only(
       left: selectionModeLeadingInset,
       right: 16,
     ),
   });
 
+  VoidCallback? get _tapAction {
+    if (!isSelectionMode) return onTap;
+    return isSelectable ? onToggleSelected : null;
+  }
+
+  /// What a primary click does once the held modifier keys are known. Read at
+  /// tap time, not build time: the keys change without a rebuild.
+  void _handleTap() {
+    final keys = HardwareKeyboard.instance;
+    final shift = keys.isShiftPressed;
+    final toggleKey = keys.isControlPressed || keys.isMetaPressed;
+    if (!isSelectionMode && (shift || toggleKey) && onLongPress != null) {
+      onLongPress!();
+      return;
+    }
+    if (isSelectionMode && shift && !toggleKey && onRangeSelect != null) {
+      if (isSelectable) onRangeSelect!();
+      return;
+    }
+    _tapAction?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final tapAction = _tapAction;
     // InkWell is the outermost widget — full edge-to-edge screen width, no
     // padding — so its splash reaches both screen edges. [padding] moves
     // *inside* it, insetting only the visible checkbox+child row, not the
@@ -135,9 +173,10 @@ class SelectableListItem extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onLongPress: onLongPress,
-        onTap: isSelectionMode
-            ? (isSelectable ? onToggleSelected : null)
-            : onTap,
+        onSecondaryTapUp: onLongPress == null ? null : (_) => onLongPress!(),
+        // A modified click can start selection mode on a row whose plain
+        // click does nothing, so the tap stays live whenever either does.
+        onTap: tapAction == null && onLongPress == null ? null : _handleTap,
         child: Padding(
           padding: padding,
           child: Row(
@@ -200,7 +239,10 @@ class BulkActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: math.min(MediaQuery.sizeOf(context).width - 36, kConfirmDialogMaxWidth),
+      width: math.min(
+        MediaQuery.sizeOf(context).width - 36,
+        kConfirmDialogMaxWidth,
+      ),
       child: Row(
         spacing: 12,
         children: [for (final action in actions) Expanded(child: action)],

@@ -118,40 +118,45 @@ class InfoRow extends StatelessWidget {
       valueFlex = ((1 / (label.length / totalLength).clamp(0.3, 0.7))*10).floor();
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: SelectionArea(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              icon,
-              size: Theme.of(context).textTheme.bodyMedium?.fontSize,
-              color: iconColor ?? Theme.of(context).textTheme.bodySmall?.color,
-            ),
-            const SizedBox(width: 8),
+    final Widget row = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          icon,
+          size: Theme.of(context).textTheme.bodyMedium?.fontSize,
+          color: iconColor ?? Theme.of(context).textTheme.bodySmall?.color,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: labelFlex,
+          child: Text(label, style: Theme.of(context).textTheme.labelLarge),
+        ),
+        const SizedBox(width: 12),
+        valueWidget ??
             Expanded(
-              flex: labelFlex,
-              child: Text(label, style: Theme.of(context).textTheme.labelLarge),
-            ),
-            const SizedBox(width: 12),
-            valueWidget ??
-                Expanded(
-                  flex: valueFlex,
-                  child: Align(
-                    alignment: AlignmentGeometry.centerRight,
-                    child: Text(
-                      value ?? '-',
-                      textAlign: TextAlign.end,
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+              flex: valueFlex,
+              child: Align(
+                alignment: AlignmentGeometry.centerRight,
+                child: Text(
+                  value ?? '-',
+                  textAlign: TextAlign.end,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-          ],
-        ),
-      ),
+              ),
+            ),
+      ],
+    );
+
+    // A details page on desktop already has one selection area around it
+    // (DetailsSelectionArea); a second one here would cut the row off from it,
+    // so a drag across rows would select nothing.
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: SelectionContainer.maybeOf(context) == null
+          ? SelectionArea(child: row)
+          : row,
     );
   }
 }

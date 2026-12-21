@@ -1,4 +1,5 @@
 import 'package:nexora/widgets/general/permission_reload.dart';
+import '../widgets/general/details_selection_area.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/screens/accounting/accounting_configuration.dart';
 import 'package:nexora/screens/accounting/chart_of_accounts.dart';
@@ -854,12 +855,21 @@ class AppRoutes {
     requiredPasswordChange,
   };
 
+  /// A details page: the last path segment is `details` or ends `-details`.
+  static bool isDetailsRoute(String route) => _detailsRoute.hasMatch(route);
+  static final RegExp _detailsRoute = RegExp(r'[/-]details$');
+
   /// Every named route. A signed-in screen is wrapped so that it is rebuilt
-  /// when a permission it asked about changes while it is open.
+  /// when a permission it asked about changes while it is open, and a details
+  /// page so that its text can be selected with a mouse on desktop.
   static Map<String, WidgetBuilder> get routes => {
     for (final entry in _screens.entries)
       entry.key: _signedOutRoutes.contains(entry.key)
           ? entry.value
+          : isDetailsRoute(entry.key)
+          ? (context) => DetailsSelectionArea(
+              child: PermissionReload(builder: entry.value),
+            )
           : (context) => PermissionReload(builder: entry.value),
   };
 

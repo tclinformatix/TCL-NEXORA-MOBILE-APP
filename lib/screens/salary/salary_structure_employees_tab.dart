@@ -306,6 +306,11 @@ class _SalaryStructureEmployeesTabState
                             (provider.details?.employeesCount ?? 0) > 0;
                         return SelectableListItem(
                           isSelectionMode: provider.isSelectionMode,
+                          onRangeSelect: () => provider.selectRangeTo(
+                            provider.employees,
+                            employee,
+                            idOf: (e) => e.employeeCode,
+                          ),
                           isSelected: provider.isSelected(
                             employee.employeeCode,
                           ),

@@ -364,6 +364,11 @@ class _EmployeePermissionsScreenState extends State<EmployeePermissionsScreen> {
                 return SelectableListItem(
                   key: ValueKey(employee.id),
                   isSelectionMode: selecting,
+                  onRangeSelect: () => provider.selectRangeTo(
+                    employees,
+                    employee,
+                    idOf: (e) => e.id,
+                  ),
                   isSelected: provider.isSelected(employee.id),
                   onTap: () => _openDetails(employee),
                   onLongPress: provider.canSelect
