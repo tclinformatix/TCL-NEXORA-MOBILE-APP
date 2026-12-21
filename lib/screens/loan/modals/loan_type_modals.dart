@@ -342,7 +342,7 @@ class _LoanTypeFormModalState extends State<LoanTypeFormModal> {
                   ),
                   const SizedBox(height: 8),
 
-                  SwitchListTile(
+                  SwitchListTile.adaptive(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     value: _allowMultiple,
@@ -353,7 +353,7 @@ class _LoanTypeFormModalState extends State<LoanTypeFormModal> {
                       'An employee may hold more than one loan of this type at once.',
                     ),
                   ),
-                  SwitchListTile(
+                  SwitchListTile.adaptive(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     value: _isActive,

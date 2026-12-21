@@ -26,7 +26,7 @@ class EditorSwitchTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SwitchListTile(
+    return SwitchListTile.adaptive(
       contentPadding: EdgeInsets.zero,
       title: Text(title, style: theme.textTheme.bodyMedium),
       subtitle: subtitle == null

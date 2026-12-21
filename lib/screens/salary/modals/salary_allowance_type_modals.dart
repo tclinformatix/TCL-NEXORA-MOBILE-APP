@@ -223,7 +223,7 @@ class _SalaryAllowanceTypeFormModalState
                   ),
                   const SizedBox(height: 8),
 
-                  SwitchListTile(
+                  SwitchListTile.adaptive(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     value: _isTaxable,
@@ -233,7 +233,7 @@ class _SalaryAllowanceTypeFormModalState
                       'Subject to payroll income tax withholding.',
                     ),
                   ),
-                  SwitchListTile(
+                  SwitchListTile.adaptive(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     value: _isMandatory,
@@ -243,7 +243,7 @@ class _SalaryAllowanceTypeFormModalState
                       'Compulsory for all employees in the grade.',
                     ),
                   ),
-                  SwitchListTile(
+                  SwitchListTile.adaptive(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     value: _isActive,

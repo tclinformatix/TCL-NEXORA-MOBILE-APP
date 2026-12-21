@@ -104,7 +104,7 @@ class _DesignationFieldsEditorState extends State<DesignationFieldsEditor> {
     required ValueChanged<bool> onChanged,
   }) {
     final theme = Theme.of(context);
-    return SwitchListTile(
+    return SwitchListTile.adaptive(
       key: key,
       dense: true,
       contentPadding: EdgeInsets.zero,

@@ -470,7 +470,7 @@ class _SalaryStructureFormState extends State<_SalaryStructureForm> {
           ),
           const SizedBox(height: 8),
 
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _isActive,

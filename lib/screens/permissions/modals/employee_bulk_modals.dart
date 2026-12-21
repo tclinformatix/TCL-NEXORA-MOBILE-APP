@@ -62,7 +62,7 @@ List<Widget> _options(EmployeeBulkAccessController controller) {
     bool value,
     ValueChanged<bool>? onChanged, [
     String? subtitle,
-  ]) => SwitchListTile(
+  ]) => SwitchListTile.adaptive(
     contentPadding: EdgeInsets.zero,
     title: Text(title),
     subtitle: subtitle == null ? null : Text(subtitle),

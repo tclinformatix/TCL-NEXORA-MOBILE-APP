@@ -257,7 +257,7 @@ class _BonusTypeFormModalState extends State<BonusTypeFormModal> {
                   ),
                   const SizedBox(height: 8),
 
-                  SwitchListTile(
+                  SwitchListTile.adaptive(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     value: _isTaxable,
@@ -265,7 +265,7 @@ class _BonusTypeFormModalState extends State<BonusTypeFormModal> {
                     title: const Text('Taxable'),
                     subtitle: const Text('Subject to payroll tax withholding.'),
                   ),
-                  SwitchListTile(
+                  SwitchListTile.adaptive(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     value: _isRecurring,
@@ -273,7 +273,7 @@ class _BonusTypeFormModalState extends State<BonusTypeFormModal> {
                     title: const Text('Recurring'),
                     subtitle: const Text('Given every year.'),
                   ),
-                  SwitchListTile(
+                  SwitchListTile.adaptive(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     value: _isActive,

@@ -462,7 +462,7 @@ class _EmployeeIdSettingsFormModalState
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
-    return SwitchListTile(
+    return SwitchListTile.adaptive(
       dense: true,
       key: ValueKey(key),
       contentPadding: EdgeInsets.zero,

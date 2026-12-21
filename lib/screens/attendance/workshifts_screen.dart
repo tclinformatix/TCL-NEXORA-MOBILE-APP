@@ -1377,14 +1377,14 @@ class _WorkshiftFormModalState extends State<WorkshiftFormModal> {
           ),
           const SizedBox(height: 16),
 
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _flexibleHours,
             onChanged: (value) => setState(() => _flexibleHours = value),
             title: const Text('Flexible Hours'),
           ),
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _isNightShift,

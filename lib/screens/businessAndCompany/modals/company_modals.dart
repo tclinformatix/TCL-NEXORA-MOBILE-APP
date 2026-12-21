@@ -572,7 +572,7 @@ class _CompanyFormViewState extends State<_CompanyFormView>
     _gap,
     _groupField(provider),
     _gap,
-    SwitchListTile(
+    SwitchListTile.adaptive(
       dense: true,
       key: const ValueKey('company-is-parent'),
       contentPadding: EdgeInsets.zero,

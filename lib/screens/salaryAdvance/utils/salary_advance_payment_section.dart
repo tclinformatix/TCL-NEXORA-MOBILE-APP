@@ -420,7 +420,7 @@ class SalaryAdvancePaymentSection extends StatelessWidget {
             },
           ),
           const SizedBox(height: 8),
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: controller.isPostDated,

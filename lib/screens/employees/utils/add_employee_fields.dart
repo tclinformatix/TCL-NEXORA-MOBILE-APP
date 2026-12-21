@@ -355,7 +355,7 @@ class EmployeeSwitchTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return SwitchListTile(
+    return SwitchListTile.adaptive(
       contentPadding: EdgeInsets.zero,
       title: Text(title, style: textTheme.bodySmall),
       subtitle: subtitle == null

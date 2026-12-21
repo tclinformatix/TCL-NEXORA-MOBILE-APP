@@ -547,7 +547,7 @@ class _BooleanFilterTile extends StatelessWidget {
           Expanded(
             child: Text(label, style: Theme.of(context).textTheme.labelLarge),
           ),
-          Switch(value: value, onChanged: onChanged),
+          Switch.adaptive(value: value, onChanged: onChanged),
         ],
       ),
     );

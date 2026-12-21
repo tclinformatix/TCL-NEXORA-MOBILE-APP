@@ -101,7 +101,7 @@ class _RoleFormModalState extends State<RoleFormModal> {
                     maxLines: 6,
                   ),
                   const SizedBox(height: 8),
-                  SwitchListTile(
+                  SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Active'),
                     subtitle: const Text('An inactive role grants nothing.'),

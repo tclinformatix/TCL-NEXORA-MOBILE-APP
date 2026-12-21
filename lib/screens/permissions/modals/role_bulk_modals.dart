@@ -43,7 +43,7 @@ Future<bool> showRoleBulkAccessModal(
             revokeReasonHint: 'e.g. Retiring this access',
             grantReasonHint: 'e.g. Temporary system administrator',
             options: (controller) => [
-              SwitchListTile(
+              SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Include system roles'),
                 subtitle: const Text('Such as the default employee role.'),

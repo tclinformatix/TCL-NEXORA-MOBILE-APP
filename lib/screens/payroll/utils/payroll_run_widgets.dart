@@ -633,7 +633,7 @@ class PayrollSwitchRow extends StatelessWidget {
         Expanded(
           child: Text(label, style: Theme.of(context).textTheme.bodySmall),
         ),
-        Switch(value: value, onChanged: onChanged),
+        Switch.adaptive(value: value, onChanged: onChanged),
       ],
     );
   }

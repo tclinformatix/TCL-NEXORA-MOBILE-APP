@@ -242,7 +242,7 @@ class _ToggleCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Switch(value: value, onChanged: enabled ? onChanged : null),
+                Switch.adaptive(value: value, onChanged: enabled ? onChanged : null),
               ],
             ),
             const SizedBox(height: 8),

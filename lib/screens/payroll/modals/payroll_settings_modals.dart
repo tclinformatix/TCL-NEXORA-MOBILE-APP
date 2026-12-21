@@ -344,7 +344,7 @@ class _PayrollSettingsFormModalState extends State<PayrollSettingsFormModal>
     required ValueChanged<bool> onChanged,
     String? subtitle,
   }) {
-    return SwitchListTile(
+    return SwitchListTile.adaptive(
       dense: true,
       contentPadding: EdgeInsets.zero,
       value: value,

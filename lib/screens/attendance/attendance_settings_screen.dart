@@ -1355,28 +1355,28 @@ class _AttendanceSettingsFormModalState
     return LayoutBuilder(
       builder: (context, constraints) {
         final switches = [
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _overtimeEnabled,
             onChanged: (value) => setState(() => _overtimeEnabled = value),
             title: const Text('Overtime Enabled'),
           ),
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _strictAttendance,
             onChanged: (value) => setState(() => _strictAttendance = value),
             title: const Text('Strict Attendance'),
           ),
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _geolocationRequired,
             onChanged: (value) => setState(() => _geolocationRequired = value),
             title: const Text('Geolocation Required'),
           ),
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _autoLockEnabled,
@@ -1582,7 +1582,7 @@ class _PunchLimitFieldState extends State<_PunchLimitField> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(widget.label, style: Theme.of(context).textTheme.labelLarge),
-        SwitchListTile(
+        SwitchListTile.adaptive(
           dense: true,
           contentPadding: EdgeInsets.zero,
           value: _anyTime,

@@ -620,7 +620,7 @@ class _PayrollPaymentStepState extends State<PayrollPaymentStep> {
           'Each cheque is made out to the employee it pays — one leaf each.',
         ),
       const SizedBox(height: 8),
-      SwitchListTile(
+      SwitchListTile.adaptive(
         dense: true,
         contentPadding: EdgeInsets.zero,
         value: c.isPostDated,
@@ -860,7 +860,7 @@ class _PayrollExceptionsStepState extends State<PayrollExceptionsStep> {
           // that would be hidden behind the panel's own background.
           Material(
             type: MaterialType.transparency,
-            child: SwitchListTile(
+            child: SwitchListTile.adaptive(
               dense: true,
               contentPadding: EdgeInsets.zero,
               value: c.exceptionCheque.isPostDated,

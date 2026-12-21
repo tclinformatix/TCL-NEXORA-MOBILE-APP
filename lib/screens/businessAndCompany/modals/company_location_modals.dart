@@ -408,7 +408,7 @@ class _CompanyLocationFormModalState extends State<CompanyLocationFormModal>
           : const Icon(Icons.calendar_today_outlined, size: 18),
     ),
     _gap,
-    SwitchListTile(
+    SwitchListTile.adaptive(
       dense: true,
       key: const ValueKey('location-is-active'),
       contentPadding: EdgeInsets.zero,

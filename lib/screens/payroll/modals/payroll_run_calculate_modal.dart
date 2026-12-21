@@ -552,7 +552,7 @@ class _RecoveryLane extends StatelessWidget {
               ),
               Semantics(
                 label: 'Include $title',
-                child: Switch(value: enabled, onChanged: onToggle),
+                child: Switch.adaptive(value: enabled, onChanged: onToggle),
               ),
             ],
           ),

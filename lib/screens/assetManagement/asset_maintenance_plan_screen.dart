@@ -1538,7 +1538,7 @@ class _AssetMaintenancePlanModalState
           const SizedBox(height: 16),
 
           // Active toggle
-          SwitchListTile(
+          SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             title: const Text('Active Plan'),
             // dense: true,

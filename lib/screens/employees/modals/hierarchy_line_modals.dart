@@ -428,7 +428,7 @@ class _LineFormState extends State<_LineForm> {
           onTap: _pickDate,
         ),
         const SizedBox(height: 16),
-        SwitchListTile(
+        SwitchListTile.adaptive(
           dense: true,
           contentPadding: EdgeInsets.zero,
           title: const Text('Primary line manager'),
@@ -436,7 +436,7 @@ class _LineFormState extends State<_LineForm> {
           onChanged: (value) => setState(() => _isPrimary = value),
         ),
         const SizedBox(height: 8),
-        SwitchListTile(
+        SwitchListTile.adaptive(
           dense: true,
           contentPadding: EdgeInsets.zero,
           title: const Text('Active'),
@@ -601,7 +601,7 @@ class _BulkAssignFormState extends State<_BulkAssignForm> {
           inputFormatters: [InputFormatting.digitsOnly],
         ),
         const SizedBox(height: 16),
-        SwitchListTile(
+        SwitchListTile.adaptive(
           dense: true,
           contentPadding: EdgeInsets.zero,
           title: const Text('Primary line'),
@@ -819,7 +819,7 @@ class _ReassignFormState extends State<_ReassignForm> {
           onChanged: (id) => setState(() => _toId = id),
         ),
         const SizedBox(height: 16),
-        SwitchListTile(
+        SwitchListTile.adaptive(
           dense: true,
           contentPadding: EdgeInsets.zero,
           title: const Text('Leave the reports with no manager for now'),

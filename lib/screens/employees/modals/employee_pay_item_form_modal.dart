@@ -438,7 +438,7 @@ class _EmployeePayItemFormState extends State<_EmployeePayItemForm> {
           ),
           const SizedBox(height: 8),
 
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _isActive,
