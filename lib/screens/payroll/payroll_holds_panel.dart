@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/payroll/payroll_disbursement_models.dart';
 import '../../providers/payrollProviders/payroll_holds_provider.dart';
@@ -55,7 +56,7 @@ class _PayrollHoldsPanelState extends State<PayrollHoldsPanel>
   }
 
   Future<void> _release(PayrollHoldsProvider provider) async {
-    await showDialog<bool>(
+    await showAppDialog<bool>(
       context: context,
       builder: (_) => PayrollReleaseHoldDialog(
         count: provider.selectedCount,

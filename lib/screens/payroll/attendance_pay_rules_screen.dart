@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/payroll/attendance_pay_rule_models.dart';
 import '../../models/payroll/payroll_settings_models.dart';
@@ -262,7 +263,7 @@ class _AttendancePayRulesScreenState extends State<AttendancePayRulesScreen> {
     AttendancePayRuleModel rule,
   ) {
     var busy = false;
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Attendance Pay Rule',

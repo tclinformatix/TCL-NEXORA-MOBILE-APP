@@ -4,6 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/payroll/payroll_disbursement_models.dart';
 import '../../../models/payroll/payroll_run_simulation_models.dart';
@@ -149,7 +150,7 @@ class _PayrollRunSimulationModalState extends State<PayrollRunSimulationModal> {
 
   void _confirmDelete({required int id, required String name}) {
     var busy = false;
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Simulation',

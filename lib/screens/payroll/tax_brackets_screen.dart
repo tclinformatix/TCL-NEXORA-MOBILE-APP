@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/payroll/tax_bracket_models.dart';
 import '../../models/payroll/tax_common_models.dart';
@@ -200,7 +201,7 @@ class _TaxBracketsScreenState extends State<TaxBracketsScreen> {
     TaxBracketModel bracket,
   ) {
     var busy = false;
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Tax Bracket',

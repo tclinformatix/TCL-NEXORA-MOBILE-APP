@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/applicationTemplates/application_template_models.dart';
 import '../../models/payroll/bank_advice_models.dart';
@@ -440,7 +441,7 @@ class _TemplateCard extends StatelessWidget {
       case TemplateCardAction.duplicate:
         await provider.duplicateTemplate(template);
       case TemplateCardAction.delete:
-        await showDialog<void>(
+        await showAppDialog<void>(
           context: context,
           builder: (dialogContext) => DeleteDialog(
             title: 'Delete Bank Advice Template',

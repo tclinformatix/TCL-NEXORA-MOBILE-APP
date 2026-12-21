@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/payroll/payroll_run_models.dart';
 import '../../providers/payrollProviders/payroll_run_details_provider.dart';
@@ -297,7 +298,7 @@ Future<bool?> _askDismiss(
   required String note,
 }) {
   var snooze = true;
-  return showDialog<bool>(
+  return showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setState) => ActionConfirmationDialog(
@@ -442,7 +443,7 @@ class _PayrollSyncIssuesBannerState extends State<PayrollSyncIssuesBanner> {
   void _confirmRecalculate() {
     final provider = context.read<PayrollRunDetailsProvider>();
     final count = widget.issues.recalculableRecordIds.length;
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => ActionConfirmationDialog(
         icon: Icons.refresh_rounded,
