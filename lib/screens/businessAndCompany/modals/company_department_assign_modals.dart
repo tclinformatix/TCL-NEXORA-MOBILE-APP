@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/businessCompany/company_department_models.dart';
 import '../../../providers/businessCompanyProviders/company_department_options.dart';
@@ -430,7 +431,7 @@ Future<bool> confirmRemoveDepartmentEmployees(
   required bool isAll,
 }) async {
   const shown = 5;
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) {
       final theme = Theme.of(dialogContext);
@@ -488,7 +489,7 @@ Future<void> showDepartmentSkippedEmployees(
   required DepartmentEmployeeActionResult result,
 }) async {
   if (!result.hasSkipped) return;
-  await showDialog<void>(
+  await showAppDialog<void>(
     context: context,
     builder: (dialogContext) {
       final theme = Theme.of(dialogContext);

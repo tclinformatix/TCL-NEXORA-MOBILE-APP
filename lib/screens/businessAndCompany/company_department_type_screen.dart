@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/businessCompany/company_department_type_models.dart';
 import '../../models/permission_models.dart';
@@ -214,7 +215,7 @@ class _CompanyDepartmentTypeScreenState
     DepartmentTypeModel type,
   ) {
     var busy = false;
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Department Type',
