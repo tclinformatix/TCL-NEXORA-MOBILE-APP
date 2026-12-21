@@ -22,6 +22,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/utils/open_external.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 import '../models/feature_models.dart';
 import '../providers/authProviders/auth_provider.dart';
 import '../routes/app_routes.dart';
@@ -216,7 +217,7 @@ class _AppShellState extends State<AppShell> {
     if (!mounted) return;
     if (AppNavigation.goBack()) return;
     if (!PlatformCapabilities.current.quits) return;
-    showAdaptiveDialog<void>(
+    unawaited(showAppDialog<void>(
       context: context,
       builder: (context) {
         final cupertino = switch (Theme.of(context).platform) {
@@ -247,7 +248,7 @@ class _AppShellState extends State<AppShell> {
           ],
         );
       },
-    );
+    ));
   }
 
   @override
@@ -931,7 +932,7 @@ class _AppDrawerState extends State<AppDrawer> {
         label: 'About App',
         onTap: () {
 
-          showDialog(
+          showAppDialog(
             context: context,
             builder: (context) {
               return const AboutAppDialog();
@@ -1160,7 +1161,7 @@ class _AppDrawerState extends State<AppDrawer> {
   }
 
   Future<void> _confirmLogout(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => ActionConfirmationDialog(
         icon: Icons.logout_rounded,

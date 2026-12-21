@@ -7,6 +7,7 @@ import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../models/audit_history_models.dart';
 import '../services/api_service.dart';
@@ -477,7 +478,7 @@ class _EndpointAuditHistoryModalState extends State<_EndpointAuditHistoryModal> 
   }
 
   Future<void> _openDateFilterDialog() async {
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(

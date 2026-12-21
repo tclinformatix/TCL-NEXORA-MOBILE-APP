@@ -3,6 +3,7 @@ import 'package:nexora/providers/signatory_details_provider.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 import '../../models/signatory_details_model.dart';
 import '../../theme/app_theme.dart';
 import 'signatory_history_page.dart';
@@ -179,7 +180,7 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
     final closeModal = SignatoryModalScope.closeOf(context);
     final color = action.approving ? Colors.green : AppTheme.dangerColor;
 
-    showDialog<void>(
+    showAppDialog<void>(
       context: context,
       builder: (dialogContext) {
         final GlobalKey<FormState> formKey = GlobalKey<FormState>();
