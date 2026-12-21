@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/dashboards/approval_center_models.dart';
 import '../../../models/dashboards/workspace_models.dart';
@@ -139,7 +140,7 @@ Future<void> showApprovalDecisionDialog(
   required ApprovalRow row,
   required bool approve,
 }) {
-  return showDialog<void>(
+  return showAppDialog<void>(
     context: context,
     barrierDismissible: false,
     builder: (_) => _DecisionDialog(
