@@ -2168,8 +2168,8 @@ None of these has handling on the web beyond showing what the server says, and t
   `PO_APPROVED`), though raising accepts them; the picker also offers ones it refuses. *Temporary, app only:* a note
   under the picker saying a pending raise gets its first RFQ from its own page (`RaiseRfqModal._source`, with the
   comment on `RfqOptions.raisedRequisitions`). Remove both once the list has pending raises.
-- **Unticking auto-populate** makes an RFQ without lines that can never be published: nothing adds a line. Publish
-  shows the server's refusal.
+- **Unticking auto-populate** makes an RFQ without lines that cannot be published from the web or the app: neither
+  offers adding a line, though the server has `rfq-line-items/create/`. Publish shows the server's refusal.
 
 - Tests: `test/widgets/rfq_test.dart` with `test/helpers/rfq_fixtures.dart` (`FakeRfqApi`, opened through
   `openRaisedPage`), `test/repositories/procurement/rfq_repository_test.dart`,
@@ -2201,7 +2201,10 @@ None of these has handling on the web beyond showing what the server says, and t
 
 ##### Waiting on fixes (review the ERP and web commits, then sync)
 
-The web shows what the server says and nothing more, and so does the app.
+The web shows what the server says and nothing more, and so does the app. Checked 2026-12-21: the server faults,
+here and under the RFQ, are also in ERP-API `production` (`03eef56e`), which the refactor branch contains. The web's
+`staging` (`11fbf684d`) has rebuilt these pages, with the same buttons and the same two previews; review it at the
+next sync.
 
 - **`can_cancel` is backwards:** it is true only for a quotation already cancelled. So an open one offers no Cancel,
   and a cancelled one offers it and is refused ("Quotation is already cancelled.").
