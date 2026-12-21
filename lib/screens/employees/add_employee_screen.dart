@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/employee/add_employee_models.dart';
 import '../../models/permission_models.dart';
@@ -85,7 +86,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
   Future<void> _submit(AddEmployeeProvider provider) async {
     final result = await provider.submit();
     if (result == null || !mounted) return;
-    final another = await showDialog<bool>(
+    final another = await showAppDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => _EmployeeCreatedDialog(result: result),
