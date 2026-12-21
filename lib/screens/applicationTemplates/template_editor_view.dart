@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_auto_size_text/flutter_auto_size_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../providers/applicationTemplateProviders/template_editor_base.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
@@ -131,7 +132,7 @@ class _TemplateEditorViewState extends State<TemplateEditorView> {
   }
 
   Future<void> _confirmDiscard() async {
-    final discard = await showDialog<bool>(
+    final discard = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => ActionConfirmationDialog(
         icon: Icons.warning_amber_rounded,
