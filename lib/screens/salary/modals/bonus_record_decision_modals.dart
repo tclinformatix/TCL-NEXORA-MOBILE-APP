@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/salary/bonus_record_models.dart';
 import '../../../providers/salaryProviders/bonus_record_provider.dart';
@@ -24,7 +25,7 @@ Future<String?> askBonusDecisionRemarks(
   required bool approve,
   required String summary,
 }) {
-  return showDialog<String>(
+  return showAppDialog<String>(
     context: context,
     builder: (_) => _DecisionDialog(approve: approve, summary: summary),
   );
