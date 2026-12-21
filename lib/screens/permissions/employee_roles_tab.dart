@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/permissions/role_models.dart';
 import '../../providers/permissionProviders/employee_access_details_provider.dart';
@@ -51,7 +52,7 @@ class _EmployeeRolesTabState extends State<EmployeeRolesTab>
         context.read<EmployeeAccessDetailsProvider>().employee?.name ??
         'this employee';
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) {
         final theme = Theme.of(dialogContext);

@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/permissions/role_access_models.dart';
 import '../../providers/permissionProviders/role_details_provider.dart';
@@ -51,7 +52,7 @@ class _RoleMembersTabState extends State<RoleMembersTab>
     final roleName =
         context.read<RoleDetailsProvider>().role?.name ?? 'this role';
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) {
         final theme = Theme.of(dialogContext);
@@ -114,7 +115,7 @@ class _RoleMembersTabState extends State<RoleMembersTab>
   }
 
   Future<void> _showFailures(List<MembershipFailure> failures) =>
-      showDialog<void>(
+      showAppDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('Some employees were not updated'),

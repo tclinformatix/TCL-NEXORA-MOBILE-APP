@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/permissions/permission_matrix_models.dart';
 import '../../../providers/permissionProviders/permission_grid_provider.dart';
@@ -82,7 +83,7 @@ class _PermissionGridTabState<P extends PermissionGridProvider>
     final hidden = matrix.hiddenChangedFeatureCount;
     final count = matrix.draft.changeCount;
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) {
         final theme = Theme.of(dialogContext);
