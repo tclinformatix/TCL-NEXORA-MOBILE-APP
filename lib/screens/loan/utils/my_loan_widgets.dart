@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/screens/attendance/widgets/analytics_kpi_tile.dart';
 import 'package:nexora/widgets/general/kpi_grid.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/loan/my_loan_models.dart';
 import '../../../theme/app_theme.dart';
@@ -21,7 +22,7 @@ Future<bool> confirmSubmitMyLoan(
   BuildContext context, {
   required String amount,
 }) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => ActionConfirmationDialog(
       icon: Icons.send_rounded,
@@ -42,7 +43,7 @@ Future<bool> confirmDeleteMyLoan(
   BuildContext context, {
   required String amount,
 }) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => DeleteDialog(
       title: 'Delete Loan Request',
