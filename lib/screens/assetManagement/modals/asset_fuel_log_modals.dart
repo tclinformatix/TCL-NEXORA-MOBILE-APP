@@ -2,23 +2,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/assetManagement/asset_fuel_log_models.dart';
-import '../../../models/assetManagement/asset_setup_models.dart';
 import '../../../providers/assetManagementProviders/asset_fuel_log_provider.dart';
 import '../../../repositories/assetManagementRepositories/asset_fuel_log_repository.dart';
 import '../../../utils/api_endpoints.dart';
 import '../../../widgets/filters/debounced_search_controller.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
-import '../../requisitionManagement/utils/requisition_widgets.dart'
-    show RequisitionDateField;
 import '../utils/asset_log_form.dart';
-import '../utils/asset_setup_widgets.dart';
+import '../../../widgets/erp/erp_widgets.dart';
+import '../../../models/common/erp_utils_models.dart';
+import '../../../widgets/erp/erp_date_field.dart';
+import '../../../models/assetManagement/asset_choices.dart';
 
 /// Shows the new fuel log form and creates what it sends. Returns the new
 /// log's id, or null when nothing was made.
 Future<String?> showAssetFuelLogCreate(
   BuildContext context, {
   required String companyId,
-  required AssetSetupStatic choices,
+  required ErpStatic choices,
 }) {
   final repository = context.read<AssetFuelLogRepository>();
   return showAssetLogCreate(
@@ -173,7 +173,7 @@ class _AssetFuelLogFormModalState extends State<AssetFuelLogFormModal> {
           : widget.fuelUnits;
       final quantity = assetLogNumber(_quantity.text);
       final rate = assetLogNumber(_rate.text);
-      return AssetFormSheet(
+      return ErpFormSheet(
         icon: record == null
             ? Icons.local_gas_station_rounded
             : Icons.edit_rounded,
@@ -189,7 +189,7 @@ class _AssetFuelLogFormModalState extends State<AssetFuelLogFormModal> {
               subtitle: const Text('The asset that was fuelled'),
             )
           else
-            AssetPickerField(
+            ErpPickerField(
               picker: _options.assets,
               search: _assetSearch,
               label: 'Asset',
@@ -198,13 +198,13 @@ class _AssetFuelLogFormModalState extends State<AssetFuelLogFormModal> {
               selectedId: _assetId,
               onChanged: (id) => setState(() => _assetId = id),
             ),
-          RequisitionDateField(
+          ErpDateField(
             label: 'Fuel Date',
             isRequired: true,
             value: _date,
             onChanged: (v) => setState(() => _date = v),
           ),
-          AssetChoiceField(
+          ErpChoiceField(
             label: 'Fuel Type',
             hint: 'Select the fuel type',
             isRequired: true,
@@ -218,7 +218,7 @@ class _AssetFuelLogFormModalState extends State<AssetFuelLogFormModal> {
             isRequired: true,
             onChanged: () => setState(() {}),
           ),
-          AssetChoiceField(
+          ErpChoiceField(
             label: 'Unit',
             hint: 'Select the unit',
             isRequired: true,
@@ -236,10 +236,10 @@ class _AssetFuelLogFormModalState extends State<AssetFuelLogFormModal> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.payments_outlined),
-              title: Text(assetQuantity(quantity * rate)),
+              title: Text(erpQuantity(quantity * rate)),
               subtitle: const Text('Total cost'),
             ),
-          AssetPickerField(
+          ErpPickerField(
             picker: _options.suppliers,
             search: _supplierSearch,
             label: 'Supplier',
@@ -248,7 +248,7 @@ class _AssetFuelLogFormModalState extends State<AssetFuelLogFormModal> {
             selectedId: _supplierId,
             known: record?.supplierId == null
                 ? null
-                : AssetOption(
+                : ErpOption(
                     id: record!.supplierId!,
                     label: record.supplierName ?? record.supplierId!,
                   ),

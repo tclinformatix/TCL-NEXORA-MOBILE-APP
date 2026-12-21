@@ -1,15 +1,15 @@
 import 'dart:async';
 
 import '../../models/assetManagement/asset_return_models.dart';
-import '../../models/assetManagement/asset_setup_models.dart';
 import '../../models/permission_models.dart';
 import '../../repositories/assetManagementRepositories/asset_return_repository.dart';
 import '../../utils/permission_registry.dart';
-import 'asset_paged_list_provider.dart';
-import 'asset_pickers.dart';
+import '../common/erp_paged_list_provider.dart';
+import '../common/erp_pickers.dart';
+import '../../models/common/erp_utils_models.dart';
 
 /// What a return request's filters and form choose from.
-class AssetReturnOptions extends AssetOptionSource {
+class AssetReturnOptions extends ErpOptionSource {
   String? categoryId;
   String? subCategoryId;
 
@@ -19,22 +19,19 @@ class AssetReturnOptions extends AssetOptionSource {
     super.companyId,
   }) : super(repository, scope.utilsEndpoint);
 
-  late final categories = picker<AssetOption>(
-    'categories',
-    AssetOption.fromJson,
-  );
+  late final categories = picker<ErpOption>('categories', ErpOption.fromJson);
 
-  late final subCategories = picker<AssetOption>(
+  late final subCategories = picker<ErpOption>(
     'sub_categories',
-    AssetOption.fromJson,
+    ErpOption.fromJson,
     params: () => categoryId == null ? null : {'category_id': categoryId},
   );
 
   /// What the employee holds, in one sub category. The server sends nothing
   /// without both ids.
-  late final assignments = picker<AssetOption>(
+  late final assignments = picker<ErpOption>(
     'assignments',
-    (json) => AssetOption(
+    (json) => ErpOption(
       id: '${json['pk']}',
       label: '${json['asset_name']} (${json['asset_code']})',
     ),
@@ -63,7 +60,7 @@ class AssetReturnOptions extends AssetOptionSource {
 }
 
 /// One of the two return request lists, as [scope] says.
-class AssetReturnListProvider extends AssetPagedListProvider<AssetReturnRow> {
+class AssetReturnListProvider extends ErpPagedListProvider<AssetReturnRow> {
   final AssetReturnScope scope;
 
   AssetReturnListProvider(AssetReturnRepository super.repository, this.scope);
@@ -127,7 +124,7 @@ class AssetReturnListProvider extends AssetPagedListProvider<AssetReturnRow> {
   Object idOf(AssetReturnRow row) => row.id;
 
   @override
-  Future<AssetPage<AssetReturnRow>> fetchPage({
+  Future<ErpPage<AssetReturnRow>> fetchPage({
     required String companyId,
     required Map<String, String> filters,
     String? search,

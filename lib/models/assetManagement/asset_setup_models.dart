@@ -1,4 +1,4 @@
-import '../utils_company_model.dart';
+import '../common/erp_utils_models.dart';
 
 // The asset setup records: categories, their sub categories, the fields each
 // asks an asset for, and who approves requests for a sub category.
@@ -21,98 +21,6 @@ List<Map<String, dynamic>> _maps(dynamic value) => value is List
           .toList(growable: false)
     : const [];
 
-Map<String, String> _choices(dynamic value) => value is Map
-    ? value.map((k, v) => MapEntry(k.toString(), v.toString()))
-    : const {};
-
-/// Companies and the choice lists. Each page's utils endpoint sends the ones
-/// it needs.
-class AssetSetupStatic {
-  final List<UtilsCompanyModel> companies;
-  final Map<String, String> fields;
-  final Map<String, String> levels;
-  final Map<String, String> depreciationMethods;
-  final Map<String, String> conventions;
-
-  /// The statuses of whatever the page lists.
-  final Map<String, String> statuses;
-  final Map<String, String> landUnits;
-  final Map<String, String> requestTypes;
-  final Map<String, String> durationTypes;
-  final Map<String, String> meterTypes;
-  final Map<String, String> fuelTypes;
-  final Map<String, String> fuelUnits;
-
-  const AssetSetupStatic({
-    this.companies = const [],
-    this.fields = const {},
-    this.levels = const {},
-    this.depreciationMethods = const {},
-    this.conventions = const {},
-    this.statuses = const {},
-    this.landUnits = const {},
-    this.requestTypes = const {},
-    this.durationTypes = const {},
-    this.meterTypes = const {},
-    this.fuelTypes = const {},
-    this.fuelUnits = const {},
-  });
-
-  factory AssetSetupStatic.fromJson(Map<String, dynamic> json) =>
-      AssetSetupStatic(
-        companies: _maps(
-          json['companies'],
-        ).map(UtilsCompanyModel.fromJson).toList(growable: false),
-        fields: _choices(json['asset_field_choices']),
-        levels: _choices(json['asset_field_requirement_level']),
-        depreciationMethods: _choices(json['asset_depreciation_method']),
-        conventions: _choices(json['asset_depreciation_convention']),
-        // The Assets page calls it `asset_status`, the others `status`; the
-        // maintenance plans spell out theirs, with the server's typo.
-        statuses: _choices(
-          json['asset_status'] ??
-              json['status'] ??
-              json['asset_maintainance_plan_status'],
-        ),
-        meterTypes: _choices(json['meter_type']),
-        fuelTypes: _choices(json['fuel_type']),
-        fuelUnits: _choices(json['fuel_unit']),
-        requestTypes: _choices(json['request_type']),
-        durationTypes: _choices(json['duration_type']),
-        landUnits: _choices(json['land_area_units']),
-      );
-}
-
-/// A pickable category or sub category.
-class AssetOption {
-  final String id;
-  final String label;
-
-  const AssetOption({required this.id, required this.label});
-
-  /// The sub category page sends `id`, the signatory page `pk`.
-  factory AssetOption.fromJson(Map<String, dynamic> json) => AssetOption(
-    id: _text(json['id'] ?? json['pk']),
-    label: _text(json['name']),
-  );
-}
-
-class AssetEmployee {
-  final String id;
-  final String name;
-  final String? designation;
-
-  const AssetEmployee({required this.id, required this.name, this.designation});
-
-  String get label => '$name ($id)';
-
-  factory AssetEmployee.fromJson(Map<String, dynamic> json) => AssetEmployee(
-    id: _text(json['employee_id']),
-    name: _text(json['employee_full_name']),
-    designation: _optional(json['employee_designation_title']),
-  );
-}
-
 /// One row of the category or the sub category list.
 class AssetClassRow {
   final String id;
@@ -127,7 +35,7 @@ class AssetClassRow {
   final String? depreciationMethod;
   final int? subCategoryCount;
 
-  final int assetCount;
+  final int erpCount;
 
   const AssetClassRow({
     required this.id,
@@ -137,7 +45,7 @@ class AssetClassRow {
     this.isDepreciable,
     this.depreciationMethod,
     this.subCategoryCount,
-    this.assetCount = 0,
+    this.erpCount = 0,
   });
 
   factory AssetClassRow.fromJson(Map<String, dynamic> json) => AssetClassRow(
@@ -150,7 +58,7 @@ class AssetClassRow {
     subCategoryCount: json['sub_category_counts'] == null
         ? null
         : _count(json['sub_category_counts']),
-    assetCount: _count(json['asset_count']),
+    erpCount: _count(json['asset_count']),
   );
 }
 
@@ -283,7 +191,7 @@ class AssetApprovalLevel {
   final String id;
   final int number;
   final String name;
-  final List<AssetEmployee> signatories;
+  final List<ErpEmployee> signatories;
 
   const AssetApprovalLevel({
     required this.id,
@@ -299,6 +207,6 @@ class AssetApprovalLevel {
         name: _text(json['name']),
         signatories: _maps(
           json['signatories'],
-        ).map(AssetEmployee.fromJson).toList(growable: false),
+        ).map(ErpEmployee.fromJson).toList(growable: false),
       );
 }

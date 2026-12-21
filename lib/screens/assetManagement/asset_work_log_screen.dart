@@ -12,12 +12,11 @@ import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/filters/debounced_search_controller.dart';
 import '../../widgets/general/expandable_fab.dart';
-import '../requisitionManagement/utils/requisition_widgets.dart'
-    show RequisitionDateField;
 import 'modals/asset_work_log_modals.dart';
 import 'utils/asset_log_totals.dart';
-import 'utils/asset_paged_list_view.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_paged_list_view.dart';
+import '../../widgets/erp/erp_widgets.dart';
+import '../../widgets/erp/erp_date_field.dart';
 
 /// Opens a work log's own page. The company lets its edit list the asset's
 /// meter readings and fuel logs.
@@ -85,16 +84,16 @@ class _ListPageState extends State<_ListPage> {
   }
 
   Future<void> _delete(WorkLogRow row) async {
-    final confirmed = await confirmAssetDelete(
+    final confirmed = await confirmErpDelete(
       context,
       title: 'Delete Work Log',
       subtitle:
-          'Delete the work log of ${row.assetName} on ${assetDate(row.workDate)}?',
+          'Delete the work log of ${row.assetName} on ${erpDate(row.workDate)}?',
     );
     if (confirmed && mounted) await _provider.delete(row.id);
   }
 
-  void _history(WorkLogRow row) => showAssetHistory(
+  void _history(WorkLogRow row) => showErpHistory(
     context,
     repository: _provider.repository,
     endpoint: ApiEndpoints.assetWorkLogHistoryById(row.id),
@@ -104,7 +103,7 @@ class _ListPageState extends State<_ListPage> {
 
   @override
   Widget build(BuildContext context) =>
-      AssetPagedListView<WorkLogRow, AssetWorkLogListProvider>(
+      ErpPagedListView<WorkLogRow, AssetWorkLogListProvider>(
         route: AppRoutes.assetWorkLog,
         title: 'Work Logs',
         searchHint: 'Search by asset, project or operator...',
@@ -135,7 +134,7 @@ class _ListPageState extends State<_ListPage> {
               icon: Icons.history_rounded,
               color: AppTheme.secondaryColor,
               tooltip: 'View All History',
-              onPressed: () => showAllAssetHistory(
+              onPressed: () => showAllErpHistory(
                 context,
                 endpoint: ApiEndpoints.assetWorkLogModelHistory,
                 model: 'AssetWorkLog',
@@ -153,7 +152,7 @@ class _ListPageState extends State<_ListPage> {
       );
 
   List<Widget> _filters(AssetWorkLogListProvider provider, double width) => [
-    AssetPickerField(
+    ErpPickerField(
       picker: provider.options.assets,
       search: _assetSearch,
       label: 'Asset',
@@ -165,7 +164,7 @@ class _ListPageState extends State<_ListPage> {
       onChanged: (id) =>
           provider.setFilter(AssetLogListProvider.assetFilter, id),
     ),
-    AssetPickerField(
+    ErpPickerField(
       picker: provider.options.projects,
       search: _projectSearch,
       label: 'Project',
@@ -177,7 +176,7 @@ class _ListPageState extends State<_ListPage> {
       onChanged: (id) =>
           provider.setFilter(AssetWorkLogListProvider.projectFilter, id),
     ),
-    AssetPickerField(
+    ErpPickerField(
       picker: provider.options.operators,
       search: _operatorSearch,
       label: 'Operator',
@@ -189,13 +188,13 @@ class _ListPageState extends State<_ListPage> {
       onChanged: (id) =>
           provider.setFilter(AssetWorkLogListProvider.operatorFilter, id),
     ),
-    RequisitionDateField(
+    ErpDateField(
       label: 'Date From',
       isDense: true,
       value: provider.filter(AssetLogListProvider.fromFilter),
       onChanged: (v) => provider.setFilter(AssetLogListProvider.fromFilter, v),
     ),
-    RequisitionDateField(
+    ErpDateField(
       label: 'Date To',
       isDense: true,
       value: provider.filter(AssetLogListProvider.toFilter),
@@ -208,14 +207,14 @@ class _ListPageState extends State<_ListPage> {
       row.startTime,
       row.endTime,
     ].whereType<String>().map(_clock).join(' – ');
-    return AssetCard(
+    return ErpCard(
       tag: row.assetCode,
       title: row.assetName,
       onTap: () => _open(row.id),
       details: [
-        if (row.workDate != null) CardDetail('Date', assetDate(row.workDate)),
+        if (row.workDate != null) CardDetail('Date', erpDate(row.workDate)),
         if (times.isNotEmpty) CardDetail('Time', times),
-        CardDetail('Run Hours', assetQuantity(row.runHours)),
+        CardDetail('Run Hours', erpQuantity(row.runHours)),
         if (row.projectName != null) CardDetail('Project', row.projectName!),
         if (row.costCenterName != null)
           CardDetail('Cost Center', row.costCenterName!),

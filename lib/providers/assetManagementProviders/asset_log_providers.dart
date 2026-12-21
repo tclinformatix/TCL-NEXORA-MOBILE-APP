@@ -1,28 +1,28 @@
-import '../../models/assetManagement/asset_setup_models.dart';
 import '../../models/permission_models.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
-import 'asset_paged_list_provider.dart';
-import 'asset_pickers.dart';
-import 'asset_setup_provider.dart';
+import '../common/erp_paged_list_provider.dart';
+import '../common/erp_pickers.dart';
+import '../common/erp_feature_provider.dart';
+import '../../models/common/erp_utils_models.dart';
 
 /// An asset as the log pages' `assets` lists send it.
-AssetOption assetLogAssetOption(Map<String, dynamic> json) => AssetOption(
+ErpOption assetLogAssetOption(Map<String, dynamic> json) => ErpOption(
   id: '${json['id']}',
   label: '${json['name']} (${json['asset_code']})',
 );
 
 /// What every log page's filters and forms choose from: the assets that take
 /// that kind of log.
-class AssetLogOptions extends AssetOptionSource {
+class AssetLogOptions extends ErpOptionSource {
   AssetLogOptions(super.repository, super.endpoint, {super.companyId});
 
-  late final assets = picker<AssetOption>('assets', assetLogAssetOption);
+  late final assets = picker<ErpOption>('assets', assetLogAssetOption);
 }
 
 /// A log's list: the company's, paged, searched and filtered.
-abstract class AssetLogListProvider<T> extends AssetPagedListProvider<T> {
+abstract class AssetLogListProvider<T> extends ErpPagedListProvider<T> {
   /// The permission feature, such as `asset-fuel-log`.
   final String feature;
 
@@ -74,7 +74,7 @@ abstract class AssetLogListProvider<T> extends AssetPagedListProvider<T> {
 }
 
 /// One record of a log, with what its page may do to it.
-abstract class AssetLogDetailsProvider<T> extends AssetSetupProvider {
+abstract class AssetLogDetailsProvider<T> extends ErpFeatureProvider {
   final String feature;
   final String noun;
   final String id;
@@ -128,7 +128,7 @@ abstract class AssetLogDetailsProvider<T> extends AssetSetupProvider {
       status = DataUiStatus.loaded;
     } catch (e) {
       status = DataUiStatus.error;
-      error = assetErrorText(e, 'Failed to load the $noun');
+      error = erpErrorText(e, 'Failed to load the $noun');
     }
     notifyListeners();
   }
@@ -167,7 +167,7 @@ Future<String?> createAssetLog(
     return id;
   } catch (e) {
     CustomToast.showToast(
-      assetErrorText(e, 'Failed to create the $noun'),
+      erpErrorText(e, 'Failed to create the $noun'),
       type: ToastType.error,
     );
     return null;

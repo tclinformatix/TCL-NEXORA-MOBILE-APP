@@ -1,15 +1,16 @@
 import 'dart:async';
 
 import '../../models/assetManagement/asset_request_models.dart';
-import '../../models/assetManagement/asset_setup_models.dart';
 import '../../models/permission_models.dart';
 import '../../repositories/assetManagementRepositories/asset_request_repository.dart';
 import '../../utils/permission_registry.dart';
-import 'asset_paged_list_provider.dart';
-import 'asset_pickers.dart';
+import '../common/erp_paged_list_provider.dart';
+import '../common/erp_pickers.dart';
+import '../../models/common/erp_utils_models.dart';
+import 'asset_options.dart';
 
 /// What a request's filters and forms choose from.
-class AssetRequestOptions extends AssetOptionSource {
+class AssetRequestOptions extends ErpOptionSource {
   /// The sub categories offered are this category's.
   String? categoryId;
 
@@ -22,24 +23,21 @@ class AssetRequestOptions extends AssetOptionSource {
     super.companyId,
   }) : super(repository, scope.utilsEndpoint);
 
-  late final categories = picker<AssetOption>(
-    'categories',
-    AssetOption.fromJson,
-  );
+  late final categories = picker<ErpOption>('categories', ErpOption.fromJson);
 
-  late final subCategories = picker<AssetOption>(
+  late final subCategories = picker<ErpOption>(
     'sub_categories',
-    (json) => AssetOption(
+    (json) => ErpOption(
       id: '${json['id']}',
       label: (json['sub_category_name'] ?? json['name'])?.toString() ?? '',
     ),
     params: () => categoryId == null ? null : {'category_id': categoryId},
   );
 
-  late final projects = picker<AssetOption>('projects', assetProjectOption);
+  late final projects = picker<ErpOption>('projects', assetProjectOption);
 
   /// Assets that are free to hand out. Only the all-requests utils has them.
-  late final assets = picker<AssetOption>(
+  late final assets = picker<ErpOption>(
     'assets',
     assetFreeOption,
     params: () => {
@@ -48,7 +46,7 @@ class AssetRequestOptions extends AssetOptionSource {
     },
   );
 
-  late final locations = picker<AssetOption>('locations', assetLocationOption);
+  late final locations = picker<ErpOption>('locations', erpLocationOption);
 
   Future<void> useCategory(String? id) async {
     if (id == categoryId) return;
@@ -60,7 +58,7 @@ class AssetRequestOptions extends AssetOptionSource {
 }
 
 /// One of the two request lists, as [scope] says.
-class AssetRequestListProvider extends AssetPagedListProvider<AssetRequestRow> {
+class AssetRequestListProvider extends ErpPagedListProvider<AssetRequestRow> {
   final AssetRequestScope scope;
 
   AssetRequestListProvider(AssetRequestRepository super.repository, this.scope);
@@ -130,7 +128,7 @@ class AssetRequestListProvider extends AssetPagedListProvider<AssetRequestRow> {
   Object idOf(AssetRequestRow row) => row.id;
 
   @override
-  Future<AssetPage<AssetRequestRow>> fetchPage({
+  Future<ErpPage<AssetRequestRow>> fetchPage({
     required String companyId,
     required Map<String, String> filters,
     String? search,

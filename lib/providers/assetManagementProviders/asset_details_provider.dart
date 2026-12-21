@@ -1,14 +1,14 @@
 import '../../models/assetManagement/asset_record_models.dart';
-import '../../models/assetManagement/asset_setup_models.dart';
 import '../../models/permission_models.dart';
 import '../../repositories/assetManagementRepositories/asset_repository.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
-import 'asset_setup_provider.dart';
+import '../common/erp_feature_provider.dart';
+import '../../models/common/erp_utils_models.dart';
 
 /// One asset.
-class AssetDetailsProvider extends AssetSetupProvider {
+class AssetDetailsProvider extends ErpFeatureProvider {
   final String id;
 
   AssetDetailsProvider({required AssetRepository repository, required this.id})
@@ -49,7 +49,7 @@ class AssetDetailsProvider extends AssetSetupProvider {
   AssetRecord? record;
 
   /// The status names, which the record does not carry for other statuses.
-  AssetSetupStatic choices = const AssetSetupStatic();
+  ErpStatic choices = const ErpStatic();
 
   Future<void> load() async {
     status = DataUiStatus.loading;
@@ -61,7 +61,7 @@ class AssetDetailsProvider extends AssetSetupProvider {
       status = DataUiStatus.loaded;
     } catch (e) {
       status = DataUiStatus.error;
-      error = assetErrorText(e, 'Failed to load the asset');
+      error = erpErrorText(e, 'Failed to load the asset');
     }
     notifyListeners();
     if (choices.statuses.isEmpty) await _loadChoices();

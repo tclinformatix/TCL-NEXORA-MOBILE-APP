@@ -8,7 +8,7 @@ import '../../../utils/api_endpoints.dart';
 import '../../../widgets/filters/debounced_search_controller.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../utils/asset_log_form.dart';
-import '../utils/asset_setup_widgets.dart';
+import '../../../widgets/erp/erp_widgets.dart';
 
 /// Shows the new reading form and creates what it sends. Returns the new
 /// reading's id, or null when nothing was made.
@@ -126,7 +126,7 @@ class _AssetMeterReadingFormModalState
       final types = widget.meterTypes.isEmpty
           ? assetMeterTypeNames
           : widget.meterTypes;
-      return AssetFormSheet(
+      return ErpFormSheet(
         icon: record == null ? Icons.speed_rounded : Icons.edit_rounded,
         title: record == null ? 'New Meter Reading' : 'Edit Meter Reading',
         submitLabel: record == null ? 'Record Reading' : 'Save Changes',
@@ -140,7 +140,7 @@ class _AssetMeterReadingFormModalState
               subtitle: const Text('The asset being read'),
             )
           else
-            AssetPickerField(
+            ErpPickerField(
               picker: _options.assets,
               search: _assetSearch,
               label: 'Asset',
@@ -149,7 +149,7 @@ class _AssetMeterReadingFormModalState
               selectedId: _assetId,
               onChanged: (id) => setState(() => _assetId = id),
             ),
-          AssetChoiceField(
+          ErpChoiceField(
             label: 'Meter Type',
             hint: 'Select the meter type',
             isRequired: true,

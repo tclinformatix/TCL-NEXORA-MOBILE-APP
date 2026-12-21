@@ -2,11 +2,6 @@ import 'package:nexora/providers/accounting/accounting_voucher_details_provider.
 import 'package:nexora/providers/accounting/accounting_voucher_management_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
 import 'package:nexora/providers/accounting/chart_of_accounts_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_details_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_meter_reading_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_fuel_log_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_work_log_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_maintenance_plan_provider.dart';
 import 'package:nexora/providers/requisitionManagementProviders/approved_requisition_list_provider.dart';
 import 'package:nexora/providers/requisitionManagementProviders/requisition_list_provider.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_fuel_log_repository.dart';
@@ -275,6 +270,7 @@ import '../providers/requisitionManagementProviders/daily_site_requisition_provi
 import '../providers/requisitionManagementProviders/requisition_summarizer_provider.dart';
 import '../repositories/requisitionManagementRepositories/requisition_repository.dart';
 import '../repositories/assetManagementRepositories/asset_assignment_repository.dart';
+import '../repositories/procurementManagementRepositories/raised_requisition_repository.dart';
 import '../repositories/assetManagementRepositories/asset_return_repository.dart';
 import '../repositories/assetManagementRepositories/asset_request_repository.dart';
 import '../providers/pageFinderProviders/page_finder_provider.dart';
@@ -821,6 +817,10 @@ List<SingleChildWidget> appProviders({
   Provider(
     create: (context) =>
         AssetAssignmentRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) =>
+        RaisedRequisitionRepository(apiService: context.read<ApiService>()),
   ),
   Provider(
     create: (context) =>

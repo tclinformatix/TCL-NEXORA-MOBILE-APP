@@ -14,7 +14,7 @@ import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/sections/signatory_details_section.dart';
-import '../permissions/shared/permission_details_scaffold.dart';
+import '../../widgets/general/collapsing_tabs_view.dart';
 import 'details/requisition_details_common.dart';
 import 'details/requisition_lines_tab.dart';
 import 'details/requisition_linked_tabs.dart';
@@ -202,7 +202,8 @@ class _RequisitionDetailsViewState extends State<_RequisitionDetailsView>
       },
       child: Scaffold(
         body: SafeArea(
-          child: PermissionTabsView(
+          top: false,
+          child: CollapsingTabsView(
             leading: IconButton(
               tooltip: 'Back',
               onPressed: _back,

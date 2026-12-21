@@ -2,16 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/assetManagement/asset_assignment_models.dart';
-import '../../../models/assetManagement/asset_setup_models.dart';
 import '../../../providers/assetManagementProviders/asset_assignment_list_provider.dart';
-import '../../../providers/assetManagementProviders/asset_setup_provider.dart';
+import '../../../providers/common/erp_feature_provider.dart';
 import '../../../repositories/assetManagementRepositories/asset_assignment_repository.dart';
 import '../../../widgets/filters/debounced_search_controller.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/show_toast_message.dart';
-import '../../requisitionManagement/utils/requisition_widgets.dart'
-    show RequisitionDateField;
-import '../utils/asset_setup_widgets.dart';
+import '../../../widgets/erp/erp_widgets.dart';
+import '../../../models/common/erp_utils_models.dart';
+import '../../../widgets/erp/erp_date_field.dart';
 
 bool _refuse(String problem) {
   CustomToast.showToast(problem, type: ToastType.warning);
@@ -26,7 +25,7 @@ Future<String?> showAssetAssignmentCreate(
 }) async {
   final repository = context.read<AssetAssignmentRepository>();
   String? created;
-  await showAssetSheet<void>(
+  await showErpSheet<void>(
     context,
     AssetAssignmentFormModal(
       repository: repository,
@@ -38,7 +37,7 @@ Future<String?> showAssetAssignmentCreate(
           return true;
         } catch (e) {
           CustomToast.showToast(
-            assetErrorText(e, 'Failed to assign the asset'),
+            erpErrorText(e, 'Failed to assign the asset'),
             type: ToastType.error,
           );
           return false;
@@ -174,7 +173,7 @@ class _AssetAssignmentFormModalState extends State<AssetAssignmentFormModal> {
     builder: (context, _) {
       final record = _record;
       final projectCode = record?.projectCode;
-      return AssetFormSheet(
+      return ErpFormSheet(
         icon: record == null
             ? Icons.assignment_ind_outlined
             : Icons.edit_rounded,
@@ -183,7 +182,7 @@ class _AssetAssignmentFormModalState extends State<AssetAssignmentFormModal> {
         onSubmit: _submit,
         children: [
           if (record == null) ...[
-            AssetPickerField(
+            ErpPickerField(
               picker: _options.assets,
               search: _assetSearch,
               label: 'Asset',
@@ -192,7 +191,7 @@ class _AssetAssignmentFormModalState extends State<AssetAssignmentFormModal> {
               selectedId: _assetId,
               onChanged: (id) => setState(() => _assetId = id),
             ),
-            AssetPickerField(
+            ErpPickerField(
               picker: _options.employees,
               search: _employeeSearch,
               label: 'Operator',
@@ -202,19 +201,19 @@ class _AssetAssignmentFormModalState extends State<AssetAssignmentFormModal> {
               onChanged: (id) => setState(() => _operatorId = id),
             ),
           ] else
-            RequisitionDateField(
+            ErpDateField(
               label: 'Assigned From',
               isRequired: true,
               value: _from,
               onChanged: (v) => setState(() => _from = v),
             ),
-          RequisitionDateField(
+          ErpDateField(
             label: 'Assigned Until',
             value: _until,
             firstDate: record == null ? DateTime.now() : null,
             onChanged: (v) => setState(() => _until = v),
           ),
-          AssetPickerField(
+          ErpPickerField(
             picker: _options.locations,
             search: _locationSearch,
             label: 'Location',
@@ -222,7 +221,7 @@ class _AssetAssignmentFormModalState extends State<AssetAssignmentFormModal> {
             selectedId: _locationId,
             onChanged: (id) => setState(() => _locationId = id),
           ),
-          AssetPickerField(
+          ErpPickerField(
             picker: _options.projects,
             search: _projectSearch,
             label: 'Project',
@@ -230,7 +229,7 @@ class _AssetAssignmentFormModalState extends State<AssetAssignmentFormModal> {
             selectedId: _projectId,
             known: projectCode == null
                 ? null
-                : AssetOption(
+                : ErpOption(
                     id: projectCode,
                     label: record?.projectName ?? projectCode,
                   ),

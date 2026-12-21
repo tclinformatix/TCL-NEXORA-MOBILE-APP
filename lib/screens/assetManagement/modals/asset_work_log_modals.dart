@@ -1,17 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../../models/assetManagement/asset_setup_models.dart';
 import '../../../models/assetManagement/asset_work_log_models.dart';
 import '../../../providers/assetManagementProviders/asset_work_log_provider.dart';
 import '../../../repositories/assetManagementRepositories/asset_work_log_repository.dart';
 import '../../../utils/api_endpoints.dart';
 import '../../../widgets/filters/debounced_search_controller.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
-import '../../requisitionManagement/utils/requisition_widgets.dart'
-    show RequisitionDateField;
 import '../utils/asset_log_form.dart';
-import '../utils/asset_setup_widgets.dart';
+import '../../../widgets/erp/erp_widgets.dart';
+import '../../../models/common/erp_utils_models.dart';
+import '../../../widgets/erp/erp_date_field.dart';
 
 /// Shows the new work log form and creates what it sends. Returns the new
 /// log's id, or null when nothing was made.
@@ -245,7 +244,7 @@ class _AssetWorkLogFormModalState extends State<AssetWorkLogFormModal> {
     }
     final record = _record;
     final waiting = _assetId == null && record == null;
-    return AssetChoiceField(
+    return ErpChoiceField(
       label: label,
       hint: waiting
           ? 'Select the asset first'
@@ -268,7 +267,7 @@ class _AssetWorkLogFormModalState extends State<AssetWorkLogFormModal> {
       final record = _record;
       final start = _start;
       final end = _end;
-      return AssetFormSheet(
+      return ErpFormSheet(
         icon: record == null ? Icons.construction_rounded : Icons.edit_rounded,
         title: record == null ? 'New Work Log' : 'Edit Work Log',
         submitLabel: record == null ? 'Record Work' : 'Save Changes',
@@ -282,7 +281,7 @@ class _AssetWorkLogFormModalState extends State<AssetWorkLogFormModal> {
               subtitle: const Text('The asset that worked'),
             )
           else
-            AssetPickerField(
+            ErpPickerField(
               picker: _options.assets,
               search: _assetSearch,
               label: 'Asset',
@@ -303,7 +302,7 @@ class _AssetWorkLogFormModalState extends State<AssetWorkLogFormModal> {
             value: _fuelId,
             onChanged: (v) => setState(() => _fuelId = v),
           ),
-          RequisitionDateField(
+          ErpDateField(
             label: 'Work Date',
             isRequired: true,
             value: _date,
@@ -325,7 +324,7 @@ class _AssetWorkLogFormModalState extends State<AssetWorkLogFormModal> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.timer_outlined),
-              title: Text(assetQuantity(assetLogHoursBetween(start, end))),
+              title: Text(erpQuantity(assetLogHoursBetween(start, end))),
               subtitle: const Text('Run hours'),
             ),
           assetLogNumberField(
@@ -339,7 +338,7 @@ class _AssetWorkLogFormModalState extends State<AssetWorkLogFormModal> {
             isRequired: true,
           ),
           if (_canListReadings) ...[
-            AssetPickerField(
+            ErpPickerField(
               picker: _options.projects,
               search: _projectSearch,
               label: 'Project',
@@ -348,7 +347,7 @@ class _AssetWorkLogFormModalState extends State<AssetWorkLogFormModal> {
               known: _known(_projectId, record?.projectName),
               onChanged: (id) => setState(() => _projectId = id),
             ),
-            AssetPickerField(
+            ErpPickerField(
               picker: _options.costCenters,
               search: _costCenterSearch,
               label: 'Cost Center',
@@ -357,7 +356,7 @@ class _AssetWorkLogFormModalState extends State<AssetWorkLogFormModal> {
               known: _known(_costCenterId, record?.costCenterName),
               onChanged: (id) => setState(() => _costCenterId = id),
             ),
-            AssetPickerField(
+            ErpPickerField(
               picker: _options.operators,
               search: _operatorSearch,
               label: 'Operator',
@@ -386,6 +385,6 @@ class _AssetWorkLogFormModalState extends State<AssetWorkLogFormModal> {
     },
   );
 
-  AssetOption? _known(String? id, String? name) =>
-      id == null ? null : AssetOption(id: id, label: name ?? id);
+  ErpOption? _known(String? id, String? name) =>
+      id == null ? null : ErpOption(id: id, label: name ?? id);
 }

@@ -5,17 +5,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/assetManagement/asset_record_models.dart';
-import '../../../models/assetManagement/asset_setup_models.dart';
-import '../../../providers/assetManagementProviders/asset_pickers.dart';
-import '../../../providers/assetManagementProviders/asset_setup_provider.dart';
+import '../../../providers/common/erp_feature_provider.dart';
 import '../../../repositories/assetManagementRepositories/asset_repository.dart';
 import '../../../widgets/filters/debounced_search_controller.dart';
 import '../../../widgets/filters/entity_filter_dropdown.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/show_toast_message.dart';
-import '../../requisitionManagement/utils/requisition_widgets.dart'
-    show RequisitionDateField;
-import '../utils/asset_setup_widgets.dart';
+import '../../../widgets/erp/erp_widgets.dart';
+import '../../../models/common/erp_utils_models.dart';
+import '../../../providers/assetManagementProviders/asset_options.dart';
+import '../../../widgets/erp/erp_date_field.dart';
 
 bool _refuse(String problem) {
   CustomToast.showToast(problem, type: ToastType.warning);
@@ -30,12 +29,12 @@ bool _refuse(String problem) {
 Future<String?> showAssetCreate(
   BuildContext context, {
   required String companyId,
-  AssetOption? category,
+  ErpOption? category,
   AssetSubCategoryOption? subCategory,
 }) async {
   final repository = context.read<AssetRepository>();
   String? created;
-  await showAssetSheet<void>(
+  await showErpSheet<void>(
     context,
     AssetFormModal(
       repository: repository,
@@ -49,7 +48,7 @@ Future<String?> showAssetCreate(
           return true;
         } catch (e) {
           CustomToast.showToast(
-            assetErrorText(e, 'Failed to create the asset'),
+            erpErrorText(e, 'Failed to create the asset'),
             type: ToastType.error,
           );
           return false;
@@ -66,7 +65,7 @@ class AssetFormModal extends StatefulWidget {
   final AssetRepository repository;
   final String companyId;
   final AssetRecord? record;
-  final AssetOption? category;
+  final ErpOption? category;
   final AssetSubCategoryOption? subCategory;
 
   /// Gets a whole new asset, or only what changed on [record].
@@ -267,7 +266,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
           onChanged: (v) => setState(() => _toggles[key] = v),
         );
       case AssetFieldInput.date:
-        return RequisitionDateField(
+        return ErpDateField(
           label: label,
           isRequired: required,
           value: _picked[key],
@@ -319,17 +318,17 @@ class _AssetFormModalState extends State<AssetFormModal> {
       final record = widget.record;
       final fixedCategory = widget.category;
       final fixedSubCategory = widget.subCategory;
-      AssetOption? saved(String? id, String? label) =>
-          id == null ? null : AssetOption(id: id, label: label ?? id);
+      ErpOption? saved(String? id, String? label) =>
+          id == null ? null : ErpOption(id: id, label: label ?? id);
 
-      return AssetFormSheet(
+      return ErpFormSheet(
         icon: _editing ? Icons.edit_rounded : Icons.add_box_outlined,
         title: _editing ? 'Edit Asset' : 'New Asset',
         submitLabel: _editing ? 'Save Changes' : 'Create Asset',
         onSubmit: _submit,
         children: [
           if (!_editing) ...[
-            AssetPickerField(
+            ErpPickerField(
               picker: _options.categories,
               search: _categorySearch,
               label: 'Category',
@@ -347,7 +346,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
                 });
               },
             ),
-            AssetPickerField(
+            ErpPickerField(
               picker: _options.subCategories,
               search: _subCategorySearch,
               label: 'Sub Category',
@@ -370,7 +369,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
             isRequired: true,
             maxLines: 1,
           ),
-          AssetPickerField(
+          ErpPickerField(
             picker: _options.locations,
             search: _locationSearch,
             label: 'Current Location',
@@ -380,7 +379,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
             known: saved(record?.locationId, record?.location),
             onChanged: (id) => setState(() => _locationId = id),
           ),
-          AssetPickerField(
+          ErpPickerField(
             picker: _options.employees,
             search: _employeeSearch,
             label: 'Custodian',
@@ -390,7 +389,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
             known: saved(record?.custodianId, record?.custodian),
             onChanged: (id) => setState(() => _custodianId = id),
           ),
-          AssetPickerField(
+          ErpPickerField(
             picker: _options.projects,
             search: _projectSearch,
             label: 'Project',
@@ -427,7 +426,7 @@ class _AssetStatusModalState extends State<AssetStatusModal> {
   String? _status;
 
   @override
-  Widget build(BuildContext context) => AssetFormSheet(
+  Widget build(BuildContext context) => ErpFormSheet(
     icon: Icons.published_with_changes_rounded,
     title: 'Change Status',
     submitLabel: 'Change Status',

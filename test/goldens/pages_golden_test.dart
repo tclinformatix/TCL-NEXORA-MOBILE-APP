@@ -65,6 +65,8 @@ const _pages = [
   AppRoutes.budgetItems,
   AppRoutes.asset,
   AppRoutes.requisitionList,
+  AppRoutes.raisedRequisitions,
+  AppRoutes.raisedRequisitionDetails,
   AppRoutes.employeeEncashmentManagement,
   AppRoutes.settings,
 ];

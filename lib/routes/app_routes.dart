@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_setup_repository.dart';
 import 'package:nexora/screens/assetManagement/asset_class_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_assignment_details_screen.dart';
+import 'package:nexora/screens/procurementManagement/raised_requisition_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_meter_reading_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_fuel_log_details_screen.dart';
@@ -506,6 +507,10 @@ class AppRoutes {
       '/asset-management/my-asset-return-requests/details';
   static const String allAssetReturnDetails =
       '/asset-management/asset-return-request/details';
+  static const String raisedRequisitions =
+      '/procurement-management/raised-requisitions-for-purchase';
+  static const String raisedRequisitionDetails =
+      '/procurement-management/raised-requisitions-for-purchase/details';
   static const String assetAssignments = '/asset-management/asset-assignment';
   static const String assetAssignmentDetails =
       '/asset-management/asset-assignment/details';
@@ -992,6 +997,9 @@ class AppRoutes {
     allAssetRequestDetails: (context) =>
         _assetRequestDetails(context, AssetRequestScope.all),
     assetAssignmentDetails: (context) => AssetAssignmentDetailsScreen(
+      id: '${ModalRoute.of(context)?.settings.arguments}',
+    ),
+    raisedRequisitionDetails: (context) => RaisedRequisitionDetailsScreen(
       id: '${ModalRoute.of(context)?.settings.arguments}',
     ),
     assetMeterReadingDetails: (context) => AssetMeterReadingDetailsScreen(

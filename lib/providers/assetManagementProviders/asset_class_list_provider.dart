@@ -8,10 +8,11 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../common/paged_list.dart';
-import 'asset_setup_provider.dart';
+import '../common/erp_feature_provider.dart';
+import '../../models/common/erp_utils_models.dart';
 
 /// The category list or the sub category list, as [kind] says.
-class AssetClassListProvider extends AssetCompanyProvider
+class AssetClassListProvider extends ErpCompanyProvider
     implements NavigationRestorable {
   final AssetClassKind kind;
 
@@ -50,10 +51,10 @@ class AssetClassListProvider extends AssetCompanyProvider
 
   // ── The category filter (sub categories only) ─────────────────────────────
 
-  final categoryOptions = PagedOptionList<AssetOption>();
+  final categoryOptions = PagedOptionList<ErpOption>();
   String? categoryId;
 
-  Future<UtilsPaginatedList<AssetOption>?> fetchCategoryOptions(
+  Future<UtilsPaginatedList<ErpOption>?> fetchCategoryOptions(
     String? search,
     Map<String, dynamic>? pageParams,
   ) async {
@@ -64,7 +65,7 @@ class AssetClassListProvider extends AssetCompanyProvider
         endpoint: ApiEndpoints.assetSubCategoryUtils,
         key: 'categories',
         companyId: company,
-        parse: AssetOption.fromJson,
+        parse: ErpOption.fromJson,
         searchText: (o) => o.label,
         search: search,
         pageParams: pageParams,

@@ -9,10 +9,9 @@ import '../../../repositories/assetManagementRepositories/asset_maintenance_plan
 import '../../../utils/api_endpoints.dart';
 import '../../../widgets/filters/debounced_search_controller.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
-import '../../requisitionManagement/utils/requisition_widgets.dart'
-    show RequisitionDateField;
 import '../utils/asset_log_form.dart';
-import '../utils/asset_setup_widgets.dart';
+import '../../../widgets/erp/erp_widgets.dart';
+import '../../../widgets/erp/erp_date_field.dart';
 
 /// Shows the new plan form and creates what it sends. Returns the new plan's
 /// id, or null when nothing was made.
@@ -173,7 +172,7 @@ class _AssetMaintenancePlanFormModalState
     listenable: _options,
     builder: (context, _) {
       final record = _record;
-      return AssetFormSheet(
+      return ErpFormSheet(
         icon: record == null ? Icons.build_circle_outlined : Icons.edit_rounded,
         title: record == null
             ? 'New Maintenance Plan'
@@ -189,7 +188,7 @@ class _AssetMaintenancePlanFormModalState
               subtitle: const Text('The asset being serviced'),
             )
           else
-            AssetPickerField(
+            ErpPickerField(
               picker: _options.assets,
               search: _assetSearch,
               label: 'Asset',
@@ -232,7 +231,7 @@ class _AssetMaintenancePlanFormModalState
             isRequired: true,
             whole: _interval == _Interval.days,
           ),
-          RequisitionDateField(
+          ErpDateField(
             label: 'Last Service Date',
             value: _lastDate,
             onChanged: (v) => setState(() => _lastDate = v),

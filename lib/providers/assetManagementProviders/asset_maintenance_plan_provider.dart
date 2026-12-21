@@ -37,7 +37,7 @@ class AssetMaintenancePlanListProvider
   Object idOf(MaintenancePlanRow row) => row.id;
 
   @override
-  Future<AssetPage<MaintenancePlanRow>> fetchPage({
+  Future<ErpPage<MaintenancePlanRow>> fetchPage({
     required String companyId,
     required Map<String, String> filters,
     String? search,

@@ -16,12 +16,15 @@ import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
-import '../permissions/shared/permission_details_scaffold.dart';
+import '../../widgets/general/collapsing_tabs_view.dart';
 import 'asset_class_list_view.dart';
 import 'asset_screen.dart';
 import 'modals/asset_form_modals.dart';
 import 'modals/asset_setup_modals.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_widgets.dart';
+import '../../models/common/erp_utils_models.dart';
+import 'utils/asset_status_colors.dart';
+import '../../models/assetManagement/asset_choices.dart';
 
 /// One category or sub category: what it is, the fields it asks an asset for,
 /// and what is filed under it.
@@ -90,7 +93,7 @@ class _DetailsPageState extends State<_DetailsPage>
 
   // ── Actions ───────────────────────────────────────────────────────────────
 
-  void _edit(AssetClassDetail record) => showAssetSheet<void>(
+  void _edit(AssetClassDetail record) => showErpSheet<void>(
     context,
     _kind.isCategory
         ? AssetCategoryFormModal(
@@ -102,7 +105,7 @@ class _DetailsPageState extends State<_DetailsPage>
   );
 
   Future<void> _delete(AssetClassDetail record) async {
-    final confirmed = await confirmAssetDelete(
+    final confirmed = await confirmErpDelete(
       context,
       title: 'Delete ${_kind.label}',
       subtitle: 'Delete ${record.name}?',
@@ -111,7 +114,7 @@ class _DetailsPageState extends State<_DetailsPage>
     if (await _provider.delete() && mounted) _back();
   }
 
-  void _history(AssetClassDetail record) => showAssetHistory(
+  void _history(AssetClassDetail record) => showErpHistory(
     context,
     repository: _provider.repository,
     endpoint: _kind.isCategory
@@ -121,7 +124,7 @@ class _DetailsPageState extends State<_DetailsPage>
     name: record.name,
   );
 
-  void _createSubCategory() => showAssetSheet<void>(
+  void _createSubCategory() => showErpSheet<void>(
     context,
     AssetSubCategoryFormModal(
       categoryId: _provider.id,
@@ -136,7 +139,7 @@ class _DetailsPageState extends State<_DetailsPage>
 
   /// A new asset filed here, with what this page already says filled in.
   Future<void> _createAsset(AssetClassDetail record) async {
-    final here = AssetOption(id: record.id, label: record.name);
+    final here = ErpOption(id: record.id, label: record.name);
     final categoryId = record.categoryId;
     final id = await showAssetCreate(
       context,
@@ -145,7 +148,7 @@ class _DetailsPageState extends State<_DetailsPage>
           ? here
           : categoryId == null
           ? null
-          : AssetOption(id: categoryId, label: record.categoryName ?? ''),
+          : ErpOption(id: categoryId, label: record.categoryName ?? ''),
       subCategory: _kind.isCategory || categoryId == null
           ? null
           : AssetSubCategoryOption(
@@ -165,7 +168,7 @@ class _DetailsPageState extends State<_DetailsPage>
     }
   }
 
-  void _addRule() => showAssetSheet<void>(
+  void _addRule() => showErpSheet<void>(
     context,
     AssetFieldRuleModal(
       fields: _provider.unruledFields,
@@ -174,7 +177,7 @@ class _DetailsPageState extends State<_DetailsPage>
     ),
   );
 
-  void _editRule(AssetFieldRule rule) => showAssetSheet<void>(
+  void _editRule(AssetFieldRule rule) => showErpSheet<void>(
     context,
     AssetFieldRuleModal(
       rule: rule,
@@ -184,7 +187,7 @@ class _DetailsPageState extends State<_DetailsPage>
   );
 
   Future<void> _deleteRule(AssetFieldRule rule) async {
-    final confirmed = await confirmAssetDelete(
+    final confirmed = await confirmErpDelete(
       context,
       title: 'Delete Field Rule',
       subtitle: 'Remove the rule for ${rule.field}?',
@@ -192,7 +195,7 @@ class _DetailsPageState extends State<_DetailsPage>
     if (confirmed && mounted) await _provider.deleteRule(rule.id);
   }
 
-  void _ruleHistory(AssetFieldRule rule) => showAssetHistory(
+  void _ruleHistory(AssetFieldRule rule) => showErpHistory(
     context,
     repository: _provider.repository,
     endpoint: _kind.isCategory
@@ -247,7 +250,7 @@ class _DetailsPageState extends State<_DetailsPage>
       if (provider.status != DataUiStatus.error) return _plain(skeleton);
       return _plain(
         Center(
-          child: AssetMessage(
+          child: ErpMessage(
             icon: Icons.error_outline_rounded,
             text: provider.error!,
             onRetry: provider.load,
@@ -258,7 +261,8 @@ class _DetailsPageState extends State<_DetailsPage>
 
     return Scaffold(
       body: SafeArea(
-        child: PermissionTabsView(
+        top: false,
+        child: CollapsingTabsView(
           leading: IconButton(
             tooltip: 'Back',
             onPressed: _back,
@@ -298,7 +302,7 @@ class _DetailsPageState extends State<_DetailsPage>
     );
   }
 
-  Widget _tab(String key, Widget sliver, {Widget? fab}) => AssetDetailTab(
+  Widget _tab(String key, Widget sliver, {Widget? fab}) => ErpDetailTab(
     storageKey: key,
     onRefresh: _refresh,
     sliver: sliver,
@@ -310,7 +314,7 @@ class _DetailsPageState extends State<_DetailsPage>
   Widget? _recordFab(
     AssetClassDetailsProvider provider,
     AssetClassDetail record,
-  ) => assetFab([
+  ) => erpFab([
     if (provider.canViewHistory)
       ActionButton(
         icon: Icons.history_rounded,
@@ -334,7 +338,7 @@ class _DetailsPageState extends State<_DetailsPage>
       ),
   ]);
 
-  Widget? _ruleFab(AssetClassDetailsProvider provider) => assetFab([
+  Widget? _ruleFab(AssetClassDetailsProvider provider) => erpFab([
     if (provider.canViewRules &&
         provider.canCreateRule &&
         provider.unruledFields.isNotEmpty)
@@ -345,7 +349,7 @@ class _DetailsPageState extends State<_DetailsPage>
       ),
   ]);
 
-  Widget? _subCategoryFab(AssetClassDetailsProvider provider) => assetFab([
+  Widget? _subCategoryFab(AssetClassDetailsProvider provider) => erpFab([
     if (provider.canCreateSubCategory)
       ActionButton(
         icon: Icons.add_rounded,
@@ -354,7 +358,7 @@ class _DetailsPageState extends State<_DetailsPage>
       ),
   ]);
 
-  Widget? _assetCreateFab(AssetClassDetail record) => assetFab([
+  Widget? _assetCreateFab(AssetClassDetail record) => erpFab([
     if (_provider.canCreateAsset)
       ActionButton(
         icon: Icons.add_rounded,
@@ -376,7 +380,7 @@ class _DetailsPageState extends State<_DetailsPage>
     final theme = Theme.of(context);
     final hasDescription = record.description.trim().isNotEmpty;
 
-    return assetCardsSliver([
+    return erpCardsSliver([
       InfoCardDetailed(
         margin: margin,
         icon: Icons.category_outlined,
@@ -440,7 +444,7 @@ class _DetailsPageState extends State<_DetailsPage>
             InfoRow(
               icon: Icons.functions_rounded,
               label: 'Method',
-              value: assetChoiceLabel(
+              value: erpChoiceLabel(
                 provider.choices.depreciationMethods,
                 record.method,
               ),
@@ -450,7 +454,7 @@ class _DetailsPageState extends State<_DetailsPage>
               label: 'Useful Life',
               value: record.usefulLifeMonths == null
                   ? '—'
-                  : assetCount(record.usefulLifeMonths!, 'month'),
+                  : erpCount(record.usefulLifeMonths!, 'month'),
             ),
             InfoRow(
               icon: Icons.savings_outlined,
@@ -466,7 +470,7 @@ class _DetailsPageState extends State<_DetailsPage>
             InfoRow(
               icon: Icons.event_outlined,
               label: 'Convention',
-              value: assetChoiceLabel(
+              value: erpChoiceLabel(
                 provider.choices.conventions,
                 record.convention,
               ),
@@ -478,21 +482,19 @@ class _DetailsPageState extends State<_DetailsPage>
 
   // ── Field rules ───────────────────────────────────────────────────────────
 
-  Widget _ruleCard(
-    AssetFieldRule rule, [
-    List<AssetAction> actions = const [],
-  ]) => AssetCard(
-    title: rule.field,
-    actions: actions,
-    status: (
-      label: assetChoiceLabel(const {}, rule.level),
-      color: switch (rule.level) {
-        'REQUIRED' => AppTheme.dangerColor,
-        'OPTIONAL' => Colors.teal,
-        _ => Colors.blueGrey,
-      },
-    ),
-  );
+  Widget _ruleCard(AssetFieldRule rule, [List<ErpAction> actions = const []]) =>
+      ErpCard(
+        title: rule.field,
+        actions: actions,
+        status: (
+          label: erpChoiceLabel(const {}, rule.level),
+          color: switch (rule.level) {
+            'REQUIRED' => AppTheme.dangerColor,
+            'OPTIONAL' => Colors.teal,
+            _ => Colors.blueGrey,
+          },
+        ),
+      );
 
   Widget _heading(String text) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
@@ -501,8 +503,8 @@ class _DetailsPageState extends State<_DetailsPage>
 
   Widget _rules(AssetClassDetailsProvider provider, AssetClassDetail record) {
     if (!provider.canViewRules) {
-      return assetCentredSliver(
-        const AssetMessage(
+      return erpCentredSliver(
+        const ErpMessage(
           icon: Icons.lock_outline_rounded,
           text: 'You do not have permission to see field rules.',
         ),
@@ -510,14 +512,14 @@ class _DetailsPageState extends State<_DetailsPage>
     }
     final inherited = record.inheritedRules;
     if (record.rules.isEmpty && inherited.isEmpty) {
-      return assetCentredSliver(
-        const AssetMessage(
+      return erpCentredSliver(
+        const ErpMessage(
           icon: Icons.rule_rounded,
           text: 'No field rules yet. Assets are asked for no extra fields.',
         ),
       );
     }
-    return assetCardsSliver([
+    return erpCardsSliver([
       for (final rule in record.rules)
         _ruleCard(rule, [
           if (provider.canUpdateRule)
@@ -556,20 +558,19 @@ class _DetailsPageState extends State<_DetailsPage>
     required VoidCallback onLoadMore,
     required Widget Function(T item) card,
   }) => switch (list.status) {
-    DataUiStatus.initial || DataUiStatus.loading => assetCentredSliver(
-      const CircularProgressIndicator(),
-    ),
-    DataUiStatus.error => assetCentredSliver(
-      AssetMessage(
+    DataUiStatus.initial ||
+    DataUiStatus.loading => erpCentredSliver(const CircularProgressIndicator()),
+    DataUiStatus.error => erpCentredSliver(
+      ErpMessage(
         icon: Icons.error_outline_rounded,
         text: list.error!,
         onRetry: onRetry,
       ),
     ),
-    DataUiStatus.empty => assetCentredSliver(
-      AssetMessage(icon: emptyIcon, text: emptyText),
+    DataUiStatus.empty => erpCentredSliver(
+      ErpMessage(icon: emptyIcon, text: emptyText),
     ),
-    _ => assetCardsSliver([
+    _ => erpCardsSliver([
       for (final item in list.items) card(item),
       if (list.page.hasMore)
         Center(
@@ -611,7 +612,7 @@ class _DetailsPageState extends State<_DetailsPage>
     emptyIcon: Icons.inventory_2_outlined,
     onRetry: provider.loadAssets,
     onLoadMore: provider.loadMoreAssets,
-    card: (asset) => AssetCard(
+    card: (asset) => ErpCard(
       tag: asset.code,
       title: asset.name,
       subtitle: asset.subCategoryName,
@@ -619,7 +620,7 @@ class _DetailsPageState extends State<_DetailsPage>
       status: asset.status.isEmpty
           ? null
           : (
-              label: assetChoiceLabel(const {}, asset.status),
+              label: erpChoiceLabel(const {}, asset.status),
               color: assetStatusColor(asset.status),
             ),
       details: [

@@ -16,9 +16,10 @@ import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
-import '../permissions/shared/permission_details_scaffold.dart';
+import '../../widgets/general/collapsing_tabs_view.dart';
 import 'modals/asset_form_modals.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_widgets.dart';
+import 'utils/asset_status_colors.dart';
 
 /// One asset: what it is and who has it, then its past assignments, custodians
 /// and statuses.
@@ -73,7 +74,7 @@ class _DetailsPageState extends State<_DetailsPage>
 
   // ── Actions ───────────────────────────────────────────────────────────────
 
-  void _edit(AssetRecord record) => showAssetSheet<void>(
+  void _edit(AssetRecord record) => showErpSheet<void>(
     context,
     AssetFormModal(
       repository: _provider.repository,
@@ -83,19 +84,19 @@ class _DetailsPageState extends State<_DetailsPage>
     ),
   );
 
-  void _changeStatus() => showAssetSheet<void>(
+  void _changeStatus() => showErpSheet<void>(
     context,
     AssetStatusModal(
       choices: {
         for (final status in _provider.statusMoves)
-          status: assetChoiceLabel(_provider.choices.statuses, status),
+          status: erpChoiceLabel(_provider.choices.statuses, status),
       },
       onSave: _provider.changeStatus,
     ),
   );
 
   Future<void> _delete(AssetRecord record) async {
-    final confirmed = await confirmAssetDelete(
+    final confirmed = await confirmErpDelete(
       context,
       title: 'Delete Asset',
       subtitle: 'Delete ${record.name} (${record.code})?',
@@ -104,7 +105,7 @@ class _DetailsPageState extends State<_DetailsPage>
     if (await _provider.delete() && mounted) _back();
   }
 
-  void _history(AssetRecord record) => showAssetHistory(
+  void _history(AssetRecord record) => showErpHistory(
     context,
     repository: _provider.repository,
     endpoint: ApiEndpoints.assetHistoryById(record.id),
@@ -153,7 +154,7 @@ class _DetailsPageState extends State<_DetailsPage>
       if (provider.status != DataUiStatus.error) return _plain(skeleton);
       return _plain(
         Center(
-          child: AssetMessage(
+          child: ErpMessage(
             icon: Icons.error_outline_rounded,
             text: provider.error!,
             onRetry: provider.load,
@@ -164,7 +165,8 @@ class _DetailsPageState extends State<_DetailsPage>
 
     return Scaffold(
       body: SafeArea(
-        child: PermissionTabsView(
+        top: false,
+        child: CollapsingTabsView(
           leading: _backButton,
           title: record.name,
           subtitle: record.code,
@@ -190,14 +192,14 @@ class _DetailsPageState extends State<_DetailsPage>
     );
   }
 
-  Widget _tab(String key, Widget sliver, {Widget? fab}) => AssetDetailTab(
+  Widget _tab(String key, Widget sliver, {Widget? fab}) => ErpDetailTab(
     storageKey: key,
     onRefresh: _refresh,
     sliver: sliver,
     fab: fab,
   );
 
-  Widget? _fab(AssetDetailsProvider provider, AssetRecord record) => assetFab([
+  Widget? _fab(AssetDetailsProvider provider, AssetRecord record) => erpFab([
     if (provider.canViewHistory)
       ActionButton(
         icon: Icons.history_rounded,
@@ -248,12 +250,12 @@ class _DetailsPageState extends State<_DetailsPage>
       case AssetFieldInput.toggle:
         return record.flag(key) ? 'Yes' : 'No';
       case AssetFieldInput.date:
-        return assetDate(record.text(key));
+        return erpDate(record.text(key));
       case AssetFieldInput.landUnit:
         return _orDash(record.landUnitLabel ?? record.text(key));
       case AssetFieldInput.decimal:
         final number = double.tryParse(record.text(key));
-        return number == null ? '—' : assetMoney(number);
+        return number == null ? '—' : erpMoney(number);
       case AssetFieldInput.integer ||
           AssetFieldInput.text ||
           AssetFieldInput.longText:
@@ -276,9 +278,9 @@ class _DetailsPageState extends State<_DetailsPage>
     final purchase = asked.where(assetFieldIsPurchase);
     final depreciation = record.depreciation;
     String percent(double? value) =>
-        value == null ? '—' : '${assetMoney(value)}%';
+        value == null ? '—' : '${erpMoney(value)}%';
 
-    return assetCardsSliver([
+    return erpCardsSliver([
       InfoCardDetailed(
         margin: _margin,
         icon: Icons.inventory_2_outlined,
@@ -376,7 +378,7 @@ class _DetailsPageState extends State<_DetailsPage>
               label: 'Useful Life',
               value: depreciation.usefulLifeMonths == null
                   ? '—'
-                  : assetCount(depreciation.usefulLifeMonths!, 'month'),
+                  : erpCount(depreciation.usefulLifeMonths!, 'month'),
             ),
             InfoRow(
               icon: Icons.savings_outlined,
@@ -392,7 +394,7 @@ class _DetailsPageState extends State<_DetailsPage>
             InfoRow(
               icon: Icons.event_outlined,
               label: 'Convention',
-              value: assetChoiceLabel(const {}, depreciation.convention),
+              value: erpChoiceLabel(const {}, depreciation.convention),
             ),
           ],
         ),
@@ -402,12 +404,12 @@ class _DetailsPageState extends State<_DetailsPage>
   // ── History tabs ──────────────────────────────────────────────────────────
 
   Widget _empty(IconData icon, String text) =>
-      assetCentredSliver(AssetMessage(icon: icon, text: text));
+      erpCentredSliver(ErpMessage(icon: icon, text: text));
 
   /// "1 Jan 2026 – 3 Mar 2026", or "Since 1 Jan 2026" while it still holds.
   static String _period(String? from, String? to) => to == null
-      ? 'Since ${assetDate(from)}'
-      : '${assetDate(from)} – ${assetDate(to)}';
+      ? 'Since ${erpDate(from)}'
+      : '${erpDate(from)} – ${erpDate(to)}';
 
   Widget _assignments(AssetRecord record) {
     if (record.assignments.isEmpty) {
@@ -416,9 +418,9 @@ class _DetailsPageState extends State<_DetailsPage>
         'This asset has never been assigned.',
       );
     }
-    return assetCardsSliver([
+    return erpCardsSliver([
       for (final entry in record.assignments)
-        AssetCard(
+        ErpCard(
           title: entry.operator ?? entry.location ?? 'Assignment',
           subtitle: _period(entry.from, entry.to),
           status: entry.status == null
@@ -444,9 +446,9 @@ class _DetailsPageState extends State<_DetailsPage>
         'No custodian has been recorded for this asset.',
       );
     }
-    return assetCardsSliver([
+    return erpCardsSliver([
       for (final entry in record.custodians)
-        AssetCard(
+        ErpCard(
           title: entry.name,
           subtitle: _period(entry.from, entry.to),
           details: [
@@ -461,10 +463,10 @@ class _DetailsPageState extends State<_DetailsPage>
     if (record.statuses.isEmpty) {
       return _empty(Icons.timeline_rounded, 'No status changes are recorded.');
     }
-    return assetCardsSliver([
+    return erpCardsSliver([
       for (final entry in record.statuses)
-        AssetCard(
-          title: assetChoiceLabel(_provider.choices.statuses, entry.status),
+        ErpCard(
+          title: erpChoiceLabel(_provider.choices.statuses, entry.status),
           subtitle: entry.at,
         ),
     ]);

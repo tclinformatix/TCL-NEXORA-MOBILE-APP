@@ -1,4 +1,4 @@
-import 'asset_json.dart';
+import '../common/erp_json.dart';
 
 // A reading of an asset's hour meter or odometer.
 
@@ -34,13 +34,13 @@ class MeterReadingRow {
 
   factory MeterReadingRow.fromJson(Map<String, dynamic> json) =>
       MeterReadingRow(
-        id: assetText(json['id']),
-        assetId: assetText(json['asset']),
-        assetCode: assetText(json['asset_code']),
-        assetName: assetText(json['asset_name']),
-        meterType: assetText(json['meter_type']),
-        value: assetDouble(json['reading_value']),
-        readingAt: assetOptionalText(json['reading_at']),
+        id: erpText(json['id']),
+        assetId: erpText(json['asset']),
+        assetCode: erpText(json['asset_code']),
+        assetName: erpText(json['asset_name']),
+        meterType: erpText(json['meter_type']),
+        value: erpDouble(json['reading_value']),
+        readingAt: erpOptionalText(json['reading_at']),
         canDelete: json['can_delete'] == true,
       );
 }
@@ -70,14 +70,14 @@ class MeterReadingRecord {
 
   factory MeterReadingRecord.fromJson(Map<String, dynamic> json) =>
       MeterReadingRecord(
-        id: assetText(json['id']),
-        assetId: assetText(json['asset']),
-        assetCode: assetText(json['asset_code']),
-        assetName: assetText(json['asset_name']),
-        meterType: assetText(json['meter_type']),
-        value: assetDouble(json['reading_value']),
-        readingAt: assetOptionalText(json['reading_at']),
-        sourceNote: assetText(json['source_note']),
+        id: erpText(json['id']),
+        assetId: erpText(json['asset']),
+        assetCode: erpText(json['asset_code']),
+        assetName: erpText(json['asset_name']),
+        meterType: erpText(json['meter_type']),
+        value: erpDouble(json['reading_value']),
+        readingAt: erpOptionalText(json['reading_at']),
+        sourceNote: erpText(json['source_note']),
         canDelete: json['can_delete'] == true,
       );
 }

@@ -26,7 +26,8 @@ import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/asset_form_modals.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_widgets.dart';
+import 'utils/asset_status_colors.dart';
 
 /// Opens an asset's own page.
 Future<Object?> openAsset(String id) async => AppRoutes
@@ -157,7 +158,7 @@ class _ListPageState extends State<_ListPage> {
   }
 
   Future<void> _delete(AssetRow row) async {
-    final confirmed = await confirmAssetDelete(
+    final confirmed = await confirmErpDelete(
       context,
       title: 'Delete Asset',
       subtitle: 'Delete ${row.name} (${row.code})?',
@@ -165,7 +166,7 @@ class _ListPageState extends State<_ListPage> {
     if (confirmed && mounted) await _provider.delete(row.id);
   }
 
-  void _history(AssetRow row) => showAssetHistory(
+  void _history(AssetRow row) => showErpHistory(
     context,
     repository: _provider.repository,
     endpoint: ApiEndpoints.assetHistoryById(row.id),
@@ -184,13 +185,13 @@ class _ListPageState extends State<_ListPage> {
       endDrawer: _filters(),
       floatingActionButton: provider.utilsStatus != DataUiStatus.loaded
           ? null
-          : assetFab([
+          : erpFab([
               if (provider.canViewAllHistory)
                 ActionButton(
                   icon: Icons.history_rounded,
                   color: AppTheme.secondaryColor,
                   tooltip: 'View All History',
-                  onPressed: () => showAllAssetHistory(
+                  onPressed: () => showAllErpHistory(
                     context,
                     endpoint: ApiEndpoints.assetHistory,
                     model: 'Asset',
@@ -294,7 +295,7 @@ class _ListPageState extends State<_ListPage> {
                   _provider.selectCompany(id as String?);
                 },
               ),
-              AssetPickerField(
+              ErpPickerField(
                 picker: options.categories,
                 search: _categorySearch,
                 label: 'Category',
@@ -308,7 +309,7 @@ class _ListPageState extends State<_ListPage> {
                   _provider.setFilter(AssetListProvider.categoryFilter, id);
                 },
               ),
-              AssetPickerField(
+              ErpPickerField(
                 picker: options.subCategories,
                 search: _subCategorySearch,
                 label: 'Sub Category',
@@ -326,7 +327,7 @@ class _ListPageState extends State<_ListPage> {
                   id,
                 ),
               ),
-              AssetPickerField(
+              ErpPickerField(
                 picker: options.locations,
                 search: _locationSearch,
                 label: 'Location',
@@ -338,7 +339,7 @@ class _ListPageState extends State<_ListPage> {
                 onChanged: (id) =>
                     _provider.setFilter(AssetListProvider.locationFilter, id),
               ),
-              AssetPickerField(
+              ErpPickerField(
                 picker: options.projects,
                 search: _projectSearch,
                 label: 'Project',
@@ -350,7 +351,7 @@ class _ListPageState extends State<_ListPage> {
                 onChanged: (id) =>
                     _provider.setFilter(AssetListProvider.projectFilter, id),
               ),
-              AssetPickerField(
+              ErpPickerField(
                 picker: options.employees,
                 search: _custodianSearch,
                 label: 'Custodian',
@@ -397,7 +398,7 @@ class _ListPageState extends State<_ListPage> {
     if (waiting(provider.permissionStatus)) return const [skeleton];
     if (!provider.canView) {
       return [
-        assetCentredSliver(
+        erpCentredSliver(
           NoPermissionDialog(
             requiredPermission: PermissionCheckRequest(
               AssetListProvider.feature,
@@ -410,8 +411,8 @@ class _ListPageState extends State<_ListPage> {
     if (waiting(provider.utilsStatus)) return const [skeleton];
     if (provider.utilsStatus == DataUiStatus.error) {
       return [
-        assetCentredSliver(
-          AssetMessage(
+        erpCentredSliver(
+          ErpMessage(
             icon: Icons.error_outline_rounded,
             text: provider.utilsError!,
             onRetry: _load,
@@ -422,8 +423,8 @@ class _ListPageState extends State<_ListPage> {
     return switch (provider.listStatus) {
       DataUiStatus.initial || DataUiStatus.loading => const [skeleton],
       DataUiStatus.error => [
-        assetCentredSliver(
-          AssetMessage(
+        erpCentredSliver(
+          ErpMessage(
             icon: Icons.error_outline_rounded,
             text: provider.listError!,
             onRetry: provider.fetch,
@@ -431,8 +432,8 @@ class _ListPageState extends State<_ListPage> {
         ),
       ],
       DataUiStatus.empty => [
-        assetCentredSliver(
-          AssetMessage(
+        erpCentredSliver(
+          ErpMessage(
             icon: Icons.inventory_2_outlined,
             text: provider.hasActiveFilters
                 ? 'No assets match these filters.'
@@ -458,7 +459,7 @@ class _ListPageState extends State<_ListPage> {
 
   Widget _card(AssetListProvider provider, AssetRow row) {
     final kind = [?row.categoryName, ?row.subCategoryName].join(' · ');
-    return AssetCard(
+    return ErpCard(
       tag: row.code,
       title: row.name,
       subtitle: kind,
@@ -466,16 +467,16 @@ class _ListPageState extends State<_ListPage> {
       status: row.status.isEmpty
           ? null
           : (
-              label: assetChoiceLabel(provider.choices.statuses, row.status),
+              label: erpChoiceLabel(provider.choices.statuses, row.status),
               color: assetStatusColor(row.status),
             ),
       details: [
         if (row.location != null) CardDetail('Location', row.location!),
         if (row.custodian != null) CardDetail('Custodian', row.custodian!),
         if (row.purchaseCost != null)
-          CardDetail('Cost', assetMoney(row.purchaseCost!)),
+          CardDetail('Cost', erpMoney(row.purchaseCost!)),
         if (row.purchaseDate != null)
-          CardDetail('Purchased', assetDate(row.purchaseDate)),
+          CardDetail('Purchased', erpDate(row.purchaseDate)),
       ],
       actions: [
         if (provider.canViewHistory)

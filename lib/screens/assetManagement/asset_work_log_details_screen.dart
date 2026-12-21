@@ -9,8 +9,8 @@ import '../../utils/api_endpoints.dart';
 import '../../widgets/cards/info_card.dart';
 import 'modals/asset_work_log_modals.dart';
 import 'utils/asset_log_details_view.dart';
-import 'utils/asset_record_page.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_record_page.dart';
+import '../../widgets/erp/erp_widgets.dart';
 
 /// One work log. [companyId], when the page was opened from a list, lets the
 /// edit offer the asset's meter readings and fuel logs.
@@ -38,8 +38,8 @@ class AssetWorkLogDetailsScreen extends StatelessWidget {
       historyEndpoint: (record) =>
           ApiEndpoints.assetWorkLogHistoryById(record.id),
       deletePrompt: (record) =>
-          'Delete the work log of ${record.assetName} on ${assetDate(record.workDate)}?',
-      onEdit: (context, provider, record) => showAssetSheet<void>(
+          'Delete the work log of ${record.assetName} on ${erpDate(record.workDate)}?',
+      onEdit: (context, provider, record) => showErpSheet<void>(
         context,
         AssetWorkLogFormModal(
           repository: provider.repository,
@@ -57,7 +57,7 @@ class AssetWorkLogDetailsScreen extends StatelessWidget {
 
   List<Widget> _cards(WorkLogRecord record) => [
     InfoCardDetailed(
-      margin: assetCardMargin,
+      margin: erpCardMargin,
       icon: Icons.construction_rounded,
       color: AppTheme.secondaryColor,
       title: 'Work Overview',
@@ -65,17 +65,17 @@ class AssetWorkLogDetailsScreen extends StatelessWidget {
         InfoRow(
           icon: Icons.inventory_2_outlined,
           label: 'Asset',
-          value: assetOrDash(record.assetName),
+          value: erpOrDash(record.assetName),
         ),
         InfoRow(
           icon: Icons.qr_code_rounded,
           label: 'Code',
-          value: assetOrDash(record.assetCode),
+          value: erpOrDash(record.assetCode),
         ),
         InfoRow(
           icon: Icons.event_outlined,
           label: 'Work Date',
-          value: assetDate(record.workDate),
+          value: erpDate(record.workDate),
         ),
         InfoRow(
           icon: Icons.schedule_rounded,
@@ -85,12 +85,12 @@ class AssetWorkLogDetailsScreen extends StatelessWidget {
         InfoRow(
           icon: Icons.timer_outlined,
           label: 'Run Hours',
-          value: assetQuantity(record.runHours),
+          value: erpQuantity(record.runHours),
         ),
       ],
     ),
     InfoCardDetailed(
-      margin: assetCardMargin,
+      margin: erpCardMargin,
       icon: Icons.speed_rounded,
       color: Colors.indigo,
       title: 'Meter and Fuel',
@@ -98,12 +98,12 @@ class AssetWorkLogDetailsScreen extends StatelessWidget {
         InfoRow(
           icon: Icons.play_arrow_rounded,
           label: 'Start Meter',
-          value: assetQuantity(record.startMeter),
+          value: erpQuantity(record.startMeter),
         ),
         InfoRow(
           icon: Icons.stop_rounded,
           label: 'End Meter',
-          value: assetQuantity(record.endMeter),
+          value: erpQuantity(record.endMeter),
         ),
         InfoRow(
           icon: Icons.speed_rounded,
@@ -120,7 +120,7 @@ class AssetWorkLogDetailsScreen extends StatelessWidget {
       ],
     ),
     InfoCardDetailed(
-      margin: assetCardMargin,
+      margin: erpCardMargin,
       icon: Icons.work_outline_rounded,
       color: Colors.teal,
       title: 'Booked To',
@@ -128,26 +128,26 @@ class AssetWorkLogDetailsScreen extends StatelessWidget {
         InfoRow(
           icon: Icons.work_outline_rounded,
           label: 'Project',
-          value: assetOrDash(record.projectName),
+          value: erpOrDash(record.projectName),
         ),
         InfoRow(
           icon: Icons.account_balance_wallet_outlined,
           label: 'Cost Center',
-          value: assetOrDash(record.costCenterName),
+          value: erpOrDash(record.costCenterName),
         ),
         InfoRow(
           icon: Icons.person_outline_rounded,
           label: 'Operator',
-          value: assetOrDash(record.operatorName),
+          value: erpOrDash(record.operatorName),
         ),
       ],
     ),
-    AssetTextCard(
+    ErpTextCard(
       title: 'Work Description',
       icon: Icons.notes_rounded,
       text: record.description,
     ),
-    AssetTextCard(
+    ErpTextCard(
       title: 'Remarks',
       icon: Icons.comment_outlined,
       text: record.remarks,

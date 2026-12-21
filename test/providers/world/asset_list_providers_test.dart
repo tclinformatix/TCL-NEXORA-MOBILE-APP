@@ -7,7 +7,7 @@ import 'package:nexora/providers/assetManagementProviders/asset_fuel_log_provide
 import 'package:nexora/providers/assetManagementProviders/asset_list_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_maintenance_plan_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_meter_reading_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_paged_list_provider.dart';
+import 'package:nexora/providers/common/erp_paged_list_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_request_list_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_return_list_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_signatory_provider.dart';
@@ -25,7 +25,7 @@ import 'package:nexora/repositories/assetManagementRepositories/asset_work_log_r
 import '../../helpers/provider_world.dart';
 
 /// What every paged asset list answers.
-Future<void> _paged<T>(ProviderWorld w, AssetPagedListProvider<T> p) async {
+Future<void> _paged<T>(ProviderWorld w, ErpPagedListProvider<T> p) async {
   await w.attempt(() => p.checkPermissions(w.context));
   await w.attempt(p.loadUtils);
   await w.attempt(p.loadCompanyOptions);

@@ -3,16 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/assetManagement/asset_request_models.dart';
-import '../../../models/assetManagement/asset_setup_models.dart';
 import '../../../providers/assetManagementProviders/asset_request_list_provider.dart';
-import '../../../providers/assetManagementProviders/asset_setup_provider.dart';
+import '../../../providers/common/erp_feature_provider.dart';
 import '../../../repositories/assetManagementRepositories/asset_request_repository.dart';
 import '../../../widgets/filters/debounced_search_controller.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/show_toast_message.dart';
-import '../../requisitionManagement/utils/requisition_widgets.dart'
-    show RequisitionDateField, requisitionApiDate;
-import '../utils/asset_setup_widgets.dart';
+import '../../../widgets/erp/erp_widgets.dart';
+import '../../../models/common/erp_utils_models.dart';
+import '../../../widgets/erp/erp_date_field.dart';
 
 bool _refuse(String problem) {
   CustomToast.showToast(problem, type: ToastType.warning);
@@ -29,7 +28,7 @@ Future<String?> showAssetRequestCreate(
 }) async {
   final repository = context.read<AssetRequestRepository>();
   String? created;
-  await showAssetSheet<void>(
+  await showErpSheet<void>(
     context,
     AssetRequestFormModal(
       repository: repository,
@@ -46,7 +45,7 @@ Future<String?> showAssetRequestCreate(
           return true;
         } catch (e) {
           CustomToast.showToast(
-            assetErrorText(e, 'Failed to create the asset request'),
+            erpErrorText(e, 'Failed to create the asset request'),
             type: ToastType.error,
           );
           return false;
@@ -156,7 +155,7 @@ class _AssetRequestFormModalState extends State<AssetRequestFormModal> {
     if (date == null) return _refuse('Select the date it is needed by');
     // A date already on the request may have passed since.
     if (date != record?.requiredDate &&
-        date.compareTo(requisitionApiDate(DateTime.now())) < 0) {
+        date.compareTo(erpApiDate(DateTime.now())) < 0) {
       return _refuse('The required date cannot be in the past');
     }
     final months = int.tryParse(_months.text.trim()) ?? 0;
@@ -213,13 +212,13 @@ class _AssetRequestFormModalState extends State<AssetRequestFormModal> {
     builder: (context, _) {
       final record = _record;
       final projectId = record?.projectId;
-      return AssetFormSheet(
+      return ErpFormSheet(
         icon: record == null ? Icons.add_box_outlined : Icons.edit_rounded,
         title: record == null ? 'New Asset Request' : 'Edit Asset Request',
         submitLabel: record == null ? 'Create Request' : 'Save Changes',
         onSubmit: _submit,
         children: [
-          AssetChoiceField(
+          ErpChoiceField(
             label: 'Request Type',
             hint: 'Select a type',
             isRequired: true,
@@ -229,7 +228,7 @@ class _AssetRequestFormModalState extends State<AssetRequestFormModal> {
             onChanged: (v) => setState(() => _type = v ?? _type),
           ),
           if (_type == 'PROJECT')
-            AssetPickerField(
+            ErpPickerField(
               picker: _options.projects,
               search: _projectSearch,
               label: 'Project',
@@ -238,14 +237,14 @@ class _AssetRequestFormModalState extends State<AssetRequestFormModal> {
               selectedId: _projectId,
               known: projectId == null
                   ? null
-                  : AssetOption(
+                  : ErpOption(
                       id: projectId,
                       label: record?.projectName ?? projectId,
                     ),
               onChanged: (id) => setState(() => _projectId = id),
             ),
           if (record == null) ...[
-            AssetPickerField(
+            ErpPickerField(
               picker: _options.categories,
               search: _categorySearch,
               label: 'Category',
@@ -261,7 +260,7 @@ class _AssetRequestFormModalState extends State<AssetRequestFormModal> {
                 });
               },
             ),
-            AssetPickerField(
+            ErpPickerField(
               picker: _options.subCategories,
               search: _subCategorySearch,
               label: 'Sub Category',
@@ -276,14 +275,14 @@ class _AssetRequestFormModalState extends State<AssetRequestFormModal> {
             ),
           ],
           _number('Quantity', _quantity),
-          RequisitionDateField(
+          ErpDateField(
             label: 'Required By',
             isRequired: true,
             value: _requiredDate,
             firstDate: DateTime.now(),
             onChanged: (v) => setState(() => _requiredDate = v),
           ),
-          AssetChoiceField(
+          ErpChoiceField(
             label: 'Duration',
             hint: 'Select a duration',
             isRequired: true,
@@ -387,13 +386,13 @@ class _AssetAssignModalState extends State<AssetAssignModal> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _options,
-    builder: (context, _) => AssetFormSheet(
+    builder: (context, _) => ErpFormSheet(
       icon: Icons.assignment_ind_outlined,
       title: 'Assign Asset',
       submitLabel: 'Assign Asset',
       onSubmit: _submit,
       children: [
-        AssetPickerField(
+        ErpPickerField(
           picker: _options.assets,
           search: _assetSearch,
           label: 'Asset',
@@ -402,7 +401,7 @@ class _AssetAssignModalState extends State<AssetAssignModal> {
           selectedId: _assetId,
           onChanged: (id) => setState(() => _assetId = id),
         ),
-        AssetPickerField(
+        ErpPickerField(
           picker: _options.locations,
           search: _locationSearch,
           label: 'Location',
@@ -411,7 +410,7 @@ class _AssetAssignModalState extends State<AssetAssignModal> {
           selectedId: _locationId,
           onChanged: (id) => setState(() => _locationId = id),
         ),
-        RequisitionDateField(
+        ErpDateField(
           label: 'Assigned Until',
           value: _until,
           firstDate: DateTime.now(),

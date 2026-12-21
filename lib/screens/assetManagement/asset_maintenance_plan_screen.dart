@@ -13,8 +13,8 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/filters/debounced_search_controller.dart';
 import '../../widgets/general/expandable_fab.dart';
 import 'modals/asset_maintenance_plan_modals.dart';
-import 'utils/asset_paged_list_view.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_paged_list_view.dart';
+import '../../widgets/erp/erp_widgets.dart';
 
 /// Opens a maintenance plan's own page.
 Future<Object?> openAssetMaintenancePlan(String id) async => AppRoutes
@@ -73,7 +73,7 @@ class _ListPageState extends State<_ListPage> {
   }
 
   Future<void> _delete(MaintenancePlanRow row) async {
-    final confirmed = await confirmAssetDelete(
+    final confirmed = await confirmErpDelete(
       context,
       title: 'Delete Maintenance Plan',
       subtitle: 'Delete the plan "${row.name}" of ${row.assetName}?',
@@ -81,7 +81,7 @@ class _ListPageState extends State<_ListPage> {
     if (confirmed && mounted) await _provider.delete(row.id);
   }
 
-  void _history(MaintenancePlanRow row) => showAssetHistory(
+  void _history(MaintenancePlanRow row) => showErpHistory(
     context,
     repository: _provider.repository,
     endpoint: ApiEndpoints.assetMaintenancePlanHistoryById(row.id),
@@ -96,7 +96,7 @@ class _ListPageState extends State<_ListPage> {
 
   @override
   Widget build(BuildContext context) =>
-      AssetPagedListView<MaintenancePlanRow, AssetMaintenancePlanListProvider>(
+      ErpPagedListView<MaintenancePlanRow, AssetMaintenancePlanListProvider>(
         route: AppRoutes.assetMaintenancePlan,
         title: 'Maintenance Plans',
         searchHint: 'Search by plan, asset or status...',
@@ -116,7 +116,7 @@ class _ListPageState extends State<_ListPage> {
               icon: Icons.history_rounded,
               color: AppTheme.secondaryColor,
               tooltip: 'View All History',
-              onPressed: () => showAllAssetHistory(
+              onPressed: () => showAllErpHistory(
                 context,
                 endpoint: ApiEndpoints.assetMaintenancePlanModelHistory,
                 model: 'AssetMaintenancePlan',
@@ -137,7 +137,7 @@ class _ListPageState extends State<_ListPage> {
     AssetMaintenancePlanListProvider provider,
     double width,
   ) => [
-    AssetPickerField(
+    ErpPickerField(
       picker: provider.options.assets,
       search: _assetSearch,
       label: 'Asset',
@@ -149,7 +149,7 @@ class _ListPageState extends State<_ListPage> {
       onChanged: (id) =>
           provider.setFilter(AssetLogListProvider.assetFilter, id),
     ),
-    AssetChoiceField(
+    ErpChoiceField(
       label: 'Status',
       hint: 'All Statuses',
       icon: Icons.flag_outlined,
@@ -160,7 +160,7 @@ class _ListPageState extends State<_ListPage> {
       onChanged: (v) =>
           provider.setFilter(AssetMaintenancePlanListProvider.statusFilter, v),
     ),
-    AssetChoiceField(
+    ErpChoiceField(
       label: 'Active State',
       hint: 'All Plans',
       icon: Icons.toggle_on_outlined,
@@ -176,7 +176,7 @@ class _ListPageState extends State<_ListPage> {
   Widget _card(
     AssetMaintenancePlanListProvider provider,
     MaintenancePlanRow row,
-  ) => AssetCard(
+  ) => ErpCard(
     tag: row.assetCode,
     title: row.name,
     subtitle: row.assetName,
@@ -187,19 +187,19 @@ class _ListPageState extends State<_ListPage> {
     ),
     details: [
       if (row.intervalDays != null)
-        CardDetail('Interval', assetCount(row.intervalDays!, 'day')),
+        CardDetail('Interval', erpCount(row.intervalDays!, 'day')),
       if (row.intervalHours != null)
-        CardDetail('Interval', '${assetQuantity(row.intervalHours)} hrs'),
+        CardDetail('Interval', '${erpQuantity(row.intervalHours)} hrs'),
       if (row.nextDueDate != null)
-        CardDetail('Next Due', assetDate(row.nextDueDate)),
+        CardDetail('Next Due', erpDate(row.nextDueDate)),
       if (row.nextDueHours != null)
-        CardDetail('Next Due Hours', '${assetQuantity(row.nextDueHours)} hrs'),
+        CardDetail('Next Due Hours', '${erpQuantity(row.nextDueHours)} hrs'),
       if (row.lastServiceDate != null)
-        CardDetail('Last Service', assetDate(row.lastServiceDate)),
+        CardDetail('Last Service', erpDate(row.lastServiceDate)),
       if (row.lastServiceHours != null)
         CardDetail(
           'Last Service Hours',
-          '${assetQuantity(row.lastServiceHours)} hrs',
+          '${erpQuantity(row.lastServiceHours)} hrs',
         ),
     ],
     actions: [

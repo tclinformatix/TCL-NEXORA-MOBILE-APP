@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../providers/assetManagementProviders/asset_log_providers.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/show_toast_message.dart';
-import 'asset_setup_widgets.dart';
+import '../../../widgets/erp/erp_widgets.dart';
 
 /// Says what is wrong with the form, and keeps it open.
 bool assetLogRefuse(String problem) {
@@ -49,7 +49,7 @@ Future<String?> showAssetLogCreate(
   form,
 }) async {
   String? created;
-  await showAssetSheet<void>(
+  await showErpSheet<void>(
     context,
     form((data) async {
       final id = await createAssetLog(() => create(data), noun: noun);

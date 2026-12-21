@@ -1,4 +1,5 @@
 import 'asset_setup_models.dart';
+import '../common/erp_utils_models.dart';
 
 // An asset: the list row, the record in full, and the rules that decide which
 // fields it carries.
@@ -135,7 +136,7 @@ const assetStatusMoves = <String, List<String>>{
 };
 
 /// A sub category in a picker, with the fields it asks an asset for.
-class AssetSubCategoryOption extends AssetOption {
+class AssetSubCategoryOption extends ErpOption {
   /// Field key to `REQUIRED`, `OPTIONAL` or `HIDDEN`.
   final Map<String, String> rules;
 
@@ -287,7 +288,7 @@ class AssetCustodianEntry {
   factory AssetCustodianEntry.fromJson(Map<String, dynamic> json) {
     final person = json['custodian_information'];
     final details = person is Map
-        ? AssetEmployee.fromJson(Map<String, dynamic>.from(person))
+        ? ErpEmployee.fromJson(Map<String, dynamic>.from(person))
         : null;
     return AssetCustodianEntry(
       name: details?.label ?? _text(json['custodian']),

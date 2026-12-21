@@ -1,24 +1,24 @@
-// Reading the ERP's JSON, for the asset models that share its habits: ids as
-// numbers or text, decimals as strings, an empty string for nothing.
+// Reading the ERP's JSON the way its answers come: ids as numbers or text,
+// decimals as strings, an empty string for nothing.
 
-String assetText(dynamic value) => value?.toString() ?? '';
+String erpText(dynamic value) => value?.toString() ?? '';
 
 /// Null for nothing or an empty string.
-String? assetOptionalText(dynamic value) {
+String? erpOptionalText(dynamic value) {
   final text = value?.toString() ?? '';
   return text.isEmpty ? null : text;
 }
 
-int? assetInt(dynamic value) => int.tryParse(assetText(value));
+int? erpInt(dynamic value) => int.tryParse(erpText(value));
 
 /// A decimal, which the ERP sends as a string; null when it is not one.
-double? assetDouble(dynamic value) => double.tryParse(assetText(value));
+double? erpDouble(dynamic value) => double.tryParse(erpText(value));
 
-Map<String, dynamic> assetMapOf(dynamic value) =>
+Map<String, dynamic> erpMapOf(dynamic value) =>
     value is Map ? Map<String, dynamic>.from(value) : const {};
 
 /// The rows of a list the ERP sends bare or inside `results`.
-List<Map<String, dynamic>> assetRowsOf(dynamic value) {
+List<Map<String, dynamic>> erpRowsOf(dynamic value) {
   final rows = value is Map ? value['results'] : value;
   return rows is List
       ? [

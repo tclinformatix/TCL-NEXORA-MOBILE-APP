@@ -41,22 +41,19 @@ import 'package:nexora/models/signatory_details_model.dart' as m25;
 import 'package:nexora/models/utils_company_model.dart' as m26;
 import 'package:nexora/models/assetManagement/asset_assignment_models.dart'
     as n0;
-import 'package:nexora/models/assetManagement/asset_fuel_log_models.dart'
-    as n1;
+import 'package:nexora/models/assetManagement/asset_fuel_log_models.dart' as n1;
 import 'package:nexora/models/assetManagement/asset_maintenance_plan_models.dart'
     as n2;
 import 'package:nexora/models/assetManagement/asset_meter_reading_models.dart'
     as n3;
-import 'package:nexora/models/assetManagement/asset_work_log_models.dart'
-    as n4;
-import 'package:nexora/models/assetManagement/asset_record_models.dart'
-    as n5;
-import 'package:nexora/models/assetManagement/asset_request_models.dart'
-    as n6;
-import 'package:nexora/models/assetManagement/asset_return_models.dart'
-    as n7;
-import 'package:nexora/models/assetManagement/asset_setup_models.dart'
-    as n8;
+import 'package:nexora/models/assetManagement/asset_work_log_models.dart' as n4;
+import 'package:nexora/models/assetManagement/asset_record_models.dart' as n5;
+import 'package:nexora/models/assetManagement/asset_request_models.dart' as n6;
+import 'package:nexora/models/assetManagement/asset_return_models.dart' as n7;
+import 'package:nexora/models/assetManagement/asset_setup_models.dart' as n8;
+import 'package:nexora/models/common/erp_utils_models.dart' as n20;
+import 'package:nexora/models/procurementManagement/raised_requisition_models.dart'
+    as n21;
 import 'package:nexora/models/requisitionManagement/daily_site_models.dart'
     as n9;
 import 'package:nexora/models/requisitionManagement/requisition_models.dart'
@@ -169,9 +166,14 @@ final _models = <String, Object? Function(Map<String, dynamic> json)>{
   'AssetRequestRecord': n6.AssetRequestRecord.fromJson,
   'AssetReturnRow': n7.AssetReturnRow.fromJson,
   'AssetReturnRecord': n7.AssetReturnRecord.fromJson,
-  'AssetSetupStatic': n8.AssetSetupStatic.fromJson,
-  'AssetOption': n8.AssetOption.fromJson,
-  'AssetEmployee': n8.AssetEmployee.fromJson,
+  'ErpStatic': n20.ErpStatic.fromJson,
+  'ErpOption': n20.ErpOption.fromJson,
+  'ErpEmployee': n20.ErpEmployee.fromJson,
+  'RaisedRequisitionRow': n21.RaisedRequisitionRow.fromJson,
+  'RaisedStatistics': n21.RaisedStatistics.fromJson,
+  'RaisedLine': n21.RaisedLine.fromJson,
+  'RaisedRequisitionRecord': n21.RaisedRequisitionRecord.fromJson,
+  'RaiseResult': n21.RaiseResult.fromJson,
   'AssetClassRow': n8.AssetClassRow.fromJson,
   'AssetFieldRule': n8.AssetFieldRule.fromJson,
   'AssetClassDetail': n8.AssetClassDetail.fromJson,

@@ -18,8 +18,9 @@ import 'asset_return_screens.dart';
 import 'asset_screen.dart';
 import 'modals/asset_request_modals.dart';
 import 'modals/asset_return_modals.dart';
-import 'utils/asset_record_page.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_record_page.dart';
+import '../../widgets/erp/erp_widgets.dart';
+import 'utils/asset_status_colors.dart';
 
 /// One asset request: what was asked for, why, and the asset it was given.
 class AssetRequestDetailsScreen extends StatelessWidget {
@@ -91,7 +92,7 @@ class _DetailsPageState extends State<_DetailsPage> {
           ),
   );
 
-  void _edit(AssetRequestRecord record) => showAssetSheet<void>(
+  void _edit(AssetRequestRecord record) => showErpSheet<void>(
     context,
     AssetRequestFormModal(
       repository: _provider.repository,
@@ -101,7 +102,7 @@ class _DetailsPageState extends State<_DetailsPage> {
     ),
   );
 
-  void _assign(AssetRequestRecord record) => showAssetSheet<void>(
+  void _assign(AssetRequestRecord record) => showErpSheet<void>(
     context,
     AssetAssignModal(
       repository: _provider.repository,
@@ -111,7 +112,7 @@ class _DetailsPageState extends State<_DetailsPage> {
   );
 
   Future<void> _submit({required bool again}) async {
-    final confirmed = await confirmAssetAction(
+    final confirmed = await confirmErpAction(
       context,
       title: again ? 'Resubmit Request' : 'Submit Request',
       subtitle: again
@@ -127,7 +128,7 @@ class _DetailsPageState extends State<_DetailsPage> {
   }
 
   Future<void> _removeAssignment(AssetRequestRecord record) async {
-    final confirmed = await confirmAssetAction(
+    final confirmed = await confirmErpAction(
       context,
       title: 'Remove Assignment',
       subtitle:
@@ -157,7 +158,7 @@ class _DetailsPageState extends State<_DetailsPage> {
   }
 
   Future<void> _delete(AssetRequestRecord record) async {
-    final confirmed = await confirmAssetDelete(
+    final confirmed = await confirmErpDelete(
       context,
       title: 'Delete Asset Request',
       subtitle: 'Delete the request for ${record.subCategoryName}?',
@@ -166,7 +167,7 @@ class _DetailsPageState extends State<_DetailsPage> {
     if (await _provider.delete() && mounted) _back();
   }
 
-  void _history(AssetRequestRecord record) => showAssetHistory(
+  void _history(AssetRequestRecord record) => showErpHistory(
     context,
     repository: _provider.repository,
     endpoint: ApiEndpoints.assetRequestHistoryById(_scope.baseUrl, record.id),
@@ -181,7 +182,7 @@ class _DetailsPageState extends State<_DetailsPage> {
     final provider = context.watch<AssetRequestDetailsProvider>();
     final record = provider.record;
 
-    return AssetRecordPage(
+    return ErpRecordPage(
       fallbackTitle: 'Asset Request',
       title: record?.subCategoryName,
       subtitle: record == null
@@ -217,7 +218,7 @@ class _DetailsPageState extends State<_DetailsPage> {
   Widget? _fab(
     AssetRequestDetailsProvider provider,
     AssetRequestRecord record,
-  ) => assetFab([
+  ) => erpFab([
     if (provider.canViewHistory)
       ActionButton(
         icon: Icons.history_rounded,
@@ -286,7 +287,7 @@ class _DetailsPageState extends State<_DetailsPage> {
 
     return [
       InfoCardDetailed(
-        margin: assetCardMargin,
+        margin: erpCardMargin,
         icon: Icons.assignment_outlined,
         color: AppTheme.secondaryColor,
         title: 'Request Overview',
@@ -294,7 +295,7 @@ class _DetailsPageState extends State<_DetailsPage> {
           InfoRow(
             icon: Icons.flag_outlined,
             label: 'Status',
-            valueWidget: assetChipValue(
+            valueWidget: erpChipValue(
               record.statusLabel,
               assetRequestStatusColor(record.status),
             ),
@@ -302,27 +303,27 @@ class _DetailsPageState extends State<_DetailsPage> {
           InfoRow(
             icon: Icons.sell_outlined,
             label: 'Request Type',
-            value: assetOrDash(record.requestTypeLabel),
+            value: erpOrDash(record.requestTypeLabel),
           ),
           InfoRow(
             icon: Icons.person_outline_rounded,
             label: 'Requester',
-            value: assetOrDash(record.requesterName),
+            value: erpOrDash(record.requesterName),
           ),
           InfoRow(
             icon: Icons.business_rounded,
             label: 'Company',
-            value: assetOrDash(record.companyName),
+            value: erpOrDash(record.companyName),
           ),
           InfoRow(
             icon: Icons.schedule_rounded,
             label: 'Requested On',
-            value: assetDate(record.createdAt),
+            value: erpDate(record.createdAt),
           ),
         ],
       ),
       InfoCardDetailed(
-        margin: assetCardMargin,
+        margin: erpCardMargin,
         icon: Icons.inventory_2_outlined,
         color: Colors.indigo,
         title: 'What Is Needed',
@@ -330,12 +331,12 @@ class _DetailsPageState extends State<_DetailsPage> {
           InfoRow(
             icon: Icons.category_outlined,
             label: 'Category',
-            value: assetOrDash(record.categoryName),
+            value: erpOrDash(record.categoryName),
           ),
           InfoRow(
             icon: Icons.account_tree_outlined,
             label: 'Sub Category',
-            value: assetOrDash(record.subCategoryName),
+            value: erpOrDash(record.subCategoryName),
           ),
           InfoRow(
             icon: Icons.numbers_rounded,
@@ -345,27 +346,27 @@ class _DetailsPageState extends State<_DetailsPage> {
           InfoRow(
             icon: Icons.event_outlined,
             label: 'Required By',
-            value: assetDate(record.requiredDate),
+            value: erpDate(record.requiredDate),
           ),
           InfoRow(
             icon: Icons.timelapse_rounded,
             label: 'Duration',
             value: record.isTemporary && months != null
-                ? assetCount(months, 'month')
-                : assetOrDash(record.durationTypeLabel),
+                ? erpCount(months, 'month')
+                : erpOrDash(record.durationTypeLabel),
           ),
           if (record.isForProject)
             InfoRow(
               icon: Icons.work_outline_rounded,
               label: 'Project',
-              value: assetOrDash(record.projectName),
+              value: erpOrDash(record.projectName),
             ),
         ],
       ),
       // Nothing is allocated before the request is approved.
       if (record.isApproved || assignment.assignmentId != null)
         InfoCardDetailed(
-          margin: assetCardMargin,
+          margin: erpCardMargin,
           icon: Icons.assignment_ind_outlined,
           color: Colors.teal,
           title: 'Assigned Asset',
@@ -373,7 +374,7 @@ class _DetailsPageState extends State<_DetailsPage> {
             InfoRow(
               icon: Icons.flag_outlined,
               label: 'Allocation',
-              valueWidget: assetChipValue(
+              valueWidget: erpChipValue(
                 assignment.status,
                 assetAllocationColor(assignment.status),
               ),
@@ -387,12 +388,12 @@ class _DetailsPageState extends State<_DetailsPage> {
               InfoRow(
                 icon: Icons.category_outlined,
                 label: 'Asset Category',
-                value: assetOrDash(assignment.assetCategory),
+                value: erpOrDash(assignment.assetCategory),
               ),
               InfoRow(
                 icon: Icons.account_tree_outlined,
                 label: 'Asset Sub Category',
-                value: assetOrDash(assignment.assetSubCategory),
+                value: erpOrDash(assignment.assetSubCategory),
               ),
               if (canOpenAsset && assetId != null)
                 Align(
@@ -406,12 +407,12 @@ class _DetailsPageState extends State<_DetailsPage> {
             ],
           ],
         ),
-      AssetTextCard(
+      ErpTextCard(
         title: 'Description',
         icon: Icons.notes_rounded,
         text: record.description,
       ),
-      AssetTextCard(
+      ErpTextCard(
         title: 'Justification',
         icon: Icons.help_outline_rounded,
         text: record.justification,

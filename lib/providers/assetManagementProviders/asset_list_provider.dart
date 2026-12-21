@@ -8,11 +8,11 @@ import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../common/paged_list.dart';
-import 'asset_pickers.dart';
-import 'asset_setup_provider.dart';
+import '../common/erp_feature_provider.dart';
+import 'asset_options.dart';
 
 /// The asset list and its filters.
-class AssetListProvider extends AssetCompanyProvider
+class AssetListProvider extends ErpCompanyProvider
     implements NavigationRestorable {
   AssetListProvider(AssetRepository super.repository);
 

@@ -22,7 +22,8 @@ import '../../widgets/general/no_permission.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/asset_setup_modals.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_widgets.dart';
+import '../../models/common/erp_utils_models.dart';
 
 /// Who approves asset requests, sub category by sub category.
 class AssetSignatoryScreen extends StatelessWidget {
@@ -91,13 +92,13 @@ class _SignatoryPageState extends State<_SignatoryPage> {
     await _provider.fetchLevels();
   }
 
-  void _openForm([AssetApprovalLevel? level]) => showAssetSheet<void>(
+  void _openForm([AssetApprovalLevel? level]) => showErpSheet<void>(
     context,
     AssetApprovalLevelModal(provider: _provider, level: level),
   );
 
   Future<void> _delete(AssetApprovalLevel level) async {
-    final confirmed = await confirmAssetDelete(
+    final confirmed = await confirmErpDelete(
       context,
       title: 'Delete Level ${level.number}',
       subtitle: 'Remove ${level.name} from the approval chain?',
@@ -105,7 +106,7 @@ class _SignatoryPageState extends State<_SignatoryPage> {
     if (confirmed && mounted) await _provider.deleteLevel(level.id);
   }
 
-  void _history(AssetApprovalLevel level) => showAssetHistory(
+  void _history(AssetApprovalLevel level) => showErpHistory(
     context,
     repository: _provider.repository,
     endpoint: ApiEndpoints.assetApprovalLevelHistory(level.id),
@@ -135,13 +136,13 @@ class _SignatoryPageState extends State<_SignatoryPage> {
       endDrawer: _filters(),
       floatingActionButton: !ready
           ? null
-          : assetFab([
+          : erpFab([
               if (provider.canViewAllHistory)
                 ActionButton(
                   icon: Icons.history_rounded,
                   color: AppTheme.secondaryColor,
                   tooltip: 'View All History',
-                  onPressed: () => showAllAssetHistory(
+                  onPressed: () => showAllErpHistory(
                     context,
                     endpoint: ApiEndpoints.assetApprovalLevelModelHistory,
                     model: 'Approval Level',
@@ -222,7 +223,7 @@ class _SignatoryPageState extends State<_SignatoryPage> {
     if (provider.utilsStatus == DataUiStatus.error) {
       return [
         centred(
-          AssetMessage(
+          ErpMessage(
             icon: Icons.error_outline_rounded,
             text: provider.utilsError!,
             onRetry: _load,
@@ -265,7 +266,7 @@ class _SignatoryPageState extends State<_SignatoryPage> {
                 provider.selectCompany(id as String?);
               },
             ),
-            EntityFilterDropdown<AssetOption>(
+            EntityFilterDropdown<ErpOption>(
               label: 'Category',
               icon: Icons.category_outlined,
               isDense: true,
@@ -285,7 +286,7 @@ class _SignatoryPageState extends State<_SignatoryPage> {
                 provider.selectCategory(id as String?);
               },
             ),
-            EntityFilterDropdown<AssetOption>(
+            EntityFilterDropdown<ErpOption>(
               label: 'Sub Category',
               icon: Icons.account_tree_outlined,
               isDense: true,
@@ -316,7 +317,7 @@ class _SignatoryPageState extends State<_SignatoryPage> {
 
     return switch (provider.levelsStatus) {
       DataUiStatus.initial => centred(
-        AssetMessage(
+        ErpMessage(
           icon: Icons.how_to_reg_outlined,
           text: 'Pick a sub category to see who approves its requests.',
           actionLabel: 'Open Filters',
@@ -328,14 +329,14 @@ class _SignatoryPageState extends State<_SignatoryPage> {
         child: GenericSkeletonLoader(itemCount: 3, itemHeight: 90),
       ),
       DataUiStatus.error => centred(
-        AssetMessage(
+        ErpMessage(
           icon: Icons.error_outline_rounded,
           text: provider.levelsError!,
           onRetry: provider.fetchLevels,
         ),
       ),
       DataUiStatus.empty => centred(
-        const AssetMessage(
+        const ErpMessage(
           icon: Icons.how_to_reg_outlined,
           text: 'No approval levels yet for this sub category.',
         ),
@@ -346,10 +347,10 @@ class _SignatoryPageState extends State<_SignatoryPage> {
           itemCount: provider.levels.length,
           itemBuilder: (context, index) {
             final level = provider.levels[index];
-            return AssetCard(
+            return ErpCard(
               tag: 'Level ${level.number}',
               title: level.name,
-              subtitle: assetCount(
+              subtitle: erpCount(
                 level.signatories.length,
                 'signatory',
                 'signatories',

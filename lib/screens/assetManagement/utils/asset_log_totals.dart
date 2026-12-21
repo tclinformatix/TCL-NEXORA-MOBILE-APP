@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'asset_setup_widgets.dart';
+import '../../../widgets/erp/erp_widgets.dart';
 
 /// What a log adds up to, above its list: for the whole company and, once
 /// filters are set, for what they keep.
@@ -32,7 +32,7 @@ class AssetLogTotals extends StatelessWidget {
           Text(title, style: theme.textTheme.labelMedium),
           const SizedBox(height: 2),
           Text(
-            assetQuantity(amount),
+            erpQuantity(amount),
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
             ),

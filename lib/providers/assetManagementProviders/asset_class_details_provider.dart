@@ -4,7 +4,9 @@ import '../../models/utils_paginated_list_model.dart';
 import '../../repositories/assetManagementRepositories/asset_setup_repository.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
-import 'asset_setup_provider.dart';
+import '../common/erp_feature_provider.dart';
+import '../../models/common/erp_utils_models.dart';
+import '../../models/assetManagement/asset_choices.dart';
 
 /// A list on a details tab that grows with "Load More".
 class AssetTabList<T> {
@@ -17,7 +19,7 @@ class AssetTabList<T> {
 }
 
 /// One category or sub category, as [kind] says.
-class AssetClassDetailsProvider extends AssetSetupProvider {
+class AssetClassDetailsProvider extends ErpFeatureProvider {
   final AssetClassKind kind;
   final String id;
   final String companyId;
@@ -79,7 +81,7 @@ class AssetClassDetailsProvider extends AssetSetupProvider {
   DataUiStatus status = DataUiStatus.initial;
   String? error;
   AssetClassDetail? detail;
-  AssetSetupStatic choices = const AssetSetupStatic();
+  ErpStatic choices = const ErpStatic();
 
   final subCategories = AssetTabList<AssetClassRow>();
   final assets = AssetTabList<AssetSummary>();
@@ -114,10 +116,7 @@ class AssetClassDetailsProvider extends AssetSetupProvider {
       status = DataUiStatus.loaded;
     } catch (e) {
       status = DataUiStatus.error;
-      error = assetErrorText(
-        e,
-        'Failed to load the ${kind.label.toLowerCase()}',
-      );
+      error = erpErrorText(e, 'Failed to load the ${kind.label.toLowerCase()}');
     }
     notifyListeners();
   }
@@ -145,7 +144,7 @@ class AssetClassDetailsProvider extends AssetSetupProvider {
           : DataUiStatus.loaded;
     } catch (e) {
       list.status = DataUiStatus.error;
-      list.error = assetErrorText(e, 'Failed to load the list');
+      list.error = erpErrorText(e, 'Failed to load the list');
     }
     notifyListeners();
   }

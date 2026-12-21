@@ -3,10 +3,10 @@ import '../../models/permission_models.dart';
 import '../../repositories/assetManagementRepositories/asset_request_repository.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
-import 'asset_setup_provider.dart';
+import '../common/erp_feature_provider.dart';
 
 /// One asset request, seen as its requester or as whoever hands out assets.
-class AssetRequestDetailsProvider extends AssetSetupProvider {
+class AssetRequestDetailsProvider extends ErpFeatureProvider {
   final AssetRequestScope scope;
   final String id;
 
@@ -99,7 +99,7 @@ class AssetRequestDetailsProvider extends AssetSetupProvider {
       status = DataUiStatus.loaded;
     } catch (e) {
       status = DataUiStatus.error;
-      error = assetErrorText(e, 'Failed to load the asset request');
+      error = erpErrorText(e, 'Failed to load the asset request');
     }
     notifyListeners();
   }

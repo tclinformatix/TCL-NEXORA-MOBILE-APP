@@ -696,7 +696,7 @@ period report is a smaller `AppBarChart` example.
 |---|---|
 | `InfoCard` + `InfoRow` | Read-only "detail" display sections (icon+title header, divider, list of label/value rows). `InfoRow` auto-distributes label/value column width based on relative text length (clamped 30/70) when both are plain text; pass `valueWidget` instead of `value` for a custom widget (badge, chip, etc.) in the value slot. `InfoCard.margin` is optional — omit it if you're spacing cards via an outer `Row`/`Column`, set it if cards stack in a plain vertical list. |
 | `OutlinedInfoCard` / `OutlinedErrorCard` | Bordered info/error banners — used inside `FeatureFilterDrawer` for the utils-error state, and standalone elsewhere. |
-| `StandardListCard` (`standard_list_card.dart`) | The **list card layout**, so a new list card is data, not layout. Status = `SolidColorChip` (labelLarge) **top right**; top left is a `GenericChip` `tag` for the one other thing worth a chip, or, with none, the primary `title` (with a tag the title comes under it); `subtitle` = what immediately relates to the title, plain labelLarge; `details` (`CardDetail`s → `TitleValueText` in a `Wrap`) on a translucent blue-grey panel; `footer` = plain "Created …" line **only if the item carries it and the web table has that column**; `footerChips` for flags; `menu` is the popup menu. `AssetCard` (asset module) and `RequisitionCard` / `TopSheetCard` are thin wrappers. Details are rich text: tests find them with `find.text('Qty: 2', findRichText: true)`. |
+| `StandardListCard` (`standard_list_card.dart`) | The **list card layout**, so a new list card is data, not layout. Status = `SolidColorChip` (labelLarge) **top right**; top left is a `GenericChip` `tag` for the one other thing worth a chip, or, with none, the primary `title` (with a tag the title comes under it); `subtitle` = what immediately relates to the title, plain labelLarge; `details` (`CardDetail`s → `TitleValueText` in a `Wrap`) on a translucent blue-grey panel; `footer` = plain "Created …" line **only if the item carries it and the web table has that column**; `footerChips` for flags; `menu` is the popup menu. `ErpCard` (asset module) and `RequisitionCard` / `TopSheetCard` are thin wrappers. Details are rich text: tests find them with `find.text('Qty: 2', findRichText: true)`. |
 
 ### General — `lib/widgets/general/`
 
@@ -1962,11 +1962,39 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
 - Tests: `test/widgets/asset_setup_test.dart` with `test/helpers/asset_setup_fixtures.dart`.
 - Not exercised against a live backend.
 
+### Shared ERP kit (`lib/widgets/erp/`, `providers/common/`, `repositories/common/`, `models/common/`)
+
+What every ERP-microservice module (assets, procurement, and the ones still to come) builds its pages from. **Nothing
+here is named for, or lives in, a module**: a class used by more than one feature belongs here under a generic name,
+and a module's own folder keeps only what is about that module.
+
+| Piece | Where | What it is |
+|---|---|---|
+| `ErpApiRepository`, `ErpPage<T>` | `repositories/common/erp_api_repository.dart` | The base of every ERP repository: `getJson` / `postJson` / `putJson` / `patchJson` / `deleteAt`, `fetchStatic`, `fetchUtilsPage` (reads the bare array of an ERP without the utils refactor too) and `fetchHistory`. `ErpPage.raw` is the whole list response, for totals and `statistics`. |
+| `ErpFeatureProvider`, `ErpCompanyProvider`, `erpErrorText` | `providers/common/erp_feature_provider.dart` | Permission check, `can(...)`, `save(...)` and the user's company from the utils' `companies`. |
+| `ErpPagedListProvider<T>` | `providers/common/erp_paged_list_provider.dart` | A company's paged list with search and filters over a `PagedList`; a subclass gives `fetchPage`, `idOf`, `loadOptions`, and may use `onPageLoaded` for totals. |
+| `ErpPicker<T>`, `ErpOptionSource`, `erpLocationOption`, `erpEmployeeOption` | `providers/common/erp_pickers.dart` | A server-paged, server-searched dropdown over a utils list. A module's option set extends `ErpOptionSource` (assets: `AssetOptions`; procurement: `RaisedRequisitionOptions`). |
+| `ErpStatic`, `ErpOption`, `ErpEmployee` | `models/common/erp_utils_models.dart` | The `static=true` answer: companies and **every** `key -> label` map under its own key (`choice(key)`, `statuses` = `status` or the first `*_status`). A module names the lists it reads with an extension (`AssetChoices` in `asset_choices.dart`). |
+| `erpText`, `erpInt`, `erpRowsOf`, ... | `models/common/erp_json.dart` | Tolerant JSON reads for the ERP's habits (ids as numbers or text, decimals as strings, bare or `results` lists). |
+| `ErpPagedListView<T, P>` | `widgets/erp/erp_paged_list_view.dart` | The list page: app bar with search and `appBarActions`, filter drawer, cards on an `InfiniteScroll`, FAB `actions`, an optional `header`. |
+| `ErpRecordPage`, `ErpTabbedRecordPage`, `erpRecordGuard` | `widgets/erp/erp_record_page.dart`, `erp_tabbed_record_page.dart` | A details page of cards, or of tabs (`ErpRecordTab`: title, icon, sliver, **its own FAB**; laid out by `CollapsingTabsView`); both wait for the permission check and the record. `ErpTextCard`, `erpCardMargin`, `erpChipValue`, `erpOrDash` build its cards. |
+| `ErpFormSheet`, `showErpSheet`, `ErpPickerField`, `ErpChoiceField`, `ErpDateField` | `widgets/erp/erp_widgets.dart`, `erp_date_field.dart` | Bottom-sheet forms and their fields. |
+| `ErpCard`, `ErpAction`, `ErpMessage`, `ErpDetailTab`, `erpFab`, `showErpHistory`, `showAllErpHistory`, `confirmErpDelete`, `confirmErpAction` | `widgets/erp/erp_widgets.dart` | A `StandardListCard` with a popup menu, the empty / error message, a tab with its own FAB, one-or-expandable FAB, audit history sheets and confirmations. |
+| `erpDate`, `erpDateTime`, `erpMoney`, `erpQuantity`, `erpAmount`, `erpApiDate`, `erpCount`, `erpChoiceLabel` | `widgets/erp/erp_widgets.dart` | The ERP formatters. |
+
+**A details page with tabs collapses its app bar**: scrolling a tab down leaves only the tab headers, as on Salary
+Advance details. Use `CollapsingTabsView` (`widgets/general/collapsing_tabs_view.dart`, a `NestedScrollView`) or, for an
+ERP record, `ErpTabbedRecordPage`. Not `PermissionTabsView`, which keeps its header fixed on purpose for the permission
+editors. Each tab scrolls without a controller of its own, or the header will not move with it, and the wrapping
+`SafeArea` has `top: false`. Test it with `expectAppBarCollapsesOnEveryTab` (`test/helpers/collapsing_header.dart`).
+
+A summary of a list goes in a **modal opened by an app-bar icon** (`appBarActions`), built from `AnalyticsKpiTile`s in a
+`KpiGrid`, not above the list.
+
 ### Assets (`lib/screens/assetManagement/asset_screen.dart`, `asset_details_screen.dart`)
 
-- Every asset repository extends `AssetApiRepository` (ERP calls, utils pages, audit history).
-  `AssetOptions` / `AssetPicker` (`asset_pickers.dart`) and `AssetPickerField` are the server-paged
-  dropdowns; reuse them for other asset pages.
+- Every asset repository extends `ErpApiRepository`, the shared ERP kit (see "Shared ERP kit" below). `AssetOptions`
+  (`asset_options.dart`) is the asset pages' set of `ErpPicker` dropdowns; reuse it for other asset pages.
 - Which fields a form or details page shows comes from field rules: the sub category's own plus the
   ones inherited from the category (the category's win). Rules name fields by label;
   `assetFieldLabels` maps them to the keys the API takes.
@@ -1982,9 +2010,9 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
 
 - My and All are one list and one details page; `AssetRequestScope` (in
   `asset_request_repository.dart`) holds what differs: permission, routes, utils endpoint.
-- A new paged list with search and a filter drawer: extend `AssetPagedListProvider` and build it with
-  `AssetPagedListView`. The provider holds a `PagedList` (`list`); a subclass implements `fetchPage(…, required CancelToken cancel)`
-  (pass it to the repository) and `idOf(row)`, and the view is an `InfiniteScroll` over the cards with no page bar. A details page that is one column of cards: `AssetRecordPage`.
+- A new paged list with search and a filter drawer: extend `ErpPagedListProvider` and build it with
+  `ErpPagedListView`. The provider holds a `PagedList` (`list`); a subclass implements `fetchPage(…, required CancelToken cancel)`
+  (pass it to the repository) and `idOf(row)`, and the view is an `InfiniteScroll` over the cards with no page bar. A details page that is one column of cards: `ErpRecordPage`.
 - The requester writes, submits and resubmits (the server's `can_*` flags plus the permission), and
   sees the signatories read-only. Approving happens on the All page (`SignatoryTaskType.assetrequest`).
 - An approved request is "Waiting for Stock" until an asset is assigned. Removing an assignment posts
@@ -1995,7 +2023,7 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
 
 ### Asset Assignments (`asset_assignment_screen.dart`, `asset_assignment_details_screen.dart`)
 
-- List, details, create, edit and remove, on `AssetPagedListView` and `AssetRecordPage`. Remove is a
+- List, details, create, edit and remove, on `ErpPagedListView` and `ErpRecordPage`. Remove is a
   `PATCH` that ends the assignment today and frees the asset.
 - An edit can change dates, location, project, condition and notes, not the asset or the operator
   (the server ignores them).
@@ -2026,13 +2054,13 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
 - Four company-scoped record pages on one small kit. `asset_log_providers.dart` has `AssetLogListProvider<T>` /
   `AssetLogDetailsProvider<T>` (permissions, delete, update, load) and `AssetLogOptions` (the `assets` picker, whose rows
   key the asset as `id`, unlike the Assets page); `utils/asset_log_details_view.dart` is the whole details page
-  (`AssetRecordPage` plus an `ExpandableFab` of history / edit / delete) and takes only the cards, the history endpoint
+  (`ErpRecordPage` plus an `ExpandableFab` of history / edit / delete) and takes only the cards, the history endpoint
   and the form; `utils/asset_log_form.dart` has the refuse toast, number and time fields and `showAssetLogCreate`;
   `utils/asset_log_totals.dart` is the totals card above the Fuel and Work lists.
-- Lists use `AssetCard` (`StandardListCard`): asset code as the tag, asset name as the title, meter / fuel type or
+- Lists use `ErpCard` (`StandardListCard`): asset code as the tag, asset name as the title, meter / fuel type or
   Active-Inactive as the status chip, the rest as details. No created/updated footer: none of the four web tables has
-  that column. `AssetPagedListView` gained a `header` slot and `AssetPagedListProvider` an `onPageLoaded` hook
-  (`AssetPage.raw` is the whole response) for the totals the Fuel (`grand_total_cost` / `filtered_total_cost`) and
+  that column. `ErpPagedListView` gained a `header` slot and `ErpPagedListProvider` an `onPageLoaded` hook
+  (`ErpPage.raw` is the whole response) for the totals the Fuel (`grand_total_cost` / `filtered_total_cost`) and
   Work (`grand_total_run_hours` / `filtered_total_run_hours`) lists send; the filtered figure shows only while filters
   are set.
 - Create sends the asset and the fields; edit sends only what changed and never the asset. A meter reading or fuel log
@@ -2053,6 +2081,51 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
   harmless); the maintenance-plan and meter routes spell "maintainance" / "meter-log".
 - Tests: `test/widgets/asset_log_test.dart` with `test/helpers/asset_log_fixtures.dart` (`FakeAssetLogApi`). Not
   exercised against a live backend.
+
+### Procurement Management (`lib/screens/procurementManagement/`)
+
+Started 2026-12-20 against ERP-API `sakib2186_utils_refactor` (contract) and the web's
+`procurement-management/` pages on HRM-SITE's branch of the same name (behaviour, and the ERP repo's
+`.documentation/procurement/frontend/` notes). Only **Raised Requisitions For Purchase** is built; the
+group lists only that. The rest of procure-to-pay, in the web's order: Request For Quotation, Supplier
+Quotation, Comparative Statement, Purchase Order, then Terms & Conditions, Procurement Accounting Config,
+Vendor Bill, Vendor Adjustment. The web's inventory pages are migrated too, and the app has none of them.
+
+- Group key `procurement-management`; routes `/procurement-management/<feature>` (constants
+  `AppRoutes.raisedRequisitions` / `raisedRequisitionDetails`). Permission feature
+  `raised-requisitions-for-purchase` (`PermissionFeature.raisedRequisitionsForPurchase`).
+- Built on the shared ERP kit (above): `RaisedRequisitionRepository` is an `ErpApiRepository`, the list an
+  `ErpPagedListProvider` / `ErpPagedListView`, the details an `ErpTabbedRecordPage`, the sheets `ErpFormSheet`. Only
+  `raisedStatusColor`, the raise / remarks / summary modals and the models are procurement's own.
+- Utils: `procurement/utils/requisition-raised-for-po/utils/` (`static`, `requisitions`, `requisitions_search`,
+  `requisition_lines` + `requisition_id`). The status choices come as `raised_for_po_status`, which
+  `ErpStatic.statuses` reads. The utils are gated by the raise pages **and** `requisition-list` view.
+- The list's `statistics` (`total_count`, `status_breakdown`) arrive with every page and describe the filtered set. They
+  are **not** above the list: an app-bar icon (`Raised Requisition Summary`) opens `RaisedSummarySheet`, one
+  `AnalyticsKpiTile` for the total and one per status. Tapping a status closes the sheet and sets the `status` filter
+  (the web's stats card does the same); the chosen tile is `isSelected`, and tapping it again lifts the filter. The list
+  serializer has no `can_*` flags: only a `PENDING` row offers Delete.
+- The details page has two tabs: **Overview** (overview, requisition and remarks cards; the history / edit-remarks /
+  delete FAB) and **Raised Line Items** (one `ErpCard` per item as in any list, the total in a card after the last one;
+  the history FAB only).
+- **Raising** (`RaiseRequisitionModal`): approved requisition, entire or selected items (lines come from the utils'
+  `requisition_lines`, zero-quantity ones are dropped as the server skips them), remarks. The server **merges** into the
+  requisition's open raise when there is one (a line can be raised once), so the app opens whatever record comes back
+  and says "Raised as RFP-0009" with the server's skipped-lines note in the same toast.
+- Only a `PENDING` raise can be edited or deleted (`can_edit` / `can_delete` plus the permission). The app edits the
+  **remarks only**, as the web does; the API also takes `line_item_ids` to change the selection (non-empty), unbuilt.
+- No signatory chain and no cancel endpoint: it is a master record, not an approval document. The web's details page
+  also offers Raise RFQ and Create Purchase Order; those wait for the RFQ and Purchase Order pages.
+- History: the record's is `status-history/` (the usual `history` list plus a `status_timeline`, which the app does not
+  show separately), the model's `get-requisition-raised-for-po-model-history/`.
+- Tests, at the level of the other features: `test/widgets/raised_requisition_test.dart` with
+  `test/helpers/raised_requisition_fixtures.dart` (`FakeRaisedApi`, `openRaisedPage`);
+  `test/repositories/procurement/raised_requisition_repository_test.dart` (every endpoint's request and answer);
+  `test/providers/world/raised_requisition_providers_test.dart` (sample data and a failing server); the models in
+  `server_answers_with_missing_fields_test.dart`; the two pages in `pages_golden_test.dart`; the routes in
+  `route_arguments.dart`; and the endpoints in `test/fixtures/sample_backend.json` and `test/contract/app_endpoints.json`
+  (merged by hand: a full rebuild of those files rewrites every other feature's entries). Not exercised against a live
+  backend.
 
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 

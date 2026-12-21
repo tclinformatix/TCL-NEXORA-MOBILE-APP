@@ -11,6 +11,7 @@ import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/general/show_toast_message.dart';
 import '../utils/requisition_widgets.dart';
+import '../../../widgets/erp/erp_date_field.dart';
 
 /// Create a requisition, or edit [requisition]. Pops the request body; the
 /// caller sends it.
@@ -307,13 +308,13 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
                   ),
                   const SizedBox(height: 12),
                 ],
-                RequisitionDateField(
+                ErpDateField(
                   label: 'Required By',
                   value: _requiredBy,
                   onChanged: (v) => setState(() => _requiredBy = v),
                 ),
                 const SizedBox(height: 12),
-                RequisitionDateField(
+                ErpDateField(
                   label: 'Expected Delivery',
                   value: _expectedDelivery,
                   firstDate: DateTime.tryParse(_requiredBy ?? ''),

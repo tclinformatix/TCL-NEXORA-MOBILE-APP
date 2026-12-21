@@ -7,8 +7,8 @@ import '../../../routes/app_routes.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/permission_registry.dart';
 import '../../../widgets/general/expandable_fab.dart';
-import 'asset_record_page.dart';
-import 'asset_setup_widgets.dart';
+import '../../../widgets/erp/erp_record_page.dart';
+import '../../../widgets/erp/erp_widgets.dart';
 
 /// The page of one asset log or plan: its cards, and a button for the audit
 /// history, one for editing and one for deleting, as the user may use them.
@@ -71,7 +71,7 @@ class _AssetLogDetailsViewState<P extends AssetLogDetailsProvider<T>, T>
   void _back() => AppRoutes.navigatorKey.currentState?.pop();
 
   Future<void> _delete(T record) async {
-    final confirmed = await confirmAssetDelete(
+    final confirmed = await confirmErpDelete(
       context,
       title: 'Delete ${_title(widget.noun)}',
       subtitle: widget.deletePrompt(record),
@@ -80,7 +80,7 @@ class _AssetLogDetailsViewState<P extends AssetLogDetailsProvider<T>, T>
     if (await _provider.delete() && mounted) _back();
   }
 
-  void _history(T record) => showAssetHistory(
+  void _history(T record) => showErpHistory(
     context,
     repository: _provider.repository,
     endpoint: widget.historyEndpoint(record),
@@ -93,7 +93,7 @@ class _AssetLogDetailsViewState<P extends AssetLogDetailsProvider<T>, T>
     final provider = context.watch<P>();
     final record = provider.record;
 
-    return AssetRecordPage(
+    return ErpRecordPage(
       fallbackTitle: widget.fallbackTitle,
       title: record == null ? null : widget.title(record),
       subtitle: record == null ? null : widget.subtitle(record),
@@ -110,7 +110,7 @@ class _AssetLogDetailsViewState<P extends AssetLogDetailsProvider<T>, T>
       onBack: _back,
       fab: record == null
           ? null
-          : assetFab([
+          : erpFab([
               if (provider.canViewHistory)
                 ActionButton(
                   icon: Icons.history_rounded,

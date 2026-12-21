@@ -14,6 +14,7 @@ import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'details/requisition_details_common.dart';
 import 'utils/requisition_widgets.dart';
+import '../../widgets/erp/erp_date_field.dart';
 
 /// Where else one item has been asked for in a project, and how much of it.
 class RequisitionItemHistoryScreen extends StatelessWidget {
@@ -128,13 +129,13 @@ class _ItemHistoryViewState extends State<_ItemHistoryView> {
                         provider.budgetItemId,
                         provider.selectBudgetItem,
                       ),
-                    RequisitionDateField(
+                    ErpDateField(
                       label: 'Created From',
                       isDense: true,
                       value: provider.dateFrom,
                       onChanged: provider.selectDateFrom,
                     ),
-                    RequisitionDateField(
+                    ErpDateField(
                       label: 'Created To',
                       isDense: true,
                       value: provider.dateTo,

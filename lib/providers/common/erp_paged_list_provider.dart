@@ -1,25 +1,25 @@
 import 'dart:async';
 
-import '../../repositories/assetManagementRepositories/asset_api_repository.dart';
+import '../../repositories/common/erp_api_repository.dart';
 import '../../routes/navigation_restorable.dart';
 import '../../utils/common_primitives.dart';
-import '../common/paged_list.dart';
-import 'asset_pickers.dart';
-import 'asset_setup_provider.dart';
+import 'paged_list.dart';
+import 'erp_pickers.dart';
+import 'erp_feature_provider.dart';
 
 /// A company's paged list with search and filters. The filters are keyed by the
 /// API's query parameters.
-abstract class AssetPagedListProvider<T> extends AssetCompanyProvider
+abstract class ErpPagedListProvider<T> extends ErpCompanyProvider
     implements NavigationRestorable {
-  AssetPagedListProvider(super.repository);
+  ErpPagedListProvider(super.repository);
 
   /// The filter drawer's dropdowns.
-  AssetOptionSource get options;
+  ErpOptionSource get options;
 
   /// What the list says it failed to load.
   String get listFailure;
 
-  Future<AssetPage<T>> fetchPage({
+  Future<ErpPage<T>> fetchPage({
     required String companyId,
     required Map<String, String> filters,
     String? search,
@@ -33,7 +33,7 @@ abstract class AssetPagedListProvider<T> extends AssetCompanyProvider
   Object idOf(T row);
 
   /// Called with each page that arrives, for what it carries besides rows.
-  void onPageLoaded(AssetPage<T> page) {}
+  void onPageLoaded(ErpPage<T> page) {}
 
   /// Loads the first page of every dropdown for [companyId] and the filters
   /// now set.

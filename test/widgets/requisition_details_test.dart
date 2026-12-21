@@ -12,6 +12,7 @@ import 'package:nexora/utils/api_endpoints.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/selection_mode_widgets.dart';
 
+import '../helpers/collapsing_header.dart';
 import '../helpers/requisition_fixtures.dart';
 import '../helpers/requisition_test_app.dart';
 
@@ -67,6 +68,12 @@ ButtonStyleButton _bulkButton(WidgetTester tester, String label) =>
 
 void main() {
   group('page', () {
+    testWidgets('folds its app bar away on scrolling', (tester) async {
+      await openRequisitionPage(tester, _approved(), _screen);
+
+      await expectAppBarCollapsesOnEveryTab(tester);
+    });
+
     testWidgets('has a tab for each list', (tester) async {
       await openRequisitionPage(tester, FakeRequisitionApi(), _screen);
 

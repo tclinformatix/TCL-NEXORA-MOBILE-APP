@@ -26,7 +26,9 @@ import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/asset_setup_modals.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_widgets.dart';
+import '../../models/common/erp_utils_models.dart';
+import '../../models/assetManagement/asset_choices.dart';
 
 /// Opens a category's or sub category's own page.
 Future<Object?> openAssetClass(
@@ -135,7 +137,7 @@ class _ListPageState extends State<_ListPage> {
     if (mounted) await _provider.fetch(silent: true);
   }
 
-  void _create() => showAssetSheet<void>(
+  void _create() => showErpSheet<void>(
     context,
     _kind.isCategory
         ? AssetCategoryFormModal(
@@ -149,7 +151,7 @@ class _ListPageState extends State<_ListPage> {
   );
 
   Future<void> _delete(AssetClassRow row) async {
-    final confirmed = await confirmAssetDelete(
+    final confirmed = await confirmErpDelete(
       context,
       title: 'Delete ${_kind.label}',
       subtitle: 'Delete ${row.name}?',
@@ -157,7 +159,7 @@ class _ListPageState extends State<_ListPage> {
     if (confirmed && mounted) await _provider.delete(row.id);
   }
 
-  void _history(AssetClassRow row) => showAssetHistory(
+  void _history(AssetClassRow row) => showErpHistory(
     context,
     repository: _provider.repository,
     endpoint: _kind.isCategory
@@ -180,13 +182,13 @@ class _ListPageState extends State<_ListPage> {
       endDrawer: _filters(),
       floatingActionButton: provider.utilsStatus != DataUiStatus.loaded
           ? null
-          : assetFab([
+          : erpFab([
               if (provider.canViewAllHistory)
                 ActionButton(
                   icon: Icons.history_rounded,
                   color: AppTheme.secondaryColor,
                   tooltip: 'View All History',
-                  onPressed: () => showAllAssetHistory(
+                  onPressed: () => showAllErpHistory(
                     context,
                     endpoint: _kind.modelHistoryEndpoint,
                     model: _kind.label,
@@ -287,7 +289,7 @@ class _ListPageState extends State<_ListPage> {
               },
             ),
             if (!provider.kind.isCategory)
-              EntityFilterDropdown<AssetOption>(
+              EntityFilterDropdown<ErpOption>(
                 label: 'Category',
                 icon: Icons.category_outlined,
                 isDense: true,
@@ -336,7 +338,7 @@ class _ListPageState extends State<_ListPage> {
     if (provider.utilsStatus == DataUiStatus.error) {
       return [
         centred(
-          AssetMessage(
+          ErpMessage(
             icon: Icons.error_outline_rounded,
             text: provider.utilsError!,
             onRetry: _load,
@@ -349,7 +351,7 @@ class _ListPageState extends State<_ListPage> {
       DataUiStatus.initial || DataUiStatus.loading => const [skeleton],
       DataUiStatus.error => [
         centred(
-          AssetMessage(
+          ErpMessage(
             icon: Icons.error_outline_rounded,
             text: provider.listError!,
             onRetry: provider.fetch,
@@ -358,7 +360,7 @@ class _ListPageState extends State<_ListPage> {
       ],
       DataUiStatus.empty => [
         centred(
-          AssetMessage(
+          ErpMessage(
             icon: Icons.category_outlined,
             text: provider.hasActiveFilters
                 ? 'No $plural match these filters.'
@@ -406,7 +408,7 @@ class AssetClassCard extends StatelessWidget {
   final AssetClassRow row;
   final Map<String, String> methods;
   final VoidCallback onTap;
-  final List<AssetAction> actions;
+  final List<ErpAction> actions;
 
   const AssetClassCard({
     super.key,
@@ -419,7 +421,7 @@ class AssetClassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final subCategories = row.subCategoryCount;
-    return AssetCard(
+    return ErpCard(
       tag: row.code,
       title: row.name,
       subtitle: row.categoryName,
@@ -435,11 +437,11 @@ class AssetClassCard extends StatelessWidget {
         if (row.isDepreciable == true && row.depreciationMethod != null)
           CardDetail(
             'Depreciation',
-            assetChoiceLabel(methods, row.depreciationMethod),
+            erpChoiceLabel(methods, row.depreciationMethod),
           ),
         if (subCategories != null)
           CardDetail('Sub Categories', '$subCategories'),
-        CardDetail('Assets', '${row.assetCount}'),
+        CardDetail('Assets', '${row.erpCount}'),
       ],
     );
   }

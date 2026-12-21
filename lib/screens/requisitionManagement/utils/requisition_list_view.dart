@@ -32,6 +32,7 @@ import '../modals/requisition_action_modals.dart';
 import '../modals/requisition_form_modal.dart';
 import '../requisition_analytics_modal.dart';
 import 'requisition_widgets.dart';
+import '../../../widgets/erp/erp_date_field.dart';
 
 /// The body of both requisition list pages: [P] decides which one.
 class RequisitionListView<P extends RequisitionListProvider>
@@ -546,26 +547,26 @@ class _RequisitionListViewState<P extends RequisitionListProvider>
                         _ => null,
                       }),
                 ),
-                RequisitionDateField(
+                ErpDateField(
                   label: 'Approved From',
                   isDense: true,
                   value: provider.approvalDateFrom,
                   onChanged: provider.selectApprovalDateFrom,
                 ),
-                RequisitionDateField(
+                ErpDateField(
                   label: 'Approved To',
                   isDense: true,
                   value: provider.approvalDateTo,
                   onChanged: provider.selectApprovalDateTo,
                 ),
               ] else ...[
-                RequisitionDateField(
+                ErpDateField(
                   label: 'Created From',
                   isDense: true,
                   value: provider.dateFrom,
                   onChanged: provider.selectDateFrom,
                 ),
-                RequisitionDateField(
+                ErpDateField(
                   label: 'Created To',
                   isDense: true,
                   value: provider.dateTo,

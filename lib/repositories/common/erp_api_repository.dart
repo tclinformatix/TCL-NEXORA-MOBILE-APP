@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart' show CancelToken;
 
-import '../../models/assetManagement/asset_setup_models.dart';
 import '../../models/audit_history_models.dart';
 import '../../models/requisitionManagement/requisition_utils_models.dart';
 import '../../models/utils_paginated_list_model.dart';
@@ -8,9 +7,10 @@ import '../../services/api_service.dart';
 import '../../utils/api_exception.dart';
 
 export 'package:dio/dio.dart' show CancelToken;
+import '../../models/common/erp_utils_models.dart';
 
 /// One page of a list.
-class AssetPage<T> {
+class ErpPage<T> {
   final List<T> results;
   final int currentPage;
   final int totalPages;
@@ -22,7 +22,7 @@ class AssetPage<T> {
   /// totals.
   final Map<String, dynamic> raw;
 
-  const AssetPage({
+  const ErpPage({
     required this.results,
     this.currentPage = 1,
     this.totalPages = 1,
@@ -31,10 +31,10 @@ class AssetPage<T> {
   });
 
   /// Reads the server's paginated response.
-  factory AssetPage.fromJson(
+  factory ErpPage.fromJson(
     Map<String, dynamic> json,
     T Function(Map<String, dynamic>) parse,
-  ) => AssetPage(
+  ) => ErpPage(
     results: UtilsPaginatedList.fromJson(json, parse).results,
     count: UtilsPaginatedList.fromJson(json, parse).count,
     currentPage: json['current_page'] as int? ?? 1,
@@ -45,11 +45,11 @@ class AssetPage<T> {
 
 /// What every asset repository does the same way: talking to the ERP, and
 /// reading the utils lists and audit histories.
-abstract class AssetApiRepository {
+abstract class ErpApiRepository {
   final ApiService _apiService;
   final BackendSource backend;
 
-  AssetApiRepository({
+  ErpApiRepository({
     required ApiService apiService,
     this.backend = BackendSource.erp,
   }) : _apiService = apiService;
@@ -127,10 +127,8 @@ abstract class AssetApiRepository {
     );
   }
 
-  Future<AssetSetupStatic> fetchStatic(String utilsEndpoint) async =>
-      AssetSetupStatic.fromJson(
-        await getJson(utilsEndpoint, {'static': 'true'}),
-      );
+  Future<ErpStatic> fetchStatic(String utilsEndpoint) async =>
+      ErpStatic.fromJson(await getJson(utilsEndpoint, {'static': 'true'}));
 
   /// One page of the utils list [key].
   Future<UtilsPaginatedList<T>> fetchUtilsPage<T>({

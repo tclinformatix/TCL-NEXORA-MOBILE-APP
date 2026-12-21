@@ -2,9 +2,9 @@ import '../../models/assetManagement/asset_setup_models.dart';
 import '../../models/utils_paginated_list_model.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';
-import 'asset_api_repository.dart';
+import '../common/erp_api_repository.dart';
 
-export 'asset_api_repository.dart';
+export '../common/erp_api_repository.dart';
 
 /// Categories and sub categories are listed, shown and edited the same way;
 /// this is what differs between them.
@@ -32,12 +32,12 @@ enum AssetClassKind {
       : ApiEndpoints.assetSubCategoryHistory;
 }
 
-class AssetSetupRepository extends AssetApiRepository {
+class AssetSetupRepository extends ErpApiRepository {
   AssetSetupRepository({required super.apiService, super.backend});
 
   // ── Categories and sub categories ─────────────────────────────────────────
 
-  Future<AssetPage<AssetClassRow>> fetchClasses(
+  Future<ErpPage<AssetClassRow>> fetchClasses(
     AssetClassKind kind, {
     required String companyId,
     String? categoryId,
@@ -59,7 +59,7 @@ class AssetSetupRepository extends AssetApiRepository {
       },
       cancelToken,
     );
-    return AssetPage.fromJson(decoded, AssetClassRow.fromJson);
+    return ErpPage.fromJson(decoded, AssetClassRow.fromJson);
   }
 
   Future<AssetClassDetail> fetchClass(AssetClassKind kind, String id) async =>

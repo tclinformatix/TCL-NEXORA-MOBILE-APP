@@ -3,10 +3,10 @@ import '../../models/permission_models.dart';
 import '../../repositories/assetManagementRepositories/asset_return_repository.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
-import 'asset_setup_provider.dart';
+import '../common/erp_feature_provider.dart';
 
 /// One return request, seen as its requester or as everyone's.
-class AssetReturnDetailsProvider extends AssetSetupProvider {
+class AssetReturnDetailsProvider extends ErpFeatureProvider {
   final AssetReturnScope scope;
   final String id;
 
@@ -56,7 +56,7 @@ class AssetReturnDetailsProvider extends AssetSetupProvider {
       status = DataUiStatus.loaded;
     } catch (e) {
       status = DataUiStatus.error;
-      error = assetErrorText(e, 'Failed to load the return request');
+      error = erpErrorText(e, 'Failed to load the return request');
     }
     notifyListeners();
   }

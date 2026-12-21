@@ -13,8 +13,10 @@ import '../../widgets/filters/debounced_search_controller.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/expandable_fab.dart';
 import 'modals/asset_request_modals.dart';
-import 'utils/asset_paged_list_view.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_paged_list_view.dart';
+import '../../widgets/erp/erp_widgets.dart';
+import 'utils/asset_status_colors.dart';
+import '../../models/assetManagement/asset_choices.dart';
 
 /// Opens a request's own page, as [scope] sees it.
 Future<Object?> openAssetRequest(AssetRequestScope scope, String id) async =>
@@ -113,7 +115,7 @@ class _ListPageState extends State<_ListPage> {
   }
 
   Future<void> _delete(AssetRequestRow row) async {
-    final confirmed = await confirmAssetDelete(
+    final confirmed = await confirmErpDelete(
       context,
       title: 'Delete Asset Request',
       subtitle: 'Delete the request for ${row.subCategoryName}?',
@@ -121,7 +123,7 @@ class _ListPageState extends State<_ListPage> {
     if (confirmed && mounted) await _provider.delete(row.id);
   }
 
-  void _history(AssetRequestRow row) => showAssetHistory(
+  void _history(AssetRequestRow row) => showErpHistory(
     context,
     repository: _provider.repository,
     endpoint: ApiEndpoints.assetRequestHistoryById(_scope.baseUrl, row.id),
@@ -133,7 +135,7 @@ class _ListPageState extends State<_ListPage> {
 
   @override
   Widget build(BuildContext context) =>
-      AssetPagedListView<AssetRequestRow, AssetRequestListProvider>(
+      ErpPagedListView<AssetRequestRow, AssetRequestListProvider>(
         route: _scope.isMine
             ? AppRoutes.myAssetRequests
             : AppRoutes.allAssetRequests,
@@ -161,7 +163,7 @@ class _ListPageState extends State<_ListPage> {
               icon: Icons.history_rounded,
               color: AppTheme.secondaryColor,
               tooltip: 'View All History',
-              onPressed: () => showAllAssetHistory(
+              onPressed: () => showAllErpHistory(
                 context,
                 endpoint: ApiEndpoints.assetRequestHistory(_scope.baseUrl),
                 model: 'AssetRequest',
@@ -184,7 +186,7 @@ class _ListPageState extends State<_ListPage> {
     final types = provider.choices.requestTypes;
 
     return [
-      AssetPickerField(
+      ErpPickerField(
         picker: options.categories,
         search: _categorySearch,
         label: 'Category',
@@ -198,7 +200,7 @@ class _ListPageState extends State<_ListPage> {
           provider.setFilter(AssetRequestListProvider.categoryFilter, id);
         },
       ),
-      AssetPickerField(
+      ErpPickerField(
         picker: options.subCategories,
         search: _subCategorySearch,
         label: 'Sub Category',
@@ -212,7 +214,7 @@ class _ListPageState extends State<_ListPage> {
         onChanged: (id) =>
             provider.setFilter(AssetRequestListProvider.subCategoryFilter, id),
       ),
-      AssetChoiceField(
+      ErpChoiceField(
         label: 'Status',
         hint: 'All Statuses',
         icon: Icons.flag_outlined,
@@ -223,7 +225,7 @@ class _ListPageState extends State<_ListPage> {
         onChanged: (v) =>
             provider.setFilter(AssetRequestListProvider.statusFilter, v),
       ),
-      AssetChoiceField(
+      ErpChoiceField(
         label: 'Request Type',
         hint: 'All Types',
         icon: Icons.sell_outlined,
@@ -235,7 +237,7 @@ class _ListPageState extends State<_ListPage> {
         onChanged: (v) =>
             provider.setFilter(AssetRequestListProvider.typeFilter, v),
       ),
-      AssetPickerField(
+      ErpPickerField(
         picker: options.projects,
         search: _projectSearch,
         label: 'Project',
@@ -253,7 +255,7 @@ class _ListPageState extends State<_ListPage> {
   Widget _card(AssetRequestListProvider provider, AssetRequestRow row) {
     // Only an approved request is waiting for, or has, an asset.
     final allocation = row.statusKey == 'APPROVED' ? row.assignmentStatus : '';
-    return AssetCard(
+    return ErpCard(
       tag: row.requestType,
       title: row.subCategoryName,
       subtitle: row.categoryName,
@@ -267,13 +269,13 @@ class _ListPageState extends State<_ListPage> {
         CardDetail('Qty', '${row.quantity}'),
         if (row.project != null) CardDetail('Project', row.project!),
         if (row.requiredDate != null)
-          CardDetail('Required By', assetDate(row.requiredDate)),
+          CardDetail('Required By', erpDate(row.requiredDate)),
         if (row.description != null)
           CardDetail('Description', row.description!, maxLines: 2),
       ],
       footer: row.createdAt == null
           ? null
-          : 'Created ${assetDateTime(row.createdAt)}',
+          : 'Created ${erpDateTime(row.createdAt)}',
       footerChips: [
         if (allocation.isNotEmpty)
           GenericChip(

@@ -16,6 +16,7 @@ import 'package:nexora/widgets/general/no_permission.dart';
 
 import '../helpers/requisition_fixtures.dart';
 import '../helpers/requisition_test_app.dart';
+import 'package:nexora/widgets/erp/erp_date_field.dart';
 
 const _list = RequisitionListScreen();
 const _approved = ApprovedRequisitionListScreen();
@@ -213,7 +214,7 @@ void main() {
       final api = FakeRequisitionApi();
       await openRequisitionPage(tester, api, _list);
       await _openFilters(tester);
-      expect(find.byType(RequisitionDateField), findsNWidgets(2));
+      expect(find.byType(ErpDateField), findsNWidgets(2));
 
       await tap(tester, find.text('All Statuses'));
       await tap(tester, find.text('Approved').last);
@@ -248,7 +249,7 @@ void main() {
       await _openFilters(tester);
 
       for (var field = 0; field < 2; field++) {
-        await tap(tester, find.byType(RequisitionDateField).at(field));
+        await tap(tester, find.byType(ErpDateField).at(field));
         await tap(tester, find.text('OK'));
       }
 
@@ -433,7 +434,7 @@ void main() {
       await _openFilters(tester);
 
       for (var field = 0; field < 2; field++) {
-        await tap(tester, find.byType(RequisitionDateField).at(field));
+        await tap(tester, find.byType(ErpDateField).at(field));
         await tap(tester, find.text('OK'));
       }
 

@@ -1,21 +1,21 @@
 import '../../models/assetManagement/asset_meter_reading_models.dart';
 import '../../utils/api_endpoints.dart';
-import 'asset_api_repository.dart';
+import '../common/erp_api_repository.dart';
 
-export 'asset_api_repository.dart';
+export '../common/erp_api_repository.dart';
 
-class AssetMeterReadingRepository extends AssetApiRepository {
+class AssetMeterReadingRepository extends ErpApiRepository {
   AssetMeterReadingRepository({required super.apiService, super.backend});
 
   /// [filters] are the API's own query parameters, such as `asset_id`.
-  Future<AssetPage<MeterReadingRow>> fetchMeterReadings({
+  Future<ErpPage<MeterReadingRow>> fetchMeterReadings({
     required String companyId,
     Map<String, String> filters = const {},
     String? search,
     int? page,
     int? pageSize,
     CancelToken? cancelToken,
-  }) async => AssetPage.fromJson(
+  }) async => ErpPage.fromJson(
     await getJson(ApiEndpoints.assetMeterReadingFetch, {
       'company_id': companyId,
       ...filters,

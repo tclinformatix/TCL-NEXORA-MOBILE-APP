@@ -11,11 +11,11 @@ import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/filters/debounced_search_controller.dart';
 import '../../widgets/general/expandable_fab.dart';
-import '../requisitionManagement/utils/requisition_widgets.dart'
-    show RequisitionDateField;
 import 'modals/asset_assignment_modals.dart';
-import 'utils/asset_paged_list_view.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_paged_list_view.dart';
+import '../../widgets/erp/erp_widgets.dart';
+import 'utils/asset_status_colors.dart';
+import '../../widgets/erp/erp_date_field.dart';
 
 /// Opens an assignment's own page.
 Future<Object?> openAssetAssignment(String id) async => AppRoutes
@@ -82,7 +82,7 @@ class _ListPageState extends State<_ListPage> {
   }
 
   Future<void> _remove(AssetAssignmentRow row) async {
-    final confirmed = await confirmAssetAction(
+    final confirmed = await confirmErpAction(
       context,
       title: 'Remove Assignment',
       subtitle:
@@ -96,7 +96,7 @@ class _ListPageState extends State<_ListPage> {
     if (confirmed && mounted) await _provider.remove(row.id);
   }
 
-  void _history(AssetAssignmentRow row) => showAssetHistory(
+  void _history(AssetAssignmentRow row) => showErpHistory(
     context,
     repository: _provider.repository,
     endpoint: ApiEndpoints.assetAssignmentHistoryById(row.id),
@@ -108,7 +108,7 @@ class _ListPageState extends State<_ListPage> {
 
   @override
   Widget build(BuildContext context) =>
-      AssetPagedListView<AssetAssignmentRow, AssetAssignmentListProvider>(
+      ErpPagedListView<AssetAssignmentRow, AssetAssignmentListProvider>(
         route: AppRoutes.assetAssignments,
         title: 'Asset Assignments',
         searchHint: 'Search by asset or person...',
@@ -132,7 +132,7 @@ class _ListPageState extends State<_ListPage> {
               icon: Icons.history_rounded,
               color: AppTheme.secondaryColor,
               tooltip: 'View All History',
-              onPressed: () => showAllAssetHistory(
+              onPressed: () => showAllErpHistory(
                 context,
                 endpoint: ApiEndpoints.assetAssignmentHistory,
                 model: 'AssetAssignment',
@@ -152,7 +152,7 @@ class _ListPageState extends State<_ListPage> {
   List<Widget> _filters(AssetAssignmentListProvider provider, double width) {
     final options = provider.options;
     return [
-      AssetChoiceField(
+      ErpChoiceField(
         label: 'Status',
         hint: 'All Statuses',
         icon: Icons.flag_outlined,
@@ -163,7 +163,7 @@ class _ListPageState extends State<_ListPage> {
         onChanged: (v) =>
             provider.setFilter(AssetAssignmentListProvider.statusFilter, v),
       ),
-      AssetPickerField(
+      ErpPickerField(
         picker: options.employees,
         search: _operatorSearch,
         label: 'Operator',
@@ -175,7 +175,7 @@ class _ListPageState extends State<_ListPage> {
         onChanged: (id) =>
             provider.setFilter(AssetAssignmentListProvider.operatorFilter, id),
       ),
-      AssetPickerField(
+      ErpPickerField(
         picker: options.locations,
         search: _locationSearch,
         label: 'Location',
@@ -187,7 +187,7 @@ class _ListPageState extends State<_ListPage> {
         onChanged: (id) =>
             provider.setFilter(AssetAssignmentListProvider.locationFilter, id),
       ),
-      AssetPickerField(
+      ErpPickerField(
         picker: options.projects,
         search: _projectSearch,
         label: 'Project',
@@ -199,14 +199,14 @@ class _ListPageState extends State<_ListPage> {
         onChanged: (id) =>
             provider.setFilter(AssetAssignmentListProvider.projectFilter, id),
       ),
-      RequisitionDateField(
+      ErpDateField(
         label: 'Assigned From',
         isDense: true,
         value: provider.filter(AssetAssignmentListProvider.fromFilter),
         onChanged: (v) =>
             provider.setFilter(AssetAssignmentListProvider.fromFilter, v),
       ),
-      RequisitionDateField(
+      ErpDateField(
         label: 'Assigned Until',
         isDense: true,
         value: provider.filter(AssetAssignmentListProvider.toFilter),
@@ -220,7 +220,7 @@ class _ListPageState extends State<_ListPage> {
     final operator = row.operatorName;
     final from = row.assignedFrom;
     final until = row.assignedTo;
-    return AssetCard(
+    return ErpCard(
       tag: row.assetCode,
       title: row.assetName,
       onTap: () => _open(row.id),
@@ -232,8 +232,8 @@ class _ListPageState extends State<_ListPage> {
           CardDetail('Operator', '$operator (${row.operatorId ?? '—'})'),
         if (row.requesterName != null)
           CardDetail('For Request By', row.requesterName!),
-        if (from != null) CardDetail('Assigned From', assetDate(from)),
-        if (until != null) CardDetail('Assigned To', assetDate(until)),
+        if (from != null) CardDetail('Assigned From', erpDate(from)),
+        if (until != null) CardDetail('Assigned To', erpDate(until)),
       ],
       actions: [
         if (provider.canViewHistory)

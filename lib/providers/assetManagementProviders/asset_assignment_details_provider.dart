@@ -5,9 +5,9 @@ import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
-import 'asset_setup_provider.dart';
+import '../common/erp_feature_provider.dart';
 
-class AssetAssignmentDetailsProvider extends AssetSetupProvider {
+class AssetAssignmentDetailsProvider extends ErpFeatureProvider {
   final String id;
 
   AssetAssignmentDetailsProvider({
@@ -58,7 +58,7 @@ class AssetAssignmentDetailsProvider extends AssetSetupProvider {
       status = DataUiStatus.loaded;
     } catch (e) {
       status = DataUiStatus.error;
-      error = assetErrorText(e, 'Failed to load the assignment');
+      error = erpErrorText(e, 'Failed to load the assignment');
     }
     notifyListeners();
   }
@@ -89,7 +89,7 @@ class AssetAssignmentDetailsProvider extends AssetSetupProvider {
       );
     } catch (e) {
       CustomToast.showToast(
-        assetErrorText(e, 'Failed to open the form'),
+        erpErrorText(e, 'Failed to open the form'),
         type: ToastType.error,
       );
     }

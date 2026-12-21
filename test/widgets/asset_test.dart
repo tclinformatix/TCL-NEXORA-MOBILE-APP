@@ -15,6 +15,7 @@ import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 
+import '../helpers/collapsing_header.dart';
 import '../helpers/asset_fixtures.dart';
 import '../helpers/asset_setup_fixtures.dart';
 import '../helpers/requisition_test_app.dart'
@@ -464,6 +465,12 @@ void main() {
   });
 
   group('Asset details', () {
+    testWidgets('folds its app bar away on scrolling', (tester) async {
+      await openAssetPage(tester, FakeAssetsApi(), _detailsPage);
+
+      await expectAppBarCollapsesOnEveryTab(tester);
+    });
+
     testWidgets('shows the asset in cards, with nothing in the app bar', (
       tester,
     ) async {
@@ -668,6 +675,19 @@ void main() {
   group('Assets of a category', () {
     Widget page(AssetClassKind kind, String id) =>
         AssetClassDetailsScreen(kind: kind, id: id, companyId: ownCompanyId);
+
+    for (final (kind, id) in [
+      (AssetClassKind.category, '1'),
+      (AssetClassKind.subCategory, '11'),
+    ]) {
+      testWidgets('${kind.name} page folds its app bar away on scrolling', (
+        tester,
+      ) async {
+        await openAssetPage(tester, FakeAssetsApi(), page(kind, id));
+
+        await expectAppBarCollapsesOnEveryTab(tester);
+      });
+    }
 
     testWidgets('open from the Assets tab', (tester) async {
       await openAssetPage(

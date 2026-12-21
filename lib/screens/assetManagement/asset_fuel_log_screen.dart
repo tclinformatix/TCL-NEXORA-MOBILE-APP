@@ -12,12 +12,12 @@ import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/filters/debounced_search_controller.dart';
 import '../../widgets/general/expandable_fab.dart';
-import '../requisitionManagement/utils/requisition_widgets.dart'
-    show RequisitionDateField;
 import 'modals/asset_fuel_log_modals.dart';
 import 'utils/asset_log_totals.dart';
-import 'utils/asset_paged_list_view.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_paged_list_view.dart';
+import '../../widgets/erp/erp_widgets.dart';
+import '../../widgets/erp/erp_date_field.dart';
+import '../../models/assetManagement/asset_choices.dart';
 
 /// Opens a fuel log's own page.
 Future<Object?> openAssetFuelLog(String id) async => AppRoutes
@@ -76,7 +76,7 @@ class _ListPageState extends State<_ListPage> {
   }
 
   Future<void> _delete(FuelLogRow row) async {
-    final confirmed = await confirmAssetDelete(
+    final confirmed = await confirmErpDelete(
       context,
       title: 'Delete Fuel Log',
       subtitle: 'Delete the fuel log of ${row.assetName}?',
@@ -84,7 +84,7 @@ class _ListPageState extends State<_ListPage> {
     if (confirmed && mounted) await _provider.delete(row.id);
   }
 
-  void _history(FuelLogRow row) => showAssetHistory(
+  void _history(FuelLogRow row) => showErpHistory(
     context,
     repository: _provider.repository,
     endpoint: ApiEndpoints.assetFuelLogHistoryById(row.id),
@@ -99,7 +99,7 @@ class _ListPageState extends State<_ListPage> {
 
   @override
   Widget build(BuildContext context) =>
-      AssetPagedListView<FuelLogRow, AssetFuelLogListProvider>(
+      ErpPagedListView<FuelLogRow, AssetFuelLogListProvider>(
         route: AppRoutes.assetFuelLog,
         title: 'Fuel Logs',
         searchHint: 'Search by asset, fuel type or slip...',
@@ -126,7 +126,7 @@ class _ListPageState extends State<_ListPage> {
               icon: Icons.history_rounded,
               color: AppTheme.secondaryColor,
               tooltip: 'View All History',
-              onPressed: () => showAllAssetHistory(
+              onPressed: () => showAllErpHistory(
                 context,
                 endpoint: ApiEndpoints.assetFuelLogModelHistory,
                 model: 'AssetFuelLog',
@@ -144,7 +144,7 @@ class _ListPageState extends State<_ListPage> {
       );
 
   List<Widget> _filters(AssetFuelLogListProvider provider, double width) => [
-    AssetPickerField(
+    ErpPickerField(
       picker: provider.options.assets,
       search: _assetSearch,
       label: 'Asset',
@@ -156,7 +156,7 @@ class _ListPageState extends State<_ListPage> {
       onChanged: (id) =>
           provider.setFilter(AssetLogListProvider.assetFilter, id),
     ),
-    AssetChoiceField(
+    ErpChoiceField(
       label: 'Fuel Type',
       hint: 'All Fuel Types',
       icon: Icons.opacity_rounded,
@@ -167,13 +167,13 @@ class _ListPageState extends State<_ListPage> {
       onChanged: (v) =>
           provider.setFilter(AssetFuelLogListProvider.fuelTypeFilter, v),
     ),
-    RequisitionDateField(
+    ErpDateField(
       label: 'Date From',
       isDense: true,
       value: provider.filter(AssetLogListProvider.fromFilter),
       onChanged: (v) => provider.setFilter(AssetLogListProvider.fromFilter, v),
     ),
-    RequisitionDateField(
+    ErpDateField(
       label: 'Date To',
       isDense: true,
       value: provider.filter(AssetLogListProvider.toFilter),
@@ -181,25 +181,25 @@ class _ListPageState extends State<_ListPage> {
     ),
   ];
 
-  Widget _card(AssetFuelLogListProvider provider, FuelLogRow row) => AssetCard(
+  Widget _card(AssetFuelLogListProvider provider, FuelLogRow row) => ErpCard(
     tag: row.assetCode,
     title: row.assetName,
     onTap: () => _open(row.id),
     status: row.fuelType.isEmpty
         ? null
         : (
-            label: assetChoiceLabel(_types(provider), row.fuelType),
+            label: erpChoiceLabel(_types(provider), row.fuelType),
             color: AppTheme.secondaryColor,
           ),
     details: [
-      if (row.fuelDate != null) CardDetail('Date', assetDate(row.fuelDate)),
+      if (row.fuelDate != null) CardDetail('Date', erpDate(row.fuelDate)),
       CardDetail(
         'Quantity',
-        '${assetQuantity(row.quantity)} ${assetFuelUnitNames[row.unit] ?? row.unit}'
+        '${erpQuantity(row.quantity)} ${assetFuelUnitNames[row.unit] ?? row.unit}'
             .trim(),
       ),
-      CardDetail('Rate / Unit', assetQuantity(row.rate)),
-      CardDetail('Total Cost', assetQuantity(row.totalCost)),
+      CardDetail('Rate / Unit', erpQuantity(row.rate)),
+      CardDetail('Total Cost', erpQuantity(row.totalCost)),
       if (row.supplierName != null) CardDetail('Supplier', row.supplierName!),
       if (row.slipNo.isNotEmpty) CardDetail('Slip No', row.slipNo),
     ],

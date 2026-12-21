@@ -1,24 +1,25 @@
-import '../../models/assetManagement/asset_setup_models.dart';
 import '../../models/assetManagement/asset_work_log_models.dart';
 import '../../repositories/assetManagementRepositories/asset_work_log_repository.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';
 import 'asset_log_providers.dart';
-import 'asset_pickers.dart';
+import '../common/erp_pickers.dart';
+import '../../models/common/erp_utils_models.dart';
+import 'asset_options.dart';
 
 /// What the work log's filters and form choose from.
 class AssetWorkLogOptions extends AssetLogOptions {
   AssetWorkLogOptions(super.repository, super.endpoint, {super.companyId});
 
-  late final projects = picker<AssetOption>('projects', assetProjectOption);
+  late final projects = picker<ErpOption>('projects', assetProjectOption);
 
-  late final costCenters = picker<AssetOption>(
+  late final costCenters = picker<ErpOption>(
     'cost_centers',
     (json) =>
-        AssetOption(id: '${json['id']}', label: '${json['cost_center_name']}'),
+        ErpOption(id: '${json['id']}', label: '${json['cost_center_name']}'),
   );
 
-  late final operators = picker<AssetOption>('operators', assetEmployeeOption);
+  late final operators = picker<ErpOption>('operators', erpEmployeeOption);
 
   /// The first page of every list.
   Future<void> load() => Future.wait([
@@ -57,14 +58,14 @@ class AssetWorkLogListProvider extends AssetLogListProvider<WorkLogRow> {
   Future<void> loadOptions() => options.load();
 
   @override
-  void onPageLoaded(AssetPage<WorkLogRow> page) =>
+  void onPageLoaded(ErpPage<WorkLogRow> page) =>
       totals = WorkTotals.fromJson(page.raw);
 
   @override
   Object idOf(WorkLogRow row) => row.id;
 
   @override
-  Future<AssetPage<WorkLogRow>> fetchPage({
+  Future<ErpPage<WorkLogRow>> fetchPage({
     required String companyId,
     required Map<String, String> filters,
     String? search,

@@ -3,26 +3,26 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../../models/permission_models.dart';
-import '../../../models/utils_company_model.dart';
-import '../../../providers/assetManagementProviders/asset_paged_list_provider.dart';
-import '../../../routes/app_navigation.dart';
-import '../../../utils/common_primitives.dart';
-import '../../../widgets/filters/company_filter_dropdown.dart';
-import '../../../widgets/filters/entity_filter_dropdown.dart';
-import '../../../widgets/filters/feature_filter_drawer.dart';
-import '../../../widgets/forms/custom_text_form_field.dart';
-import '../../../widgets/general/custom_sliver_app_bar.dart';
-import '../../../widgets/general/expandable_fab.dart';
-import '../../../widgets/general/no_permission.dart';
-import '../../../widgets/general/infinite_scroll.dart';
-import '../../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
-import '../../app_shell.dart';
-import 'asset_setup_widgets.dart';
+import '../../models/permission_models.dart';
+import '../../models/utils_company_model.dart';
+import '../../providers/common/erp_paged_list_provider.dart';
+import '../../routes/app_navigation.dart';
+import '../../utils/common_primitives.dart';
+import '../filters/company_filter_dropdown.dart';
+import '../filters/entity_filter_dropdown.dart';
+import '../filters/feature_filter_drawer.dart';
+import '../forms/custom_text_form_field.dart';
+import '../general/custom_sliver_app_bar.dart';
+import '../general/expandable_fab.dart';
+import '../general/no_permission.dart';
+import '../general/infinite_scroll.dart';
+import '../loaders/skeleton/generic_skeleton_loaders.dart';
+import '../../screens/app_shell.dart';
+import 'erp_widgets.dart';
 
-/// The page around an [AssetPagedListProvider]: app bar with search, filter
+/// The page around an [ErpPagedListProvider]: app bar with search, filter
 /// drawer, and the cards, which load more as the list scrolls.
-class AssetPagedListView<T, P extends AssetPagedListProvider<T>>
+class ErpPagedListView<T, P extends ErpPagedListProvider<T>>
     extends StatefulWidget {
   final String route;
   final String title;
@@ -43,12 +43,15 @@ class AssetPagedListView<T, P extends AssetPagedListProvider<T>>
   final List<Widget> Function(P provider, double width) filters;
 
   final List<ActionButton> Function(P provider) actions;
+
+  /// Icon buttons in the app bar, such as one opening the list's summary.
+  final List<Widget> Function(P provider)? appBarActions;
   final Widget Function(P provider, T row) card;
 
   /// Shown above the cards once there are some, such as a list's totals.
   final Widget? Function(P provider)? header;
 
-  const AssetPagedListView({
+  const ErpPagedListView({
     super.key,
     required this.route,
     required this.title,
@@ -61,17 +64,17 @@ class AssetPagedListView<T, P extends AssetPagedListProvider<T>>
     required this.pickers,
     required this.filters,
     required this.actions,
+    this.appBarActions,
     required this.card,
     this.header,
   });
 
   @override
-  State<AssetPagedListView<T, P>> createState() =>
-      _AssetPagedListViewState<T, P>();
+  State<ErpPagedListView<T, P>> createState() => _ErpPagedListViewState<T, P>();
 }
 
-class _AssetPagedListViewState<T, P extends AssetPagedListProvider<T>>
-    extends State<AssetPagedListView<T, P>> {
+class _ErpPagedListViewState<T, P extends ErpPagedListProvider<T>>
+    extends State<ErpPagedListView<T, P>> {
   late final P _provider = context.read<P>();
 
   final _searchController = TextEditingController();
@@ -142,7 +145,7 @@ class _AssetPagedListViewState<T, P extends AssetPagedListProvider<T>>
       endDrawer: _drawer(),
       floatingActionButton: provider.utilsStatus != DataUiStatus.loaded
           ? null
-          : assetFab(widget.actions(provider)),
+          : erpFab(widget.actions(provider)),
       child: Builder(
         builder: (context) => RefreshIndicator(
           onRefresh: _load,
@@ -156,6 +159,7 @@ class _AssetPagedListViewState<T, P extends AssetPagedListProvider<T>>
                   pinned: true,
                   title: widget.title,
                   subtitle: provider.company?.companyName,
+                  actions: widget.appBarActions?.call(provider),
                   appBarBottomWidget: PreferredSize(
                     preferredSize: const Size.fromHeight(kToolbarHeight + 6),
                     child: Padding(
@@ -247,7 +251,7 @@ class _AssetPagedListViewState<T, P extends AssetPagedListProvider<T>>
     if (waiting(provider.permissionStatus)) return const [skeleton];
     if (!widget.canView(provider)) {
       return [
-        assetCentredSliver(
+        erpCentredSliver(
           NoPermissionDialog(requiredPermission: widget.viewPermission),
         ),
       ];
@@ -255,8 +259,8 @@ class _AssetPagedListViewState<T, P extends AssetPagedListProvider<T>>
     if (waiting(provider.utilsStatus)) return const [skeleton];
     if (provider.utilsStatus == DataUiStatus.error) {
       return [
-        assetCentredSliver(
-          AssetMessage(
+        erpCentredSliver(
+          ErpMessage(
             icon: Icons.error_outline_rounded,
             text: provider.utilsError!,
             onRetry: _load,
@@ -267,8 +271,8 @@ class _AssetPagedListViewState<T, P extends AssetPagedListProvider<T>>
     return switch (provider.listStatus) {
       DataUiStatus.initial || DataUiStatus.loading => const [skeleton],
       DataUiStatus.error => [
-        assetCentredSliver(
-          AssetMessage(
+        erpCentredSliver(
+          ErpMessage(
             icon: Icons.error_outline_rounded,
             text: provider.listError!,
             onRetry: provider.fetch,
@@ -276,8 +280,8 @@ class _AssetPagedListViewState<T, P extends AssetPagedListProvider<T>>
         ),
       ],
       DataUiStatus.empty => [
-        assetCentredSliver(
-          AssetMessage(
+        erpCentredSliver(
+          ErpMessage(
             icon: widget.emptyIcon,
             text: provider.hasActiveFilters
                 ? widget.filteredEmptyText

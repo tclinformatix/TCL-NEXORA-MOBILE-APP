@@ -12,8 +12,9 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/filters/debounced_search_controller.dart';
 import '../../widgets/general/expandable_fab.dart';
 import 'modals/asset_return_modals.dart';
-import 'utils/asset_paged_list_view.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_paged_list_view.dart';
+import '../../widgets/erp/erp_widgets.dart';
+import 'utils/asset_status_colors.dart';
 
 /// Opens a return request's own page, as [scope] sees it.
 Future<Object?> openAssetReturn(AssetReturnScope scope, String id) async =>
@@ -101,7 +102,7 @@ class _ListPageState extends State<_ListPage> {
   }
 
   Future<void> _delete(AssetReturnRow row) async {
-    final confirmed = await confirmAssetDelete(
+    final confirmed = await confirmErpDelete(
       context,
       title: 'Delete Return Request',
       subtitle: 'Delete the request to return ${row.assignment.assetName}?',
@@ -109,7 +110,7 @@ class _ListPageState extends State<_ListPage> {
     if (confirmed && mounted) await _provider.delete(row.id);
   }
 
-  void _history(AssetReturnRow row) => showAssetHistory(
+  void _history(AssetReturnRow row) => showErpHistory(
     context,
     repository: _provider.repository,
     endpoint: ApiEndpoints.assetReturnHistoryById(_scope.baseUrl, row.id),
@@ -122,7 +123,7 @@ class _ListPageState extends State<_ListPage> {
   @override
   Widget build(
     BuildContext context,
-  ) => AssetPagedListView<AssetReturnRow, AssetReturnListProvider>(
+  ) => ErpPagedListView<AssetReturnRow, AssetReturnListProvider>(
     route: _scope.isMine ? AppRoutes.myAssetReturns : AppRoutes.allAssetReturns,
     title: _scope.title,
     searchHint: 'Search by asset...',
@@ -144,7 +145,7 @@ class _ListPageState extends State<_ListPage> {
           icon: Icons.history_rounded,
           color: AppTheme.secondaryColor,
           tooltip: 'View All History',
-          onPressed: () => showAllAssetHistory(
+          onPressed: () => showAllErpHistory(
             context,
             endpoint: ApiEndpoints.assetReturnHistory(_scope.baseUrl),
             model: 'AssetReturnRequest',
@@ -165,7 +166,7 @@ class _ListPageState extends State<_ListPage> {
     final options = provider.options;
     final category = provider.filter(AssetReturnListProvider.categoryFilter);
     return [
-      AssetPickerField(
+      ErpPickerField(
         picker: options.categories,
         search: _categorySearch,
         label: 'Category',
@@ -179,7 +180,7 @@ class _ListPageState extends State<_ListPage> {
           provider.setFilter(AssetReturnListProvider.categoryFilter, id);
         },
       ),
-      AssetPickerField(
+      ErpPickerField(
         picker: options.subCategories,
         search: _subCategorySearch,
         label: 'Sub Category',
@@ -193,7 +194,7 @@ class _ListPageState extends State<_ListPage> {
         onChanged: (id) =>
             provider.setFilter(AssetReturnListProvider.subCategoryFilter, id),
       ),
-      AssetChoiceField(
+      ErpChoiceField(
         label: 'Status',
         hint: 'All Statuses',
         icon: Icons.flag_outlined,
@@ -210,7 +211,7 @@ class _ListPageState extends State<_ListPage> {
   Widget _card(AssetReturnListProvider provider, AssetReturnRow row) {
     final assignment = row.assignment;
     final operator = assignment.operatorName;
-    return AssetCard(
+    return ErpCard(
       tag: assignment.assetCode,
       title: assignment.assetName,
       onTap: () => _open(row.id),
@@ -223,9 +224,9 @@ class _ListPageState extends State<_ListPage> {
         if (assignment.status.isNotEmpty)
           CardDetail('Assignment', assignment.status),
         if (assignment.assignedFrom != null)
-          CardDetail('Assigned From', assetDate(assignment.assignedFrom)),
+          CardDetail('Assigned From', erpDate(assignment.assignedFrom)),
         if (assignment.assignedTo != null)
-          CardDetail('Assigned To', assetDate(assignment.assignedTo)),
+          CardDetail('Assigned To', erpDate(assignment.assignedTo)),
         if (row.condition.isNotEmpty) CardDetail('Condition', row.condition),
         if (row.reason.isNotEmpty)
           CardDetail('Reason', row.reason, maxLines: 2),

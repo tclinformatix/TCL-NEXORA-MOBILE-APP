@@ -14,8 +14,9 @@ import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/sections/signatory_details_section.dart';
 import 'modals/asset_return_modals.dart';
-import 'utils/asset_record_page.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_record_page.dart';
+import '../../widgets/erp/erp_widgets.dart';
+import 'utils/asset_status_colors.dart';
 
 /// One return request: the asset, why it is coming back, and the approval.
 class AssetReturnDetailsScreen extends StatelessWidget {
@@ -87,7 +88,7 @@ class _DetailsPageState extends State<_DetailsPage> {
           ),
   );
 
-  void _edit(AssetReturnRecord record) => showAssetSheet<void>(
+  void _edit(AssetReturnRecord record) => showErpSheet<void>(
     context,
     AssetReturnFormModal(
       repository: _provider.repository,
@@ -99,7 +100,7 @@ class _DetailsPageState extends State<_DetailsPage> {
   );
 
   Future<void> _delete(AssetReturnRecord record) async {
-    final confirmed = await confirmAssetDelete(
+    final confirmed = await confirmErpDelete(
       context,
       title: 'Delete Return Request',
       subtitle: 'Delete the request to return ${record.assetName}?',
@@ -108,7 +109,7 @@ class _DetailsPageState extends State<_DetailsPage> {
     if (await _provider.delete() && mounted) _back();
   }
 
-  void _history(AssetReturnRecord record) => showAssetHistory(
+  void _history(AssetReturnRecord record) => showErpHistory(
     context,
     repository: _provider.repository,
     endpoint: ApiEndpoints.assetReturnHistoryById(_scope.baseUrl, record.id),
@@ -123,7 +124,7 @@ class _DetailsPageState extends State<_DetailsPage> {
     final provider = context.watch<AssetReturnDetailsProvider>();
     final record = provider.record;
 
-    return AssetRecordPage(
+    return ErpRecordPage(
       fallbackTitle: 'Return Request',
       title: record?.assetName,
       subtitle: record?.assetCode,
@@ -153,7 +154,7 @@ class _DetailsPageState extends State<_DetailsPage> {
   }
 
   Widget? _fab(AssetReturnDetailsProvider provider, AssetReturnRecord record) =>
-      assetFab([
+      erpFab([
         if (provider.canViewHistory)
           ActionButton(
             icon: Icons.history_rounded,
@@ -181,7 +182,7 @@ class _DetailsPageState extends State<_DetailsPage> {
     final assignment = record.assignment;
     return [
       InfoCardDetailed(
-        margin: assetCardMargin,
+        margin: erpCardMargin,
         icon: Icons.assignment_return_outlined,
         color: AppTheme.secondaryColor,
         title: 'Return Overview',
@@ -189,7 +190,7 @@ class _DetailsPageState extends State<_DetailsPage> {
           InfoRow(
             icon: Icons.flag_outlined,
             label: 'Status',
-            valueWidget: assetChipValue(
+            valueWidget: erpChipValue(
               record.status,
               assetReturnStatusColor(record.statusKey),
             ),
@@ -197,18 +198,18 @@ class _DetailsPageState extends State<_DetailsPage> {
           InfoRow(
             icon: Icons.schedule_rounded,
             label: 'Requested On',
-            value: assetDate(record.createdAt),
+            value: erpDate(record.createdAt),
           ),
           if (!_scope.isMine)
             InfoRow(
               icon: Icons.person_outline_rounded,
               label: 'Returned By',
-              value: assetOrDash(assignment.operatorName),
+              value: erpOrDash(assignment.operatorName),
             ),
         ],
       ),
       InfoCardDetailed(
-        margin: assetCardMargin,
+        margin: erpCardMargin,
         icon: Icons.inventory_2_outlined,
         color: Colors.indigo,
         title: 'Assigned Asset',
@@ -216,36 +217,36 @@ class _DetailsPageState extends State<_DetailsPage> {
           InfoRow(
             icon: Icons.inventory_2_outlined,
             label: 'Asset',
-            value: assetOrDash(record.assetName),
+            value: erpOrDash(record.assetName),
           ),
           InfoRow(
             icon: Icons.qr_code_rounded,
             label: 'Code',
-            value: assetOrDash(record.assetCode),
+            value: erpOrDash(record.assetCode),
           ),
           InfoRow(
             icon: Icons.event_available_outlined,
             label: 'Assigned From',
-            value: assetDate(assignment.assignedFrom),
+            value: erpDate(assignment.assignedFrom),
           ),
           InfoRow(
             icon: Icons.place_outlined,
             label: 'Location',
-            value: assetOrDash(assignment.locationName),
+            value: erpOrDash(assignment.locationName),
           ),
           InfoRow(
             icon: Icons.work_outline_rounded,
             label: 'Project',
-            value: assetOrDash(assignment.projectName),
+            value: erpOrDash(assignment.projectName),
           ),
         ],
       ),
-      AssetTextCard(
+      ErpTextCard(
         title: 'Reason',
         icon: Icons.help_outline_rounded,
         text: record.reason,
       ),
-      AssetTextCard(
+      ErpTextCard(
         title: 'Condition',
         icon: Icons.verified_outlined,
         text: record.condition,

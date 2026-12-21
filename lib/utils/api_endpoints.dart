@@ -2505,6 +2505,24 @@ class ApiEndpoints {
   static const String requisitionRaiseForPo =
       '$procurementBaseUrl/purchase-order/raised-for-po/raise-for-po/';
 
+  // Procurement Management: Raised Requisitions For Purchase
+  static const String raisedForPoBaseUrl =
+      '$procurementBaseUrl/purchase-order/raised-for-po';
+  static const String raisedForPoList = '$raisedForPoBaseUrl/fetch/';
+  static String raisedForPoDetails(String pk) =>
+      '$raisedForPoBaseUrl/$pk/detail/';
+  static const String raisedForPoRaise = requisitionRaiseForPo;
+  static String raisedForPoUpdate(String pk) =>
+      '$raisedForPoBaseUrl/$pk/update/';
+  static String raisedForPoDelete(String pk) =>
+      '$raisedForPoBaseUrl/$pk/delete/';
+  static String raisedForPoHistoryById(String pk) =>
+      '$raisedForPoBaseUrl/$pk/status-history/';
+  static const String raisedForPoHistory =
+      '$raisedForPoBaseUrl/get-requisition-raised-for-po-model-history/';
+  static const String raisedForPoUtils =
+      '$procurementBaseUrl/utils/requisition-raised-for-po/utils/';
+
   // Inventory Management
   static const String inventoryManagementBaseUrl = '/inventory-management';
   static const String utilsWarehousesFetch =

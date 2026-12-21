@@ -1,27 +1,27 @@
 import '../../models/assetManagement/asset_work_log_models.dart';
 import '../../models/assetManagement/asset_fuel_log_models.dart';
-import '../../models/assetManagement/asset_json.dart';
+import '../../models/common/erp_json.dart';
 import '../../models/assetManagement/asset_meter_reading_models.dart';
 import '../../utils/api_endpoints.dart';
-import 'asset_api_repository.dart';
+import '../common/erp_api_repository.dart';
 
-export 'asset_api_repository.dart';
+export '../common/erp_api_repository.dart';
 
 /// The day of an ISO date or date time.
-String _day(dynamic value) => assetText(value).split('T').first;
+String _day(dynamic value) => erpText(value).split('T').first;
 
-class AssetWorkLogRepository extends AssetApiRepository {
+class AssetWorkLogRepository extends ErpApiRepository {
   AssetWorkLogRepository({required super.apiService, super.backend});
 
   /// [filters] are the API's own query parameters, such as `asset_id`.
-  Future<AssetPage<WorkLogRow>> fetchWorkLogs({
+  Future<ErpPage<WorkLogRow>> fetchWorkLogs({
     required String companyId,
     Map<String, String> filters = const {},
     String? search,
     int? page,
     int? pageSize,
     CancelToken? cancelToken,
-  }) async => AssetPage.fromJson(
+  }) async => ErpPage.fromJson(
     await getJson(ApiEndpoints.assetWorkLogFetch, {
       'company_id': companyId,
       ...filters,
@@ -62,21 +62,21 @@ class AssetWorkLogRepository extends AssetApiRepository {
     });
     return (
       meters: [
-        for (final row in assetRowsOf(json['asset_meter_reading']))
+        for (final row in erpRowsOf(json['asset_meter_reading']))
           WorkLogReading(
-            id: assetText(row['id']),
+            id: erpText(row['id']),
             label:
-                '${assetMeterTypeNames[assetText(row['meter_type'])] ?? assetText(row['meter_type'])} · ${assetText(row['reading_value'])}'
+                '${assetMeterTypeNames[erpText(row['meter_type'])] ?? erpText(row['meter_type'])} · ${erpText(row['reading_value'])}'
                 ' · ${_day(row['reading_at'])}',
           ),
       ],
       fuels: [
-        for (final row in assetRowsOf(json['asset_fuel_log']))
+        for (final row in erpRowsOf(json['asset_fuel_log']))
           WorkLogReading(
-            id: assetText(row['id']),
+            id: erpText(row['id']),
             label:
-                '${assetFuelTypeNames[assetText(row['fuel_type'])] ?? assetText(row['fuel_type'])} · ${assetText(row['quantity'])} '
-                '${assetFuelUnitNames[assetText(row['unit'])] ?? assetText(row['unit'])} · ${_day(row['fuel_date'])}',
+                '${assetFuelTypeNames[erpText(row['fuel_type'])] ?? erpText(row['fuel_type'])} · ${erpText(row['quantity'])} '
+                '${assetFuelUnitNames[erpText(row['unit'])] ?? erpText(row['unit'])} · ${_day(row['fuel_date'])}',
           ),
       ],
     );

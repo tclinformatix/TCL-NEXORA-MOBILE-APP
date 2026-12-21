@@ -9,8 +9,8 @@ import '../../utils/api_endpoints.dart';
 import '../../widgets/cards/info_card.dart';
 import 'modals/asset_meter_reading_modals.dart';
 import 'utils/asset_log_details_view.dart';
-import 'utils/asset_record_page.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_record_page.dart';
+import '../../widgets/erp/erp_widgets.dart';
 
 /// One meter reading.
 class AssetMeterReadingDetailsScreen extends StatelessWidget {
@@ -37,7 +37,7 @@ class AssetMeterReadingDetailsScreen extends StatelessWidget {
               ApiEndpoints.assetMeterReadingHistoryById(record.id),
           deletePrompt: (record) =>
               'Delete the reading of ${record.assetName}?',
-          onEdit: (context, provider, record) => showAssetSheet<void>(
+          onEdit: (context, provider, record) => showErpSheet<void>(
             context,
             AssetMeterReadingFormModal(
               repository: provider.repository,
@@ -53,7 +53,7 @@ class AssetMeterReadingDetailsScreen extends StatelessWidget {
 
   List<Widget> _cards(MeterReadingRecord record) => [
     InfoCardDetailed(
-      margin: assetCardMargin,
+      margin: erpCardMargin,
       icon: Icons.speed_rounded,
       color: AppTheme.secondaryColor,
       title: 'Reading Overview',
@@ -61,31 +61,31 @@ class AssetMeterReadingDetailsScreen extends StatelessWidget {
         InfoRow(
           icon: Icons.inventory_2_outlined,
           label: 'Asset',
-          value: assetOrDash(record.assetName),
+          value: erpOrDash(record.assetName),
         ),
         InfoRow(
           icon: Icons.qr_code_rounded,
           label: 'Code',
-          value: assetOrDash(record.assetCode),
+          value: erpOrDash(record.assetCode),
         ),
         InfoRow(
           icon: Icons.speed_rounded,
           label: 'Meter Type',
-          value: assetChoiceLabel(assetMeterTypeNames, record.meterType),
+          value: erpChoiceLabel(assetMeterTypeNames, record.meterType),
         ),
         InfoRow(
           icon: Icons.pin_outlined,
           label: 'Reading Value',
-          value: assetQuantity(record.value),
+          value: erpQuantity(record.value),
         ),
         InfoRow(
           icon: Icons.schedule_rounded,
           label: 'Read At',
-          value: assetDateTime(record.readingAt),
+          value: erpDateTime(record.readingAt),
         ),
       ],
     ),
-    AssetTextCard(
+    ErpTextCard(
       title: 'Source Note',
       icon: Icons.notes_rounded,
       text: record.sourceNote,

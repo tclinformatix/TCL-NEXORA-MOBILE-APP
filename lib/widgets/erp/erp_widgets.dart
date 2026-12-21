@@ -1,30 +1,29 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../modals/audit_history_by_id_modal.dart';
-import '../../../modals/audit_history_modal.dart';
-import '../../../models/assetManagement/asset_setup_models.dart';
-import '../../../models/audit_history_models.dart';
-import '../../../providers/assetManagementProviders/asset_pickers.dart';
-import '../../../providers/assetManagementProviders/asset_setup_provider.dart';
-import '../../../repositories/assetManagementRepositories/asset_api_repository.dart';
-import '../../../services/api_service.dart';
-import '../../../theme/app_theme.dart';
-import '../../../utils/common_primitives.dart';
-import '../../../widgets/cards/standard_list_card.dart';
-import '../../../widgets/dialogs/confirmation_dialogs.dart';
-import '../../../widgets/filters/entity_filter_dropdown.dart';
-import '../../../widgets/general/chips.dart';
-import '../../../widgets/general/expandable_fab.dart';
-import '../../../widgets/general/modal_header_sliver_app_bar.dart';
+import '../../modals/audit_history_by_id_modal.dart';
+import '../../modals/audit_history_modal.dart';
+import '../../models/audit_history_models.dart';
+import '../../providers/common/erp_pickers.dart';
+import '../../providers/common/erp_feature_provider.dart';
+import '../../repositories/common/erp_api_repository.dart';
+import '../../services/api_service.dart';
+import '../../theme/app_theme.dart';
+import '../../utils/common_primitives.dart';
+import '../cards/standard_list_card.dart';
+import '../dialogs/confirmation_dialogs.dart';
+import '../filters/entity_filter_dropdown.dart';
+import '../general/chips.dart';
+import '../general/expandable_fab.dart';
+import '../general/modal_header_sliver_app_bar.dart';
 
-// What a list card is given, so the pages that build [AssetCard]s need no import.
-export '../../../widgets/cards/standard_list_card.dart'
-    show CardDetail, CardStatus;
+// What a list card is given, so the pages that build [ErpCard]s need no import.
+export '../cards/standard_list_card.dart' show CardDetail, CardStatus;
+import '../../models/common/erp_utils_models.dart';
 
 // ── Sheets and dialogs ──────────────────────────────────────────────────────
 
-Future<T?> showAssetSheet<T>(BuildContext context, Widget child) =>
+Future<T?> showErpSheet<T>(BuildContext context, Widget child) =>
     showModalBottomSheet<T>(
       context: context,
       useSafeArea: true,
@@ -35,14 +34,14 @@ Future<T?> showAssetSheet<T>(BuildContext context, Widget child) =>
 
 /// A form in a bottom sheet. [onSubmit] answers whether it saved; the sheet
 /// closes only then, so a refused form keeps what was typed.
-class AssetFormSheet extends StatefulWidget {
+class ErpFormSheet extends StatefulWidget {
   final IconData icon;
   final String title;
   final String submitLabel;
   final List<Widget> children;
   final Future<bool> Function() onSubmit;
 
-  const AssetFormSheet({
+  const ErpFormSheet({
     super.key,
     required this.icon,
     required this.title,
@@ -52,10 +51,10 @@ class AssetFormSheet extends StatefulWidget {
   });
 
   @override
-  State<AssetFormSheet> createState() => _AssetFormSheetState();
+  State<ErpFormSheet> createState() => _AssetFormSheetState();
 }
 
-class _AssetFormSheetState extends State<AssetFormSheet> {
+class _AssetFormSheetState extends State<ErpFormSheet> {
   bool _saving = false;
 
   Future<void> _submit() async {
@@ -108,7 +107,7 @@ class _AssetFormSheetState extends State<AssetFormSheet> {
   );
 }
 
-Future<bool> confirmAssetDelete(
+Future<bool> confirmErpDelete(
   BuildContext context, {
   required String title,
   required String subtitle,
@@ -127,13 +126,13 @@ Future<bool> confirmAssetDelete(
 // ── History ─────────────────────────────────────────────────────────────────
 
 /// One record's history.
-void showAssetHistory(
+void showErpHistory(
   BuildContext context, {
-  required AssetApiRepository repository,
+  required ErpApiRepository repository,
   required String endpoint,
   required String title,
   required String name,
-}) => showAssetSheet<void>(
+}) => showErpSheet<void>(
   context,
   _HistorySheet(
     fetch: () => repository.fetchHistory(endpoint),
@@ -174,7 +173,7 @@ class _HistorySheetState extends State<_HistorySheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = assetErrorText(e, 'Failed to load the history');
+        _error = erpErrorText(e, 'Failed to load the history');
         _status = DataUiStatus.error;
       });
     }
@@ -197,11 +196,11 @@ class _HistorySheetState extends State<_HistorySheet> {
 }
 
 /// Every record's history for one kind.
-void showAllAssetHistory(
+void showAllErpHistory(
   BuildContext context, {
   required String endpoint,
   required String model,
-}) => showAssetSheet<void>(
+}) => showErpSheet<void>(
   context,
   AuditHistoryModal(
     baseEndpoint: endpoint,
@@ -213,7 +212,7 @@ void showAllAssetHistory(
 // ── Page pieces ─────────────────────────────────────────────────────────────
 
 /// An empty, error or "pick something first" state.
-class AssetMessage extends StatelessWidget {
+class ErpMessage extends StatelessWidget {
   final IconData icon;
   final String text;
   final VoidCallback? onRetry;
@@ -223,7 +222,7 @@ class AssetMessage extends StatelessWidget {
   final IconData? actionIcon;
   final VoidCallback? onAction;
 
-  const AssetMessage({
+  const ErpMessage({
     super.key,
     required this.icon,
     required this.text,
@@ -266,13 +265,13 @@ class AssetMessage extends StatelessWidget {
   }
 }
 
-typedef AssetAction = ({IconData icon, String label, VoidCallback onTap});
+typedef ErpAction = ({IconData icon, String label, VoidCallback onTap});
 
 /// A list card on the app's list-card layout ([StandardListCard]): the [tag]
 /// (a code or number) top left with the [title] under it, the status top right,
 /// a plain [subtitle], the [details] on a panel and, where the web table has
 /// the column, a [footer].
-class AssetCard extends StatelessWidget {
+class ErpCard extends StatelessWidget {
   final String title;
   final String? subtitle;
 
@@ -286,9 +285,9 @@ class AssetCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   /// No menu is shown when empty.
-  final List<AssetAction> actions;
+  final List<ErpAction> actions;
 
-  const AssetCard({
+  const ErpCard({
     super.key,
     required this.title,
     this.subtitle,
@@ -316,7 +315,7 @@ class AssetCard extends StatelessWidget {
     onTap: onTap,
     menu: actions.isEmpty
         ? null
-        : PopupMenuButton<AssetAction>(
+        : PopupMenuButton<ErpAction>(
             tooltip: 'Actions for $title',
             padding: EdgeInsets.zero,
             onSelected: (action) => action.onTap(),
@@ -338,13 +337,13 @@ class AssetCard extends StatelessWidget {
 
 /// One tab of a details page: its own floating button over a pull-to-refresh
 /// scroll of [sliver].
-class AssetDetailTab extends StatelessWidget {
+class ErpDetailTab extends StatelessWidget {
   final String storageKey;
   final Future<void> Function() onRefresh;
   final Widget sliver;
   final Widget? fab;
 
-  const AssetDetailTab({
+  const ErpDetailTab({
     super.key,
     required this.storageKey,
     required this.onRefresh,
@@ -368,21 +367,21 @@ class AssetDetailTab extends StatelessWidget {
 }
 
 /// Cards from the top, with room under the last for the floating button.
-Widget assetCardsSliver(List<Widget> children) => SliverPadding(
+Widget erpCardsSliver(List<Widget> children) => SliverPadding(
   padding: const EdgeInsets.only(top: 12, bottom: 88),
   sliver: SliverList.list(children: children),
 );
 
 /// An empty, error or loading state, in the middle of what is left.
-Widget assetCentredSliver(Widget child) =>
+Widget erpCentredSliver(Widget child) =>
     SliverFillRemaining(hasScrollBody: false, child: Center(child: child));
 
 // ── Pickers ─────────────────────────────────────────────────────────────────
 
-/// A dropdown over an [AssetPicker]. The caller listens to whatever owns the
+/// A dropdown over an [ErpPicker]. The caller listens to whatever owns the
 /// picker, and keeps [search] for as long as the pick should be remembered.
-class AssetPickerField extends StatelessWidget {
-  final AssetPicker<AssetOption> picker;
+class ErpPickerField extends StatelessWidget {
+  final ErpPicker<ErpOption> picker;
   final TextEditingController search;
   final String label;
   final String hint;
@@ -391,7 +390,7 @@ class AssetPickerField extends StatelessWidget {
 
   /// Shown for [selectedId] when it is not on a loaded page, as a saved value
   /// often is not.
-  final AssetOption? known;
+  final ErpOption? known;
 
   final bool isRequired;
   final bool isDense;
@@ -400,7 +399,7 @@ class AssetPickerField extends StatelessWidget {
   final double width;
   final ValueChanged<String?> onChanged;
 
-  const AssetPickerField({
+  const ErpPickerField({
     super.key,
     required this.picker,
     required this.search,
@@ -420,7 +419,7 @@ class AssetPickerField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final saved = known;
-    return EntityFilterDropdown<AssetOption>(
+    return EntityFilterDropdown<ErpOption>(
       label: label,
       icon: icon,
       width: width,
@@ -450,7 +449,7 @@ class AssetPickerField extends StatelessWidget {
 }
 
 /// A dropdown over a handful of choices, keys to names.
-class AssetChoiceField extends StatelessWidget {
+class ErpChoiceField extends StatelessWidget {
   final String label;
   final String hint;
   final Map<String, String> choices;
@@ -461,7 +460,7 @@ class AssetChoiceField extends StatelessWidget {
   final IconData? icon;
   final double width;
 
-  const AssetChoiceField({
+  const ErpChoiceField({
     super.key,
     required this.label,
     required this.hint,
@@ -493,7 +492,7 @@ class AssetChoiceField extends StatelessWidget {
 }
 
 /// Asks before doing something. True when the user goes ahead.
-Future<bool> confirmAssetAction(
+Future<bool> confirmErpAction(
   BuildContext context, {
   required String title,
   required String subtitle,
@@ -521,7 +520,7 @@ Future<bool> confirmAssetAction(
 // ── Formatting ──────────────────────────────────────────────────────────────
 
 /// `2026-01-31` as "31 Jan 2026"; anything else as it came.
-String assetDate(String? value) {
+String erpDate(String? value) {
   if (value == null || value.isEmpty) return '—';
   final date = DateTime.tryParse(value);
   return date == null ? value : DateFormat('d MMM yyyy').format(date);
@@ -529,7 +528,7 @@ String assetDate(String? value) {
 
 /// An ISO time as "31 Jan 2026, 3:05 PM" in local time; anything else as it
 /// came.
-String assetDateTime(String? value) {
+String erpDateTime(String? value) {
   if (value == null || value.isEmpty) return '—';
   final time = DateTime.tryParse(value);
   return time == null
@@ -537,49 +536,15 @@ String assetDateTime(String? value) {
       : DateFormat('d MMM yyyy, h:mm a').format(time.toLocal());
 }
 
-String assetMoney(double amount) => NumberFormat('#,##0.##').format(amount);
+String erpMoney(double amount) => NumberFormat('#,##0.##').format(amount);
 
 /// A reading, quantity or total to three places, as the web shows them; "—"
 /// when there is none.
-String assetQuantity(double? value, {int digits = 3}) =>
+String erpQuantity(double? value, {int digits = 3}) =>
     value == null ? '—' : NumberFormat('#,##0.${'0' * digits}').format(value);
 
-/// The colour of an asset's status.
-Color assetStatusColor(String status) => switch (status) {
-  'ACTIVE' => Colors.teal,
-  'ASSIGNED' => Colors.indigo,
-  'IDLE' => Colors.orange,
-  'UNDER_MAINTENANCE' => Colors.deepOrange,
-  'BREAKDOWN' || 'LOST' => AppTheme.dangerColor,
-  _ => Colors.blueGrey,
-};
-
-/// The colour of an asset request's status key.
-Color assetRequestStatusColor(String status) => switch (status) {
-  'SUBMITTED' => Colors.blue,
-  'APPROVED' => Colors.teal,
-  'REJECTED' => AppTheme.dangerColor,
-  _ => Colors.blueGrey,
-};
-
-/// The colour of a return request's status key.
-Color assetReturnStatusColor(String status) => switch (status) {
-  'PENDING' => Colors.orange,
-  'APPROVED' => Colors.teal,
-  'REJECTED' => AppTheme.dangerColor,
-  _ => Colors.blueGrey,
-};
-
-/// The colour of an allocation, by its name, such as "Waiting for Stock".
-Color assetAllocationColor(String allocation) =>
-    switch (allocation.toLowerCase()) {
-      'assigned' => Colors.indigo,
-      'waiting for stock' => Colors.orange,
-      _ => Colors.blueGrey,
-    };
-
 /// One button for one action, an expanding one for more.
-Widget? assetFab(List<ActionButton> actions) {
+Widget? erpFab(List<ActionButton> actions) {
   if (actions.isEmpty) return null;
   if (actions.length == 1) {
     final action = actions.single;
@@ -594,12 +559,12 @@ Widget? assetFab(List<ActionButton> actions) {
   return ExpandableFab(children: actions);
 }
 
-String assetCount(int count, String one, [String? many]) =>
+String erpCount(int count, String one, [String? many]) =>
     '$count ${count == 1 ? one : many ?? '${one}s'}';
 
 /// `STRAIGHT_LINE` as "Straight Line", for when the server's own label for a
 /// choice is not to hand.
-String assetChoiceLabel(Map<String, String> choices, String? value) {
+String erpChoiceLabel(Map<String, String> choices, String? value) {
   if (value == null) return '—';
   return choices[value] ??
       value
@@ -608,3 +573,10 @@ String assetChoiceLabel(Map<String, String> choices, String? value) {
           .map((w) => '${w[0]}${w.substring(1).toLowerCase()}')
           .join(' ');
 }
+
+/// A quantity to at most three places with no trailing zeros, as the web
+/// shows them in lists: `4`, `2.5`, `1,250.125`.
+String erpAmount(double value) => NumberFormat('#,##0.###').format(value);
+
+/// The `yyyy-MM-dd` the API takes.
+String erpApiDate(DateTime date) => DateFormat('yyyy-MM-dd').format(date);

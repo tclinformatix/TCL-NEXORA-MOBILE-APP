@@ -1,18 +1,17 @@
 import '../../models/assetManagement/asset_fuel_log_models.dart';
-import '../../models/assetManagement/asset_setup_models.dart';
 import '../../repositories/assetManagementRepositories/asset_fuel_log_repository.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';
 import 'asset_log_providers.dart';
+import '../../models/common/erp_utils_models.dart';
 
 /// What the fuel log's filters and form choose from.
 class AssetFuelLogOptions extends AssetLogOptions {
   AssetFuelLogOptions(super.repository, super.endpoint, {super.companyId});
 
-  late final suppliers = picker<AssetOption>(
+  late final suppliers = picker<ErpOption>(
     'suppliers',
-    (json) =>
-        AssetOption(id: '${json['id']}', label: '${json['supplier_name']}'),
+    (json) => ErpOption(id: '${json['id']}', label: '${json['supplier_name']}'),
   );
 }
 
@@ -43,14 +42,14 @@ class AssetFuelLogListProvider extends AssetLogListProvider<FuelLogRow> {
   Future<void> loadOptions() => options.assets.load();
 
   @override
-  void onPageLoaded(AssetPage<FuelLogRow> page) =>
+  void onPageLoaded(ErpPage<FuelLogRow> page) =>
       totals = FuelTotals.fromJson(page.raw);
 
   @override
   Object idOf(FuelLogRow row) => row.id;
 
   @override
-  Future<AssetPage<FuelLogRow>> fetchPage({
+  Future<ErpPage<FuelLogRow>> fetchPage({
     required String companyId,
     required Map<String, String> filters,
     String? search,

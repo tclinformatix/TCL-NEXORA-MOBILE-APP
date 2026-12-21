@@ -9,7 +9,9 @@ import '../../../widgets/filters/entity_filter_dropdown.dart';
 import '../../../widgets/filters/multi_select_searchable_dropdown.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/show_toast_message.dart';
-import '../utils/asset_setup_widgets.dart';
+import '../../../widgets/erp/erp_widgets.dart';
+import '../../../models/common/erp_utils_models.dart';
+import '../../../models/assetManagement/asset_choices.dart';
 
 bool _refuse(String problem) {
   CustomToast.showToast(problem, type: ToastType.warning);
@@ -51,7 +53,7 @@ class _ChoiceField extends StatelessWidget {
 
 /// Creates a category, or edits [record].
 class AssetCategoryFormModal extends StatefulWidget {
-  final AssetSetupStatic choices;
+  final ErpStatic choices;
   final AssetClassDetail? record;
   final Future<bool> Function(Map<String, dynamic> data) onSave;
 
@@ -141,7 +143,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
   @override
   Widget build(BuildContext context) {
     final editing = widget.record != null;
-    return AssetFormSheet(
+    return ErpFormSheet(
       icon: editing ? Icons.edit_rounded : Icons.add_box_outlined,
       title: editing ? 'Edit Asset Category' : 'New Asset Category',
       submitLabel: editing ? 'Save Changes' : 'Create Category',
@@ -246,7 +248,7 @@ class _AssetSubCategoryFormModalState extends State<AssetSubCategoryFormModal> {
   Widget build(BuildContext context) {
     final editing = widget.record != null;
     final categories = widget.categories;
-    return AssetFormSheet(
+    return ErpFormSheet(
       icon: editing ? Icons.edit_rounded : Icons.add_box_outlined,
       title: editing ? 'Edit Asset Sub Category' : 'New Asset Sub Category',
       submitLabel: editing ? 'Save Changes' : 'Create Sub Category',
@@ -255,7 +257,7 @@ class _AssetSubCategoryFormModalState extends State<AssetSubCategoryFormModal> {
         if (!editing && categories != null)
           ListenableBuilder(
             listenable: categories,
-            builder: (context, _) => EntityFilterDropdown<AssetOption>(
+            builder: (context, _) => EntityFilterDropdown<ErpOption>(
               label: 'Category',
               isRequired: true,
               defaultValue: 'Select a category',
@@ -318,7 +320,7 @@ class _AssetFieldRuleModalState extends State<AssetFieldRuleModal> {
   @override
   Widget build(BuildContext context) {
     final rule = widget.rule;
-    return AssetFormSheet(
+    return ErpFormSheet(
       icon: Icons.rule_rounded,
       title: rule == null ? 'Add Field Rule' : 'Edit Field Rule',
       submitLabel: rule == null ? 'Add Rule' : 'Save Changes',
@@ -370,7 +372,7 @@ class _AssetApprovalLevelModalState extends State<AssetApprovalLevelModal> {
   late final _search = DebouncedSearchController(
     widget.provider.searchEmployees,
   );
-  late List<AssetEmployee> _selected = [...?widget.level?.signatories];
+  late List<ErpEmployee> _selected = [...?widget.level?.signatories];
 
   @override
   void initState() {
@@ -403,7 +405,7 @@ class _AssetApprovalLevelModalState extends State<AssetApprovalLevelModal> {
   Widget build(BuildContext context) {
     final level = widget.level;
     final number = level?.number ?? widget.provider.nextLevelNumber;
-    return AssetFormSheet(
+    return ErpFormSheet(
       icon: Icons.how_to_reg_outlined,
       title: level == null ? 'Add Level $number' : 'Edit Level $number',
       submitLabel: level == null ? 'Add Level' : 'Save Changes',
@@ -420,7 +422,7 @@ class _AssetApprovalLevelModalState extends State<AssetApprovalLevelModal> {
           listenable: widget.provider,
           builder: (context, _) {
             final options = widget.provider.employeeOptions;
-            return MultiSelectSearchableDropdown<AssetEmployee>(
+            return MultiSelectSearchableDropdown<ErpEmployee>(
               label: 'Signatories',
               isRequired: true,
               hint: 'Select employees',

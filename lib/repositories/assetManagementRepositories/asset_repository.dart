@@ -1,23 +1,23 @@
 import '../../models/assetManagement/asset_record_models.dart';
 import '../../utils/api_endpoints.dart';
-import 'asset_api_repository.dart';
+import '../common/erp_api_repository.dart';
 
-export 'asset_api_repository.dart';
+export '../common/erp_api_repository.dart';
 
 /// The assets themselves.
-class AssetRepository extends AssetApiRepository {
+class AssetRepository extends ErpApiRepository {
   AssetRepository({required super.apiService, super.backend});
 
   /// [filters] are the API's own query parameters, such as `status` or
   /// `custodian_employee_id`.
-  Future<AssetPage<AssetRow>> fetchAssets({
+  Future<ErpPage<AssetRow>> fetchAssets({
     required String companyId,
     Map<String, String> filters = const {},
     String? search,
     int? page,
     int? pageSize,
     CancelToken? cancelToken,
-  }) async => AssetPage.fromJson(
+  }) async => ErpPage.fromJson(
     await getJson(ApiEndpoints.assetFetch(companyId), {
       ...filters,
       'search': ?search,

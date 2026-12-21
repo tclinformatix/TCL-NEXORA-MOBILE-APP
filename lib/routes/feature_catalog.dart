@@ -83,6 +83,7 @@ import '../screens/loan/loan_reports_screen.dart';
 import '../screens/loan/my_loans_screen.dart';
 import '../screens/loan/utils/loan_utils.dart'
     show LoanDetailsArgs, MyLoanDetailsArgs;
+import '../screens/procurementManagement/raised_requisition_screen.dart';
 import '../screens/requisitionManagement/approved_requisition_list_screen.dart';
 import '../screens/requisitionManagement/daily_site_requisition_screen.dart';
 import '../screens/requisitionManagement/requisition_list_screen.dart';
@@ -949,6 +950,21 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
         'requisition-reports',
         'Requisition Reports',
         screen: (context) => const RequisitionReportsScreen(),
+      ),
+    ],
+  ),
+  FeatureGroupSpec(
+    key: 'procurement-management',
+    label: 'Procurement Management',
+    icon: Icons.shopping_cart_checkout_rounded,
+    section: DrawerSection.erp,
+    // Only the rebuilt pages are listed, the first step of procure-to-pay.
+    features: [
+      FeatureSpec(
+        'raised-requisitions-for-purchase',
+        'Raised Requisitions For Purchase',
+        screen: (context) => const RaisedRequisitionScreen(),
+        record: RecordLink(AppRoutes.raisedRequisitionDetails, stringId: true),
       ),
     ],
   ),

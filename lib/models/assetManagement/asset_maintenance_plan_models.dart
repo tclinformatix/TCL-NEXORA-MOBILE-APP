@@ -1,4 +1,4 @@
-import 'asset_json.dart';
+import '../common/erp_json.dart';
 
 // When an asset is next due for servicing.
 
@@ -43,18 +43,18 @@ class MaintenancePlanRow {
 
   factory MaintenancePlanRow.fromJson(Map<String, dynamic> json) =>
       MaintenancePlanRow(
-        id: assetText(json['id']),
-        assetId: assetText(json['asset']),
-        assetCode: assetText(json['asset_code']),
-        assetName: assetText(json['asset_name']),
-        name: assetText(json['name']),
-        intervalDays: assetInt(json['interval_days']),
-        intervalHours: assetDouble(json['interval_hours']),
-        lastServiceDate: assetOptionalText(json['last_service_date']),
-        lastServiceHours: assetDouble(json['last_service_hour_meter']),
+        id: erpText(json['id']),
+        assetId: erpText(json['asset']),
+        assetCode: erpText(json['asset_code']),
+        assetName: erpText(json['asset_name']),
+        name: erpText(json['name']),
+        intervalDays: erpInt(json['interval_days']),
+        intervalHours: erpDouble(json['interval_hours']),
+        lastServiceDate: erpOptionalText(json['last_service_date']),
+        lastServiceHours: erpDouble(json['last_service_hour_meter']),
         active: json['active'] != false,
-        nextDueDate: assetOptionalText(json['next_due_date']),
-        nextDueHours: assetDouble(json['next_due_hours']),
+        nextDueDate: erpOptionalText(json['next_due_date']),
+        nextDueHours: erpDouble(json['next_due_hours']),
       );
 }
 
@@ -103,20 +103,20 @@ class MaintenancePlanRecord {
 
   factory MaintenancePlanRecord.fromJson(Map<String, dynamic> json) =>
       MaintenancePlanRecord(
-        id: assetText(json['id']),
-        assetId: assetText(json['asset']),
-        assetCode: assetText(json['asset_code']),
-        assetName: assetText(json['asset_name']),
-        name: assetText(json['name']),
-        intervalDays: assetInt(json['interval_days']),
-        intervalHours: assetDouble(json['interval_hours']),
-        lastServiceDate: assetOptionalText(json['last_service_date']),
-        lastServiceHours: assetDouble(json['last_service_hour_meter']),
+        id: erpText(json['id']),
+        assetId: erpText(json['asset']),
+        assetCode: erpText(json['asset_code']),
+        assetName: erpText(json['asset_name']),
+        name: erpText(json['name']),
+        intervalDays: erpInt(json['interval_days']),
+        intervalHours: erpDouble(json['interval_hours']),
+        lastServiceDate: erpOptionalText(json['last_service_date']),
+        lastServiceHours: erpDouble(json['last_service_hour_meter']),
         active: json['active'] != false,
-        nextDueDate: assetOptionalText(json['next_due_date']),
-        nextDueHours: assetDouble(json['next_due_hours']),
-        status: assetText(json['status']),
-        createdAt: assetOptionalText(json['created_at']),
-        updatedAt: assetOptionalText(json['updated_at']),
+        nextDueDate: erpOptionalText(json['next_due_date']),
+        nextDueHours: erpDouble(json['next_due_hours']),
+        status: erpText(json['status']),
+        createdAt: erpOptionalText(json['created_at']),
+        updatedAt: erpOptionalText(json['updated_at']),
       );
 }

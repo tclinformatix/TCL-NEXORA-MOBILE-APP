@@ -7,10 +7,11 @@ import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
-import 'asset_setup_provider.dart';
+import '../common/erp_feature_provider.dart';
+import '../../models/common/erp_utils_models.dart';
 
 /// Who approves asset requests: a chain of levels for one sub category.
-class AssetSignatoryProvider extends AssetCompanyProvider
+class AssetSignatoryProvider extends ErpCompanyProvider
     implements NavigationRestorable {
   AssetSignatoryProvider(AssetSetupRepository super.repository);
 
@@ -45,9 +46,9 @@ class AssetSignatoryProvider extends AssetCompanyProvider
 
   // ── Pickers ───────────────────────────────────────────────────────────────
 
-  final categoryOptions = PagedOptionList<AssetOption>();
-  final subCategoryOptions = PagedOptionList<AssetOption>();
-  final employeeOptions = PagedOptionList<AssetEmployee>();
+  final categoryOptions = PagedOptionList<ErpOption>();
+  final subCategoryOptions = PagedOptionList<ErpOption>();
+  final employeeOptions = PagedOptionList<ErpEmployee>();
 
   String? categoryId;
   String? subCategoryId;
@@ -57,7 +58,7 @@ class AssetSignatoryProvider extends AssetCompanyProvider
   String? categoryName;
   String? subCategoryName;
 
-  static String? _nameOf(PagedOptionList<AssetOption> options, String? id) =>
+  static String? _nameOf(PagedOptionList<ErpOption> options, String? id) =>
       options.items.where((o) => o.id == id).firstOrNull?.label;
 
   Future<UtilsPaginatedList<T>?> _page<T>(
@@ -86,18 +87,18 @@ class AssetSignatoryProvider extends AssetCompanyProvider
     }
   }
 
-  Future<UtilsPaginatedList<AssetOption>?> _categories(
+  Future<UtilsPaginatedList<ErpOption>?> _categories(
     String? search,
     Map<String, dynamic>? pageParams,
   ) => _page(
     'categories',
-    AssetOption.fromJson,
+    ErpOption.fromJson,
     (o) => o.label,
     search,
     pageParams,
   );
 
-  Future<UtilsPaginatedList<AssetOption>?> _subCategories(
+  Future<UtilsPaginatedList<ErpOption>?> _subCategories(
     String? search,
     Map<String, dynamic>? pageParams,
   ) async {
@@ -105,7 +106,7 @@ class AssetSignatoryProvider extends AssetCompanyProvider
     if (category == null) return null;
     return _page(
       'sub_categories',
-      AssetOption.fromJson,
+      ErpOption.fromJson,
       (o) => o.label,
       search,
       pageParams,
@@ -113,12 +114,12 @@ class AssetSignatoryProvider extends AssetCompanyProvider
     );
   }
 
-  Future<UtilsPaginatedList<AssetEmployee>?> _employees(
+  Future<UtilsPaginatedList<ErpEmployee>?> _employees(
     String? search,
     Map<String, dynamic>? pageParams,
   ) => _page(
     'employees',
-    AssetEmployee.fromJson,
+    ErpEmployee.fromJson,
     (e) => e.label,
     search,
     pageParams,
@@ -231,7 +232,7 @@ class AssetSignatoryProvider extends AssetCompanyProvider
     } catch (e) {
       if (token != _token) return;
       levelsStatus = DataUiStatus.error;
-      levelsError = assetErrorText(e, 'Failed to load the approval levels');
+      levelsError = erpErrorText(e, 'Failed to load the approval levels');
     }
     notifyListeners();
   }

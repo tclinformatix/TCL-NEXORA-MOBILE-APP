@@ -161,6 +161,11 @@
  },
  {
   "method": "DELETE",
+  "path": "/api/procurement/purchase-order/raised-for-po/5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11/delete/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
   "path": "/api/project-management/boq-management/boq-header-line-items/9/delete-boq-header-line-item/",
   "backend": "erp"
  },
@@ -1223,6 +1228,31 @@
   "method": "GET",
   "path": "/api/mess-fooding/mess-fooding/2/history/",
   "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/raised-for-po/fetch/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/raised-for-po/get-requisition-raised-for-po-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/raised-for-po/5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11/detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/raised-for-po/5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11/status-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/utils/requisition-raised-for-po/utils/",
+  "backend": "erp"
  },
  {
   "method": "GET",
@@ -4542,6 +4572,11 @@
  {
   "method": "PUT",
   "path": "/api/asset-management/sub-category/S1/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/procurement/purchase-order/raised-for-po/5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11/update/",
   "backend": "erp"
  },
  {

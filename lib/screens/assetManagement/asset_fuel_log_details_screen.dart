@@ -9,8 +9,8 @@ import '../../utils/api_endpoints.dart';
 import '../../widgets/cards/info_card.dart';
 import 'modals/asset_fuel_log_modals.dart';
 import 'utils/asset_log_details_view.dart';
-import 'utils/asset_record_page.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_record_page.dart';
+import '../../widgets/erp/erp_widgets.dart';
 
 /// One fuel log.
 class AssetFuelLogDetailsScreen extends StatelessWidget {
@@ -34,7 +34,7 @@ class AssetFuelLogDetailsScreen extends StatelessWidget {
       deletePrompt: (record) =>
           'Delete the fuel log of ${record.assetName}'
           '${record.slipNo.isEmpty ? '' : ' (slip ${record.slipNo})'}?',
-      onEdit: (context, provider, record) => showAssetSheet<void>(
+      onEdit: (context, provider, record) => showErpSheet<void>(
         context,
         AssetFuelLogFormModal(
           repository: provider.repository,
@@ -51,7 +51,7 @@ class AssetFuelLogDetailsScreen extends StatelessWidget {
 
   List<Widget> _cards(FuelLogRecord record) => [
     InfoCardDetailed(
-      margin: assetCardMargin,
+      margin: erpCardMargin,
       icon: Icons.local_gas_station_rounded,
       color: AppTheme.secondaryColor,
       title: 'Fuel Overview',
@@ -59,32 +59,32 @@ class AssetFuelLogDetailsScreen extends StatelessWidget {
         InfoRow(
           icon: Icons.inventory_2_outlined,
           label: 'Asset',
-          value: assetOrDash(record.assetName),
+          value: erpOrDash(record.assetName),
         ),
         InfoRow(
           icon: Icons.qr_code_rounded,
           label: 'Code',
-          value: assetOrDash(record.assetCode),
+          value: erpOrDash(record.assetCode),
         ),
         InfoRow(
           icon: Icons.event_outlined,
           label: 'Fuel Date',
-          value: assetDate(record.fuelDate),
+          value: erpDate(record.fuelDate),
         ),
         InfoRow(
           icon: Icons.opacity_rounded,
           label: 'Fuel Type',
-          value: assetChoiceLabel(assetFuelTypeNames, record.fuelType),
+          value: erpChoiceLabel(assetFuelTypeNames, record.fuelType),
         ),
         InfoRow(
           icon: Icons.receipt_long_outlined,
           label: 'Slip No',
-          value: assetOrDash(record.slipNo),
+          value: erpOrDash(record.slipNo),
         ),
       ],
     ),
     InfoCardDetailed(
-      margin: assetCardMargin,
+      margin: erpCardMargin,
       icon: Icons.payments_outlined,
       color: Colors.indigo,
       title: 'Cost',
@@ -93,29 +93,25 @@ class AssetFuelLogDetailsScreen extends StatelessWidget {
           icon: Icons.scale_outlined,
           label: 'Quantity',
           value:
-              '${assetQuantity(record.quantity)} ${assetChoiceLabel(assetFuelUnitNames, record.unit)}',
+              '${erpQuantity(record.quantity)} ${erpChoiceLabel(assetFuelUnitNames, record.unit)}',
         ),
         InfoRow(
           icon: Icons.sell_outlined,
           label: 'Rate Per Unit',
-          value: assetQuantity(record.rate),
+          value: erpQuantity(record.rate),
         ),
         InfoRow(
           icon: Icons.payments_outlined,
           label: 'Total Cost',
-          value: assetQuantity(record.totalCost),
+          value: erpQuantity(record.totalCost),
         ),
         InfoRow(
           icon: Icons.storefront_outlined,
           label: 'Supplier',
-          value: assetOrDash(record.supplierName),
+          value: erpOrDash(record.supplierName),
         ),
       ],
     ),
-    AssetTextCard(
-      title: 'Notes',
-      icon: Icons.notes_rounded,
-      text: record.notes,
-    ),
+    ErpTextCard(title: 'Notes', icon: Icons.notes_rounded, text: record.notes),
   ];
 }

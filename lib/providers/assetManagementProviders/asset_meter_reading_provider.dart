@@ -35,7 +35,7 @@ class AssetMeterReadingListProvider
   Object idOf(MeterReadingRow row) => row.id;
 
   @override
-  Future<AssetPage<MeterReadingRow>> fetchPage({
+  Future<ErpPage<MeterReadingRow>> fetchPage({
     required String companyId,
     required Map<String, String> filters,
     String? search,

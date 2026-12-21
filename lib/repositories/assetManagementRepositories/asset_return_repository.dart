@@ -1,9 +1,9 @@
 import '../../models/assetManagement/asset_return_models.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';
-import 'asset_api_repository.dart';
+import '../common/erp_api_repository.dart';
 
-export 'asset_api_repository.dart';
+export '../common/erp_api_repository.dart';
 
 /// Whose return requests a page shows.
 enum AssetReturnScope {
@@ -30,11 +30,11 @@ enum AssetReturnScope {
       : ApiEndpoints.allAssetReturnUtils;
 }
 
-class AssetReturnRepository extends AssetApiRepository {
+class AssetReturnRepository extends ErpApiRepository {
   AssetReturnRepository({required super.apiService, super.backend});
 
   /// [filters] are the API's own query parameters, such as `status`.
-  Future<AssetPage<AssetReturnRow>> fetchReturns(
+  Future<ErpPage<AssetReturnRow>> fetchReturns(
     AssetReturnScope scope, {
     required String companyId,
     Map<String, String> filters = const {},
@@ -42,7 +42,7 @@ class AssetReturnRepository extends AssetApiRepository {
     int? page,
     int? pageSize,
     CancelToken? cancelToken,
-  }) async => AssetPage.fromJson(
+  }) async => ErpPage.fromJson(
     await getJson(ApiEndpoints.assetReturnList(scope.baseUrl), {
       'company_id': companyId,
       ...filters,

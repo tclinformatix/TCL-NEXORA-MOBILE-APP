@@ -1,31 +1,32 @@
 import '../../models/assetManagement/asset_assignment_models.dart';
-import '../../models/assetManagement/asset_setup_models.dart';
 import '../../models/permission_models.dart';
 import '../../repositories/assetManagementRepositories/asset_assignment_repository.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';
-import 'asset_paged_list_provider.dart';
-import 'asset_pickers.dart';
+import '../common/erp_paged_list_provider.dart';
+import '../common/erp_pickers.dart';
+import '../../models/common/erp_utils_models.dart';
+import 'asset_options.dart';
 
 /// What an assignment's filters and forms choose from.
-class AssetAssignmentOptions extends AssetOptionSource {
+class AssetAssignmentOptions extends ErpOptionSource {
   AssetAssignmentOptions(
     AssetAssignmentRepository repository, {
     super.companyId,
   }) : super(repository, ApiEndpoints.assetAssignmentUtils);
 
   /// Only the assets free to hand out.
-  late final assets = picker<AssetOption>('assets', assetFreeOption);
+  late final assets = picker<ErpOption>('assets', assetFreeOption);
 
-  late final employees = picker<AssetOption>('employees', assetEmployeeOption);
+  late final employees = picker<ErpOption>('employees', erpEmployeeOption);
 
-  late final locations = picker<AssetOption>('locations', assetLocationOption);
+  late final locations = picker<ErpOption>('locations', erpLocationOption);
 
-  late final projects = picker<AssetOption>('projects', assetProjectOption);
+  late final projects = picker<ErpOption>('projects', assetProjectOption);
 }
 
 class AssetAssignmentListProvider
-    extends AssetPagedListProvider<AssetAssignmentRow> {
+    extends ErpPagedListProvider<AssetAssignmentRow> {
   AssetAssignmentListProvider(AssetAssignmentRepository super.repository);
 
   @override
@@ -81,7 +82,7 @@ class AssetAssignmentListProvider
   Object idOf(AssetAssignmentRow row) => row.id;
 
   @override
-  Future<AssetPage<AssetAssignmentRow>> fetchPage({
+  Future<ErpPage<AssetAssignmentRow>> fetchPage({
     required String companyId,
     required Map<String, String> filters,
     String? search,

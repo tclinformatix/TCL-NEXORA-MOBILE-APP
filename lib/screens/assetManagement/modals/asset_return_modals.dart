@@ -3,12 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../../../models/assetManagement/asset_return_models.dart';
 import '../../../providers/assetManagementProviders/asset_return_list_provider.dart';
-import '../../../providers/assetManagementProviders/asset_setup_provider.dart';
+import '../../../providers/common/erp_feature_provider.dart';
 import '../../../repositories/assetManagementRepositories/asset_return_repository.dart';
 import '../../../widgets/filters/debounced_search_controller.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/show_toast_message.dart';
-import '../utils/asset_setup_widgets.dart';
+import '../../../widgets/erp/erp_widgets.dart';
 
 bool _refuse(String problem) {
   CustomToast.showToast(problem, type: ToastType.warning);
@@ -28,7 +28,7 @@ Future<String?> showAssetReturnCreate(
 }) async {
   final repository = context.read<AssetReturnRepository>();
   String? created;
-  await showAssetSheet<void>(
+  await showErpSheet<void>(
     context,
     AssetReturnFormModal(
       repository: repository,
@@ -41,7 +41,7 @@ Future<String?> showAssetReturnCreate(
           return true;
         } catch (e) {
           CustomToast.showToast(
-            assetErrorText(e, 'Failed to send the return request'),
+            erpErrorText(e, 'Failed to send the return request'),
             type: ToastType.error,
           );
           return false;
@@ -157,7 +157,7 @@ class _AssetReturnFormModalState extends State<AssetReturnFormModal> {
       final asset = record != null
           ? '${record.assetName} (${record.assetCode})'
           : target?.label;
-      return AssetFormSheet(
+      return ErpFormSheet(
         icon: record == null
             ? Icons.assignment_return_outlined
             : Icons.edit_rounded,
@@ -173,7 +173,7 @@ class _AssetReturnFormModalState extends State<AssetReturnFormModal> {
               subtitle: const Text('The asset being returned'),
             ),
           if (_choosesAsset) ...[
-            AssetPickerField(
+            ErpPickerField(
               picker: _options.categories,
               search: _categorySearch,
               label: 'Category',
@@ -187,7 +187,7 @@ class _AssetReturnFormModalState extends State<AssetReturnFormModal> {
                 setState(() => _assignmentId = null);
               },
             ),
-            AssetPickerField(
+            ErpPickerField(
               picker: _options.subCategories,
               search: _subCategorySearch,
               label: 'Sub Category',
@@ -204,7 +204,7 @@ class _AssetReturnFormModalState extends State<AssetReturnFormModal> {
                 setState(() => _assignmentId = null);
               },
             ),
-            AssetPickerField(
+            ErpPickerField(
               picker: _options.assignments,
               search: _assignmentSearch,
               label: 'Asset',

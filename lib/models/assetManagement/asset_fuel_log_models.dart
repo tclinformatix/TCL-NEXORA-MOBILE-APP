@@ -1,4 +1,4 @@
-import 'asset_json.dart';
+import '../common/erp_json.dart';
 
 // Fuel put into an asset.
 
@@ -55,18 +55,18 @@ class FuelLogRow {
   });
 
   factory FuelLogRow.fromJson(Map<String, dynamic> json) => FuelLogRow(
-    id: assetText(json['id']),
-    assetId: assetText(json['asset']),
-    assetCode: assetText(json['asset_code']),
-    assetName: assetText(json['asset_name']),
-    fuelDate: assetOptionalText(json['fuel_date']),
-    fuelType: assetText(json['fuel_type']),
-    quantity: assetDouble(json['quantity']),
-    unit: assetText(json['unit']),
-    rate: assetDouble(json['rate_per_unit']),
-    totalCost: assetDouble(json['total_cost']),
-    supplierName: assetOptionalText(json['supplier_name']),
-    slipNo: assetText(json['slip_no']),
+    id: erpText(json['id']),
+    assetId: erpText(json['asset']),
+    assetCode: erpText(json['asset_code']),
+    assetName: erpText(json['asset_name']),
+    fuelDate: erpOptionalText(json['fuel_date']),
+    fuelType: erpText(json['fuel_type']),
+    quantity: erpDouble(json['quantity']),
+    unit: erpText(json['unit']),
+    rate: erpDouble(json['rate_per_unit']),
+    totalCost: erpDouble(json['total_cost']),
+    supplierName: erpOptionalText(json['supplier_name']),
+    slipNo: erpText(json['slip_no']),
     canDelete: json['can_delete'] == true,
   );
 }
@@ -107,20 +107,20 @@ class FuelLogRecord {
   });
 
   factory FuelLogRecord.fromJson(Map<String, dynamic> json) => FuelLogRecord(
-    id: assetText(json['id']),
-    assetId: assetText(json['asset']),
-    assetCode: assetText(json['asset_code']),
-    assetName: assetText(json['asset_name']),
-    fuelDate: assetOptionalText(json['fuel_date']),
-    fuelType: assetText(json['fuel_type']),
-    quantity: assetDouble(json['quantity']),
-    unit: assetText(json['unit']),
-    rate: assetDouble(json['rate_per_unit']),
-    totalCost: assetDouble(json['total_cost']),
-    supplierId: assetOptionalText(json['supplier']),
-    supplierName: assetOptionalText(json['supplier_name']),
-    slipNo: assetText(json['slip_no']),
-    notes: assetText(json['notes']),
+    id: erpText(json['id']),
+    assetId: erpText(json['asset']),
+    assetCode: erpText(json['asset_code']),
+    assetName: erpText(json['asset_name']),
+    fuelDate: erpOptionalText(json['fuel_date']),
+    fuelType: erpText(json['fuel_type']),
+    quantity: erpDouble(json['quantity']),
+    unit: erpText(json['unit']),
+    rate: erpDouble(json['rate_per_unit']),
+    totalCost: erpDouble(json['total_cost']),
+    supplierId: erpOptionalText(json['supplier']),
+    supplierName: erpOptionalText(json['supplier_name']),
+    slipNo: erpText(json['slip_no']),
+    notes: erpText(json['notes']),
     canDelete: json['can_delete'] == true,
   );
 }
@@ -133,7 +133,7 @@ class FuelTotals {
   const FuelTotals({this.all, this.filtered});
 
   factory FuelTotals.fromJson(Map<String, dynamic> json) => FuelTotals(
-    all: assetDouble(json['grand_total_cost']),
-    filtered: assetDouble(json['filtered_total_cost']),
+    all: erpDouble(json['grand_total_cost']),
+    filtered: erpDouble(json['filtered_total_cost']),
   );
 }

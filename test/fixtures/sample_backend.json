@@ -45,6 +45,9 @@
  "DELETE /api/mess-fooding/mess-fooding-debited/{id}/delete/": {},
  "DELETE /api/mess-fooding/mess-fooding-header/{id}/delete/": {},
  "DELETE /api/mess-fooding/mess-fooding/{id}/delete/": {},
+ "DELETE /api/procurement/purchase-order/raised-for-po/{id}/delete/": {
+  "message": "Done"
+ },
  "DELETE /api/project-management/boq-management/boq-header-line-items/{id}/delete-boq-header-line-item/": {
   "message": "Done"
  },
@@ -996,6 +999,181 @@
  "GET /api/mess-fooding/mess-fooding/{id}/history/": {
   "history": [],
   "total_changes": 0
+ },
+ "GET /api/procurement/purchase-order/raised-for-po/fetch/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": [
+   {
+    "id": "5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11",
+    "raise_no": "RFP-0001",
+    "requisition_no": "c3a8e5b0-21d4-47fa-8e6b-9d0f7a1c3e52",
+    "requisition_no_display": "REQ-0042",
+    "requisition_id": "c3a8e5b0-21d4-47fa-8e6b-9d0f7a1c3e52",
+    "project_code": "PRJ-1",
+    "project_name": "Bridge Works",
+    "status": "PENDING",
+    "status_display": "Pending",
+    "remarks": "Urgent for site",
+    "line_items_count": 2,
+    "created_by": "101",
+    "created_by_name": "Rahim Uddin",
+    "created_at": "2026-12-10T09:30:00Z",
+    "last_updated_at": "2026-12-10T09:30:00Z"
+   }
+  ],
+  "statistics": {
+   "total_count": 1,
+   "status_breakdown": {
+    "PENDING": {
+     "label": "Pending",
+     "count": 1
+    }
+   }
+  }
+ },
+ "GET /api/procurement/purchase-order/raised-for-po/get-requisition-raised-for-po-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/purchase-order/raised-for-po/{id}/detail/": {
+  "id": "5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11",
+  "raise_no": "RFP-0001",
+  "requisition_no": "c3a8e5b0-21d4-47fa-8e6b-9d0f7a1c3e52",
+  "requisition_no_display": "REQ-0042",
+  "requisition_id": "c3a8e5b0-21d4-47fa-8e6b-9d0f7a1c3e52",
+  "project_code": "PRJ-1",
+  "project_name": "Bridge Works",
+  "status": "PENDING",
+  "status_display": "Pending",
+  "remarks": "Urgent for site",
+  "line_items_count": 2,
+  "created_by": "101",
+  "created_by_name": "Rahim Uddin",
+  "created_at": "2026-12-10T09:30:00Z",
+  "last_updated_at": "2026-12-10T09:30:00Z",
+  "requisition_info": {
+   "id": "c3a8e5b0-21d4-47fa-8e6b-9d0f7a1c3e52",
+   "requisition_no": "REQ-0042",
+   "project_code": "PRJ-1",
+   "project_name": "Bridge Works",
+   "requisition_status": "APPROVED",
+   "status_display": "Approved",
+   "total_amount": "36000.00",
+   "required_by_date": "2026-12-30",
+   "raised_for_purchase_order": true,
+   "requested_by_name": "Salma Akter"
+  },
+  "line_items": [
+   {
+    "id": "line-1",
+    "line_no": 1,
+    "requisition_item": "item-1",
+    "item_name": "Cement",
+    "item_sku": "SKU-1",
+    "requisition_item_type": "GENERAL_ITEMS",
+    "item_type_display": "General Item",
+    "requisition_quantity": "50",
+    "unit": "unit-1",
+    "unit_name": "Bag",
+    "unit_symbol": "bag",
+    "unit_price": "600",
+    "line_total": "30000",
+    "ordered_quantity": "0.000",
+    "received_quantity": "0.000",
+    "order_status": "NOT_ORDERED",
+    "order_status_display": "Not Ordered",
+    "receive_status": "NOT_RECEIVED",
+    "receive_status_display": "Not Received",
+    "requisition_remarks": "",
+    "specification": "Grade 43"
+   },
+   {
+    "id": "line-2",
+    "line_no": 2,
+    "requisition_item": "item-2",
+    "item_name": "Sand",
+    "item_sku": "SKU-2",
+    "requisition_item_type": "GENERAL_ITEMS",
+    "item_type_display": "General Item",
+    "requisition_quantity": "10",
+    "unit": "unit-1",
+    "unit_name": "Bag",
+    "unit_symbol": "bag",
+    "unit_price": "600",
+    "line_total": "6000",
+    "ordered_quantity": "0.000",
+    "received_quantity": "0.000",
+    "order_status": "NOT_ORDERED",
+    "order_status_display": "Not Ordered",
+    "receive_status": "NOT_RECEIVED",
+    "receive_status_display": "Not Received",
+    "requisition_remarks": "",
+    "specification": ""
+   }
+  ],
+  "created_by_employee_id": "101",
+  "last_updated_by_name": "Karim Mia",
+  "can_edit": true,
+  "can_delete": true,
+  "can_raise_for_rfq": true,
+  "can_create_po": true
+ },
+ "GET /api/procurement/purchase-order/raised-for-po/{id}/status-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/utils/requisition-raised-for-po/utils/": {
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": 1,
+    "company_name": "TCL"
+   }
+  ],
+  "raised_for_po_status": {
+   "PENDING": "Pending",
+   "RFQ": "RFQ In Progress",
+   "PO_CREATED": "PO Created",
+   "PO_APPROVED": "PO Approved",
+   "CANCELLED": "Cancelled"
+  },
+  "requisitions": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "c3a8e5b0-21d4-47fa-8e6b-9d0f7a1c3e52",
+     "requisition_no": "REQ-0042"
+    }
+   ]
+  },
+  "requisition_lines": [
+   {
+    "id": "line-1",
+    "line_no": 1,
+    "requisition_item": "item-1",
+    "item_name": "Cement",
+    "item_sku": "SKU-1",
+    "requisition_item_type": "GENERAL_ITEMS",
+    "item_type_display": "General Item",
+    "requisition_quantity": "50",
+    "unit": "unit-1",
+    "unit_name": "Bag",
+    "unit_symbol": "bag",
+    "unit_price": "600",
+    "line_total": "30000",
+    "ordered_quantity": "0.000",
+    "received_quantity": "0.000",
+    "order_status": "NOT_ORDERED",
+    "order_status_display": "Not Ordered",
+    "receive_status": "NOT_RECEIVED",
+    "receive_status_display": "Not Received",
+    "requisition_remarks": "",
+    "specification": "Grade 43"
+   }
+  ]
  },
  "GET /api/project-management/boq-management/boq-header-line-items/fetch-boq-header-line-items/": {
   "count": 1,
@@ -3382,6 +3560,9 @@
   "description": "x",
   "inherited_field_requirements": [],
   "asset_sub_category_field_requirements": []
+ },
+ "PUT /api/procurement/purchase-order/raised-for-po/{id}/update/": {
+  "message": "Done"
  },
  "PUT /api/project-management/boq-management/boq-header-line-items/{id}/update-boq-header-line-item/": {
   "id": 1,

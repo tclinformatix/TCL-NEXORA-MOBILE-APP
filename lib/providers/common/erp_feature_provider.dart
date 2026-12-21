@@ -1,30 +1,30 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/assetManagement/asset_setup_models.dart';
 import '../../models/permission_models.dart';
 import '../../models/utils_company_model.dart';
-import '../../repositories/assetManagementRepositories/asset_api_repository.dart';
+import '../../repositories/common/erp_api_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
+import '../../models/common/erp_utils_models.dart';
 
 const _networkError =
     'Network error. Please check your connection and try again.';
 
 /// The server's words for [error], else [fallback].
-String assetErrorText(Object error, String fallback) =>
+String erpErrorText(Object error, String fallback) =>
     error is ApiException ? error.message ?? fallback : _networkError;
 
 /// What every asset page shares: its permissions, and saving with a toast
 /// either way. Each is owned by its screen.
-abstract class AssetSetupProvider extends SafeChangeNotifier {
-  final AssetApiRepository repository;
+abstract class ErpFeatureProvider extends SafeChangeNotifier {
+  final ErpApiRepository repository;
 
-  AssetSetupProvider(this.repository);
+  ErpFeatureProvider(this.repository);
 
   bool _disposed = false;
 
@@ -96,7 +96,7 @@ abstract class AssetSetupProvider extends SafeChangeNotifier {
       CustomToast.showToast(done, type: ToastType.success);
       return true;
     } catch (e) {
-      CustomToast.showToast(assetErrorText(e, failed), type: ToastType.error);
+      CustomToast.showToast(erpErrorText(e, failed), type: ToastType.error);
       return false;
     } finally {
       _isSaving = false;
@@ -106,15 +106,15 @@ abstract class AssetSetupProvider extends SafeChangeNotifier {
 }
 
 /// An asset page scoped to one of the user's companies.
-abstract class AssetCompanyProvider extends AssetSetupProvider {
-  AssetCompanyProvider(super.repository);
+abstract class ErpCompanyProvider extends ErpFeatureProvider {
+  ErpCompanyProvider(super.repository);
 
   /// The utils endpoint this page's permission opens.
   String get utilsEndpoint;
 
   DataUiStatus utilsStatus = DataUiStatus.initial;
   String? utilsError;
-  AssetSetupStatic choices = const AssetSetupStatic();
+  ErpStatic choices = const ErpStatic();
   String? companyId;
 
   UtilsCompanyModel? get company =>
@@ -147,7 +147,7 @@ abstract class AssetCompanyProvider extends AssetSetupProvider {
       }
     } catch (e) {
       utilsStatus = DataUiStatus.error;
-      utilsError = assetErrorText(e, 'Failed to load the filters');
+      utilsError = erpErrorText(e, 'Failed to load the filters');
     }
     notifyListeners();
   }

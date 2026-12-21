@@ -1,21 +1,21 @@
 import '../../models/assetManagement/asset_assignment_models.dart';
 import '../../utils/api_endpoints.dart';
-import 'asset_api_repository.dart';
+import '../common/erp_api_repository.dart';
 
-export 'asset_api_repository.dart';
+export '../common/erp_api_repository.dart';
 
-class AssetAssignmentRepository extends AssetApiRepository {
+class AssetAssignmentRepository extends ErpApiRepository {
   AssetAssignmentRepository({required super.apiService, super.backend});
 
   /// [filters] are the API's own query parameters, such as `status`.
-  Future<AssetPage<AssetAssignmentRow>> fetchAssignments({
+  Future<ErpPage<AssetAssignmentRow>> fetchAssignments({
     required String companyId,
     Map<String, String> filters = const {},
     String? search,
     int? page,
     int? pageSize,
     CancelToken? cancelToken,
-  }) async => AssetPage.fromJson(
+  }) async => ErpPage.fromJson(
     await getJson(ApiEndpoints.assetAssignmentList, {
       'company_id': companyId,
       ...filters,

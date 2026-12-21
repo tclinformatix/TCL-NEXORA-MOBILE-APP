@@ -13,8 +13,9 @@ import '../../widgets/cards/info_card.dart';
 import '../../widgets/general/expandable_fab.dart';
 import 'asset_screen.dart';
 import 'modals/asset_assignment_modals.dart';
-import 'utils/asset_record_page.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_record_page.dart';
+import '../../widgets/erp/erp_widgets.dart';
+import 'utils/asset_status_colors.dart';
 
 /// One assignment: the asset, who has it, and for how long.
 class AssetAssignmentDetailsScreen extends StatelessWidget {
@@ -62,7 +63,7 @@ class _DetailsPageState extends State<_DetailsPage> {
   Future<void> _edit(AssetAssignmentRecord record) async {
     final company = await _provider.findCompany();
     if (company == null || !mounted) return;
-    await showAssetSheet<void>(
+    await showErpSheet<void>(
       context,
       AssetAssignmentFormModal(
         repository: _provider.repository,
@@ -74,7 +75,7 @@ class _DetailsPageState extends State<_DetailsPage> {
   }
 
   Future<void> _remove(AssetAssignmentRecord record) async {
-    final confirmed = await confirmAssetAction(
+    final confirmed = await confirmErpAction(
       context,
       title: 'Remove Assignment',
       subtitle:
@@ -88,7 +89,7 @@ class _DetailsPageState extends State<_DetailsPage> {
     if (confirmed && mounted) await _provider.remove();
   }
 
-  void _history(AssetAssignmentRecord record) => showAssetHistory(
+  void _history(AssetAssignmentRecord record) => showErpHistory(
     context,
     repository: _provider.repository,
     endpoint: ApiEndpoints.assetAssignmentHistoryById(record.id),
@@ -103,7 +104,7 @@ class _DetailsPageState extends State<_DetailsPage> {
     final provider = context.watch<AssetAssignmentDetailsProvider>();
     final record = provider.record;
 
-    return AssetRecordPage(
+    return ErpRecordPage(
       fallbackTitle: 'Asset Assignment',
       title: record?.assetName,
       subtitle: record?.assetCode,
@@ -126,7 +127,7 @@ class _DetailsPageState extends State<_DetailsPage> {
   Widget? _fab(
     AssetAssignmentDetailsProvider provider,
     AssetAssignmentRecord record,
-  ) => assetFab([
+  ) => erpFab([
     if (provider.canViewHistory)
       ActionButton(
         icon: Icons.history_rounded,
@@ -155,7 +156,7 @@ class _DetailsPageState extends State<_DetailsPage> {
     AssetAssignmentRecord record,
   ) => [
     InfoCardDetailed(
-      margin: assetCardMargin,
+      margin: erpCardMargin,
       icon: Icons.assignment_ind_outlined,
       color: AppTheme.secondaryColor,
       title: 'Assignment Overview',
@@ -163,7 +164,7 @@ class _DetailsPageState extends State<_DetailsPage> {
         InfoRow(
           icon: Icons.flag_outlined,
           label: 'Status',
-          valueWidget: assetChipValue(
+          valueWidget: erpChipValue(
             record.status,
             assetAllocationColor(record.status),
           ),
@@ -171,32 +172,32 @@ class _DetailsPageState extends State<_DetailsPage> {
         InfoRow(
           icon: Icons.event_available_outlined,
           label: 'Assigned From',
-          value: assetDate(record.assignedFrom),
+          value: erpDate(record.assignedFrom),
         ),
         InfoRow(
           icon: Icons.event_busy_outlined,
           label: 'Assigned Until',
-          value: assetDate(record.assignedTo),
+          value: erpDate(record.assignedTo),
         ),
         InfoRow(
           icon: Icons.place_outlined,
           label: 'Location',
-          value: assetOrDash(record.locationName),
+          value: erpOrDash(record.locationName),
         ),
         InfoRow(
           icon: Icons.work_outline_rounded,
           label: 'Project',
-          value: assetOrDash(record.projectName),
+          value: erpOrDash(record.projectName),
         ),
         InfoRow(
           icon: Icons.verified_outlined,
           label: 'Condition',
-          value: assetOrDash(record.condition),
+          value: erpOrDash(record.condition),
         ),
       ],
     ),
     InfoCardDetailed(
-      margin: assetCardMargin,
+      margin: erpCardMargin,
       icon: Icons.inventory_2_outlined,
       color: Colors.indigo,
       title: 'Asset',
@@ -204,12 +205,12 @@ class _DetailsPageState extends State<_DetailsPage> {
         InfoRow(
           icon: Icons.inventory_2_outlined,
           label: 'Name',
-          value: assetOrDash(record.assetName),
+          value: erpOrDash(record.assetName),
         ),
         InfoRow(
           icon: Icons.qr_code_rounded,
           label: 'Code',
-          value: assetOrDash(record.assetCode),
+          value: erpOrDash(record.assetCode),
         ),
         if (provider.canViewAsset)
           Align(
@@ -223,7 +224,7 @@ class _DetailsPageState extends State<_DetailsPage> {
       ],
     ),
     InfoCardDetailed(
-      margin: assetCardMargin,
+      margin: erpCardMargin,
       icon: Icons.person_outline_rounded,
       color: Colors.teal,
       title: 'Operator',
@@ -231,19 +232,19 @@ class _DetailsPageState extends State<_DetailsPage> {
         InfoRow(
           icon: Icons.person_outline_rounded,
           label: 'Name',
-          value: assetOrDash(record.operatorName),
+          value: erpOrDash(record.operatorName),
         ),
         InfoRow(
           icon: Icons.badge_outlined,
           label: 'Employee ID',
-          value: assetOrDash(record.operatorId),
+          value: erpOrDash(record.operatorId),
         ),
       ],
     ),
     // Only an assignment made for a request has one.
     if (record.requesterName != null)
       InfoCardDetailed(
-        margin: assetCardMargin,
+        margin: erpCardMargin,
         icon: Icons.assignment_outlined,
         color: Colors.orange,
         title: 'Asset Request',
@@ -256,19 +257,15 @@ class _DetailsPageState extends State<_DetailsPage> {
           InfoRow(
             icon: Icons.badge_outlined,
             label: 'Employee ID',
-            value: assetOrDash(record.requesterId),
+            value: erpOrDash(record.requesterId),
           ),
           InfoRow(
             icon: Icons.sell_outlined,
             label: 'Request Type',
-            value: assetOrDash(record.requestType),
+            value: erpOrDash(record.requestType),
           ),
         ],
       ),
-    AssetTextCard(
-      title: 'Notes',
-      icon: Icons.notes_rounded,
-      text: record.notes,
-    ),
+    ErpTextCard(title: 'Notes', icon: Icons.notes_rounded, text: record.notes),
   ];
 }

@@ -12,11 +12,11 @@ import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/filters/debounced_search_controller.dart';
 import '../../widgets/general/expandable_fab.dart';
-import '../requisitionManagement/utils/requisition_widgets.dart'
-    show RequisitionDateField;
 import 'modals/asset_meter_reading_modals.dart';
-import 'utils/asset_paged_list_view.dart';
-import 'utils/asset_setup_widgets.dart';
+import '../../widgets/erp/erp_paged_list_view.dart';
+import '../../widgets/erp/erp_widgets.dart';
+import '../../widgets/erp/erp_date_field.dart';
+import '../../models/assetManagement/asset_choices.dart';
 
 /// Opens a meter reading's own page.
 Future<Object?> openAssetMeterReading(String id) async => AppRoutes
@@ -76,7 +76,7 @@ class _ListPageState extends State<_ListPage> {
   }
 
   Future<void> _delete(MeterReadingRow row) async {
-    final confirmed = await confirmAssetDelete(
+    final confirmed = await confirmErpDelete(
       context,
       title: 'Delete Meter Reading',
       subtitle: 'Delete the reading of ${row.assetName}?',
@@ -84,7 +84,7 @@ class _ListPageState extends State<_ListPage> {
     if (confirmed && mounted) await _provider.delete(row.id);
   }
 
-  void _history(MeterReadingRow row) => showAssetHistory(
+  void _history(MeterReadingRow row) => showErpHistory(
     context,
     repository: _provider.repository,
     endpoint: ApiEndpoints.assetMeterReadingHistoryById(row.id),
@@ -94,7 +94,7 @@ class _ListPageState extends State<_ListPage> {
 
   @override
   Widget build(BuildContext context) =>
-      AssetPagedListView<MeterReadingRow, AssetMeterReadingListProvider>(
+      ErpPagedListView<MeterReadingRow, AssetMeterReadingListProvider>(
         route: AppRoutes.assetMeterReading,
         title: 'Meter Readings',
         searchHint: 'Search by asset code or meter type...',
@@ -114,7 +114,7 @@ class _ListPageState extends State<_ListPage> {
               icon: Icons.history_rounded,
               color: AppTheme.secondaryColor,
               tooltip: 'View All History',
-              onPressed: () => showAllAssetHistory(
+              onPressed: () => showAllErpHistory(
                 context,
                 endpoint: ApiEndpoints.assetMeterReadingModelHistory,
                 model: 'AssetMeterReading',
@@ -135,7 +135,7 @@ class _ListPageState extends State<_ListPage> {
     AssetMeterReadingListProvider provider,
     double width,
   ) => [
-    AssetPickerField(
+    ErpPickerField(
       picker: provider.options.assets,
       search: _assetSearch,
       label: 'Asset',
@@ -147,7 +147,7 @@ class _ListPageState extends State<_ListPage> {
       onChanged: (id) =>
           provider.setFilter(AssetLogListProvider.assetFilter, id),
     ),
-    AssetChoiceField(
+    ErpChoiceField(
       label: 'Meter Type',
       hint: 'All Meter Types',
       icon: Icons.speed_rounded,
@@ -158,13 +158,13 @@ class _ListPageState extends State<_ListPage> {
       onChanged: (v) =>
           provider.setFilter(AssetMeterReadingListProvider.meterTypeFilter, v),
     ),
-    RequisitionDateField(
+    ErpDateField(
       label: 'Date From',
       isDense: true,
       value: provider.filter(AssetLogListProvider.fromFilter),
       onChanged: (v) => provider.setFilter(AssetLogListProvider.fromFilter, v),
     ),
-    RequisitionDateField(
+    ErpDateField(
       label: 'Date To',
       isDense: true,
       value: provider.filter(AssetLogListProvider.toFilter),
@@ -178,20 +178,20 @@ class _ListPageState extends State<_ListPage> {
       : provider.choices.meterTypes;
 
   Widget _card(AssetMeterReadingListProvider provider, MeterReadingRow row) =>
-      AssetCard(
+      ErpCard(
         tag: row.assetCode,
         title: row.assetName,
         onTap: () => _open(row.id),
         status: row.meterType.isEmpty
             ? null
             : (
-                label: assetChoiceLabel(_types(provider), row.meterType),
+                label: erpChoiceLabel(_types(provider), row.meterType),
                 color: AppTheme.secondaryColor,
               ),
         details: [
-          CardDetail('Reading', assetQuantity(row.value)),
+          CardDetail('Reading', erpQuantity(row.value)),
           if (row.readingAt != null)
-            CardDetail('Read At', assetDateTime(row.readingAt)),
+            CardDetail('Read At', erpDateTime(row.readingAt)),
         ],
         actions: [
           if (provider.canViewHistory)

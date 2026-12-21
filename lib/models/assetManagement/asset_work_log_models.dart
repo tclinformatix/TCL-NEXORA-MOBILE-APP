@@ -1,4 +1,4 @@
-import 'asset_json.dart';
+import '../common/erp_json.dart';
 
 // What an asset did in a day.
 
@@ -31,17 +31,17 @@ class WorkLogRow {
   });
 
   factory WorkLogRow.fromJson(Map<String, dynamic> json) => WorkLogRow(
-    id: assetText(json['id']),
-    assetId: assetText(json['asset']),
-    assetCode: assetText(json['asset_code']),
-    assetName: assetText(json['asset_name']),
-    workDate: assetOptionalText(json['work_date']),
-    startTime: assetOptionalText(json['start_time']),
-    endTime: assetOptionalText(json['end_time']),
-    runHours: assetDouble(json['run_hours']),
-    projectName: assetOptionalText(json['project_name']),
-    costCenterName: assetOptionalText(json['cost_center_name']),
-    operatorName: assetOptionalText(json['operator_name']),
+    id: erpText(json['id']),
+    assetId: erpText(json['asset']),
+    assetCode: erpText(json['asset_code']),
+    assetName: erpText(json['asset_name']),
+    workDate: erpOptionalText(json['work_date']),
+    startTime: erpOptionalText(json['start_time']),
+    endTime: erpOptionalText(json['end_time']),
+    runHours: erpDouble(json['run_hours']),
+    projectName: erpOptionalText(json['project_name']),
+    costCenterName: erpOptionalText(json['cost_center_name']),
+    operatorName: erpOptionalText(json['operator_name']),
   );
 }
 
@@ -93,26 +93,26 @@ class WorkLogRecord {
   });
 
   factory WorkLogRecord.fromJson(Map<String, dynamic> json) => WorkLogRecord(
-    id: assetText(json['id']),
-    assetId: assetText(json['asset']),
-    assetCode: assetText(json['asset_code']),
-    assetName: assetText(json['asset_name']),
-    meterReadingId: assetOptionalText(json['asset_meter_reading']),
-    fuelLogId: assetOptionalText(json['asset_fuel_reading']),
-    workDate: assetOptionalText(json['work_date']),
-    startTime: assetOptionalText(json['start_time']),
-    endTime: assetOptionalText(json['end_time']),
-    startMeter: assetDouble(json['start_meter']),
-    endMeter: assetDouble(json['end_meter']),
-    runHours: assetDouble(json['run_hours']),
-    projectId: assetOptionalText(json['project']),
-    projectName: assetOptionalText(json['project_name']),
-    costCenterId: assetOptionalText(json['cost_center']),
-    costCenterName: assetOptionalText(json['cost_center_name']),
-    operatorId: assetOptionalText(json['operator']),
-    operatorName: assetOptionalText(json['operator_name']),
-    description: assetText(json['work_description']),
-    remarks: assetText(json['remarks']),
+    id: erpText(json['id']),
+    assetId: erpText(json['asset']),
+    assetCode: erpText(json['asset_code']),
+    assetName: erpText(json['asset_name']),
+    meterReadingId: erpOptionalText(json['asset_meter_reading']),
+    fuelLogId: erpOptionalText(json['asset_fuel_reading']),
+    workDate: erpOptionalText(json['work_date']),
+    startTime: erpOptionalText(json['start_time']),
+    endTime: erpOptionalText(json['end_time']),
+    startMeter: erpDouble(json['start_meter']),
+    endMeter: erpDouble(json['end_meter']),
+    runHours: erpDouble(json['run_hours']),
+    projectId: erpOptionalText(json['project']),
+    projectName: erpOptionalText(json['project_name']),
+    costCenterId: erpOptionalText(json['cost_center']),
+    costCenterName: erpOptionalText(json['cost_center_name']),
+    operatorId: erpOptionalText(json['operator']),
+    operatorName: erpOptionalText(json['operator_name']),
+    description: erpText(json['work_description']),
+    remarks: erpText(json['remarks']),
   );
 }
 
@@ -125,8 +125,8 @@ class WorkTotals {
   const WorkTotals({this.all, this.filtered});
 
   factory WorkTotals.fromJson(Map<String, dynamic> json) => WorkTotals(
-    all: assetDouble(json['grand_total_run_hours']),
-    filtered: assetDouble(json['filtered_total_run_hours']),
+    all: erpDouble(json['grand_total_run_hours']),
+    filtered: erpDouble(json['filtered_total_run_hours']),
   );
 }
 
