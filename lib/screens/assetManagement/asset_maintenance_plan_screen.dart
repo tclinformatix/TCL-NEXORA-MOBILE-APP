@@ -19,6 +19,7 @@ import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -368,7 +369,7 @@ class _AssetMaintenancePlanScreenState
       BuildContext context,
       AssetMaintenancePlanListItem item,
       AssetMaintenancePlanProvider provider) {
-    showDialog(
+    showAppDialog(
       context: context,
       requestFocus: false,
       builder: (context) => DeleteDialog(

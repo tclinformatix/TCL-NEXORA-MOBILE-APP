@@ -12,6 +12,7 @@ import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/assetManagement/asset_models.dart';
@@ -355,7 +356,7 @@ class _CategoryDetails extends StatelessWidget {
                   iconColor: Theme.of(context).brightness == Brightness.dark ? Colors.grey : Colors.grey.shade700,
                   textColor: Theme.of(context).brightness == Brightness.dark ? Colors.grey : Colors.grey.shade700,
                   onTap: () async {
-                    final payload = await showDialog(
+                    final payload = await showAppDialog(
                       context: context,
                       builder: (context) => _FieldRequirementCreateDialog(
                         assetFieldChoices: provider.utils?.assetFieldChoices ?? {},
@@ -547,7 +548,7 @@ class _AssetFieldRequirementCard extends StatelessWidget {
                 onPressed: () async {
                   String? fieldRequirementKey;
                   String? fieldRequirementValue;
-                  final shouldSave = await showDialog(
+                  final shouldSave = await showAppDialog(
                     context: context,
                     builder: (context) => _FieldRequirementEditDialog(
                       fieldName: fieldRequirement.fieldName,
@@ -618,7 +619,7 @@ class _AssetFieldRequirementCard extends StatelessWidget {
                 ),
                 PopupMenuItem(
                   onTap: () {
-                    showDialog(
+                    showAppDialog(
                         context: context,
                         builder: (context) => DeleteDialog(
                           title: 'Delete Field Requirement',

@@ -16,6 +16,7 @@ import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../routes/app_routes.dart';
@@ -398,7 +399,7 @@ class _AssetDetailsTabState extends State<_AssetDetailsTab> {
 
     String? selectedStatusKey = statusMap.entries.firstWhere((e) => e.key.toString() == existingStatus, orElse: () => statusMap.entries.first).key;
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Change Status'),
@@ -823,7 +824,7 @@ class _MeterReadingsTabState extends State<_MeterReadingsTab> {
   }
 
   void _confirmDelete(BuildContext context, AssetMeterReadingListItem item, AssetDetailsProvider provider) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Delete Meter Reading',
@@ -1102,7 +1103,7 @@ class _FuelLogsTabState extends State<_FuelLogsTab> {
   }
 
   void _confirmDelete(BuildContext context, AssetFuelLogListItem item, AssetDetailsProvider provider) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Delete Fuel Log',
@@ -1376,7 +1377,7 @@ class _WorkLogsTabState extends State<_WorkLogsTab> {
   }
 
   void _confirmDelete(BuildContext context, AssetWorkLogListItem item, AssetDetailsProvider provider) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Delete Work Log',
@@ -1637,7 +1638,7 @@ class _MaintenancePlansTabState extends State<_MaintenancePlansTab> {
   }
 
   void _confirmDelete(BuildContext context, AssetMaintenancePlanListItem item, AssetDetailsProvider provider) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Delete Maintenance Plan',
