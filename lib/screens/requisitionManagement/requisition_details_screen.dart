@@ -22,6 +22,7 @@ import '../../routes/app_routes.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../utils/color_utils.dart';
 import '../../widgets/filters/searchable_dropdown.dart';
@@ -399,7 +400,7 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
                         label: 'Submit Requisition',
                         icon: Icons.send_rounded,
                         color: Colors.green,
-                        onPressed: () => showDialog(
+                        onPressed: () => showAppDialog(
                           context: context,
                           builder: (context) => ActionConfirmationDialog(
                             icon: Icons.check_circle_outline_rounded,
@@ -467,7 +468,7 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
               tooltip: 'Delete Requisition',
               icon: Icons.delete_rounded,
               color: AppTheme.dangerColor,
-              onPressed: () => showDialog(
+              onPressed: () => showAppDialog(
                 context: context,
                 builder: (context) => DeleteDialog(
                   title: 'Delete Requisition',
@@ -696,7 +697,7 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
   _openDeleteModal(BuildContext context, RequisitionLineItemModel item) async {
     final provider = context.read<RequisitionDetailsProvider>();
 
-    await showDialog(
+    await showAppDialog(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Remove Line Item',
