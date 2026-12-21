@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/messFooding/mess_fooding_common_models.dart';
 import '../../models/messFooding/mess_fooding_header_models.dart';
@@ -277,7 +278,7 @@ class _MessFoodingManagementScreenState
       headers: headers,
     );
     if (result == null || !mounted) return;
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (_) =>
           MessFoodingBulkActionResultsDialog(action: action, result: result),
