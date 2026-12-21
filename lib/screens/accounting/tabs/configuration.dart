@@ -9,6 +9,7 @@ import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 import '../../../modals/audit_history_modal.dart';
 import '../../../modals/accounting/accounting_configuration_form_modal.dart';
 import '../../../utils/api_endpoints.dart';
@@ -122,7 +123,7 @@ class _ConfigurationState extends State<Configuration> {
                 children: [
                   if (provider.hasDeletePermission)...[
                     ActionButton(
-                      onPressed: () => showDialog(
+                      onPressed: () => showAppDialog(
                         context: context,
                         builder: (context) => DeleteSettingsDialog(
                           companyName: provider.selectedCompany?.name,

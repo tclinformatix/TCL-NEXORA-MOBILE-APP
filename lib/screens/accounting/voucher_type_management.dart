@@ -19,6 +19,7 @@ import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/no_permission.dart';
@@ -559,7 +560,7 @@ class VoucherListTile extends StatelessWidget {
               items.add(
                 PopupMenuItem(
                   onTap: () {
-                    showDialog(
+                    showAppDialog(
                       context: context,
                       builder: (context) {
                         return DeleteDialog(

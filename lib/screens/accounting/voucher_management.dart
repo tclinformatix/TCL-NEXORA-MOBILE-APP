@@ -13,6 +13,7 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
 import '../../models/accounting/accounting_voucher_management_models.dart';
@@ -1038,7 +1039,7 @@ class VoucherCard extends StatelessWidget {
       ) && voucher.status == 'DRAFT' && !voucher.canBeResubmitted)...[
         PopupMenuItem(
           onTap: () async {
-            await showDialog(
+            await showAppDialog(
                 context: context,
                 builder: (context) {
                   return ActionConfirmationDialog(
@@ -1071,7 +1072,7 @@ class VoucherCard extends StatelessWidget {
           || voucher.status == 'RESUBMITTED'))...[
         PopupMenuItem(
           onTap: () async {
-            await showDialog(
+            await showAppDialog(
               context: context,
               builder: (context) {
                 return DeleteDialog(

@@ -14,6 +14,7 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../../models/permission_models.dart';
@@ -509,7 +510,7 @@ class FiscalYearListTile extends StatelessWidget {
                 items.add(
                   PopupMenuItem(
                     onTap: () {
-                      showDialog(
+                      showAppDialog(
                         context: context,
                         builder: (context) => _DeleteFiscalYearDialog(
                           fiscalYear: fiscalYear,

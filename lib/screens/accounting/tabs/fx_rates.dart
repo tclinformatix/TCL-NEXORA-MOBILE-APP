@@ -8,6 +8,7 @@ import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/accounting/configuration/currency_model.dart';
 import '../../../models/permission_models.dart';
@@ -540,7 +541,7 @@ class FxRateListTile extends StatelessWidget {
             if (provider.hasDeletePermission)...[
               PopupMenuItem(
                 onTap: () {
-                  showDialog(
+                  showAppDialog(
                     context: context,
                     builder: (context) => _DeleteFxRateDialog(
                       fxRate: fxRate,

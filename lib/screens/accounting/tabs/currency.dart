@@ -9,6 +9,7 @@ import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/permission_models.dart';
 import '../../../providers/accounting/accounting_configuration_provider.dart';
@@ -371,7 +372,7 @@ class CurrencyListTile extends StatelessWidget {
             if (provider.hasDeletePermission)...[
               PopupMenuItem(
                 onTap: () {
-                  showDialog(
+                  showAppDialog(
                     context: context,
                     builder: (context) => _DeleteCurrencyDialog(
                       currency: currency,
