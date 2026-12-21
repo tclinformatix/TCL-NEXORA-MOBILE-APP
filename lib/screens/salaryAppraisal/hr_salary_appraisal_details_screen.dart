@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../providers/salaryAppraisalProviders/salary_appraisal_details_providers.dart';
 import '../../providers/salaryAppraisalProviders/salary_appraisal_list_providers.dart';
@@ -82,7 +83,7 @@ class _HrSalaryAppraisalDetailsScreenState
     SalaryAppraisalDetail details,
   ) async {
     var busy = false;
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Employee Promotion and Appraisal',
