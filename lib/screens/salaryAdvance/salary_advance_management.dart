@@ -5,6 +5,7 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/salaryAdvance/salary_advance_management_models.dart';
@@ -296,7 +297,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
 
   void _confirmDelete(BuildContext context, SalaryAdvanceListItemModel item) {
     final provider = context.read<SalaryAdvanceManagementProvider>();
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Delete Salary Advance',

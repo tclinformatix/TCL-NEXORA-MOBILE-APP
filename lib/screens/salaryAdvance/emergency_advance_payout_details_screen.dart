@@ -2,6 +2,7 @@ import 'package:nexora/theme/readable_accent.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/payroll/payroll_disbursement_models.dart'
     show PayrollDisbursementRecord;
@@ -168,7 +169,7 @@ class _EmergencyAdvancePayoutDetailsScreenState
   }
 
   Future<void> _confirmDelete(EmergencyAdvancePayoutDetail details) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Emergency Request',

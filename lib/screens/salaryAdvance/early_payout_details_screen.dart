@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/salaryAdvance/my_early_payout_models.dart';
@@ -24,7 +25,7 @@ import 'utils/salary_advance_utils.dart';
 
 /// Asks before submitting the request for approval. True when confirmed.
 Future<bool> confirmEarlyPayoutSubmit(BuildContext context) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => ActionConfirmationDialog(
       icon: Icons.send_rounded,
@@ -46,7 +47,7 @@ Future<bool> confirmEarlyPayoutDelete(
   BuildContext context,
   MyEarlyPayoutDetailModel details,
 ) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => DeleteDialog(
       title: 'Delete Early Payout Request',
@@ -66,7 +67,7 @@ Future<bool> confirmEarlyPayoutDelete(
 
 /// Asks before marking the request as paid. True when confirmed.
 Future<bool> confirmEarlyPayoutMarkAsPaid(BuildContext context) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => ActionConfirmationDialog(
       icon: Icons.price_check_rounded,

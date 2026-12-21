@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/payroll/payroll_disbursement_models.dart'
     show PayrollDisbursementRecord;
@@ -159,7 +160,7 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
   }
 
   Future<void> _confirmSubmit() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => ActionConfirmationDialog(
         icon: Icons.send_rounded,
@@ -179,7 +180,7 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
   }
 
   Future<void> _confirmDelete(SalaryAdvanceDetailModel details) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Salary Advance',
