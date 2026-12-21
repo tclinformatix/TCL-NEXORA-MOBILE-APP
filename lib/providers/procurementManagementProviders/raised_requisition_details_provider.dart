@@ -5,19 +5,22 @@ import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../common/erp_feature_provider.dart';
+import '../common/erp_record_company.dart';
 
-class RaisedRequisitionDetailsProvider extends ErpFeatureProvider {
+class RaisedRequisitionDetailsProvider extends ErpFeatureProvider
+    with ErpRecordCompany {
   final String id;
 
   RaisedRequisitionDetailsProvider({
     required RaisedRequisitionRepository repository,
     required this.id,
-    this.companyId,
-  }) : super(repository);
+    String? companyId,
+  }) : super(repository) {
+    this.companyId = companyId;
+  }
 
-  /// Whose suppliers a new RFQ picks from. The record does not say, so it comes
-  /// from the page that led here, else it is the user's own.
-  String? companyId;
+  @override
+  String get companyUtilsEndpoint => ApiEndpoints.rfqUtils;
 
   @override
   RaisedRequisitionRepository get repository =>
@@ -68,24 +71,6 @@ class RaisedRequisitionDetailsProvider extends ErpFeatureProvider {
       can(PermissionFeature.requestForQuotation, PermissionAction.create) &&
       (record?.canRaiseForRfq ?? false) &&
       record?.status == RaisedStatus.pending;
-
-  Future<String?> resolveCompany() async {
-    if (companyId != null) return companyId;
-    try {
-      final companies = (await repository.fetchStatic(
-        ApiEndpoints.rfqUtils,
-      )).companies;
-      companyId =
-          (companies
-                      .where((c) => c.referenceId == ownCompanyReference)
-                      .firstOrNull ??
-                  companies.firstOrNull)
-              ?.id;
-    } catch (_) {
-      // The caller says so.
-    }
-    return companyId;
-  }
 
   DataUiStatus status = DataUiStatus.initial;
   String? error;

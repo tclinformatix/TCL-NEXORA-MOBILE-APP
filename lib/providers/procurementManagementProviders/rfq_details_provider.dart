@@ -5,15 +5,21 @@ import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../common/erp_feature_provider.dart';
+import '../common/erp_record_company.dart';
 
-class RfqDetailsProvider extends ErpFeatureProvider {
+class RfqDetailsProvider extends ErpFeatureProvider with ErpRecordCompany {
   final String id;
 
   RfqDetailsProvider({
     required RfqRepository repository,
     required this.id,
-    this.companyId,
-  }) : super(repository);
+    String? companyId,
+  }) : super(repository) {
+    this.companyId = companyId;
+  }
+
+  @override
+  String get companyUtilsEndpoint => ApiEndpoints.rfqUtils;
 
   @override
   RfqRepository get repository => super.repository as RfqRepository;
@@ -35,6 +41,10 @@ class RfqDetailsProvider extends ErpFeatureProvider {
     ),
     PermissionCheckRequest(
       PermissionFeature.requisitionList,
+      PermissionAction.view,
+    ),
+    PermissionCheckRequest(
+      PermissionFeature.supplierQuotation,
       PermissionAction.view,
     ),
   ];
@@ -65,27 +75,8 @@ class RfqDetailsProvider extends ErpFeatureProvider {
       can(PermissionFeature.requisitionList, PermissionAction.view) &&
       (record?.requisitionId.isNotEmpty ?? false);
 
-  /// The company whose suppliers can be picked. The record does not say, so it
-  /// comes from the page that led here, else it is the user's own.
-  String? companyId;
-
-  Future<String?> resolveCompany() async {
-    if (companyId != null) return companyId;
-    try {
-      final companies = (await repository.fetchStatic(
-        ApiEndpoints.rfqUtils,
-      )).companies;
-      companyId =
-          (companies
-                      .where((c) => c.referenceId == ownCompanyReference)
-                      .firstOrNull ??
-                  companies.firstOrNull)
-              ?.id;
-    } catch (_) {
-      // The caller says so.
-    }
-    return companyId;
-  }
+  bool get canOpenQuotations =>
+      can(PermissionFeature.supplierQuotation, PermissionAction.view);
 
   DataUiStatus status = DataUiStatus.initial;
   String? error;

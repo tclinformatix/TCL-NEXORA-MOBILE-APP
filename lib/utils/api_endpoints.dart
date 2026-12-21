@@ -2546,6 +2546,39 @@ class ApiEndpoints {
   static const String rfqCapableVendors =
       '$procurementBaseUrl/utils/rfq/capable-vendors/';
 
+  // Procurement Management: Supplier Quotation
+  static const String supplierQuotationBaseUrl =
+      '$procurementBaseUrl/rfq/supplier-quotations';
+  static const String supplierQuotationList = '$supplierQuotationBaseUrl/fetch/';
+  static String supplierQuotationDetails(String pk) =>
+      '$supplierQuotationBaseUrl/$pk/detail/';
+  static String supplierQuotationUpdate(String pk) =>
+      '$supplierQuotationBaseUrl/$pk/update/';
+  static String supplierQuotationSubmit(String pk) =>
+      '$supplierQuotationBaseUrl/$pk/submit/';
+  static String supplierQuotationCancel(String pk) =>
+      '$supplierQuotationBaseUrl/$pk/cancel/';
+  static String supplierQuotationHistoryById(String pk) =>
+      '$supplierQuotationBaseUrl/$pk/get-supplier-quotation-history/';
+  static const String supplierQuotationHistory =
+      '$supplierQuotationBaseUrl/get-supplier-quotation-model-history/';
+  static const String supplierQuotationLineBaseUrl =
+      '$procurementBaseUrl/rfq/supplier-quotation-line-items';
+  static const String supplierQuotationLineCreate =
+      '$supplierQuotationLineBaseUrl/create/';
+  static String supplierQuotationLineUpdate(String pk) =>
+      '$supplierQuotationLineBaseUrl/$pk/update/';
+  static String supplierQuotationLineDelete(String pk) =>
+      '$supplierQuotationLineBaseUrl/$pk/delete/';
+  static String supplierQuotationLineHistoryById(String pk) =>
+      '$supplierQuotationLineBaseUrl/$pk/get-supplier-quotation-line-item-history/';
+  static const String supplierQuotationLineHistory =
+      '$supplierQuotationLineBaseUrl/get-supplier-quotation-line-item-model-history/';
+  static const String supplierQuotationUtils =
+      '$procurementBaseUrl/utils/supplier-quotation/utils/';
+  static const String supplierQuotationLineUtils =
+      '$procurementBaseUrl/utils/supplier-quotation-line-item/utils/';
+
   // Inventory Management
   static const String inventoryManagementBaseUrl = '/inventory-management';
   static const String utilsWarehousesFetch =

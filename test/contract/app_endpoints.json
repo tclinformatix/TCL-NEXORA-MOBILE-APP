@@ -166,6 +166,11 @@
  },
  {
   "method": "DELETE",
+  "path": "/api/procurement/rfq/supplier-quotation-line-items/11/delete/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
   "path": "/api/project-management/boq-management/boq-header-line-items/9/delete-boq-header-line-item/",
   "backend": "erp"
  },
@@ -1281,6 +1286,36 @@
  },
  {
   "method": "GET",
+  "path": "/api/procurement/rfq/supplier-quotation-line-items/get-supplier-quotation-line-item-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/supplier-quotation-line-items/11/get-supplier-quotation-line-item-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/supplier-quotations/fetch/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/supplier-quotations/get-supplier-quotation-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/supplier-quotations/6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6/detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/supplier-quotations/6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6/get-supplier-quotation-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
   "path": "/api/procurement/utils/requisition-raised-for-po/utils/",
   "backend": "erp"
  },
@@ -1292,6 +1327,16 @@
  {
   "method": "GET",
   "path": "/api/procurement/utils/rfq/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/utils/supplier-quotation-line-item/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/utils/supplier-quotation/utils/",
   "backend": "erp"
  },
  {
@@ -3111,6 +3156,16 @@
  },
  {
   "method": "PATCH",
+  "path": "/api/procurement/rfq/supplier-quotation-line-items/11/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/procurement/rfq/supplier-quotations/6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
   "path": "/api/salary_appraisal/company-salary-appraisal-settings/2/update/",
   "backend": "hrm"
  },
@@ -3857,6 +3912,21 @@
  {
   "method": "POST",
   "path": "/api/procurement/rfq/rfqs/8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815/publish/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/supplier-quotation-line-items/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/supplier-quotations/6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6/cancel/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/supplier-quotations/6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6/submit/",
   "backend": "erp"
  },
  {

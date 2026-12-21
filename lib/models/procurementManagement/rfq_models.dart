@@ -89,11 +89,15 @@ class RfqSupplier {
   final String id;
   final String name;
 
-  const RfqSupplier({required this.id, this.name = ''});
+  /// Their quotation for this RFQ, when one has been opened.
+  final String quotationId;
+
+  const RfqSupplier({required this.id, this.name = '', this.quotationId = ''});
 
   factory RfqSupplier.fromJson(Map<String, dynamic> json) => RfqSupplier(
     id: erpText(json['id']),
     name: erpText(json['supplier_name']),
+    quotationId: erpText(json['supplier_quotation_pk']),
   );
 }
 

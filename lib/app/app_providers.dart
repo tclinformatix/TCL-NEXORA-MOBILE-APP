@@ -272,6 +272,7 @@ import '../repositories/requisitionManagementRepositories/requisition_repository
 import '../repositories/assetManagementRepositories/asset_assignment_repository.dart';
 import '../repositories/procurementManagementRepositories/raised_requisition_repository.dart';
 import '../repositories/procurementManagementRepositories/rfq_repository.dart';
+import '../repositories/procurementManagementRepositories/supplier_quotation_repository.dart';
 import '../repositories/assetManagementRepositories/asset_return_repository.dart';
 import '../repositories/assetManagementRepositories/asset_request_repository.dart';
 import '../providers/pageFinderProviders/page_finder_provider.dart';
@@ -825,6 +826,10 @@ List<SingleChildWidget> appProviders({
   ),
   Provider(
     create: (context) => RfqRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) =>
+        SupplierQuotationRepository(apiService: context.read<ApiService>()),
   ),
   Provider(
     create: (context) =>

@@ -5,6 +5,7 @@ import 'flows/leave_flow.dart';
 import 'flows/payroll_flow.dart';
 import 'flows/raised_requisition_flow.dart';
 import 'flows/rfq_flow.dart';
+import 'flows/supplier_quotation_flow.dart';
 
 /// The app's main journeys on a device or emulator, against the fake server:
 ///
@@ -18,4 +19,5 @@ void main() {
   payrollFlows();
   raisedRequisitionFlows();
   rfqFlows();
+  supplierQuotationFlows();
 }

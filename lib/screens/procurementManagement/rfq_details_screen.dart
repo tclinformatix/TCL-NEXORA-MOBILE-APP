@@ -17,6 +17,7 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'modals/rfq_modals.dart';
+import 'supplier_quotation_screen.dart';
 import 'utils/rfq_widgets.dart';
 
 /// One request for quotation: what was asked, of whom, and the items.
@@ -139,6 +140,12 @@ class _DetailsPageState extends State<_DetailsPage> {
     title: 'Line Item History',
     name: line.itemName,
   );
+
+  Future<void> _openQuotation(String id) async {
+    await openSupplierQuotation(id, companyId: _provider.companyId);
+    // It may have been submitted or cancelled there.
+    if (mounted) await _provider.load();
+  }
 
   void _openRaised(RfqRecord record) =>
       AppRoutes.navigatorKey.currentState?.pushNamed(
@@ -301,7 +308,7 @@ class _DetailsPageState extends State<_DetailsPage> {
       ],
     ),
     _source(provider, record),
-    _suppliers(record),
+    _suppliers(provider, record),
     ErpTextCard(title: 'Notes', icon: Icons.notes_rounded, text: record.notes),
   ];
 
@@ -358,7 +365,28 @@ class _DetailsPageState extends State<_DetailsPage> {
     );
   }
 
-  Widget _suppliers(RfqRecord record) => InfoCardDetailed(
+  /// A supplier with a quotation leads to it.
+  Widget _supplier(RfqDetailsProvider provider, RfqSupplier supplier) {
+    if (supplier.quotationId.isEmpty || !provider.canOpenQuotations) {
+      return GenericChip(label: supplier.name, color: Colors.teal);
+    }
+    void open() => _openQuotation(supplier.quotationId);
+    return InkWell(
+      onTap: open,
+      borderRadius: BorderRadius.circular(12),
+      child: GenericChipWithAction(
+        label: supplier.name,
+        color: Colors.teal,
+        actionIcon: Icons.open_in_new_rounded,
+        action: open,
+      ),
+    );
+  }
+
+  Widget _suppliers(
+    RfqDetailsProvider provider,
+    RfqRecord record,
+  ) => InfoCardDetailed(
     margin: erpCardMargin,
     icon: Icons.storefront_outlined,
     color: Colors.teal,
@@ -380,7 +408,7 @@ class _DetailsPageState extends State<_DetailsPage> {
               runSpacing: 6,
               children: [
                 for (final supplier in record.suppliers)
-                  GenericChip(label: supplier.name, color: Colors.teal),
+                  _supplier(provider, supplier),
               ],
             ),
           ),

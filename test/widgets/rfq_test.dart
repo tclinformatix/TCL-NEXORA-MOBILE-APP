@@ -483,6 +483,20 @@ void main() {
       );
     });
 
+    testWidgets('leads to a supplier\'s quotation', (tester) async {
+      await openRaisedPage(tester, FakeRfqApi(), _details);
+
+      await tap(tester, find.text('Acme Traders'));
+
+      expect(
+        find.text(
+          'opened ${AppRoutes.supplierQuotationDetails} '
+          '(companyId: $ownCompanyId, id: sq-1)',
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('publishes a draft once confirmed', (tester) async {
       final api = FakeRfqApi();
       await openRaisedPage(tester, api, _details);

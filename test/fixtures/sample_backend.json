@@ -48,6 +48,9 @@
  "DELETE /api/procurement/purchase-order/raised-for-po/{id}/delete/": {
   "message": "Done"
  },
+ "DELETE /api/procurement/rfq/supplier-quotation-line-items/{id}/delete/": {
+  "message": "Done"
+ },
  "DELETE /api/project-management/boq-management/boq-header-line-items/{id}/delete-boq-header-line-item/": {
   "message": "Done"
  },
@@ -1243,6 +1246,147 @@
   "history": [],
   "total_changes": 0
  },
+ "GET /api/procurement/rfq/supplier-quotation-line-items/get-supplier-quotation-line-item-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/rfq/supplier-quotation-line-items/{id}/get-supplier-quotation-line-item-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/rfq/supplier-quotations/fetch/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": [
+   {
+    "id": "6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6",
+    "quotation_no": "PRJ-1-SQ-261212-1",
+    "rfq": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+    "rfq_no": "PRJ-1-RFQ-261210-1",
+    "supplier": "sup-acme",
+    "supplier_name": "Acme Traders",
+    "supplier_code": "SUP-1",
+    "quotation_status": "VIEWED",
+    "status_display": "Viewed",
+    "subtotal": "26050.000",
+    "value_added_tax_amount": "1250.000",
+    "advance_income_tax_amount": "500.000",
+    "discount_amount": "100.000",
+    "grand_total": "26700.000",
+    "quotation_date": null,
+    "validity_date": null,
+    "proposed_delivery_date": null,
+    "line_items_count": 2,
+    "submitted_at": null,
+    "submitted_by": null,
+    "submitted_by_name": null,
+    "created_by": "101",
+    "created_by_name": "Rahim Uddin",
+    "created_at": "2026-12-12T09:30:00Z",
+    "last_updated_at": "2026-12-12T09:30:00Z"
+   }
+  ]
+ },
+ "GET /api/procurement/rfq/supplier-quotations/get-supplier-quotation-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/rfq/supplier-quotations/{id}/detail/": {
+  "data": {
+   "id": "6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6",
+   "quotation_no": "PRJ-1-SQ-261212-1",
+   "rfq": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+   "rfq_no": "PRJ-1-RFQ-261210-1",
+   "supplier": "sup-acme",
+   "supplier_name": "Acme Traders",
+   "supplier_code": "SUP-1",
+   "quotation_status": "VIEWED",
+   "status_display": "Viewed",
+   "subtotal": "26050.000",
+   "value_added_tax_amount": "1250.000",
+   "advance_income_tax_amount": "500.000",
+   "discount_amount": "100.000",
+   "grand_total": "26700.000",
+   "quotation_date": "2026-12-11",
+   "validity_date": "2099-01-31",
+   "proposed_delivery_date": "2099-01-15",
+   "line_items_count": 2,
+   "submitted_at": null,
+   "submitted_by": null,
+   "submitted_by_name": null,
+   "created_by": "101",
+   "created_by_name": "Rahim Uddin",
+   "created_at": "2026-12-12T09:30:00Z",
+   "last_updated_at": "2026-12-12T09:30:00Z",
+   "exchange_rate": "1.0000",
+   "quotation_currency": 1,
+   "quotation_currency_code": "BDT",
+   "delivery_terms": "Delivered to site",
+   "payment_terms": "30 days",
+   "value_added_tax_percentage": "0.000",
+   "advance_income_tax_percentage": "0.000",
+   "terms_and_conditions_id": null,
+   "notes": "Prices hold for a month",
+   "last_updated_by": null,
+   "last_updated_by_name": null,
+   "line_items": [
+    {
+     "id": 11,
+     "supplier_quotation": "6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6",
+     "line_no": 1,
+     "rfq_line_item": 1,
+     "rfq_line_item_line_no": 1,
+     "tagged_requisition_line": "line-1",
+     "tagged_po_line": null,
+     "item_id": "item-1",
+     "item_name": "Cement",
+     "item_sku": "SKU-1",
+     "quoted_quantity": "50.000",
+     "quoted_unit": "bag",
+     "unit_price": "500.000",
+     "line_sub_total": 25000.0,
+     "value_added_tax_percentage": "5.000",
+     "value_added_tax_amount": "1250.000",
+     "advance_income_tax_percentage": "2.000",
+     "advance_income_tax_amount": "500.000",
+     "discount_amount": "100.000",
+     "line_total": "25650.000",
+     "notes": "Delivered price"
+    },
+    {
+     "id": 12,
+     "supplier_quotation": "6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6",
+     "line_no": 2,
+     "rfq_line_item": 2,
+     "rfq_line_item_line_no": 2,
+     "tagged_requisition_line": "line-2",
+     "tagged_po_line": null,
+     "item_id": "item-2",
+     "item_name": "Sand",
+     "item_sku": "SKU-2",
+     "quoted_quantity": "10.500",
+     "quoted_unit": "bag",
+     "unit_price": "100.000",
+     "line_sub_total": 1050.0,
+     "value_added_tax_percentage": "0.000",
+     "value_added_tax_amount": "0.000",
+     "advance_income_tax_percentage": "0.000",
+     "advance_income_tax_amount": "0.000",
+     "discount_amount": "0.000",
+     "line_total": "1050.000",
+     "notes": ""
+    }
+   ],
+   "can_submit": true,
+   "can_cancel": false,
+   "can_edit": true
+  }
+ },
+ "GET /api/procurement/rfq/supplier-quotations/{id}/get-supplier-quotation-history/": {
+  "history": [],
+  "total_changes": 0
+ },
  "GET /api/procurement/utils/requisition-raised-for-po/utils/": {
   "companies": [
    {
@@ -1399,6 +1543,59 @@
     {
      "id": 5,
      "title": "Standard supply terms"
+    }
+   ]
+  }
+ },
+ "GET /api/procurement/utils/supplier-quotation-line-item/utils/": {
+  "rfq_lines": [
+   {
+    "id": "3",
+    "rfq": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+    "line_no": 1,
+    "tagged_requisition_line": "line-1",
+    "tagged_po_line": null,
+    "source_type": "REQUISITION",
+    "item_id": "item-1",
+    "item_name": "Rod",
+    "item_sku": "SKU-1",
+    "quantity": "50.000",
+    "source_quantity": "50.000",
+    "description": "Grade 43"
+   }
+  ]
+ },
+ "GET /api/procurement/utils/supplier-quotation/utils/": {
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": 1,
+    "company_name": "TCL"
+   }
+  ],
+  "status": {
+   "PENDING": "Pending",
+   "VIEWED": "Viewed",
+   "SUBMITTED": "Submitted",
+   "CANCELLED": "Cancelled"
+  },
+  "suppliers": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "sup-acme",
+     "supplier_name": "Acme Traders"
+    }
+   ]
+  },
+  "rfqs": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+     "rfq_no": "PRJ-1-RFQ-261210-1"
     }
    ]
   }
@@ -2812,6 +3009,12 @@
  "PATCH /api/procurement/rfq/rfqs/{id}/update/": {
   "message": "Done"
  },
+ "PATCH /api/procurement/rfq/supplier-quotation-line-items/{id}/update/": {
+  "message": "Done"
+ },
+ "PATCH /api/procurement/rfq/supplier-quotations/{id}/update/": {
+  "message": "Done"
+ },
  "PATCH /api/salary_appraisal/company-salary-appraisal-settings/{id}/update/": {},
  "PATCH /api/salary_appraisal/company-salary-appraisal/{id}/approve/": {},
  "PATCH /api/salary_appraisal/company-salary-appraisal/{id}/reject/": {},
@@ -3248,6 +3451,15 @@
   "message": "Done"
  },
  "POST /api/procurement/rfq/rfqs/{id}/publish/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/rfq/supplier-quotation-line-items/create/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/rfq/supplier-quotations/{id}/cancel/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/rfq/supplier-quotations/{id}/submit/": {
   "message": "Done"
  },
  "POST /api/project-management/boq-management/boq-header-line-items/create-boq-header-line-item/": {

@@ -5,6 +5,7 @@ import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/repositories/procurementManagementRepositories/raised_requisition_repository.dart';
 import 'package:nexora/repositories/procurementManagementRepositories/rfq_repository.dart'
     show RfqRepository;
+import 'package:nexora/repositories/procurementManagementRepositories/supplier_quotation_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/services/api_service.dart';
 import 'package:nexora/theme/app_theme.dart';
@@ -216,6 +217,7 @@ Future<void> openRaisedPage(
         Provider<ApiService>.value(value: api),
         Provider(create: (_) => RaisedRequisitionRepository(apiService: api)),
         Provider(create: (_) => RfqRepository(apiService: api)),
+        Provider(create: (_) => SupplierQuotationRepository(apiService: api)),
       ],
       child: ToastificationWrapper(
         child: MaterialApp(

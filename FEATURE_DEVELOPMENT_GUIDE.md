@@ -2086,10 +2086,10 @@ A summary of a list goes in a **modal opened by an app-bar icon** (`appBarAction
 
 Started 2026-12-20 against ERP-API `sakib2186_utils_refactor` (contract) and the web's
 `procurement-management/` pages on HRM-SITE's branch of the same name (behaviour, and the ERP repo's
-`.documentation/procurement/frontend/` notes). **Raised Requisitions For Purchase** and **Request For
-Quotation** are built. The rest of procure-to-pay, in the web's order: Supplier Quotation, Comparative
-Statement, Purchase Order, then Terms & Conditions, Procurement Accounting Config, Vendor Bill, Vendor
-Adjustment. The web's inventory pages are migrated too, and the app has none of them.
+`.documentation/procurement/frontend/` notes). **Raised Requisitions For Purchase**, **Request For
+Quotation** and **Supplier Quotation** are built. The rest of procure-to-pay, in the web's order:
+Comparative Statement, Purchase Order, then Terms & Conditions, Procurement Accounting Config, Vendor Bill,
+Vendor Adjustment. The web's inventory pages are migrated too, and the app has none of them.
 
 #### Raised Requisitions For Purchase
 
@@ -2152,8 +2152,9 @@ Adjustment. The web's inventory pages are migrated too, and the app has none of 
 - A draft edits its suppliers, deadline, delivery location and notes (and, for a purchase order, the terms and item
   date), and each line's quantity and description. Saving asks first (`ErpFormSheet.confirmSaveOf`, before the form is
   checked, the web's order), as does the raise's remarks edit. Publish and Cancel are confirmed.
-- Supplier quotations are only counted ("1 of 2"); the web links each supplier to its quotation, whose pages are the
-  next feature. The web's purchase order page also has Raise RFQ (`can_raise_for_rfq`): add it with that page.
+- Each supplier with a quotation leads to it (`supplier_quotation_pk`, `supplier-quotation:view`), and the page
+  counts those submitted ("1 of 2"). The web's purchase order page also has Raise RFQ (`can_raise_for_rfq`) and
+  links to quotations: add both with that page.
 
 ##### Waiting on fixes (review the ERP and web commits, then sync)
 
@@ -2174,6 +2175,51 @@ None of these has handling on the web beyond showing what the server says, and t
   `openRaisedPage`), `test/repositories/procurement/rfq_repository_test.dart`,
   `test/providers/world/rfq_providers_test.dart`, `integration_test/flows/rfq_flow.dart`, and the shared lists as
   above. Not exercised against a live backend.
+
+#### Supplier Quotation
+
+- Route `/procurement-management/supplier-quotation`; permission feature `supplier-quotation` (`view`, `update`,
+  `submit`, `cancel`, `audit-view`, `audit-view-model`). Statuses `PENDING` → `VIEWED` → `SUBMITTED` / `CANCELLED`.
+- **None is created here:** the server makes one for each supplier of an RFQ. Reading a `PENDING` one marks it
+  `VIEWED`, so the list is read again on coming back.
+- Endpoints `procurement/rfq/supplier-quotations/…` and `procurement/rfq/supplier-quotation-line-items/…`; utils
+  `procurement/utils/supplier-quotation/utils/` (`suppliers`, `rfqs`; static `companies`, `status`) and
+  `procurement/utils/supplier-quotation-line-item/utils/` (`rfq_lines` + `rfq_id` + `supplier_quotation_id`: the items
+  with no price yet). The detail answer is wrapped in `data`.
+- **The flow is the web's** (same commits as the RFQ above). List filters: status, RFQ, supplier, created from / until.
+- The details page has **Overview** (overview, taxes & discount, record and notes cards; history / edit / submit /
+  cancel FAB) and **Line Items** (one `ErpCard` per item, totals in a card after them; history / add FAB).
+- While `PENDING` or `VIEWED`: VAT %, AIT % and discount on the whole quotation (asks before saving), and each item's
+  unit price, VAT %, AIT %, discount and notes (add, edit, delete). As on the web, `update` shows all of these.
+- **Submit** shows on the server's `can_submit`; it refuses until the RFQ is published and every item is priced, and
+  its message is what the user sees. **Cancel** shows on `can_cancel`.
+- A line's total is quantity × price + VAT − AIT − discount, both rates on quantity × price, which is what the server
+  stores. The web's two previews differ from it (one adds AIT, the other takes it on price + VAT); the app's preview
+  (`QuotationPrices.total`) does not copy them.
+- `ErpRecordCompany` (`providers/common/`) finds the company a record's forms pick from; the raise and RFQ pages use
+  it too.
+
+##### Waiting on fixes (review the ERP and web commits, then sync)
+
+The web shows what the server says and nothing more, and so does the app.
+
+- **`can_cancel` is backwards:** it is true only for a quotation already cancelled. So an open one offers no Cancel,
+  and a cancelled one offers it and is refused ("Quotation is already cancelled.").
+- **The header discount is not saved:** `update/` takes `discount` into `grand_total` but leaves `discount_amount`, so
+  the page goes on showing the old figure. Changing any item afterwards recomputes the totals from the items, dropping
+  the header's VAT, AIT and discount from them.
+- **Quotations for a purchase order's RFQ** are filtered out with their RFQ (see above): not listed, and their items
+  cannot be priced.
+- **Permissions differ:** adding and deleting an item need `create` and `delete` on the server, while both web and app
+  show them on `update`.
+- **No company check** on `update/`, `submit/`, `cancel/` and the line item `update/` and `delete/`: they fetch by id
+  alone, so a user with the permission can change another company's quotation. A backend matter; nothing to do here.
+
+- Tests: `test/widgets/supplier_quotation_test.dart` with `test/helpers/supplier_quotation_fixtures.dart`
+  (`FakeQuotationApi`), `test/repositories/procurement/supplier_quotation_repository_test.dart`,
+  `test/providers/world/supplier_quotation_providers_test.dart`,
+  `integration_test/flows/supplier_quotation_flow.dart`, and the shared lists as above. Not exercised against a live
+  backend.
 
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 

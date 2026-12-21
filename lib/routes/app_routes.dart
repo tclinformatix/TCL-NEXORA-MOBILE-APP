@@ -6,6 +6,7 @@ import 'package:nexora/screens/assetManagement/asset_class_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_assignment_details_screen.dart';
 import 'package:nexora/screens/procurementManagement/raised_requisition_details_screen.dart';
 import 'package:nexora/screens/procurementManagement/rfq_details_screen.dart';
+import 'package:nexora/screens/procurementManagement/supplier_quotation_details_screen.dart';
 import 'erp_record_args.dart';
 import 'package:nexora/screens/assetManagement/asset_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_meter_reading_details_screen.dart';
@@ -517,6 +518,10 @@ class AppRoutes {
       '/procurement-management/request-for-quotation';
   static const String rfqDetails =
       '/procurement-management/request-for-quotation/details';
+  static const String supplierQuotations =
+      '/procurement-management/supplier-quotation';
+  static const String supplierQuotationDetails =
+      '/procurement-management/supplier-quotation/details';
   static const String assetAssignments = '/asset-management/asset-assignment';
   static const String assetAssignmentDetails =
       '/asset-management/asset-assignment/details';
@@ -1016,6 +1021,12 @@ class AppRoutes {
         ModalRoute.of(context)?.settings.arguments,
       );
       return RfqDetailsScreen(id: id, companyId: companyId);
+    },
+    supplierQuotationDetails: (context) {
+      final (:id, :companyId) = erpRecordArgs(
+        ModalRoute.of(context)?.settings.arguments,
+      );
+      return SupplierQuotationDetailsScreen(id: id, companyId: companyId);
     },
     assetMeterReadingDetails: (context) => AssetMeterReadingDetailsScreen(
       id: '${ModalRoute.of(context)?.settings.arguments}',
