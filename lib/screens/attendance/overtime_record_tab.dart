@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/attendance/overtime_models.dart';
 import '../../models/permission_models.dart';
@@ -253,7 +254,7 @@ class _OvertimeRecordTabState extends State<OvertimeRecordTab> {
 
   void _confirmDelete(BuildContext context, OvertimeRecordListItemModel item) {
     final provider = context.read<OvertimeRecordProvider>();
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Delete Overtime Record',

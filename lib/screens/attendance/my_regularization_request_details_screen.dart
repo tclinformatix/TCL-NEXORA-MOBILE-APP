@@ -4,6 +4,7 @@ import 'package:nexora/utils/input_formatting.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/attendance/employee_regularization_models.dart';
 import '../../models/attendance/my_regularization_request_models.dart';
@@ -115,7 +116,7 @@ class _MyRegularizationRequestDetailsScreenState
   }
 
   Future<void> _confirmSubmit(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (_) => ActionConfirmationDialog(
         icon: Icons.send_rounded,
@@ -137,7 +138,7 @@ class _MyRegularizationRequestDetailsScreenState
   }
 
   Future<void> _confirmDelete(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (_) => DeleteDialog(
         title: 'Delete Regularization Request',

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/attendance/overtime_models.dart';
 import '../../models/permission_models.dart';
@@ -86,7 +87,7 @@ class _OvertimeRecordDetailsScreenState
   }
 
   void _confirmDelete(BuildContext context, OvertimeRecordDetailModel details) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Overtime Record',
@@ -144,7 +145,7 @@ class _OvertimeRecordDetailsScreenState
 
   void _confirmApproveOrReject(BuildContext context, {required bool approve}) {
     _remarksController.clear();
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => ActionConfirmationDialog(
         icon: approve

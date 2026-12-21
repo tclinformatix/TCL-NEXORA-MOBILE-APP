@@ -5,6 +5,7 @@ import 'package:nexora/widgets/general/chips.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/attendance/attendance_settings_models.dart';
 import '../../models/permission_models.dart';
@@ -128,7 +129,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     BuildContext context,
     AttendanceSettingsProvider provider,
   ) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Delete Attendance Settings',
@@ -180,7 +181,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     BuildContext context,
     LocationPunchWindowRow row,
   ) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Remove Location Override',

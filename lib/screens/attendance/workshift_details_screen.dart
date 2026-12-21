@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/attendance/workshifts_models.dart';
@@ -203,7 +204,7 @@ class _WorkshiftDetailsTabState extends State<_WorkshiftDetailsTab> {
   }
 
   void _confirmDelete(BuildContext context, WorkshiftDetailModel details) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Workshift',

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/attendance/holiday_models.dart';
 import '../../models/permission_models.dart';
@@ -284,7 +285,7 @@ class _CompanyHolidayTabState extends State<CompanyHolidayTab> {
     CompanyHolidayProvider provider,
     CompanyHolidayListItemModel item,
   ) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Company Holiday',
@@ -678,7 +679,7 @@ class _EmployeeSpecificHolidayTabState
 
   void _delete(EmployeeSpecificHolidayModel item) {
     final provider = context.read<EmployeeSpecificHolidayProvider>();
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Employee Holiday',

@@ -5,6 +5,7 @@ import 'package:nexora/screens/attendance/widgets/misc_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/attendance/manual_attendance_models.dart';
 import '../../models/permission_models.dart';
@@ -263,7 +264,7 @@ class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
     BuildContext context,
     ManualAttendanceProvider provider,
   ) {
-    showDialog<void>(
+    showAppDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Bulk Operations'),

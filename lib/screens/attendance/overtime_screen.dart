@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/attendance/overtime_models.dart';
 import '../../models/permission_models.dart';
@@ -300,7 +301,7 @@ class _OvertimeTypeTabState extends State<OvertimeTypeTab> {
 
   void _confirmDelete(BuildContext context, OvertimeTypeListItemModel item) {
     final provider = context.read<OvertimeTypeProvider>();
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Delete Overtime Type',

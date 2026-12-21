@@ -5,6 +5,7 @@ import 'package:nexora/screens/attendance/widgets/misc_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/attendance/attendance_records_models.dart';
 import '../../models/permission_models.dart';
@@ -663,7 +664,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     BuildContext context,
     AttendanceIngestHealthCompanyModel company,
   ) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
         icon: Icon(
