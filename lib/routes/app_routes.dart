@@ -5,6 +5,8 @@ import 'package:nexora/repositories/assetManagementRepositories/asset_setup_repo
 import 'package:nexora/screens/assetManagement/asset_class_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_assignment_details_screen.dart';
 import 'package:nexora/screens/procurementManagement/raised_requisition_details_screen.dart';
+import 'package:nexora/screens/procurementManagement/rfq_details_screen.dart';
+import 'erp_record_args.dart';
 import 'package:nexora/screens/assetManagement/asset_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_meter_reading_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_fuel_log_details_screen.dart';
@@ -511,6 +513,10 @@ class AppRoutes {
       '/procurement-management/raised-requisitions-for-purchase';
   static const String raisedRequisitionDetails =
       '/procurement-management/raised-requisitions-for-purchase/details';
+  static const String requestForQuotations =
+      '/procurement-management/request-for-quotation';
+  static const String rfqDetails =
+      '/procurement-management/request-for-quotation/details';
   static const String assetAssignments = '/asset-management/asset-assignment';
   static const String assetAssignmentDetails =
       '/asset-management/asset-assignment/details';
@@ -999,9 +1005,18 @@ class AppRoutes {
     assetAssignmentDetails: (context) => AssetAssignmentDetailsScreen(
       id: '${ModalRoute.of(context)?.settings.arguments}',
     ),
-    raisedRequisitionDetails: (context) => RaisedRequisitionDetailsScreen(
-      id: '${ModalRoute.of(context)?.settings.arguments}',
-    ),
+    raisedRequisitionDetails: (context) {
+      final (:id, :companyId) = erpRecordArgs(
+        ModalRoute.of(context)?.settings.arguments,
+      );
+      return RaisedRequisitionDetailsScreen(id: id, companyId: companyId);
+    },
+    rfqDetails: (context) {
+      final (:id, :companyId) = erpRecordArgs(
+        ModalRoute.of(context)?.settings.arguments,
+      );
+      return RfqDetailsScreen(id: id, companyId: companyId);
+    },
     assetMeterReadingDetails: (context) => AssetMeterReadingDetailsScreen(
       id: '${ModalRoute.of(context)?.settings.arguments}',
     ),

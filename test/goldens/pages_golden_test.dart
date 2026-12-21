@@ -67,6 +67,8 @@ const _pages = [
   AppRoutes.requisitionList,
   AppRoutes.raisedRequisitions,
   AppRoutes.raisedRequisitionDetails,
+  AppRoutes.requestForQuotations,
+  AppRoutes.rfqDetails,
   AppRoutes.employeeEncashmentManagement,
   AppRoutes.settings,
 ];

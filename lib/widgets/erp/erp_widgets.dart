@@ -41,6 +41,13 @@ class ErpFormSheet extends StatefulWidget {
   final List<Widget> children;
   final Future<bool> Function() onSubmit;
 
+  /// Off while the form is not yet far enough along to be sent.
+  final bool showSubmit;
+
+  /// Set on a form that changes a record ("RFQ"): the user is asked before it
+  /// is checked and sent, as on the web.
+  final String? confirmSaveOf;
+
   const ErpFormSheet({
     super.key,
     required this.icon,
@@ -48,6 +55,8 @@ class ErpFormSheet extends StatefulWidget {
     required this.submitLabel,
     required this.children,
     required this.onSubmit,
+    this.showSubmit = true,
+    this.confirmSaveOf,
   });
 
   @override
@@ -58,6 +67,9 @@ class _AssetFormSheetState extends State<ErpFormSheet> {
   bool _saving = false;
 
   Future<void> _submit() async {
+    final record = widget.confirmSaveOf;
+    if (record != null && !await confirmErpSave(context, record)) return;
+    if (!mounted) return;
     setState(() => _saving = true);
     final saved = await widget.onSubmit();
     if (!mounted) return;
@@ -89,16 +101,17 @@ class _AssetFormSheetState extends State<ErpFormSheet> {
                 child,
                 const SizedBox(height: 12),
               ],
-              ElevatedButton(
-                onPressed: _saving ? null : _submit,
-                child: _saving
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(widget.submitLabel),
-              ),
+              if (widget.showSubmit)
+                ElevatedButton(
+                  onPressed: _saving ? null : _submit,
+                  child: _saving
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(widget.submitLabel),
+                ),
             ],
           ),
         ],
@@ -516,6 +529,17 @@ Future<bool> confirmErpAction(
       ),
     ) ??
     false;
+
+/// Asks before saving changes to a record, as the web's details pages do.
+Future<bool> confirmErpSave(BuildContext context, String record) =>
+    confirmErpAction(
+      context,
+      title: 'Save Changes',
+      subtitle: 'Are you sure you want to save changes to this $record?',
+      confirmLabel: 'Save',
+      icon: Icons.save_outlined,
+      color: AppTheme.primaryColor,
+    );
 
 // ── Formatting ──────────────────────────────────────────────────────────────
 

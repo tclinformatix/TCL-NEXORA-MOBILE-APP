@@ -14,7 +14,10 @@ import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/erp/erp_record_page.dart';
 import '../../widgets/erp/erp_tabbed_record_page.dart';
 import '../../widgets/erp/erp_widgets.dart';
+import '../../widgets/general/show_toast_message.dart';
 import 'modals/raised_requisition_modals.dart';
+import 'modals/rfq_modals.dart';
+import 'rfq_screen.dart';
 import 'utils/raised_requisition_widgets.dart';
 
 /// One raised requisition: where it stands, the requisition it came from and
@@ -22,13 +25,21 @@ import 'utils/raised_requisition_widgets.dart';
 class RaisedRequisitionDetailsScreen extends StatelessWidget {
   final String id;
 
-  const RaisedRequisitionDetailsScreen({super.key, required this.id});
+  /// Whose suppliers a new RFQ picks from; null for the user's own company.
+  final String? companyId;
+
+  const RaisedRequisitionDetailsScreen({
+    super.key,
+    required this.id,
+    this.companyId,
+  });
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
     create: (context) => RaisedRequisitionDetailsProvider(
       repository: context.read<RaisedRequisitionRepository>(),
       id: id,
+      companyId: companyId,
     ),
     child: const _DetailsPage(),
   );
@@ -78,6 +89,28 @@ class _DetailsPageState extends State<_DetailsPage> {
     );
     if (!confirmed || !mounted) return;
     if (await _provider.delete()) _back();
+  }
+
+  Future<void> _raiseRfq(RaisedRequisitionRecord record) async {
+    final company = await _provider.resolveCompany();
+    if (!mounted) return;
+    if (company == null) {
+      CustomToast.showToast(
+        'Could not load your company. Please try again.',
+        type: ToastType.error,
+      );
+      return;
+    }
+    final raised = await showRaiseRfq(
+      context,
+      companyId: company,
+      raisedId: record.id,
+      raiseNo: record.raiseNo,
+    );
+    if (raised == null || !mounted) return;
+    if (raised.id.isNotEmpty) await openRfq(raised.id, companyId: company);
+    // The raise is now on an RFQ.
+    if (mounted) await _provider.load();
   }
 
   void _history(RaisedRequisitionRecord record) => showErpHistory(
@@ -166,6 +199,13 @@ class _DetailsPageState extends State<_DetailsPage> {
         color: AppTheme.primaryColor,
         tooltip: 'Edit Remarks',
         onPressed: () => _editRemarks(record),
+      ),
+    if (provider.canRaiseRfq)
+      ActionButton(
+        icon: Icons.request_quote_outlined,
+        color: Colors.teal,
+        tooltip: 'Raise RFQ',
+        onPressed: () => _raiseRfq(record),
       ),
     if (provider.canDelete)
       ActionButton(

@@ -84,6 +84,7 @@ import '../screens/loan/my_loans_screen.dart';
 import '../screens/loan/utils/loan_utils.dart'
     show LoanDetailsArgs, MyLoanDetailsArgs;
 import '../screens/procurementManagement/raised_requisition_screen.dart';
+import '../screens/procurementManagement/rfq_screen.dart';
 import '../screens/requisitionManagement/approved_requisition_list_screen.dart';
 import '../screens/requisitionManagement/daily_site_requisition_screen.dart';
 import '../screens/requisitionManagement/requisition_list_screen.dart';
@@ -965,6 +966,12 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
         'Raised Requisitions For Purchase',
         screen: (context) => const RaisedRequisitionScreen(),
         record: RecordLink(AppRoutes.raisedRequisitionDetails, stringId: true),
+      ),
+      FeatureSpec(
+        'request-for-quotation',
+        'Request For Quotation',
+        screen: (context) => const RfqScreen(),
+        record: RecordLink(AppRoutes.rfqDetails, stringId: true),
       ),
     ],
   ),

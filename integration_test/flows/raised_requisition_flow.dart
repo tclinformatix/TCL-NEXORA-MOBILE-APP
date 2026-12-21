@@ -219,6 +219,13 @@ void raisedRequisitionFlows() {
     await tester.enterText(_field('Remarks'), 'Deliver to the north gate');
     await settle(tester);
     await _tap(tester, find.widgetWithText(ElevatedButton, 'Save Changes'));
+    await _tap(
+      tester,
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Save'),
+      ),
+    );
     expect(backend.remarks, 'Deliver to the north gate');
     expect(find.text('Deliver to the north gate'), findsOneWidget);
 

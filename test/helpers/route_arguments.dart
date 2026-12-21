@@ -45,6 +45,7 @@ final Map<String, Object?> routeArguments = {
   AppRoutes.assetSubCategoryDetails: (id: 's-1', companyId: 'c-1'),
   AppRoutes.requisitionDetails: 'r-1',
   AppRoutes.raisedRequisitionDetails: 'r-1',
+  AppRoutes.rfqDetails: 'q-1',
   AppRoutes.employeesEmployeeDetails: const EmployeeDetailsArgs('e-1'),
   AppRoutes.employeesEditEmployee: const EmployeeEditArgs(employeeId: 'e-1'),
   AppRoutes.employeeBenefitDetails: const EmployeePayItemDetailsArgs(

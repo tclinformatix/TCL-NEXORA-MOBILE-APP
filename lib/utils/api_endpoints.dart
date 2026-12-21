@@ -2523,6 +2523,29 @@ class ApiEndpoints {
   static const String raisedForPoUtils =
       '$procurementBaseUrl/utils/requisition-raised-for-po/utils/';
 
+  // Procurement Management: Request For Quotation
+  static const String rfqBaseUrl = '$procurementBaseUrl/rfq/rfqs';
+  static const String rfqList = '$rfqBaseUrl/fetch/';
+  static String rfqDetails(String pk) => '$rfqBaseUrl/$pk/detail/';
+  static const String rfqRaiseFromRequisition =
+      '$rfqBaseUrl/raise-from-requisition/';
+  static const String rfqRaiseFromPo =
+      '$rfqBaseUrl/raise-from-po/';
+  static String rfqUpdate(String pk) => '$rfqBaseUrl/$pk/update/';
+  static String rfqPublish(String pk) => '$rfqBaseUrl/$pk/publish/';
+  static String rfqCancel(String pk) => '$rfqBaseUrl/$pk/cancel/';
+  static String rfqHistoryById(String pk) => '$rfqBaseUrl/$pk/get-rfq-history/';
+  static const String rfqHistory = '$rfqBaseUrl/get-rfq-model-history/';
+  static const String rfqLineBaseUrl = '$procurementBaseUrl/rfq/rfq-line-items';
+  static String rfqLineUpdate(String pk) => '$rfqLineBaseUrl/$pk/update/';
+  static String rfqLineHistoryById(String pk) =>
+      '$rfqLineBaseUrl/$pk/get-rfq-line-item-history/';
+  static const String rfqLineHistory =
+      '$rfqLineBaseUrl/get-rfq-line-item-model-history/';
+  static const String rfqUtils = '$procurementBaseUrl/utils/rfq/utils/';
+  static const String rfqCapableVendors =
+      '$procurementBaseUrl/utils/rfq/capable-vendors/';
+
   // Inventory Management
   static const String inventoryManagementBaseUrl = '/inventory-management';
   static const String utilsWarehousesFetch =

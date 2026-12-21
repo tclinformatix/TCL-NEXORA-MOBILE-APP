@@ -345,6 +345,7 @@ class _RaisedRemarksModalState extends State<RaisedRemarksModal> {
     icon: Icons.edit_note_rounded,
     title: 'Edit Remarks',
     submitLabel: 'Save Changes',
+    confirmSaveOf: 'raised requisition',
     onSubmit: _submit,
     children: [
       CustomTextFormField(

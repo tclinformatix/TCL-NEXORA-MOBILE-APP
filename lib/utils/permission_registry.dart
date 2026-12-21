@@ -208,6 +208,7 @@ class PermissionFeature {
   static const topSheet = "top-sheet";
   static const raisedRequisitionsForPurchase =
       "raised-requisitions-for-purchase";
+  static const requestForQuotation = "request-for-quotation";
 }
 
 class PermissionAction {
@@ -273,4 +274,5 @@ class PermissionAction {
   static const submit = "submit";
   static const resubmit = "resubmit";
   static const cancel = "cancel";
+  static const publish = "publish";
 }

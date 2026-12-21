@@ -1251,7 +1251,47 @@
  },
  {
   "method": "GET",
+  "path": "/api/procurement/rfq/rfq-line-items/get-rfq-line-item-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/rfq-line-items/1e9c4b7a-52d8-4f36-b1a9-7c0d3e8f2a64/get-rfq-line-item-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/rfqs/fetch/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/rfqs/get-rfq-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/rfqs/8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815/detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/rfqs/8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815/get-rfq-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
   "path": "/api/procurement/utils/requisition-raised-for-po/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/utils/rfq/capable-vendors/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/utils/rfq/utils/",
   "backend": "erp"
  },
  {
@@ -3061,6 +3101,16 @@
  },
  {
   "method": "PATCH",
+  "path": "/api/procurement/rfq/rfq-line-items/1e9c4b7a-52d8-4f36-b1a9-7c0d3e8f2a64/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/procurement/rfq/rfqs/8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
   "path": "/api/salary_appraisal/company-salary-appraisal-settings/2/update/",
   "backend": "hrm"
  },
@@ -3787,6 +3837,26 @@
  {
   "method": "POST",
   "path": "/api/procurement/purchase-order/raised-for-po/raise-for-po/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/rfqs/raise-from-po/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/rfqs/raise-from-requisition/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/rfqs/8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815/cancel/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/rfqs/8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815/publish/",
   "backend": "erp"
  },
  {

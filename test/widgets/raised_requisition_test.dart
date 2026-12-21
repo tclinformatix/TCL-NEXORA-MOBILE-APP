@@ -14,6 +14,7 @@ import 'package:nexora/widgets/general/no_permission.dart';
 import '../helpers/collapsing_header.dart';
 import '../helpers/asset_setup_fixtures.dart' show ownCompanyId;
 import '../helpers/raised_requisition_fixtures.dart';
+import '../helpers/rfq_fixtures.dart';
 import '../helpers/requisition_test_app.dart'
     show openTab, settleToasts, tap, tapFabAction;
 
@@ -194,7 +195,8 @@ void main() {
 
       expect(
         find.text(
-          'opened ${AppRoutes.raisedRequisitionDetails} $raisedRequisitionId',
+          'opened ${AppRoutes.raisedRequisitionDetails} '
+          '(companyId: $ownCompanyId, id: $raisedRequisitionId)',
         ),
         findsOneWidget,
       );
@@ -346,7 +348,10 @@ void main() {
       // The list is read again, and the new raise is opened.
       expect(api.callsTo(ApiEndpoints.raisedForPoList), hasLength(2));
       expect(
-        find.text('opened ${AppRoutes.raisedRequisitionDetails} raise-9'),
+        find.text(
+          'opened ${AppRoutes.raisedRequisitionDetails} '
+          '(companyId: $ownCompanyId, id: raise-9)',
+        ),
         findsOneWidget,
       );
       await settleToasts(tester);
@@ -446,6 +451,74 @@ void main() {
         findsOneWidget,
       );
       await settleToasts(tester);
+    });
+  });
+
+  group('Raising an RFQ from a raise', () {
+    testWidgets('asks the suppliers for the raise on the page', (tester) async {
+      final api = FakeRfqApi();
+      await openRaisedPage(tester, api, _details);
+
+      await tapFabAction(tester, 'Raise RFQ');
+      // The raise is fixed, and the suppliers are ranked for its items.
+      expect(find.text('RFP-0001'), findsWidgets);
+      expect(api.callsTo(ApiEndpoints.rfqCapableVendors).single.query, {
+        'company_id': ownCompanyId,
+        'raised_for_po_id': raisedRequisitionId,
+      });
+
+      await tap(tester, find.text('Select suppliers'));
+      await tap(tester, find.text('Acme Traders').last);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      await tap(
+        tester,
+        find.descendant(
+          of: _field('Deadline'),
+          matching: find.byType(EditableText),
+        ),
+      );
+      await tap(tester, find.text('OK'));
+      await _enter(tester, 'Delivery Location', 'Site Office');
+      await _submit(tester, 'Raise RFQ');
+
+      final write = api.writes.single;
+      expect(write.endpoint, ApiEndpoints.rfqRaiseFromRequisition);
+      expect(write.data!['raised_for_po_id'], raisedRequisitionId);
+      expect(write.data!['selected_supplier_ids'], [acmeId]);
+      expect(write.data!['auto_populate_lines'], isTrue);
+      expect(
+        find.text(
+          'opened ${AppRoutes.rfqDetails} '
+          '(companyId: $ownCompanyId, id: rfq-9)',
+        ),
+        findsOneWidget,
+      );
+      await settleToasts(tester);
+    });
+
+    testWidgets('is offered only while the raise is pending', (tester) async {
+      final api = FakeRfqApi()
+        ..record = raisedRecordJson(status: 'RFQ', statusLabel: 'On RFQ');
+      await openRaisedPage(tester, api, _details);
+
+      // History alone is left, on a plain button.
+      expect(find.byType(ExpandableFab), findsNothing);
+      expect(find.byTooltip('Raise RFQ'), findsNothing);
+    });
+
+    testWidgets('is not offered without permission to create RFQs', (
+      tester,
+    ) async {
+      await openRaisedPage(
+        tester,
+        FakeRfqApi(),
+        _details,
+        denied: {'request-for-quotation:create'},
+      );
+      await tap(tester, find.byTooltip('Open Actions'));
+
+      expect(find.byTooltip('Raise RFQ'), findsNothing);
     });
   });
 
@@ -563,10 +636,27 @@ void main() {
       await openRaisedPage(tester, api, _details);
 
       await tapFabAction(tester, 'Edit Remarks');
-      await _expectRefused(tester, api, 'Save Changes', 'Nothing has changed');
+      await _submit(tester, 'Save Changes');
+      await tap(
+        tester,
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Save'),
+        ),
+      );
+      expect(api.writes, isEmpty);
+      await settleToasts(tester);
 
       await _enter(tester, 'Remarks', 'Deliver to the north gate');
       await _submit(tester, 'Save Changes');
+      expect(api.writes, isEmpty);
+      await tap(
+        tester,
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Save'),
+        ),
+      );
 
       expect(api.writes.single.method, 'PUT');
       expect(
@@ -616,6 +706,7 @@ void main() {
           'raised-requisitions-for-purchase:delete',
           'raised-requisitions-for-purchase:audit-view',
           'requisition-list:view',
+          'request-for-quotation:create',
         },
       );
 

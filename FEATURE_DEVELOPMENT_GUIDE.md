@@ -2086,10 +2086,12 @@ A summary of a list goes in a **modal opened by an app-bar icon** (`appBarAction
 
 Started 2026-12-20 against ERP-API `sakib2186_utils_refactor` (contract) and the web's
 `procurement-management/` pages on HRM-SITE's branch of the same name (behaviour, and the ERP repo's
-`.documentation/procurement/frontend/` notes). Only **Raised Requisitions For Purchase** is built; the
-group lists only that. The rest of procure-to-pay, in the web's order: Request For Quotation, Supplier
-Quotation, Comparative Statement, Purchase Order, then Terms & Conditions, Procurement Accounting Config,
-Vendor Bill, Vendor Adjustment. The web's inventory pages are migrated too, and the app has none of them.
+`.documentation/procurement/frontend/` notes). **Raised Requisitions For Purchase** and **Request For
+Quotation** are built. The rest of procure-to-pay, in the web's order: Supplier Quotation, Comparative
+Statement, Purchase Order, then Terms & Conditions, Procurement Accounting Config, Vendor Bill, Vendor
+Adjustment. The web's inventory pages are migrated too, and the app has none of them.
+
+#### Raised Requisitions For Purchase
 
 - Group key `procurement-management`; routes `/procurement-management/<feature>` (constants
   `AppRoutes.raisedRequisitions` / `raisedRequisitionDetails`). Permission feature
@@ -2114,10 +2116,13 @@ Vendor Bill, Vendor Adjustment. The web's inventory pages are migrated too, and 
   and says "Raised as RFP-0009" with the server's skipped-lines note in the same toast.
 - Only a `PENDING` raise can be edited or deleted (`can_edit` / `can_delete` plus the permission). The app edits the
   **remarks only**, as the web does; the API also takes `line_item_ids` to change the selection (non-empty), unbuilt.
-- No signatory chain and no cancel endpoint: it is a master record, not an approval document. The web's details page
-  also offers Raise RFQ and Create Purchase Order; those wait for the RFQ and Purchase Order pages.
+- No signatory chain and no cancel endpoint: it is a master record, not an approval document.
 - History: the record's is `status-history/` (the usual `history` list plus a `status_timeline`, which the app does not
   show separately), the model's `get-requisition-raised-for-po-model-history/`.
+- **Raise RFQ** is on a `PENDING` raise's page (`request-for-quotation:create`), with the raise fixed; it opens the new
+  RFQ. Create Purchase Order waits for the Purchase Order pages.
+- A page another page opens takes `ErpRecordArgs` (`lib/routes/erp_record_args.dart`): the record's id and, when the
+  opener knows it, the company. A bare id still works (deep links).
 - Tests, at the level of the other features: `test/widgets/raised_requisition_test.dart` with
   `test/helpers/raised_requisition_fixtures.dart` (`FakeRaisedApi`, `openRaisedPage`);
   `test/repositories/procurement/raised_requisition_repository_test.dart` (every endpoint's request and answer);
@@ -2126,6 +2131,49 @@ Vendor Bill, Vendor Adjustment. The web's inventory pages are migrated too, and 
   `route_arguments.dart`; and the endpoints in `test/fixtures/sample_backend.json` and `test/contract/app_endpoints.json`
   (merged by hand: a full rebuild of those files rewrites every other feature's entries). Not exercised against a live
   backend.
+
+#### Request For Quotation
+
+- Route `/procurement-management/request-for-quotation`; permission feature `request-for-quotation` (`view`, `create`,
+  `update`, `publish`, `cancel`, `audit-view`, `audit-view-model`). Statuses `DRAFT` → `PUBLISHED` / `CANCELLED`.
+- Endpoints `procurement/rfq/rfqs/…` and `procurement/rfq/rfq-line-items/…`; utils `procurement/utils/rfq/utils/`
+  (`suppliers`, `raised_requisitions_for_po`, `purchase_orders`, `terms_and_conditions`; static `companies`, `status`)
+  and `procurement/utils/rfq/capable-vendors/` (`raised_for_po_id`, `po_id` or `rfq_id`). A supplier is a vendor: the
+  ids are the same. The detail answer is wrapped in `data`.
+- **The flow is the web's** (HRM-SITE `sakib2186_utils_refactor` at `1cdc5702b`, ERP-API same branch at `eefbde91`),
+  including the parts the server currently fails on; see "Waiting on fixes" below.
+- **Creating:** a creation mode first ("Request from Raised Requisitions for PO" / "Request from Purchase Orders"),
+  nothing else until one is chosen, and changing it starts the form again. A purchase order also needs a terms template
+  and the date the items are required. "Auto-populate line items from source" is on by default. From a raise's page
+  the mode and the raise are fixed.
+- **Suppliers** (`RfqSupplierField`): the capable-vendors ranking, each with the items it covers. A new RFQ has the
+  switch that leaves out those covering none, and warns when ranking fails; editing has neither, as on the web. Either
+  way the utils' plain list stands in.
+- A draft edits its suppliers, deadline, delivery location and notes (and, for a purchase order, the terms and item
+  date), and each line's quantity and description. Saving asks first (`ErpFormSheet.confirmSaveOf`, before the form is
+  checked, the web's order), as does the raise's remarks edit. Publish and Cancel are confirmed.
+- Supplier quotations are only counted ("1 of 2"); the web links each supplier to its quotation, whose pages are the
+  next feature. The web's purchase order page also has Raise RFQ (`can_raise_for_rfq`): add it with that page.
+
+##### Waiting on fixes (review the ERP and web commits, then sync)
+
+None of these has handling on the web beyond showing what the server says, and the app does the same unless noted.
+
+- **RFQs for a purchase order:** the list filters by the raise's company, so they never appear in it (nor under the
+  Purchase Order filter), and the details endpoint fails on them (`requisition_no` reads the missing raise). Creating
+  one succeeds, then its page shows the server's error with Retry.
+- **`po_no` is not sent** by the RFQ serializers, so an RFQ for a purchase order shows "—" for it.
+- **Pending raises are missing from the raise picker** (`raised_requisitions_for_po` lists `RFQ`, `PO_CREATED`,
+  `PO_APPROVED`), though raising accepts them; the picker also offers ones it refuses. *Temporary, app only:* a note
+  under the picker saying a pending raise gets its first RFQ from its own page (`RaiseRfqModal._source`, with the
+  comment on `RfqOptions.raisedRequisitions`). Remove both once the list has pending raises.
+- **Unticking auto-populate** makes an RFQ without lines that can never be published: nothing adds a line. Publish
+  shows the server's refusal.
+
+- Tests: `test/widgets/rfq_test.dart` with `test/helpers/rfq_fixtures.dart` (`FakeRfqApi`, opened through
+  `openRaisedPage`), `test/repositories/procurement/rfq_repository_test.dart`,
+  `test/providers/world/rfq_providers_test.dart`, `integration_test/flows/rfq_flow.dart`, and the shared lists as
+  above. Not exercised against a live backend.
 
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 

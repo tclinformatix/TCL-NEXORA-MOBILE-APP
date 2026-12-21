@@ -1,6 +1,7 @@
 import '../../models/permission_models.dart';
 import '../../models/procurementManagement/raised_requisition_models.dart';
 import '../../repositories/procurementManagementRepositories/raised_requisition_repository.dart';
+import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../common/erp_feature_provider.dart';
@@ -11,7 +12,12 @@ class RaisedRequisitionDetailsProvider extends ErpFeatureProvider {
   RaisedRequisitionDetailsProvider({
     required RaisedRequisitionRepository repository,
     required this.id,
+    this.companyId,
   }) : super(repository);
+
+  /// Whose suppliers a new RFQ picks from. The record does not say, so it comes
+  /// from the page that led here, else it is the user's own.
+  String? companyId;
 
   @override
   RaisedRequisitionRepository get repository =>
@@ -33,6 +39,10 @@ class RaisedRequisitionDetailsProvider extends ErpFeatureProvider {
       PermissionFeature.requisitionList,
       PermissionAction.view,
     ),
+    PermissionCheckRequest(
+      PermissionFeature.requestForQuotation,
+      PermissionAction.create,
+    ),
   ];
 
   bool _may(String action) =>
@@ -52,6 +62,30 @@ class RaisedRequisitionDetailsProvider extends ErpFeatureProvider {
       _may(PermissionAction.update) && (record?.canEdit ?? false);
   bool get canDelete =>
       _may(PermissionAction.delete) && (record?.canDelete ?? false);
+
+  /// A pending raise's first RFQ is made from here.
+  bool get canRaiseRfq =>
+      can(PermissionFeature.requestForQuotation, PermissionAction.create) &&
+      (record?.canRaiseForRfq ?? false) &&
+      record?.status == RaisedStatus.pending;
+
+  Future<String?> resolveCompany() async {
+    if (companyId != null) return companyId;
+    try {
+      final companies = (await repository.fetchStatic(
+        ApiEndpoints.rfqUtils,
+      )).companies;
+      companyId =
+          (companies
+                      .where((c) => c.referenceId == ownCompanyReference)
+                      .firstOrNull ??
+                  companies.firstOrNull)
+              ?.id;
+    } catch (_) {
+      // The caller says so.
+    }
+    return companyId;
+  }
 
   DataUiStatus status = DataUiStatus.initial;
   String? error;

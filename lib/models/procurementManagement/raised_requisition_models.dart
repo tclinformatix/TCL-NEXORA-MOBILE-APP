@@ -178,6 +178,7 @@ class RaisedRequisitionRecord {
   /// What the server allows now; the buttons need these and the permission.
   final bool canEdit;
   final bool canDelete;
+  final bool canRaiseForRfq;
 
   const RaisedRequisitionRecord({
     required this.id,
@@ -201,6 +202,7 @@ class RaisedRequisitionRecord {
     this.lines = const [],
     this.canEdit = false,
     this.canDelete = false,
+    this.canRaiseForRfq = false,
   });
 
   /// What the lines add up to.
@@ -233,6 +235,7 @@ class RaisedRequisitionRecord {
       ],
       canEdit: json['can_edit'] == true,
       canDelete: json['can_delete'] == true,
+      canRaiseForRfq: json['can_raise_for_rfq'] == true,
     );
   }
 }

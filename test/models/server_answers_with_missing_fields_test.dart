@@ -54,6 +54,7 @@ import 'package:nexora/models/assetManagement/asset_setup_models.dart' as n8;
 import 'package:nexora/models/common/erp_utils_models.dart' as n20;
 import 'package:nexora/models/procurementManagement/raised_requisition_models.dart'
     as n21;
+import 'package:nexora/models/procurementManagement/rfq_models.dart' as n22;
 import 'package:nexora/models/requisitionManagement/daily_site_models.dart'
     as n9;
 import 'package:nexora/models/requisitionManagement/requisition_models.dart'
@@ -174,6 +175,13 @@ final _models = <String, Object? Function(Map<String, dynamic> json)>{
   'RaisedLine': n21.RaisedLine.fromJson,
   'RaisedRequisitionRecord': n21.RaisedRequisitionRecord.fromJson,
   'RaiseResult': n21.RaiseResult.fromJson,
+  'RfqRow': n22.RfqRow.fromJson,
+  'RfqLine': n22.RfqLine.fromJson,
+  'RfqSupplier': n22.RfqSupplier.fromJson,
+  'RfqRecord': n22.RfqRecord.fromJson,
+  'RfqVendor': n22.RfqVendor.fromJson,
+  'RfqVendor.fromMatch': n22.RfqVendor.fromMatch,
+  'RfqRaiseResult': n22.RfqRaiseResult.fromJson,
   'AssetClassRow': n8.AssetClassRow.fromJson,
   'AssetFieldRule': n8.AssetFieldRule.fromJson,
   'AssetClassDetail': n8.AssetClassDetail.fromJson,

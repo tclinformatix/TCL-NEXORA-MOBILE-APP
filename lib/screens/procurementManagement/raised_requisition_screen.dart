@@ -19,10 +19,11 @@ import 'utils/raised_requisition_widgets.dart';
 import '../../widgets/erp/erp_date_field.dart';
 
 /// Opens a raised requisition's own page.
-Future<Object?> openRaisedRequisition(String id) async => AppRoutes
-    .navigatorKey
-    .currentState
-    ?.pushNamed(AppRoutes.raisedRequisitionDetails, arguments: id);
+Future<Object?> openRaisedRequisition(String id, {String? companyId}) async =>
+    AppRoutes.navigatorKey.currentState?.pushNamed(
+      AppRoutes.raisedRequisitionDetails,
+      arguments: (id: id, companyId: companyId),
+    );
 
 /// Approved requisitions claimed into procurement, on their way to a quotation
 /// or a purchase order.
@@ -62,7 +63,7 @@ class _ListPageState extends State<_ListPage> {
   // ── Actions ───────────────────────────────────────────────────────────────
 
   Future<void> _open(String id) async {
-    await openRaisedRequisition(id);
+    await openRaisedRequisition(id, companyId: _provider.companyId);
     // It may have been changed or deleted there.
     if (mounted) await _provider.fetch(silent: true);
   }

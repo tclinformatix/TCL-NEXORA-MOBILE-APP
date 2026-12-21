@@ -1124,6 +1124,125 @@
   "history": [],
   "total_changes": 0
  },
+ "GET /api/procurement/rfq/rfq-line-items/get-rfq-line-item-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/rfq/rfq-line-items/{id}/get-rfq-line-item-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/rfq/rfqs/fetch/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": [
+   {
+    "id": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+    "rfq_no": "PRJ-1-RFQ-261210-1",
+    "status": "DRAFT",
+    "status_display": "Draft",
+    "deadline": "2099-12-30",
+    "delivery_location": "Site Office",
+    "item_required_delivery_date": null,
+    "notes": "Quote delivered prices",
+    "terms_and_conditions_id": null,
+    "raised_requisition_for_po_id": "5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11",
+    "po_id": null,
+    "supplier_count": 2,
+    "line_items_count": 2,
+    "quotation_count": 2,
+    "created_by": "101",
+    "created_by_name": "Rahim Uddin",
+    "created_at": "2026-12-10T09:30:00Z",
+    "last_updated_by": null,
+    "last_updated_by_name": null,
+    "last_updated_at": "2026-12-10T09:30:00Z"
+   }
+  ]
+ },
+ "GET /api/procurement/rfq/rfqs/get-rfq-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/rfq/rfqs/{id}/detail/": {
+  "data": {
+   "id": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+   "rfq_no": "PRJ-1-RFQ-261210-1",
+   "status": "DRAFT",
+   "status_display": "Draft",
+   "deadline": "2099-12-30",
+   "delivery_location": "Site Office",
+   "item_required_delivery_date": null,
+   "notes": "Quote delivered prices",
+   "terms_and_conditions_id": null,
+   "raised_requisition_for_po_id": "5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11",
+   "po_id": null,
+   "supplier_count": 2,
+   "line_items_count": 2,
+   "quotation_count": 2,
+   "created_by": "101",
+   "created_by_name": "Rahim Uddin",
+   "created_at": "2026-12-10T09:30:00Z",
+   "last_updated_by": null,
+   "last_updated_by_name": null,
+   "last_updated_at": "2026-12-10T09:30:00Z",
+   "line_items": [
+    {
+     "id": "1e9c4b7a-52d8-4f36-b1a9-7c0d3e8f2a64",
+     "rfq": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+     "line_no": 1,
+     "tagged_requisition_line": "line-1",
+     "tagged_po_line": null,
+     "source_type": "REQUISITION",
+     "item_id": "item-1",
+     "item_name": "Cement",
+     "item_sku": "SKU-1",
+     "quantity": "50.000",
+     "source_quantity": "50.000",
+     "description": "Grade 43"
+    },
+    {
+     "id": "rfq-line-2",
+     "rfq": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+     "line_no": 2,
+     "tagged_requisition_line": "line-2",
+     "tagged_po_line": null,
+     "source_type": "REQUISITION",
+     "item_id": "item-2",
+     "item_name": "Sand",
+     "item_sku": "SKU-2",
+     "quantity": "10.500",
+     "source_quantity": "10.500",
+     "description": ""
+    }
+   ],
+   "selected_suppliers_info": [
+    {
+     "id": "sup-acme",
+     "supplier_name": "Acme Traders",
+     "supplier_quotation_pk": "sq-1"
+    },
+    {
+     "id": "sup-zenith",
+     "supplier_name": "Zenith Supply",
+     "supplier_quotation_pk": "sq-2"
+    }
+   ],
+   "active_comparison_id": null,
+   "submitted_quotation_count": 1,
+   "can_publish": true,
+   "can_cancel": true,
+   "raised_requisition_for_po_code": "RFP-0001",
+   "raised_requisition_for_po_pk": "5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11",
+   "requisition_no": "REQ-0042",
+   "requisition_pk": "c3a8e5b0-21d4-47fa-8e6b-9d0f7a1c3e52"
+  }
+ },
+ "GET /api/procurement/rfq/rfqs/{id}/get-rfq-history/": {
+  "history": [],
+  "total_changes": 0
+ },
  "GET /api/procurement/utils/requisition-raised-for-po/utils/": {
   "companies": [
    {
@@ -1174,6 +1293,115 @@
     "specification": "Grade 43"
    }
   ]
+ },
+ "GET /api/procurement/utils/rfq/capable-vendors/": {
+  "items": [
+   {
+    "id": "item-1",
+    "label": "Cement",
+    "sku": "SKU-1"
+   },
+   {
+    "id": "item-2",
+    "label": "Sand",
+    "sku": "SKU-2"
+   }
+  ],
+  "suppliers": [
+   {
+    "id": "sup-acme",
+    "vendor_name": "Acme Traders",
+    "supplier_name": "Acme Traders",
+    "matched_count": 2,
+    "total_items": 2,
+    "matched_items": [
+     {
+      "label": "Cement",
+      "via": "ITEM"
+     },
+     {
+      "label": "Sand",
+      "via": "ITEM"
+     }
+    ]
+   },
+   {
+    "id": "sup-zenith",
+    "vendor_name": "Zenith Supply",
+    "supplier_name": "Zenith Supply",
+    "matched_count": 1,
+    "total_items": 2,
+    "matched_items": [
+     {
+      "label": "Sand",
+      "via": "ITEM"
+     }
+    ]
+   },
+   {
+    "id": "sup-nova",
+    "vendor_name": "Nova Stationers",
+    "supplier_name": "Nova Stationers",
+    "matched_count": 0,
+    "total_items": 2,
+    "matched_items": []
+   }
+  ]
+ },
+ "GET /api/procurement/utils/rfq/utils/": {
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": 1,
+    "company_name": "TCL"
+   }
+  ],
+  "status": {
+   "DRAFT": "Draft",
+   "PUBLISHED": "Published",
+   "CANCELLED": "Cancelled"
+  },
+  "suppliers": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "sup-acme",
+     "supplier_name": "Acme Traders"
+    }
+   ]
+  },
+  "raised_requisitions_for_po": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11",
+     "raised_no": "RFP-0001",
+     "requisition_no": "REQ-0042"
+    }
+   ]
+  },
+  "purchase_orders": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46",
+     "po_no": "PO-0007"
+    }
+   ]
+  },
+  "terms_and_conditions": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": 5,
+     "title": "Standard supply terms"
+    }
+   ]
+  }
  },
  "GET /api/project-management/boq-management/boq-header-line-items/fetch-boq-header-line-items/": {
   "count": 1,
@@ -2578,6 +2806,12 @@
  "PATCH /api/mess-fooding/mess-fooding-credited/{id}/update/": {},
  "PATCH /api/mess-fooding/mess-fooding-debited/{id}/update/": {},
  "PATCH /api/mess-fooding/mess-fooding-header/{id}/update/": {},
+ "PATCH /api/procurement/rfq/rfq-line-items/{id}/update/": {
+  "message": "Done"
+ },
+ "PATCH /api/procurement/rfq/rfqs/{id}/update/": {
+  "message": "Done"
+ },
  "PATCH /api/salary_appraisal/company-salary-appraisal-settings/{id}/update/": {},
  "PATCH /api/salary_appraisal/company-salary-appraisal/{id}/approve/": {},
  "PATCH /api/salary_appraisal/company-salary-appraisal/{id}/reject/": {},
@@ -2995,6 +3229,26 @@
   "can_edit": false,
   "can_delete": false,
   "can_raise_for_rfq": false
+ },
+ "POST /api/procurement/rfq/rfqs/raise-from-po/": {
+  "message": "RFQ raised.",
+  "data": {
+   "id": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+   "rfq_no": "PRJ-1-RFQ-261210-1"
+  }
+ },
+ "POST /api/procurement/rfq/rfqs/raise-from-requisition/": {
+  "message": "RFQ raised successfully.",
+  "data": {
+   "id": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+   "rfq_no": "PRJ-1-RFQ-261210-1"
+  }
+ },
+ "POST /api/procurement/rfq/rfqs/{id}/cancel/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/rfq/rfqs/{id}/publish/": {
+  "message": "Done"
  },
  "POST /api/project-management/boq-management/boq-header-line-items/create-boq-header-line-item/": {
   "id": 1,
