@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/investmentManagement/investment_models.dart';
 import '../../models/permission_models.dart';
@@ -27,7 +28,7 @@ import 'utils/investment_widgets.dart';
 
 /// Asks before submitting the declaration for approval. True when confirmed.
 Future<bool> confirmInvestmentSubmit(BuildContext context) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => ActionConfirmationDialog(
       icon: Icons.send_rounded,
@@ -49,7 +50,7 @@ Future<bool> confirmInvestmentCancel(
   BuildContext context,
   InvestmentDetailModel details,
 ) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => ActionConfirmationDialog(
       icon: Icons.cancel_outlined,
