@@ -350,9 +350,10 @@ class AppTheme {
 
   static final TextButtonThemeData defaultTextButtonTheme = TextButtonThemeData(
     style: TextButton.styleFrom(
-      visualDensity: VisualDensity.compact,
-      // 48 wide at least; the tap target follows the platform (padded to 48
-      // high on touch screens, compact on desktops).
+      // Density also shrinks the tap target (48 - 8 when compact), so it
+      // follows the platform: standard on touch screens, where the target is
+      // padded to 48 x 48, and compact on desktops.
+      visualDensity: VisualDensity.adaptivePlatformDensity,
       minimumSize: const Size(48, 0),
       padding: const EdgeInsets.symmetric(horizontal: 4),
     ),
