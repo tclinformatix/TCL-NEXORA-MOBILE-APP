@@ -34,6 +34,23 @@ String _callText(String source, int open) {
   return source.substring(open);
 }
 
+/// Whether the call text (from its `(`) passes [name] as its own named
+/// argument, not inside a nested call.
+bool _hasTopLevelArg(String text, String name) {
+  var depth = 0;
+  for (var i = 0; i < text.length; i++) {
+    final c = text[i];
+    if ('([{'.contains(c)) depth++;
+    if (')]}'.contains(c)) depth--;
+    if (depth == 1 &&
+        text.startsWith(RegExp('$name\\s*:'), i) &&
+        (i == 0 || !RegExp(r'\w').hasMatch(text[i - 1]))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /// `file:line` of every `showDialog` whose body is alert-shaped: written in
 /// the call, or built by the widget class the builder returns.
 List<String> _alertShapedShowDialogs() {
@@ -147,6 +164,23 @@ void main() {
     }
     expect(offenders, isEmpty,
         reason: 'wrap the page: builder: (_) => DetailsSelectionArea(child: ...)');
+  });
+
+  test('every IconButton has a tooltip (its screen-reader name)', () {
+    final offenders = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      if (!f.path.endsWith('.dart')) continue;
+      final s = f.readAsStringSync();
+      for (final m in RegExp(r'\bIconButton(\.(?!styleFrom\b)\w+)?\s*\(').allMatches(s)) {
+        final lineStart = s.lastIndexOf('\n', m.start) + 1;
+        if (s.substring(lineStart, m.start).contains('//')) continue;
+        if (!_hasTopLevelArg(_callText(s, m.end - 1), 'tooltip')) {
+          offenders.add('${f.path}:${'\n'.allMatches(s.substring(0, m.start)).length + 1}');
+        }
+      }
+    }
+    expect(offenders, isEmpty,
+        reason: "add tooltip: 'Close' / 'Back' / ... (dart run tool/migrate_tooltips.dart)");
   });
 
   for (final control in ['Switch', 'SwitchListTile']) {
