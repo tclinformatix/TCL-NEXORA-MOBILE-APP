@@ -1,6 +1,8 @@
+import 'package:nexora/utils/unfocus_control.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/app/app_scroll_behavior.dart';
+import 'package:nexora/app/app_shortcuts.dart';
 import 'package:nexora/widgets/general/live_sync.dart';
 import 'package:nexora/widgets/general/push_sync.dart';
 import 'package:nexora/widgets/general/update_notice.dart';
@@ -39,7 +41,9 @@ class MyApp extends StatelessWidget {
               value: AppTheme.statusBarStyle(Theme.of(context).brightness),
               child: _TextScaleOverride(
                 child: _KeyboardAvoider(
-                  child: UpdateNotice(child: child ?? const SizedBox.shrink()),
+                  child: AppShortcuts(
+                    child: UpdateNotice(child: child ?? const SizedBox.shrink()),
+                  ),
                 ),
               ),
             ),
@@ -121,8 +125,8 @@ class _KeyboardAvoider extends StatelessWidget {
 
 class ClearFocusObserver extends NavigatorObserver {
   void _clearFocus() {
-    // Safely removes focus from any active TextField globally
-    FocusManager.instance.primaryFocus?.unfocus();
+    // Removes focus from any active TextField; never from a scope.
+    unfocusControl();
   }
 
   @override

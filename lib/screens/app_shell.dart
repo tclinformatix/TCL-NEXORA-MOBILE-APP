@@ -1,3 +1,4 @@
+import 'package:nexora/utils/unfocus_control.dart';
 import 'dart:async';
 
 import 'dart:ui';
@@ -8,6 +9,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_app_minimizer_plus/flutter_app_minimizer_plus.dart';
+import 'package:nexora/app/app_shortcuts.dart';
 import 'package:nexora/providers/common_properties_provider.dart';
 import 'package:nexora/providers/notificationProviders/notifications_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
@@ -96,8 +98,48 @@ class _DrawerBackdrop extends StatelessWidget {
   };
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> implements ShellKeyTarget {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  @override
+  ModalRoute<Object?>? route;
+
+  @override
+  bool get isTopLevel => route?.isFirst ?? true;
+
+  @override
+  bool closeDrawers() {
+    final scaffold = _scaffoldKey.currentState;
+    if (scaffold == null) return false;
+    if (scaffold.isEndDrawerOpen) {
+      scaffold.closeEndDrawer();
+      return true;
+    }
+    if (scaffold.isDrawerOpen) {
+      scaffold.closeDrawer();
+      return true;
+    }
+    return false;
+  }
+
+  /// Keyboard back on a top-level page: history only, never the exit prompt.
+  @override
+  void historyBack() {
+    if (closeDrawers() || !AppNavigation.canGoBack) return;
+    unawaited(_handleBack());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    route = ModalRoute.of(context);
+  }
+
+  @override
+  void dispose() {
+    AppShortcutTargets.unregisterShell(this);
+    super.dispose();
+  }
 
   Widget? _buildEndDrawer(BuildContext context) {
     return widget.endDrawer != null ? Drawer(
@@ -253,6 +295,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void initState() {
+    AppShortcutTargets.registerShell(this);
     unawaited(ShellNavState.instance.ensureLoaded());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final authProvider = context.read<AuthProvider>();
@@ -313,12 +356,12 @@ class _AppShellState extends State<AppShell> {
               key: _scaffoldKey,
               onDrawerChanged: (isOpened) {
                 if (isOpened) {
-                  FocusManager.instance.primaryFocus?.unfocus();
+                  unfocusControl();
                 }
               },
               onEndDrawerChanged: (isOpened) {
                 if (isOpened) {
-                  FocusManager.instance.primaryFocus?.unfocus();
+                  unfocusControl();
                 }
               },
               appBar: AppBar(),
@@ -367,12 +410,12 @@ class _AppShellState extends State<AppShell> {
               key: _scaffoldKey,
               onDrawerChanged: (isOpened) {
                 if (isOpened) {
-                  FocusManager.instance.primaryFocus?.unfocus();
+                  unfocusControl();
                 }
               },
               onEndDrawerChanged: (isOpened) {
                 if (isOpened) {
-                  FocusManager.instance.primaryFocus?.unfocus();
+                  unfocusControl();
                 }
               },
               body: _withNavPanel(context, Center(
@@ -407,12 +450,12 @@ class _AppShellState extends State<AppShell> {
               key: _scaffoldKey,
               onDrawerChanged: (isOpened) {
                 if (isOpened) {
-                  FocusManager.instance.primaryFocus?.unfocus();
+                  unfocusControl();
                 }
               },
               onEndDrawerChanged: (isOpened) {
                 if (isOpened) {
-                  FocusManager.instance.primaryFocus?.unfocus();
+                  unfocusControl();
                 }
               },
               // appBar: AppBar(
@@ -452,12 +495,12 @@ class _AppShellState extends State<AppShell> {
               drawer: drawer,
               onDrawerChanged: (isOpened) {
                 if (isOpened) {
-                  FocusManager.instance.primaryFocus?.unfocus();
+                  unfocusControl();
                 }
               },
               onEndDrawerChanged: (isOpened) {
                 if (isOpened) {
-                  FocusManager.instance.primaryFocus?.unfocus();
+                  unfocusControl();
                 }
               },
               body: _withNavPanel(context, Center(

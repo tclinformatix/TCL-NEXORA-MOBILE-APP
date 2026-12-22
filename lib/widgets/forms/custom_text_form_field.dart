@@ -1,3 +1,4 @@
+import '../../utils/unfocus_control.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../../theme/app_theme.dart';
@@ -56,6 +57,12 @@ class CustomTextFormField extends StatelessWidget {
   final String? errorText;
   final AutovalidateMode autoValidateMode;
 
+  /// For a screen that focuses the field itself (Primary+F on a search box).
+  final FocusNode? focusNode;
+
+  /// What the platform's autofill may fill in, such as a saved sign-in.
+  final Iterable<String>? autofillHints;
+
   const CustomTextFormField({
     super.key,
     // required this.context,
@@ -87,6 +94,8 @@ class CustomTextFormField extends StatelessWidget {
     this.onFieldSubmitted,
     this.errorText,
     this.autoValidateMode = AutovalidateMode.disabled,
+    this.focusNode,
+    this.autofillHints,
   });
 
   @override
@@ -142,6 +151,8 @@ class CustomTextFormField extends StatelessWidget {
         if(label != null || labelTrailing != null) const SizedBox(height: 8),
 
         TextFormField(
+          focusNode: focusNode,
+          autofillHints: autofillHints,
           onFieldSubmitted: onFieldSubmitted,
           autovalidateMode: autoValidateMode,
           controller: controller,
@@ -151,7 +162,7 @@ class CustomTextFormField extends StatelessWidget {
           autofocus: autoFocus,
           onChanged: onChanged,
           onTap: onTap,
-          onTapUpOutside: (event) => FocusScope.of(context).unfocus(),
+          onTapUpOutside: (event) => unfocusControl(),
           obscureText: obscureText,
           enabled: enabled,
           style: textStyle ?? Theme.of(context).textTheme.bodySmall,

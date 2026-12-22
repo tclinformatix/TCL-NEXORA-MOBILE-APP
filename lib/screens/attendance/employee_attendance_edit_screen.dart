@@ -1,3 +1,4 @@
+import '../../utils/unfocus_control.dart';
 import 'package:flutter_auto_size_text/flutter_auto_size_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/general/app_pickers.dart';
@@ -127,7 +128,7 @@ class _EmployeeAttendanceEditScreenState
       return;
     }
 
-    FocusScope.of(context).unfocus();
+    unfocusControl();
     setState(() => _saving = true);
     try {
       final result = await widget.editor.saveAttendanceDays(
