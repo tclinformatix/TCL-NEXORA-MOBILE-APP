@@ -185,6 +185,7 @@ class _ResignationDetailsScreenState extends State<ResignationDetailsScreen> {
             floating: true,
             pinned: true,
             leading: IconButton(
+              tooltip: 'Back',
               onPressed: _goBack,
               icon: const Icon(Icons.arrow_back_ios_new_rounded),
             ),
@@ -251,6 +252,7 @@ class _ResignationDetailsScreenState extends State<ResignationDetailsScreen> {
   AppBar _backBar() {
     return AppBar(
       leading: IconButton(
+        tooltip: 'Back',
         onPressed: _goBack,
         icon: const Icon(Icons.arrow_back_ios_new_rounded),
       ),
