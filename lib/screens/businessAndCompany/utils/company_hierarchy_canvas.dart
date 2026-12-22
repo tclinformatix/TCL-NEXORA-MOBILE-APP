@@ -532,6 +532,9 @@ class _Drawing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // The layout fixes every node's box before it is drawn, so text must not
+    // grow with the system text size or it would overflow its node. The
+    // canvas zooms instead (pinch, or the zoom controls).
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
       child: SizedBox(
