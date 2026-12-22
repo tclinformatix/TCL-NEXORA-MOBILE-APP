@@ -25,6 +25,7 @@ import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/infinite_scroll.dart';
+import 'package:nexora/app/app_shortcuts.dart';
 import '../../widgets/general/selection_mode_widgets.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
@@ -50,6 +51,7 @@ class EmployeeLeaveManagementScreen extends StatefulWidget {
 class _EmployeeLeaveManagementScreenState
     extends State<EmployeeLeaveManagementScreen> {
   final _searchController = TextEditingController();
+  final _searchFocus = FocusNode();
   final _companySearchController = TextEditingController();
   final _locationSearchController = TextEditingController();
   final _employeeSearchController = TextEditingController();
@@ -115,6 +117,7 @@ class _EmployeeLeaveManagementScreenState
     _employeeSearchDebounce?.cancel();
     _leavePolicySearchDebounce?.cancel();
     _searchController.dispose();
+    _searchFocus.dispose();
     _companySearchController.dispose();
     _locationSearchController.dispose();
     _employeeSearchController.dispose();
@@ -321,7 +324,17 @@ class _EmployeeLeaveManagementScreenState
       floatingActionButton: isSelecting
           ? _buildBulkActionBar(provider)
           : _buildFab(provider),
-      child: Builder(
+      child: ScreenActions(
+        onRefresh: _refresh,
+        onNew: !isSelecting &&
+                provider.hasViewPermission &&
+                provider.permissionStatus == DataUiStatus.loaded &&
+                provider.hasCreatePermission
+            ? () => _openCreateModal(provider)
+            : null,
+        searchFocusNode: _searchFocus,
+        searchController: _searchController,
+        child: Builder(
         builder: (context) => RefreshIndicator(
           onRefresh: _refresh,
           child: InfiniteScroll(
@@ -350,6 +363,7 @@ class _EmployeeLeaveManagementScreenState
                           ),
                           child: CustomTextFormField(
                             controller: _searchController,
+                            focusNode: _searchFocus,
                             hint: 'Search leave requests...',
                             prefixIcon: const Icon(Icons.search_rounded),
                             suffix: _searchController.text.isEmpty
@@ -425,6 +439,7 @@ class _EmployeeLeaveManagementScreenState
             ),
           ),
         ),
+      ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:nexora/app/app_shortcuts.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -503,6 +504,7 @@ class _VoucherEntryFormModalState extends State<VoucherEntryFormModal> {
 
 class _VoucherManagementState extends State<VoucherManagement> {
   final TextEditingController _searchController = TextEditingController();
+  final _searchFocus = FocusNode();
   final TextEditingController _filterDateFromController = TextEditingController();
   final TextEditingController _filterDateToController = TextEditingController();
 
@@ -594,6 +596,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
   @override
   void dispose() {
     _searchController.dispose();
+    _searchFocus.dispose();
     _filterDateFromController.dispose();
     _filterDateToController.dispose();
     super.dispose();
@@ -650,7 +653,12 @@ class _VoucherManagementState extends State<VoucherManagement> {
           tooltip: 'Create Voucher',
           child: const Icon(Icons.add_rounded),
       ) : null,
-      child: Builder(
+      child: ScreenActions(
+        onRefresh: _refresh,
+        onNew: provider.hasCreatePermission ? () => _openCreateModal(context) : null,
+        searchFocusNode: _searchFocus,
+        searchController: _searchController,
+        child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: () {
@@ -669,6 +677,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
                       padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
                       child: CustomTextFormField(
                         controller: _searchController,
+                        focusNode: _searchFocus,
                         hint: "Search Voucher No, Voucher type...",
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffix: _searchController.text.isNotEmpty ? IconButton(
@@ -723,6 +732,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
             ),
           );
         },
+      ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:nexora/app/app_shortcuts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/permission_models.dart';
@@ -156,6 +157,7 @@ Widget employeeApp(
       child: MaterialApp(
         theme: theme,
         navigatorKey: AppRoutes.navigatorKey,
+        builder: (context, child) => AppShortcuts(child: child!),
         home: home,
         onGenerateRoute: (settings) {
           fakes.pushed.add(settings);

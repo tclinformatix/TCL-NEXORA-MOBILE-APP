@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/app/app_shortcuts.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
@@ -48,6 +49,7 @@ class EmployeeListScreen extends StatefulWidget {
 
 class _EmployeeListScreenState extends State<EmployeeListScreen> {
   final _searchController = TextEditingController();
+  final _searchFocus = FocusNode();
 
   // Owned here rather than in the filter drawer, so EntityFilterDropdown keeps
   // showing a server-searched pick when the drawer is reopened.
@@ -128,6 +130,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _searchFocus.dispose();
     _companySearchController.dispose();
     _locationSearchController.dispose();
     _departmentSearchController.dispose();
@@ -356,7 +359,12 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
       currentRoute: AppRoutes.employeesEmployeeList,
       endDrawer: canSearch ? _buildFilters() : null,
       floatingActionButton: _buildFab(provider),
-      child: Builder(
+      child: ScreenActions(
+        onRefresh: _refresh,
+        onNew: canSearch && provider.hasCreatePermission ? _openAddEmployee : null,
+        searchFocusNode: canSearch ? _searchFocus : null,
+        searchController: _searchController,
+        child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: _refresh,
@@ -386,6 +394,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                               ),
                               child: CustomTextFormField(
                                 controller: _searchController,
+                                focusNode: _searchFocus,
                                 hint: 'Search by name or employee ID...',
                                 prefixIcon: const Icon(Icons.search_rounded),
                                 suffix: _searchController.text.isNotEmpty
@@ -424,6 +433,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
             ),
           );
         },
+        ),
       ),
     );
   }
