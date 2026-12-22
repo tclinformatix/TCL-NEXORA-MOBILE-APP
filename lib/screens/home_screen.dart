@@ -16,10 +16,12 @@ class HomeScreen extends StatelessWidget {
         title: const Text('Nexora Home'),
         actions: [
           IconButton(
+            tooltip: 'Switch theme',
             icon: Icon(themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode),
             onPressed: () => themeProvider.toggleTheme(!themeProvider.isDarkMode),
           ),
           IconButton(
+            tooltip: 'Log out',
             icon: const Icon(Icons.logout),
             onPressed: () async {
               await authProvider.signOut();
