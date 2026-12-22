@@ -195,6 +195,7 @@ class _LoanTypeDetailsScreenState extends State<LoanTypeDetailsScreen> {
 
   Widget _backButton() {
     return IconButton(
+      tooltip: 'Back',
       onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
       icon: const Icon(Icons.arrow_back_ios_new_rounded),
     );

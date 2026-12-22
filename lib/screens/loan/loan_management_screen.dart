@@ -429,6 +429,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
                               prefixIcon: const Icon(Icons.search_rounded),
                               suffix: _searchController.text.isNotEmpty
                                   ? IconButton(
+                                      tooltip: 'Clear',
                                       onPressed: _clearSearch,
                                       icon: const Icon(Icons.close_rounded),
                                     )
@@ -783,6 +784,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
                   isReadOnly: true,
                   suffixIcon: _filterStartDateController.text.isNotEmpty
                       ? IconButton(
+                          tooltip: 'Clear',
                           icon: const Icon(Icons.close_rounded, size: 18),
                           onPressed: () {
                             setState(() {
@@ -821,6 +823,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
                   isReadOnly: true,
                   suffixIcon: _filterEndDateController.text.isNotEmpty
                       ? IconButton(
+                          tooltip: 'Clear',
                           icon: const Icon(Icons.close_rounded, size: 18),
                           onPressed: () {
                             setState(() {

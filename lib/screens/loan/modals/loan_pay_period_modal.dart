@@ -203,6 +203,7 @@ class _LoanPayPeriodModalState extends State<LoanPayPeriodModal> {
               prefixIcon: const Icon(Icons.search_rounded),
               suffix: _search.isNotEmpty
                   ? IconButton(
+                      tooltip: 'Clear',
                       onPressed: () {
                         _searchController.clear();
                         setState(() => _search = '');
@@ -212,6 +213,7 @@ class _LoanPayPeriodModalState extends State<LoanPayPeriodModal> {
                   : null,
               suffixIcon: locations.isNotEmpty
                   ? IconButton(
+                      tooltip: 'Filter by location',
                       onPressed: () {
                         if (_expansibleController.isExpanded) {
                           _expansibleController.collapse();
