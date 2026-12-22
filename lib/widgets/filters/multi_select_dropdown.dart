@@ -202,6 +202,7 @@ class _MultiSelectPickerSheetState<T> extends State<MultiSelectPickerSheet<T>> {
                     onChanged: (v) => widget.onSearchChanged?.call(v ?? ''),
                     suffix: widget.searchController!.text.isNotEmpty
                         ? IconButton(
+                            tooltip: 'Clear',
                             onPressed: () {
                               widget.searchController!.clear();
                               widget.onSearchChanged?.call('');

@@ -563,6 +563,7 @@ class _SearchableDropdownPanelState extends State<_SearchableDropdownPanel> {
                     prefixIcon: const Icon(Icons.search_rounded, size: 18),
                     suffix: searchController.text.isNotEmpty
                         ? IconButton(
+                            tooltip: 'Clear',
                             onPressed: () => searchController.clear(),
                             icon: const Icon(Icons.close_rounded),
                           )

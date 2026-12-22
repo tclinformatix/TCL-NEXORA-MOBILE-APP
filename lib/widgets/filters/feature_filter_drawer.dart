@@ -54,6 +54,7 @@ class FeatureFilterDrawer extends StatelessWidget {
                     children: [
                       Expanded(child: Text(title)),
                       IconButton(
+                        tooltip: 'Close',
                         onPressed: () => Scaffold.of(context).closeEndDrawer(),
                         icon: const Icon(Icons.close),
                       ),

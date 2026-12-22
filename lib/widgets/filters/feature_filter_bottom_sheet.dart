@@ -86,6 +86,7 @@ class _FeatureFilterBottomSheet2State extends State<FeatureFilterBottomSheet> {
                 ),
               ),
               IconButton(
+                tooltip: 'Close',
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(Icons.close),
               ),

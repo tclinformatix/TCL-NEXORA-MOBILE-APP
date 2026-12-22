@@ -514,13 +514,18 @@ class _SelectedChip extends StatelessWidget {
           ),
           if (onRemove != null) ...[
             const SizedBox(width: 2),
-            InkWell(
-              onTap: onRemove,
-              customBorder: const CircleBorder(),
-              child: const Icon(
-                Icons.close_rounded,
-                size: 14,
-                color: AppTheme.primaryColor,
+            Semantics(
+              button: true,
+              label: 'Remove $label',
+              excludeSemantics: true,
+              child: InkWell(
+                onTap: onRemove,
+                customBorder: const CircleBorder(),
+                child: const Icon(
+                  Icons.close_rounded,
+                  size: 14,
+                  color: AppTheme.primaryColor,
+                ),
               ),
             ),
           ],
@@ -608,6 +613,7 @@ class _MultiSelectPanelState extends State<_MultiSelectPanel> {
                   onChanged: (v) => widget.onSearchChanged?.call(v ?? ''),
                   suffix: searchController.text.isNotEmpty
                       ? IconButton(
+                          tooltip: 'Clear',
                           onPressed: () {
                             searchController.clear();
                             widget.onSearchChanged?.call('');
