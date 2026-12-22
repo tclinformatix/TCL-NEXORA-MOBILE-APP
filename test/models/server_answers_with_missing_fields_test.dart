@@ -55,6 +55,8 @@ import 'package:nexora/models/common/erp_utils_models.dart' as n20;
 import 'package:nexora/models/procurementManagement/raised_requisition_models.dart'
     as n21;
 import 'package:nexora/models/procurementManagement/rfq_models.dart' as n22;
+import 'package:nexora/models/procurementManagement/comparative_statement_models.dart'
+    as ncs;
 import 'package:nexora/models/procurementManagement/supplier_quotation_models.dart'
     as nsq;
 import 'package:nexora/models/requisitionManagement/daily_site_models.dart'
@@ -187,6 +189,14 @@ final _models = <String, Object? Function(Map<String, dynamic> json)>{
   'SupplierQuotationRow': nsq.SupplierQuotationRow.fromJson,
   'SupplierQuotationLine': nsq.SupplierQuotationLine.fromJson,
   'SupplierQuotationRecord': nsq.SupplierQuotationRecord.fromJson,
+  'ComparisonRow': ncs.ComparisonRow.fromJson,
+  'ComparableQuotation': ncs.ComparableQuotation.fromJson,
+  'ComparedQuotation': ncs.ComparedQuotation.fromJson,
+  'ComparisonPrice': ncs.ComparisonPrice.fromJson,
+  'ComparisonLine': ncs.ComparisonLine.fromJson,
+  'ComparisonSupplierTotal': ncs.ComparisonSupplierTotal.fromJson,
+  'ComparisonOrder': ncs.ComparisonOrder.fromJson,
+  'ComparisonRecord': ncs.ComparisonRecord.fromJson,
   'AssetClassRow': n8.AssetClassRow.fromJson,
   'AssetFieldRule': n8.AssetFieldRule.fromJson,
   'AssetClassDetail': n8.AssetClassDetail.fromJson,

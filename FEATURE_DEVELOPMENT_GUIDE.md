@@ -2108,9 +2108,9 @@ A summary of a list goes in a **modal opened by an app-bar icon** (`appBarAction
 Started 2026-12-20 against ERP-API `sakib2186_utils_refactor` (contract) and the web's
 `procurement-management/` pages on HRM-SITE's branch of the same name (behaviour, and the ERP repo's
 `.documentation/procurement/frontend/` notes). **Raised Requisitions For Purchase**, **Request For
-Quotation** and **Supplier Quotation** are built. The rest of procure-to-pay, in the web's order:
-Comparative Statement, Purchase Order, then Terms & Conditions, Procurement Accounting Config, Vendor Bill,
-Vendor Adjustment. The web's inventory pages are migrated too, and the app has none of them.
+Quotation**, **Supplier Quotation** and **Comparative Statement** are built. The rest of procure-to-pay, in the
+web's order: Purchase Order, then Terms & Conditions, Procurement Accounting Config, Vendor Bill, Vendor
+Adjustment. The web's inventory pages are migrated too, and the app has none of them.
 
 #### Raised Requisitions For Purchase
 
@@ -2244,6 +2244,75 @@ next sync.
   `test/providers/world/supplier_quotation_providers_test.dart`,
   `integration_test/flows/supplier_quotation_flow.dart`, and the shared lists as above. Not exercised against a live
   backend.
+
+#### Comparative Statement
+
+Built 2026-12-22 against ERP-API `sakib2186_utils_refactor` (`eefbde91`) and HRM-SITE's `1cdc5702b` (`refact:
+procurement`); nothing newer upstream then. The server calls it a *comparison* (`SupplierQuotationComparison`).
+
+- Route `/procurement-management/comparative-statement` (`AppRoutes.comparativeStatements` / `comparativeStatementDetails`);
+  permission feature `comparative-statement` (`view`, `create`, `update`, `submit`, `cancel`, `export`, `audit-view`,
+  `audit-view-model`; `approve` and `reject` exist but belong to the signatories). Statuses `DRAFT` →
+  `PENDING_APPROVAL` → `APPROVED`, or `REJECTED` / `CANCELLED`.
+- Endpoints `procurement/rfq/comparisons/…` (`fetch`, `{id}/detail`, `create`, `{id}/award-line`,
+  `{id}/award-all-to-supplier`, `{id}/submit`, `{id}/re-draft`, `{id}/cancel`, `{id}/get-comparision-history`,
+  `get-comparision-model-history`); utils `procurement/utils/comparision-cs/utils/` (static `companies`, `status`;
+  paged `request_for_quotations` = the published RFQs; paged `supplier_quotations` with `rfq_id` = that RFQ's *submitted*
+  quotations); PDF `procurement/reports/comparative-statement-export/pdf/?comparison_id=` (permission `export`).
+  The detail answer is wrapped in `data`.
+- **List** (`ComparativeStatementScreen`): filters status, RFQ, created from / until; search on number, RFQ number and
+  status. **Create** (app-bar `+`, `create`) is a sheet: the RFQ, the quotations to compare (a multi-select over that RFQ's
+  submitted quotations, empty until the RFQ is chosen, restarted when it changes), recommendation notes. Its refusals are
+  the web's words ("RFQ selection is required", "Please select at least one supplier quotation to compare."). Creating
+  opens the new statement, as on the web. `ComparativeStatementOptions.rfqId` is what the quotations picker asks for.
+- **Details** (`ComparativeStatementDetailsScreen`, three tabs, app bar folds away): **Overview** (overview with links to
+  the RFQ and requisition, awards and each supplier's total, record, notes, rejection reason; history / submit /
+  return-to-draft / cancel FAB), **Comparison** (one `ErpCard` per RFQ item: a row per supplier with unit price and total,
+  marked *Lowest* and *Awarded*; the status chip says who has it or *Unawarded*; the card's menu gives *Award to
+  <supplier>* for every supplier that priced it and *Remove Award*; *Award All Items* FAB) and **Quotations** (grand
+  total of each). The web draws a table with a supplier column each; the app has cards, since a phone cannot hold that
+  table. *Lowest* is the web's rule: the smallest unit price above zero, the first of equal ones
+  (`ComparisonLine.lowestSupplierId`).
+- **Awarding** needs `update` and a `DRAFT`. Each award asks for notes in a sheet; removing one asks to confirm. The
+  body is `{rfq_line_item_id, supplier_quotation_line_id, award_notes}` (ids sent as numbers; `null` takes the award back)
+  and `{supplier_quotation_id, award_notes}` for all. The backend view's docstring says `awarded_quotation_line_id`;
+  the code, and the web, use `supplier_quotation_line_id`.
+- **Submit** shows on `submit` and the server's `can_submit`. The server only needs one item awarded; **approval** needs
+  all, so the confirm says how many items have no award. **Approving and rejecting is the signatories'**: the Signatories
+  icon opens the shared modal (`SignatoryDetailsSection.erp`, `SignatoryTaskType.supplierquotationcomparison`, the ERP
+  content-type model name the web uses), and the buttons are the server's call. A decision refetches the details.
+  Approval makes the purchase orders; their numbers show under *Purchase Orders* on the overview.
+- **Return To Draft** (`create` + `can_re_draft`, a rejected statement) and **Cancel** (`cancel`, a draft or one awaiting
+  approval) are in the app but **not on the web**, whose header never offers them (it reads `can_resubmit`, which the
+  server does not send; the field is `can_re_submit`), leaving a rejected statement with no way back. The ERP's frontend
+  notes ask for both buttons. Remove them if the web's flow is meant to be final.
+- **Export PDF** is an app-bar icon (`export`), through `DownloadManager`.
+- `ErpApiRepository.absoluteUrl` (shared kit) builds a download URL; `erpSignatoryLayers` (`signatory_details_model.dart`)
+  reads an ERP record's layer map.
+
+##### Waiting on fixes (review the ERP and web commits, then sync)
+
+Checked 2026-12-22: each fault below is in ERP-API `production` (`03eef56e`) as well as the refactor branch.
+
+- **A second statement for an RFQ answers with a server error, not a message:** `create/` looks at the latest PO of the
+  RFQ to see whether the active statement may be replaced, and with an active statement and no PO yet it reads
+  `.status` of `None`, outside its `try`. The user sees the failure toast.
+- **Award notes are dropped:** both award calls accept `award_notes` (the web sends it, so does the app) and neither
+  stores it; `award_notes` on the award serializer is always empty.
+- **A partly awarded statement can be submitted**, and the last signatory's approval then fails: `post_approval_logic` →
+  `_generate_pos_from_cs` reads the quotation of an award that has none. Only the direct `approve/` endpoint (not used)
+  checks first. The app warns before submitting; it does not block, as the web does not.
+- **No signatory engine for the company:** `submit/` does `ERPSignatoryEngine.objects.get(...)` and so fails with a server
+  error when the company has none configured.
+- **The signatory rejection** (`post_rejection_logic`) saves no `rejection_reason` and no `rejected_by`, so the overview's
+  *Rejection Reason* is empty for a statement a signatory rejected.
+- **PO links:** the web opens each generated PO's own page. The app lists the numbers only, until Purchase Order is built.
+
+- Tests: `test/widgets/comparative_statement_test.dart` with `test/helpers/comparative_statement_fixtures.dart`
+  (`FakeComparisonApi`), `test/repositories/procurement/comparative_statement_repository_test.dart`,
+  `test/providers/world/comparative_statement_providers_test.dart` (the PDF export is left to the widget tests: the real
+  `DownloadManager` would download), `integration_test/flows/comparative_statement_flow.dart`, and the shared lists as
+  above. Not exercised against a live backend.
 
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 

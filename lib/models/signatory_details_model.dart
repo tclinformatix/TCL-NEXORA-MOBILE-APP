@@ -21,6 +21,7 @@ enum SignatoryTaskType {
   requisition,
   assetrequest,
   assetreturnrequest,
+  supplierquotationcomparison,
 }
 
 class SignatoryDetailModel {
@@ -186,6 +187,22 @@ class SignatoryDetailModel {
   String toString() {
     return '\n{\n\tpk: $pk,\n\tlayerFinalStatus: $layerFinalStatus,\n\tsequenceNo: $sequenceNo,\n\tstatus: $status,\n\trole: $role,\n\tsequenceApproverInformation: $sequenceApproverInformation,\n\tcanApprove: $canApprove,\n\tcanReject: $canReject,\n\t canOverrideApprove: $canOverrideApprove,\n\tcanOverrideReject: $canOverrideReject,\n\tactionByInformation: $actionByInformation,\n\tactionAt: $actionAt,\n\textraInformation: $extraInformation\n}';
   }
+}
+
+/// An ERP record's `signatory_details`: the signatories of each approval layer,
+/// by layer number. Anything else in it is ignored.
+Map<int, List<SignatoryDetailModel>> erpSignatoryLayers(dynamic value) {
+  final layers = <int, List<SignatoryDetailModel>>{};
+  for (final entry in _asMap(value).entries) {
+    final layer = int.tryParse(entry.key);
+    final entries = entry.value;
+    if (layer == null || entries is! List) continue;
+    layers[layer] = entries
+        .whereType<Map>()
+        .map((e) => SignatoryDetailModel.fromJson(Map<String, dynamic>.from(e)))
+        .toList(growable: false);
+  }
+  return layers;
 }
 
 /// Where a chain stands as a whole.

@@ -210,6 +210,7 @@ class PermissionFeature {
       "raised-requisitions-for-purchase";
   static const requestForQuotation = "request-for-quotation";
   static const supplierQuotation = "supplier-quotation";
+  static const comparativeStatement = "comparative-statement";
 }
 
 class PermissionAction {

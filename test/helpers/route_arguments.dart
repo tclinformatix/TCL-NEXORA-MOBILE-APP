@@ -47,6 +47,7 @@ final Map<String, Object?> routeArguments = {
   AppRoutes.raisedRequisitionDetails: 'r-1',
   AppRoutes.rfqDetails: 'q-1',
   AppRoutes.supplierQuotationDetails: 'sq-1',
+  AppRoutes.comparativeStatementDetails: 'cs-1',
   AppRoutes.employeesEmployeeDetails: const EmployeeDetailsArgs('e-1'),
   AppRoutes.employeesEditEmployee: const EmployeeEditArgs(employeeId: 'e-1'),
   AppRoutes.employeeBenefitDetails: const EmployeePayItemDetailsArgs(

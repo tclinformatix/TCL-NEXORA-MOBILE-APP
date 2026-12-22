@@ -1256,6 +1256,26 @@
  },
  {
   "method": "GET",
+  "path": "/api/procurement/rfq/comparisons/fetch/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/comparisons/get-comparision-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/comparisons/9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85/detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/comparisons/9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85/get-comparision-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
   "path": "/api/procurement/rfq/rfq-line-items/get-rfq-line-item-model-history/",
   "backend": "erp"
  },
@@ -1312,6 +1332,11 @@
  {
   "method": "GET",
   "path": "/api/procurement/rfq/supplier-quotations/6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6/get-supplier-quotation-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/utils/comparision-cs/utils/",
   "backend": "erp"
  },
  {
@@ -3892,6 +3917,36 @@
  {
   "method": "POST",
   "path": "/api/procurement/purchase-order/raised-for-po/raise-for-po/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/comparisons/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/comparisons/9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85/award-all-to-supplier/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/comparisons/9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85/award-line/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/comparisons/9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85/cancel/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/comparisons/9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85/re-draft/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/comparisons/9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85/submit/",
   "backend": "erp"
  },
  {

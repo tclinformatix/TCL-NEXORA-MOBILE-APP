@@ -1127,6 +1127,161 @@
   "history": [],
   "total_changes": 0
  },
+ "GET /api/procurement/rfq/comparisons/fetch/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": [
+   {
+    "id": "9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85",
+    "comparison_no": "PRJ-1-CS-261215-1",
+    "rfq": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+    "rfq_no": "PRJ-1-RFQ-261210-1",
+    "comparison_status": "DRAFT",
+    "status_display": "Draft",
+    "awards_count": 1,
+    "unawarded_count": 1,
+    "compared_quotations_count": 2,
+    "recommendation_notes": "Zenith is cheaper",
+    "created_by": "101",
+    "created_by_name": "Rahim Uddin",
+    "created_at": "2026-12-15T09:30:00Z",
+    "last_updated_at": "2026-12-15T09:30:00Z"
+   }
+  ]
+ },
+ "GET /api/procurement/rfq/comparisons/get-comparision-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/rfq/comparisons/{id}/detail/": {
+  "data": {
+   "id": "9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85",
+   "comparison_no": "PRJ-1-CS-261215-1",
+   "rfq": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+   "rfq_no": "PRJ-1-RFQ-261210-1",
+   "comparison_status": "DRAFT",
+   "status_display": "Draft",
+   "awards_count": 1,
+   "unawarded_count": 1,
+   "compared_quotations_count": 2,
+   "recommendation_notes": "Zenith is cheaper",
+   "created_by": "101",
+   "created_by_name": "Rahim Uddin",
+   "created_at": "2026-12-15T09:30:00Z",
+   "last_updated_at": "2026-12-15T09:30:00Z",
+   "requisition": "c3a8e5b0-21d4-47fa-8e6b-9d0f7a1c3e52",
+   "requisition_no": "REQ-0042",
+   "rejection_reason": null,
+   "approved_at": null,
+   "approved_by": null,
+   "approved_by_name": null,
+   "rejected_at": null,
+   "rejected_by": null,
+   "rejected_by_name": null,
+   "last_updated_by": null,
+   "last_updated_by_name": "Rahim Uddin",
+   "can_submit": true,
+   "can_re_draft": false,
+   "can_re_submit": true,
+   "po": [
+    {
+     "po": "po-1",
+     "po_no": "PO-0007"
+    }
+   ],
+   "compared_quotations_info": [
+    {
+     "id": "6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6",
+     "quotation_no": "PRJ-1-SQ-261212-1",
+     "supplier_id": "sup-acme",
+     "supplier_name": "Acme Traders",
+     "grand_total": "26700.000",
+     "status": "SUBMITTED"
+    },
+    {
+     "id": "sq-2",
+     "quotation_no": "PRJ-1-SQ-261212-2",
+     "supplier_id": "sup-zenith",
+     "supplier_name": "Zenith Supply",
+     "grand_total": "24900.000",
+     "status": "SUBMITTED"
+    }
+   ],
+   "comparison_grid": [
+    {
+     "rfq_line_item_id": "1",
+     "line_no": 1,
+     "item_id": "item-1",
+     "item_name": "Cement",
+     "quantity": "50.000",
+     "supplier_prices": {
+      "sup-acme": {
+       "quotation_line_id": "11",
+       "quotation_no": "PRJ-1-SQ-261212-1",
+       "unit_price": "500.000",
+       "line_total": "25650.000",
+       "vat_pct": "5.000",
+       "ait_pct": "2.000",
+       "discount": "0.000"
+      },
+      "sup-zenith": {
+       "quotation_line_id": "21",
+       "quotation_no": "PRJ-1-SQ-261212-2",
+       "unit_price": "480.000",
+       "line_total": "24900.000",
+       "vat_pct": "5.000",
+       "ait_pct": "2.000",
+       "discount": "0.000"
+      }
+     },
+     "current_award": {
+      "award_id": "award-1",
+      "awarded_to_supplier_id": "sup-acme",
+      "awarded_to_supplier_name": "Acme Traders",
+      "awarded_quotation_line_id": "11"
+     }
+    },
+    {
+     "rfq_line_item_id": "2",
+     "line_no": 2,
+     "item_id": "item-2",
+     "item_name": "Sand",
+     "quantity": "10.500",
+     "supplier_prices": {
+      "sup-acme": {
+       "quotation_line_id": "12",
+       "quotation_no": "PRJ-1-SQ-261212-1",
+       "unit_price": "100.000",
+       "line_total": "1050.000",
+       "vat_pct": "5.000",
+       "ait_pct": "2.000",
+       "discount": "0.000"
+      }
+     },
+     "current_award": null
+    }
+   ],
+   "supplier_summary": [
+    {
+     "supplier_id": "sup-acme",
+     "supplier_name": "Acme Traders",
+     "total_awarded_lines": 1,
+     "awarded_grand_total": "1050.000"
+    }
+   ],
+   "line_awards": [],
+   "signatory_details": {},
+   "signatory_history": {
+    "count": 0,
+    "results": []
+   }
+  }
+ },
+ "GET /api/procurement/rfq/comparisons/{id}/get-comparision-history/": {
+  "history": [],
+  "total_changes": 0
+ },
  "GET /api/procurement/rfq/rfq-line-items/get-rfq-line-item-model-history/": {
   "history": [],
   "total_changes": 0
@@ -1386,6 +1541,19 @@
  "GET /api/procurement/rfq/supplier-quotations/{id}/get-supplier-quotation-history/": {
   "history": [],
   "total_changes": 0
+ },
+ "GET /api/procurement/utils/comparision-cs/utils/": {
+  "companies": [
+   {
+    "id": "C1",
+    "reference_id": 7,
+    "company_name": "Tanvir Ltd"
+   }
+  ],
+  "status": {
+   "DRAFT": "Draft",
+   "APPROVED": "Approved"
+  }
  },
  "GET /api/procurement/utils/requisition-raised-for-po/utils/": {
   "companies": [
@@ -3432,6 +3600,28 @@
   "can_edit": false,
   "can_delete": false,
   "can_raise_for_rfq": false
+ },
+ "POST /api/procurement/rfq/comparisons/create/": {
+  "message": "Created.",
+  "data": {
+   "id": "9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85",
+   "comparison_no": "PRJ-1-CS-261217-1"
+  }
+ },
+ "POST /api/procurement/rfq/comparisons/{id}/award-all-to-supplier/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/rfq/comparisons/{id}/award-line/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/rfq/comparisons/{id}/cancel/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/rfq/comparisons/{id}/re-draft/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/rfq/comparisons/{id}/submit/": {
+  "message": "Done"
  },
  "POST /api/procurement/rfq/rfqs/raise-from-po/": {
   "message": "RFQ raised.",

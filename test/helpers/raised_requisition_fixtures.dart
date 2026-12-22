@@ -2,6 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
+import 'package:nexora/providers/signatory_details_provider.dart';
+import 'package:nexora/services/download_manager.dart';
+import 'package:nexora/repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
+import 'package:nexora/repositories/procurementManagementRepositories/comparative_statement_repository.dart';
 import 'package:nexora/repositories/procurementManagementRepositories/raised_requisition_repository.dart';
 import 'package:nexora/repositories/procurementManagementRepositories/rfq_repository.dart'
     show RfqRepository;
@@ -14,6 +18,7 @@ import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
 import 'asset_setup_fixtures.dart';
+import 'requisition_fixtures.dart' show FakeDownloadManager;
 import 'requisition_report_fixtures.dart' show ReportAuthProvider;
 import 'requisition_test_app.dart' show RequisitionPermissions;
 
@@ -202,6 +207,7 @@ Future<void> openRaisedPage(
   FakeRaisedApi api,
   Widget home, {
   Set<String> denied = const {},
+  FakeDownloadManager? downloads,
 }) async {
   tester.view.physicalSize = const Size(420, 2400);
   tester.view.devicePixelRatio = 1;
@@ -218,6 +224,17 @@ Future<void> openRaisedPage(
         Provider(create: (_) => RaisedRequisitionRepository(apiService: api)),
         Provider(create: (_) => RfqRepository(apiService: api)),
         Provider(create: (_) => SupplierQuotationRepository(apiService: api)),
+        Provider(
+          create: (_) => ComparativeStatementRepository(apiService: api),
+        ),
+        Provider<DownloadManager>.value(
+          value: downloads ?? FakeDownloadManager(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => SignatoryDetailsProvider(
+            repository: ErpSignatoryApprovalsRepository(apiService: api),
+          ),
+        ),
       ],
       child: ToastificationWrapper(
         child: MaterialApp(

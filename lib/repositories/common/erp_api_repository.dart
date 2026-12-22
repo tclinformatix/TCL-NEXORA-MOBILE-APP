@@ -127,6 +127,11 @@ abstract class ErpApiRepository {
     );
   }
 
+  /// The full address of [endpoint] on this repository's host, for a file the
+  /// download manager fetches.
+  String absoluteUrl(String endpoint) =>
+      _apiService.absoluteUrl(backend: backend, endpoint: endpoint);
+
   Future<ErpStatic> fetchStatic(String utilsEndpoint) async =>
       ErpStatic.fromJson(await getJson(utilsEndpoint, {'static': 'true'}));
 

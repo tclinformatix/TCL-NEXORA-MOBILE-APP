@@ -4,6 +4,7 @@ import '../../integration_test/flows/payroll_flow.dart';
 import '../../integration_test/flows/raised_requisition_flow.dart';
 import '../../integration_test/flows/rfq_flow.dart';
 import '../../integration_test/flows/supplier_quotation_flow.dart';
+import '../../integration_test/flows/comparative_statement_flow.dart';
 
 /// The app's main journeys on the host; integration_test/ runs the same on a
 /// device.
@@ -14,4 +15,5 @@ void main() {
   raisedRequisitionFlows();
   rfqFlows();
   supplierQuotationFlows();
+  comparativeStatementFlows();
 }

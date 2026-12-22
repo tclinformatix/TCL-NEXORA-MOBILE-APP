@@ -2579,6 +2579,28 @@ class ApiEndpoints {
   static const String supplierQuotationLineUtils =
       '$procurementBaseUrl/utils/supplier-quotation-line-item/utils/';
 
+  // Procurement: Comparative Statement (the server calls it a "comparison")
+  static const String comparisonBaseUrl = '$procurementBaseUrl/rfq/comparisons';
+  static const String comparisonList = '$comparisonBaseUrl/fetch/';
+  static String comparisonDetails(String pk) => '$comparisonBaseUrl/$pk/detail/';
+  static const String comparisonCreate = '$comparisonBaseUrl/create/';
+  static String comparisonAwardLine(String pk) =>
+      '$comparisonBaseUrl/$pk/award-line/';
+  static String comparisonAwardAll(String pk) =>
+      '$comparisonBaseUrl/$pk/award-all-to-supplier/';
+  static String comparisonSubmit(String pk) => '$comparisonBaseUrl/$pk/submit/';
+  static String comparisonRedraft(String pk) =>
+      '$comparisonBaseUrl/$pk/re-draft/';
+  static String comparisonCancel(String pk) => '$comparisonBaseUrl/$pk/cancel/';
+  static String comparisonHistoryById(String pk) =>
+      '$comparisonBaseUrl/$pk/get-comparision-history/';
+  static const String comparisonHistory =
+      '$comparisonBaseUrl/get-comparision-model-history/';
+  static const String comparisonUtils =
+      '$procurementBaseUrl/utils/comparision-cs/utils/';
+  static const String comparisonExportPdf =
+      '$procurementBaseUrl/reports/comparative-statement-export/pdf/';
+
   // Inventory Management
   static const String inventoryManagementBaseUrl = '/inventory-management';
   static const String utilsWarehousesFetch =

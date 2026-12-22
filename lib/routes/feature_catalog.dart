@@ -86,6 +86,7 @@ import '../screens/loan/utils/loan_utils.dart'
 import '../screens/procurementManagement/raised_requisition_screen.dart';
 import '../screens/procurementManagement/rfq_screen.dart';
 import '../screens/procurementManagement/supplier_quotation_screen.dart';
+import '../screens/procurementManagement/comparative_statement_screen.dart';
 import '../screens/requisitionManagement/approved_requisition_list_screen.dart';
 import '../screens/requisitionManagement/daily_site_requisition_screen.dart';
 import '../screens/requisitionManagement/requisition_list_screen.dart';
@@ -979,6 +980,15 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
         'Supplier Quotation',
         screen: (context) => const SupplierQuotationScreen(),
         record: RecordLink(AppRoutes.supplierQuotationDetails, stringId: true),
+      ),
+      FeatureSpec(
+        'comparative-statement',
+        'Comparative Statement',
+        screen: (context) => const ComparativeStatementScreen(),
+        record: RecordLink(
+          AppRoutes.comparativeStatementDetails,
+          stringId: true,
+        ),
       ),
     ],
   ),
