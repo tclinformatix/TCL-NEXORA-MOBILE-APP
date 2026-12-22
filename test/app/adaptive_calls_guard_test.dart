@@ -8,7 +8,9 @@ List<String> _callsOutside(String name, String allowedIn) {
   final call = RegExp('\\b$name\\b\\s*(<[^()]*>)?\\s*\\(');
   final offenders = <String>[];
   for (final file in Directory('lib').listSync(recursive: true).whereType<File>()) {
-    if (!file.path.endsWith('.dart') || file.path.endsWith(allowedIn)) continue;
+    // Windows paths use backslashes; [allowedIn] is written with slashes.
+    final path = file.path.replaceAll(r'\', '/');
+    if (!path.endsWith('.dart') || path.endsWith(allowedIn)) continue;
     final lines = file.readAsLinesSync();
     for (var i = 0; i < lines.length; i++) {
       final line = lines[i];
