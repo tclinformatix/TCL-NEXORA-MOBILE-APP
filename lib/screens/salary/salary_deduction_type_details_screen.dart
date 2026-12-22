@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/salary/salary_deduction_type_models.dart';
@@ -63,7 +65,7 @@ class _SalaryDeductionTypeDetailsScreenState
 
   Future<void> _openEdit(SalaryDeductionTypeDetailModel details) async {
     final provider = context.read<SalaryDeductionTypeDetailsProvider>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -86,7 +88,7 @@ class _SalaryDeductionTypeDetailsScreenState
 
   Future<void> _confirmDelete(SalaryDeductionTypeDetailModel details) async {
     var busy = false;
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Salary Deduction Type',
@@ -116,7 +118,7 @@ class _SalaryDeductionTypeDetailsScreenState
   }
 
   void _openHistory(SalaryDeductionTypeDetailModel details) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

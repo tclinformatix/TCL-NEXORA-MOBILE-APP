@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/attendance/overtime_models.dart';
 import '../../models/permission_models.dart';
@@ -213,7 +215,7 @@ class _OvertimeTypeTabState extends State<OvertimeTypeTab> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -227,7 +229,7 @@ class _OvertimeTypeTabState extends State<OvertimeTypeTab> {
   }
 
   void _openHistoryByIdModal(BuildContext context, int id) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -260,7 +262,7 @@ class _OvertimeTypeTabState extends State<OvertimeTypeTab> {
     final companyId = provider.selectedCompanyId;
     if (companyId == null) return;
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -281,7 +283,7 @@ class _OvertimeTypeTabState extends State<OvertimeTypeTab> {
     required OvertimeTypeModalMode mode,
   }) async {
     final provider = context.read<OvertimeTypeProvider>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -299,7 +301,7 @@ class _OvertimeTypeTabState extends State<OvertimeTypeTab> {
 
   void _confirmDelete(BuildContext context, OvertimeTypeListItemModel item) {
     final provider = context.read<OvertimeTypeProvider>();
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Delete Overtime Type',
@@ -980,7 +982,7 @@ class _OvertimeTypeFormModalState extends State<OvertimeTypeFormModal> {
                       ),
                       const SizedBox(height: 8),
 
-                      SwitchListTile(
+                      SwitchListTile.adaptive(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         value: _isActive,

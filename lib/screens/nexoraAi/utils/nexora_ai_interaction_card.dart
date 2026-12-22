@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/nexoraAi/nexora_ai_models.dart';
 import '../../../theme/app_theme.dart';
@@ -330,7 +331,7 @@ class _NexoraAiInteractionCardState extends State<NexoraAiInteractionCard> {
               ? null
               : () async {
                   final now = DateTime.now();
-                  final picked = await showDatePicker(
+                  final picked = await showAppDatePicker(
                     context: context,
                     initialDate: parsed ?? now,
                     firstDate: DateTime(now.year - 5),

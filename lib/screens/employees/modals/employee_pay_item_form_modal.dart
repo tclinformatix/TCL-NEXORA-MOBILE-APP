@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/employee/employee_common_models.dart';
 import '../../../models/employee/employee_pay_item_models.dart';
@@ -190,7 +191,7 @@ class _EmployeePayItemFormState extends State<_EmployeePayItemForm> {
   }
 
   Future<DateTime?> _pick(DateTime? current, {DateTime? first}) {
-    return showDatePicker(
+    return showAppDatePicker(
       context: context,
       initialDate: current ?? first ?? DateTime.now(),
       firstDate: first ?? DateTime(2000),
@@ -437,7 +438,7 @@ class _EmployeePayItemFormState extends State<_EmployeePayItemForm> {
           ),
           const SizedBox(height: 8),
 
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _isActive,

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/salaryAdvance/my_early_payout_models.dart';
@@ -220,7 +221,7 @@ class _EarlyPayoutsListScreenState extends State<EarlyPayoutsListScreen> {
   }
 
   Future<void> _openCreateModal({EarlyPayoutPrefill? prefill}) async {
-    final result = await showModalBottomSheet<EarlyPayoutFormResult>(
+    final result = await showAppSheet<EarlyPayoutFormResult>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

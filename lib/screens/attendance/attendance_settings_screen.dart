@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexora/services/api_service.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/attendance/attendance_settings_models.dart';
 import '../../models/permission_models.dart';
@@ -77,7 +80,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     final company = provider.selectedCompany;
     if (company == null) return;
 
-    final result = await showModalBottomSheet<AttendanceSettingsModel>(
+    final result = await showAppSheet<AttendanceSettingsModel>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -103,7 +106,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     final settings = provider.settings;
     if (company == null || settings == null) return;
 
-    final result = await showModalBottomSheet<AttendanceSettingsModel>(
+    final result = await showAppSheet<AttendanceSettingsModel>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -126,7 +129,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     BuildContext context,
     AttendanceSettingsProvider provider,
   ) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Delete Attendance Settings',
@@ -156,7 +159,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     final settings = provider.settings;
     if (settings == null) return;
 
-    final result = await showModalBottomSheet<_LocationPunchWindowResult>(
+    final result = await showAppSheet<_LocationPunchWindowResult>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -178,7 +181,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     BuildContext context,
     LocationPunchWindowRow row,
   ) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Remove Location Override',
@@ -206,7 +209,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     BuildContext context,
     AttendanceSettingsProvider provider,
   ) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -220,7 +223,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
   }
 
   void _openHistoryByIdModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -1352,28 +1355,28 @@ class _AttendanceSettingsFormModalState
     return LayoutBuilder(
       builder: (context, constraints) {
         final switches = [
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _overtimeEnabled,
             onChanged: (value) => setState(() => _overtimeEnabled = value),
             title: const Text('Overtime Enabled'),
           ),
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _strictAttendance,
             onChanged: (value) => setState(() => _strictAttendance = value),
             title: const Text('Strict Attendance'),
           ),
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _geolocationRequired,
             onChanged: (value) => setState(() => _geolocationRequired = value),
             title: const Text('Geolocation Required'),
           ),
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _autoLockEnabled,
@@ -1476,7 +1479,7 @@ class _PunchWindowFieldsState extends State<_PunchWindowFields> {
       hour: int.tryParse(parts.first) ?? 0,
       minute: parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0,
     );
-    final picked = await showTimePicker(context: context, initialTime: initial);
+    final picked = await showAppTimePicker(context: context, initialTime: initial);
     if (picked == null) return;
     final text =
         '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
@@ -1579,7 +1582,7 @@ class _PunchLimitFieldState extends State<_PunchLimitField> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(widget.label, style: Theme.of(context).textTheme.labelLarge),
-        SwitchListTile(
+        SwitchListTile.adaptive(
           dense: true,
           contentPadding: EdgeInsets.zero,
           value: _anyTime,

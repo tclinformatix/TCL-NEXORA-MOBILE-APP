@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -150,7 +151,7 @@ class _SalaryStructuresScreenState extends State<SalaryStructuresScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -167,7 +168,7 @@ class _SalaryStructuresScreenState extends State<SalaryStructuresScreen> {
     BuildContext context,
     SalaryStructureModel structure,
   ) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -197,7 +198,7 @@ class _SalaryStructuresScreenState extends State<SalaryStructuresScreen> {
     BuildContext context,
     SalaryStructureProvider provider,
   ) async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -229,7 +230,7 @@ class _SalaryStructuresScreenState extends State<SalaryStructuresScreen> {
   void _openAnalytics(BuildContext context, SalaryStructureProvider provider) {
     final companyId = provider.selectedCompanyId;
     if (companyId == null) return;
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -244,7 +245,7 @@ class _SalaryStructuresScreenState extends State<SalaryStructuresScreen> {
   void _openCompare(BuildContext context, SalaryStructureProvider provider) {
     final companyId = provider.selectedCompanyId;
     if (companyId == null) return;
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

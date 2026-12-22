@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/requisitionManagement/requisition_models.dart';
 import '../../../utils/color_resolver.dart';
@@ -216,7 +217,7 @@ class RequisitionSheetFrame extends StatelessWidget {
 }
 
 Future<T?> showRequisitionSheet<T>(BuildContext context, Widget child) =>
-    showModalBottomSheet<T>(
+    showAppSheet<T>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

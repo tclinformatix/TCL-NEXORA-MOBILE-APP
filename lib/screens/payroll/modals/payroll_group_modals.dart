@@ -403,7 +403,7 @@ class _PayrollGroupFormState extends State<_PayrollGroupForm> {
                   ),
                   const SizedBox(height: 8),
 
-                  SwitchListTile(
+                  SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
                     value: _isActive,
                     onChanged: (value) => setState(() => _isActive = value),

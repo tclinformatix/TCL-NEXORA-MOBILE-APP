@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../providers/attendanceProviders/attendance_record_provider.dart';
 import '../../../repositories/attendanceRepositories/attendance_record_repository.dart';
@@ -107,7 +109,7 @@ class CompanyExportReportModal extends StatelessWidget {
                 'Export details for ${dateFormat('EEEE, MMM dd, yyyy').format(provider.selectedDate)}',
           ),
           onTap: () async {
-            await showModalBottomSheet<Map<String, dynamic>>(
+            await showAppSheet<Map<String, dynamic>>(
               context: context,
               useSafeArea: true,
               isScrollControlled: true,
@@ -125,7 +127,7 @@ class CompanyExportReportModal extends StatelessWidget {
                 'Export monthly summarized report for ${dateFormat('MMMM yyyy').format(provider.selectedDate)}',
           ),
           onTap: () async {
-            await showModalBottomSheet<Map<String, dynamic>>(
+            await showAppSheet<Map<String, dynamic>>(
               context: context,
               useSafeArea: true,
               isScrollControlled: true,
@@ -143,7 +145,7 @@ class CompanyExportReportModal extends StatelessWidget {
                 'Export monthly calendar grid report for ${dateFormat('MMMM yyyy').format(provider.selectedDate)}',
           ),
           onTap: () async {
-            await showModalBottomSheet<Map<String, dynamic>>(
+            await showAppSheet<Map<String, dynamic>>(
               context: context,
               useSafeArea: true,
               isScrollControlled: true,
@@ -160,7 +162,7 @@ class CompanyExportReportModal extends StatelessWidget {
             subtitle: 'Export custom range with PDF/Excel options',
           ),
           onTap: () async {
-            await showModalBottomSheet<Map<String, dynamic>>(
+            await showAppSheet<Map<String, dynamic>>(
               context: context,
               useSafeArea: true,
               isScrollControlled: true,
@@ -459,7 +461,7 @@ class _ExportCompanyCustomRangeModalState
 
   Future<void> _pickDate(bool start) async {
     final now = DateUtils.dateOnly(DateTime.now());
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: start
           ? (_startDate ?? _endDate ?? now)

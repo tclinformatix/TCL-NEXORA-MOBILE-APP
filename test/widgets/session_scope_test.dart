@@ -7,6 +7,7 @@ import 'package:nexora/repositories/auth_repository.dart';
 import 'package:nexora/repositories/profile_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/payroll/payroll_disbursement_handoff.dart';
+import 'package:nexora/screens/shell/shell_nav_state.dart';
 import 'package:nexora/services/api_service.dart';
 import 'package:nexora/services/auth_storage.dart';
 import 'package:nexora/widgets/general/session_scope.dart';
@@ -95,6 +96,9 @@ void main() {
     final navigator = AppRoutes.navigatorKey;
     PayrollDisbursementHandoff.put(7, {'E-1'});
 
+    ShellNavState.instance.expandedGroups.add('payroll');
+    ShellNavState.instance.sidebarOffset = 120;
+
     await currentContext().read<AuthProvider>().signOut();
     await tester.pumpAndSettle();
 
@@ -104,6 +108,8 @@ void main() {
     expect(AppRoutes.navigatorKey, isNot(same(navigator)));
     expect(AppRoutes.navigatorKey.currentState!.canPop(), isFalse);
     expect(PayrollDisbursementHandoff.take(7), isEmpty);
+    expect(ShellNavState.instance.expandedGroups, isEmpty);
+    expect(ShellNavState.instance.sidebarOffset, 0);
 
     // A new provider, and what was kept outside the session is still there.
     expect(currentContext().read<ProfileProvider>(), isNot(same(profile)));

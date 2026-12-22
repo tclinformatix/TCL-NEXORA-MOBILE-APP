@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/salary/bonus_record_models.dart'
     show BonusEmployeeOption;
@@ -546,7 +547,7 @@ Future<bool> confirmRemoveExemptedEmployees(
   required bool isAll,
 }) async {
   const shown = 5;
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) {
       final theme = Theme.of(dialogContext);

@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/employee/employee_common_models.dart';
 import '../../../models/employee/employee_list_models.dart';
@@ -372,7 +373,7 @@ Future<bool> confirmEmployeeDelete(
   required Future<bool> Function() onDelete,
 }) async {
   var busy = false;
-  final deleted = await showDialog<bool>(
+  final deleted = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => DeleteDialog(
       title: title,
@@ -402,7 +403,7 @@ Future<bool> confirmEmployeeAction(
   Color color = AppTheme.dangerColor,
   bool isIrreversible = false,
 }) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => ActionConfirmationDialog(
       icon: icon,

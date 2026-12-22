@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/applicationTemplates/application_template_models.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
@@ -25,7 +26,7 @@ class EditorSwitchTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SwitchListTile(
+    return SwitchListTile.adaptive(
       contentPadding: EdgeInsets.zero,
       title: Text(title, style: theme.textTheme.bodyMedium),
       subtitle: subtitle == null
@@ -79,7 +80,7 @@ class _TemplateTextFieldState extends State<TemplateTextField> {
   }
 
   Future<void> _pickPlaceholder() async {
-    final key = await showModalBottomSheet<String>(
+    final key = await showAppSheet<String>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

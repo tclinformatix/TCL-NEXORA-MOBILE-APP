@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/payroll/payroll_record_models.dart';
 import '../../models/payroll/payroll_run_models.dart';
@@ -182,7 +183,7 @@ class _RecordList extends StatelessWidget {
   const _RecordList({required this.run});
 
   void _openRecord(BuildContext context, PayrollRecordRow r) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       showDragHandle: true,

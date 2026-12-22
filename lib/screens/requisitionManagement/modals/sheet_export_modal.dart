@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../providers/requisitionManagementProviders/sheet_export_format.dart';
 import '../../../theme/app_theme.dart';
@@ -38,7 +39,7 @@ class SheetExportModal extends StatelessWidget {
     BuildContext context, {
     required String title,
     required String scope,
-  }) => showModalBottomSheet<SheetExportFormat>(
+  }) => showAppSheet<SheetExportFormat>(
     context: context,
     useSafeArea: true,
     requestFocus: false,

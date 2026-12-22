@@ -249,7 +249,7 @@ class _LeavePolicyApprovalWorkflowState
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 80, maxHeight: 35),
                 child: FittedBox(
-                  child: Switch(
+                  child: Switch.adaptive(
                     value: enabled,
                     onChanged: onEnabledChanged
                   ),

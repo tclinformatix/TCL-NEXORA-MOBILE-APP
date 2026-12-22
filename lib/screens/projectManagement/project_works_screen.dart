@@ -19,6 +19,9 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/projectManagement/project/project_models.dart';
@@ -99,7 +102,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -115,7 +118,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
     BuildContext context, {
     required ProjectWorkListItem projectWork,
   }) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -177,7 +180,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
 
     if (existing == null) {
       // Create
-      final result = await showModalBottomSheet<Map<String, dynamic>>(
+      final result = await showAppSheet<Map<String, dynamic>>(
         context: context,
         useSafeArea: true,
         isScrollControlled: true,
@@ -191,7 +194,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       await provider.createWork(data: result);
     } else {
       // Edit
-      final result = await showModalBottomSheet<Map<String, dynamic>>(
+      final result = await showAppSheet<Map<String, dynamic>>(
         context: context,
         useSafeArea: true,
         isScrollControlled: true,
@@ -231,7 +234,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       createdAt: detail.createdAt ?? '',
     );
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -265,7 +268,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
   ) async {
     final provider = context.read<ProjectWorksProvider>();
 
-    final result = await showModalBottomSheet(
+    final result = await showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -617,7 +620,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                       ? () => _openWorkFormModal(context, existing: item)
                       : null,
                   onDelete: provider.hasDeletePermission
-                      ? () => showDialog(
+                      ? () => showAppDialog(
                           context: context,
                           builder: (context) => DeleteDialog(
                             title: 'Delete Project Work',
@@ -1424,7 +1427,7 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
                       label: 'Expected Delivery Date',
                       hint: 'dd-mm-yyyy',
                       onTap: () async {
-                        final date = await showDatePicker(
+                        final date = await showAppDatePicker(
                           context: context,
                           initialDate: DateTime.now(),
                           firstDate: DateTime.now(),

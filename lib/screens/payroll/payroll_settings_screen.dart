@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/payroll/payroll_settings_models.dart';
 import '../../models/permission_models.dart';
@@ -95,7 +97,7 @@ class _PayrollSettingsScreenState extends State<PayrollSettingsScreen> {
     final settings = provider.settings;
     if (company == null || (isEdit && settings == null)) return;
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -122,7 +124,7 @@ class _PayrollSettingsScreenState extends State<PayrollSettingsScreen> {
 
   void _confirmReset(BuildContext context, PayrollSettingsProvider provider) {
     var busy = false;
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Reset Payroll Settings',
@@ -148,7 +150,7 @@ class _PayrollSettingsScreenState extends State<PayrollSettingsScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -162,7 +164,7 @@ class _PayrollSettingsScreenState extends State<PayrollSettingsScreen> {
   }
 
   void _openHistoryByIdModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -206,7 +208,7 @@ class _PayrollSettingsScreenState extends State<PayrollSettingsScreen> {
 
     // Loaded as the sheet opens; the sheet shows its own skeleton meanwhile.
     context.read<PayrollDisbursementSettingsProvider>().load(company.id);
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

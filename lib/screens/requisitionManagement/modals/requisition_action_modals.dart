@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/requisitionManagement/requisition_models.dart';
 import '../../../widgets/dialogs/confirmation_dialogs.dart';
@@ -14,7 +15,7 @@ import '../utils/requisition_widgets.dart';
 Future<String?> showRaiseForPoDialog(
   BuildContext context, {
   required String subtitle,
-}) => showDialog<String>(
+}) => showAppDialog<String>(
   context: context,
   builder: (_) => _RaiseForPoDialog(subtitle: subtitle),
 );

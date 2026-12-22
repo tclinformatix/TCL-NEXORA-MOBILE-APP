@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/businessCompany/company_department_models.dart';
 import '../../providers/businessCompanyProviders/company_department_details_provider.dart';
@@ -71,7 +72,7 @@ class _CompanyDepartmentEmployeesTabState
     final details = provider.details;
     if (details == null) return;
 
-    final request = await showModalBottomSheet<DepartmentAssignRequest>(
+    final request = await showAppSheet<DepartmentAssignRequest>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

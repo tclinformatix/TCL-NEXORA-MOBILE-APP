@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSlidingSegmentedControl;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_hierarchy_models.dart';
@@ -95,7 +96,7 @@ class _HierarchyInsightsScreenState extends State<HierarchyInsightsScreen>
     final company = provider.selectedCompany;
     final managerId = row.managerId;
     if (company == null || managerId == null) return;
-    final result = await showModalBottomSheet<HierarchyReassignRequest>(
+    final result = await showAppSheet<HierarchyReassignRequest>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

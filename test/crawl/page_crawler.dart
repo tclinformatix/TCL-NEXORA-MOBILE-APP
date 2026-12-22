@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/app/bootstrap.dart';
 import 'package:nexora/routes/app_routes.dart';
+import 'package:nexora/screens/app_shell.dart';
+import 'package:nexora/screens/shell/app_nav_rail.dart';
 import 'package:nexora/services/push/push_service.dart';
 import 'package:nexora/theme/theme_provider.dart';
 import 'package:nexora/utils/api_endpoints.dart';
@@ -22,6 +24,7 @@ import 'package:toastification/toastification.dart';
 import '../helpers/app_harness.dart';
 import '../helpers/cancelled_file_picker.dart';
 import '../helpers/collect_garbage.dart';
+import '../helpers/temp_folders.dart';
 import '../helpers/fake_server.dart';
 import '../helpers/route_arguments.dart';
 import '../helpers/sample_backend.dart';
@@ -54,16 +57,30 @@ Offset _middle(Element e) {
 }
 
 Finder _pressableWidgets() => find
-    .byWidgetPredicate(
-      (w) =>
+    .byElementPredicate((e) {
+      final w = e.widget;
+      final pressable =
           (w is ButtonStyleButton && w.onPressed != null) ||
           (w is IconButton && w.onPressed != null) ||
           (w is FloatingActionButton && w.onPressed != null) ||
           (w is ListTile && w.onTap != null) ||
           (w is InkWell && w.onTap != null) ||
-          (w is PopupMenuButton),
-    )
+          (w is PopupMenuButton);
+      return pressable && !_inShellMenu(e);
+    })
     .hitTestable();
+
+/// Inside the menu beside the page on a wide window. It leaves the page, as
+/// the phone's drawer (never opened here) would; the shell tests cover it.
+bool _inShellMenu(Element e) {
+  var inMenu = false;
+  e.visitAncestorElements((a) {
+    final w = a.widget;
+    inMenu = w is AppNavRail || (w is AppDrawer && w.embedded);
+    return !inMenu;
+  });
+  return inMenu;
+}
 
 String _describe(WidgetTester tester, Element e) {
   final w = e.widget;
@@ -153,7 +170,7 @@ void crawlPages({
       // Image caches and previews ask path_provider for a folder; give them a
       // throwaway one instead of the missing plugin.
       final folders = Directory.systemTemp.createTempSync('crawl');
-      PathProviderPlatform.instance = _TempFolders(folders.path);
+      PathProviderPlatform.instance = TempFolders(folders.path);
       addTearDown(() => folders.deleteSync(recursive: true));
       tester.view.physicalSize = tablet
           ? const Size(2048, 2732)
@@ -487,27 +504,3 @@ void crawlPages({
   );
 }
 
-/// Every path_provider folder, under one temporary root.
-class _TempFolders extends PathProviderPlatform {
-  final String root;
-
-  _TempFolders(this.root);
-
-  String _sub(String name) =>
-      (Directory('$root/$name')..createSync(recursive: true)).path;
-
-  @override
-  Future<String?> getTemporaryPath() async => _sub('temp');
-
-  @override
-  Future<String?> getApplicationSupportPath() async => _sub('support');
-
-  @override
-  Future<String?> getApplicationDocumentsPath() async => _sub('documents');
-
-  @override
-  Future<String?> getApplicationCachePath() async => _sub('cache');
-
-  @override
-  Future<String?> getDownloadsPath() async => _sub('downloads');
-}

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/salaryAppraisal/salary_increment_models.dart';
 import '../../providers/salaryAppraisalProviders/my_salary_increments_provider.dart';
@@ -60,7 +61,7 @@ class _MySalaryIncrementDetailsScreenState
   ) async {
     final provider = context.read<MySalaryIncrementDetailsProvider>();
     final repository = context.read<MySalaryIncrementRepository>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

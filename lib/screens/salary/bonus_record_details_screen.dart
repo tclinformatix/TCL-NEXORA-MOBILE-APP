@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/salary/bonus_record_models.dart';
@@ -74,7 +76,7 @@ class _BonusRecordDetailsScreenState extends State<BonusRecordDetailsScreen> {
 
   Future<void> _openEdit(BonusRecordDetailModel details) async {
     final provider = context.read<BonusRecordDetailsProvider>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -92,7 +94,7 @@ class _BonusRecordDetailsScreenState extends State<BonusRecordDetailsScreen> {
 
   Future<void> _confirmDelete(BonusRecordDetailModel details) async {
     var busy = false;
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Bonus Record',
@@ -120,7 +122,7 @@ class _BonusRecordDetailsScreenState extends State<BonusRecordDetailsScreen> {
   }
 
   void _openHistory(BonusRecordDetailModel details) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -170,7 +172,7 @@ class _BonusRecordDetailsScreenState extends State<BonusRecordDetailsScreen> {
 
   Future<void> _markAsPaid(BonusRecordDetailModel details) async {
     var busy = false;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => ActionConfirmationDialog(
         icon: Icons.account_balance_wallet_outlined,

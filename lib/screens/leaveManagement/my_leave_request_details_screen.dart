@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/leaveManagement/employee_leave_management_models.dart';
 import '../../models/permission_models.dart';
@@ -66,7 +68,7 @@ class _MyLeaveRequestDetailsScreenState
     EmployeeLeaveRequestDetailModel details,
   ) async {
     final provider = context.read<MyLeaveRequestDetailsProvider>();
-    final result = await showModalBottomSheet<MyLeaveRequestFormResult>(
+    final result = await showAppSheet<MyLeaveRequestFormResult>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -91,7 +93,7 @@ class _MyLeaveRequestDetailsScreenState
   }
 
   Future<void> _confirmCancel(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (_) => ActionConfirmationDialog(
         icon: Icons.event_busy_rounded,

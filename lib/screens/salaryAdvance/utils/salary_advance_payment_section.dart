@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/cards/info_cards.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/salaryAdvance/salary_advance_management_models.dart';
 import '../../../providers/salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart';
@@ -234,7 +235,7 @@ class SalaryAdvancePaymentSection extends StatelessWidget {
   });
 
   Future<DateTime?> _pickDate(BuildContext context, DateTime initial) {
-    return showDatePicker(
+    return showAppDatePicker(
       context: context,
       initialDate: initial,
       firstDate: DateTime(2000),
@@ -488,7 +489,7 @@ class SalaryAdvancePaymentSection extends StatelessWidget {
             },
           ),
           const SizedBox(height: 8),
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: controller.isPostDated,

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/employee/employee_hierarchy_models.dart';
 import '../../../providers/employeeProviders/hierarchy_provider_mixins.dart';
@@ -258,7 +259,7 @@ Future<void> showOrgChartNodeSheet(
   required HierarchyGraphNode node,
   required List<OrgChartNodeAction> actions,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,

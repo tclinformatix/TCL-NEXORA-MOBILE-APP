@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/leaveManagement/employee_leave_management_models.dart';
 import '../../models/permission_models.dart';
@@ -176,7 +178,7 @@ class _EmployeeLeaveManagementScreenState
   }
 
   void _openModelHistory() {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -190,7 +192,7 @@ class _EmployeeLeaveManagementScreenState
   }
 
   void _openHistoryById(int leaveRequestId) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -217,7 +219,7 @@ class _EmployeeLeaveManagementScreenState
   }
 
   void _openExportSummary(EmployeeLeaveManagementProvider provider) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -253,7 +255,7 @@ class _EmployeeLeaveManagementScreenState
       );
       return;
     }
-    final comments = await showModalBottomSheet<String>(
+    final comments = await showAppSheet<String>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -270,7 +272,7 @@ class _EmployeeLeaveManagementScreenState
       comments: comments,
     );
     if (result == null || !mounted) return;
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (context) =>
           EmployeeLeaveBulkActionResultsDialog(result: result),
@@ -281,7 +283,7 @@ class _EmployeeLeaveManagementScreenState
     EmployeeLeaveManagementProvider provider,
   ) async {
     provider.resetFormState();
-    final result = await showModalBottomSheet<EmployeeLeaveFormResult>(
+    final result = await showAppSheet<EmployeeLeaveFormResult>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

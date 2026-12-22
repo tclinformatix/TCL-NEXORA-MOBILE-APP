@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/businessCompany/company_department_type_models.dart';
 import '../../models/permission_models.dart';
@@ -120,7 +122,7 @@ class _CompanyDepartmentTypeScreenState
   // ── Sheets and dialogs ────────────────────────────────────────────────────
 
   void _openDetailsModal(BuildContext context, DepartmentTypeModel type) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -130,7 +132,7 @@ class _CompanyDepartmentTypeScreenState
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -144,7 +146,7 @@ class _CompanyDepartmentTypeScreenState
   }
 
   void _openHistoryByIdModal(BuildContext context, DepartmentTypeModel type) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -174,7 +176,7 @@ class _CompanyDepartmentTypeScreenState
     BuildContext context,
     CompanyDepartmentTypeProvider provider,
   ) async {
-    final result = await showModalBottomSheet<DepartmentTypeFormData>(
+    final result = await showAppSheet<DepartmentTypeFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -194,7 +196,7 @@ class _CompanyDepartmentTypeScreenState
     CompanyDepartmentTypeProvider provider,
     DepartmentTypeModel type,
   ) async {
-    final result = await showModalBottomSheet<DepartmentTypeFormData>(
+    final result = await showAppSheet<DepartmentTypeFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -213,7 +215,7 @@ class _CompanyDepartmentTypeScreenState
     DepartmentTypeModel type,
   ) {
     var busy = false;
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Department Type',

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/salary/bonus_record_models.dart'
     show BonusEmployeeOption;
@@ -497,7 +498,7 @@ class _AppraisalFormState extends State<_AppraisalForm>
 
   Future<void> _pickFrom() async {
     final current = _effectiveFrom;
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: current ?? DateTime.now(),
       firstDate: DateTime(2000),
@@ -513,7 +514,7 @@ class _AppraisalFormState extends State<_AppraisalForm>
 
   Future<void> _pickTo() async {
     final from = _effectiveFrom ?? DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _effectiveTo ?? from,
       firstDate: from,

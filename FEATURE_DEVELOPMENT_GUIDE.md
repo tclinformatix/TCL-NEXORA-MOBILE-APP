@@ -574,6 +574,26 @@ Keep in mind afterwards:
 
 **Test:** `test/widgets/force_update_gate_test.dart` (a fake updater for the gate, a mock client for the lookup).
 
+### Adaptive layout (phone, tablet, desktop)
+
+Layouts pick their shape from the window size classes in `lib/theme/breakpoints.dart` (`context.windowClass`,
+`context.isCompact`), never from the device type. Compact (under 600) is the only one with a drawer; a wider window
+has a rail beside the page, and a large one (1200+) the permanent sidebar. **The default test surface is 800×600, so
+a widget test sees the rail and dialogs unless it sets a phone size.** Every new screen uses these, and
+`test/app/adaptive_calls_guard_test.dart` fails on the raw calls:
+
+| Instead of | Use | Why |
+|---|---|---|
+| `showModalBottomSheet` | `showAppSheet` (`widgets/dialogs/app_sheet.dart`) | A sheet on a phone, a centred dialog (at most 720 wide) otherwise. Same arguments. `forceSheet: true` for content that only works as a sheet (`DraggableScrollableSheet`). |
+| `showDialog` with an `AlertDialog`, `DeleteDialog` or `ActionConfirmationDialog` | `showAppDialog` (`widgets/dialogs/app_dialog.dart`) | Cupertino route on iOS / macOS. Custom `Dialog` bodies keep `showDialog`. |
+| `showDatePicker` / `showTimePicker` / `showDateRangePicker` | `showAppDatePicker` / `showAppTimePicker` / `showAppDateRangePicker` (`widgets/general/app_pickers.dart`) | Typed entry on desktop (day first), a wheel on iOS. |
+| `Switch` / `SwitchListTile` | `.adaptive` | Cupertino switch on Apple platforms. |
+
+`dart run tool/migrate_sheets.dart` and `tool/migrate_pickers.dart` (with `--check` to preview) rename calls brought
+in from an older branch. The menu all three layouts show is `buildNavDestinations` (`screens/shell/`), sectioned by
+the feature catalog. The drawer's header actions (find a page, Nexora AI, notifications, theme) are in the drawer and
+sidebar only; the rail reaches them through its menu button.
+
 ---
 
 ## 5. The Utils / Filter Convention
@@ -703,7 +723,7 @@ period report is a smaller `AppBarChart` example.
 | Widget | Use for |
 |---|---|
 | `CustomSliverAppBar` | The app bar for every list/details screen — `title`, `subtitle`, `appBarBottomWidget` (search field, or a `TabBar` for details screens), `actions` (on a details screen build them with `buildDetailsAppBarActions`). |
-| `ModalHeaderSliverAppBar` | The header inside every `showModalBottomSheet` form/modal — icon, title (or `titleWidget`), close button. |
+| `ModalHeaderSliverAppBar` | The header inside every `showAppSheet` form/modal — icon, title (or `titleWidget`), close button. |
 | `buildDetailsAppBarActions` + `DetailsBarAction` (`details_app_bar_actions.dart`) | The `actions` of every details screen's `CustomSliverAppBar`: Signatories icon first, then the screen's other actions, collapsing by count (>3 → overflow menu, 3 → compact icons, <3 → normal). See [App bar actions](#app-bar-actions-on-a-details-screen). || `SignatoryDetailsSection` + `showSignatoryModal` (`lib/widgets/sections/`) | The signatory chain of any record, opened as a modal from an app-bar icon — layers, decisions, overall-status chip, and a history page inside the same modal. See [Signatory approval modal](#signatory-approval-modal). |
 | `TimelineEntry` | Timeline row with an optional expandable body and connector. Pass `nodeChild` for a number, icon, or short text inside the circular node; it is padded and scaled down to stay inside the node. |
 | `LeavePolicyApprovalWorkflow` (`lib/widgets/sections/`) | Shared responsive approval-hierarchy editor/viewer used by Leave Policy forms and details. It renders optional line-manager/department-lead stages, signatory-skip rules, the mandatory final-sanction stage, and a live flow preview. Omit callbacks for read-only details mode. |
@@ -1284,7 +1304,8 @@ If removing the Signatories tab leaves a screen with a single tab, drop the `Tab
 Shape (see `WorkshiftFormModal` in `workshifts_screen.dart`, `AttendanceSettingsFormModal`,
 `RequisitionFormModal`):
 
-- `showModalBottomSheet<Map<String, dynamic>>(useSafeArea: true, isScrollControlled: true, requestFocus: false, builder: ...)`.
+- `showAppSheet<Map<String, dynamic>>(useSafeArea: true, isScrollControlled: true, requestFocus: false, builder: ...)`
+  (see [Adaptive layout](#adaptive-layout-phone-tablet-desktop)).
   The modal itself does **not** call the create/update API — it validates locally and
   `Navigator.pop(context, payloadMap)`; the *caller* awaits the result and calls
   `provider.createX(result)` / `provider.updateX(id, result)`.

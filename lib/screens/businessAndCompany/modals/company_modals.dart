@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/businessCompany/company_models.dart';
 import '../../../providers/businessCompanyProviders/company_form_provider.dart';
@@ -278,7 +279,7 @@ class _CompanyFormViewState extends State<_CompanyFormView>
   Future<void> _pickFoundedDate() async {
     final now = DateTime.now();
     final initial = _foundedDate ?? DateTime(now.year, now.month, now.day);
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: initial.isAfter(now) ? now : initial,
       firstDate: DateTime(1800),
@@ -571,7 +572,7 @@ class _CompanyFormViewState extends State<_CompanyFormView>
     _gap,
     _groupField(provider),
     _gap,
-    SwitchListTile(
+    SwitchListTile.adaptive(
       dense: true,
       key: const ValueKey('company-is-parent'),
       contentPadding: EdgeInsets.zero,

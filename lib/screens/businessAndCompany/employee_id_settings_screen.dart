@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/businessCompany/employee_id_settings_models.dart';
 import '../../models/permission_models.dart';
@@ -137,7 +138,7 @@ class _EmployeeIdSettingsScreenState extends State<EmployeeIdSettingsScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -154,7 +155,7 @@ class _EmployeeIdSettingsScreenState extends State<EmployeeIdSettingsScreen> {
     BuildContext context,
     EmployeeIdSettingsListItem settings,
   ) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -185,7 +186,7 @@ class _EmployeeIdSettingsScreenState extends State<EmployeeIdSettingsScreen> {
     EmployeeIdSettingsListItem settings,
     EmployeeIdSandboxMode mode,
   ) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -198,7 +199,7 @@ class _EmployeeIdSettingsScreenState extends State<EmployeeIdSettingsScreen> {
     BuildContext context,
     EmployeeIdSettingsListItem settings,
   ) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -211,7 +212,7 @@ class _EmployeeIdSettingsScreenState extends State<EmployeeIdSettingsScreen> {
     BuildContext context,
     EmployeeIdSettingsProvider provider,
   ) async {
-    final result = await showModalBottomSheet<EmployeeIdSettingsFormData>(
+    final result = await showAppSheet<EmployeeIdSettingsFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

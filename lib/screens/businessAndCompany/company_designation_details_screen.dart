@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/businessCompany/company_designation_models.dart';
 import '../../models/permission_models.dart';
@@ -82,7 +84,7 @@ class _CompanyDesignationDetailsScreenState
 
   Future<void> _openEdit(CompanyDesignationDetailModel details) async {
     final provider = context.read<CompanyDesignationDetailsProvider>();
-    final result = await showModalBottomSheet<CompanyDesignationFormData>(
+    final result = await showAppSheet<CompanyDesignationFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -101,7 +103,7 @@ class _CompanyDesignationDetailsScreenState
 
   Future<void> _confirmDelete(CompanyDesignationDetailModel details) async {
     var busy = false;
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Company Designation',
@@ -143,7 +145,7 @@ class _CompanyDesignationDetailsScreenState
   }
 
   void _openHistory(CompanyDesignationDetailModel details) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

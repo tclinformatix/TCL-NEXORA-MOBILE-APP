@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/applicationTemplates/application_template_models.dart';
 import '../../modals/audit_history_modal.dart';
@@ -155,7 +157,7 @@ class ModuleSettingsGeneralTab extends StatelessWidget {
   }
 
   void _confirmReset(BuildContext context, ModuleSettingsProvider provider) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Reset ${provider.module.noun} Settings',
@@ -180,7 +182,7 @@ class ModuleSettingsGeneralTab extends StatelessWidget {
     BuildContext context,
     ModuleSettingsProvider provider,
   ) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -240,7 +242,7 @@ class _ToggleCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Switch(value: value, onChanged: enabled ? onChanged : null),
+                Switch.adaptive(value: value, onChanged: enabled ? onChanged : null),
               ],
             ),
             const SizedBox(height: 8),

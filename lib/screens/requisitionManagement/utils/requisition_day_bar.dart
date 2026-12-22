@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import 'requisition_widgets.dart';
 
@@ -23,7 +24,7 @@ class RequisitionDayBar extends StatelessWidget {
   });
 
   Future<void> _pick(BuildContext context) async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: day,
       firstDate: DateTime(2000),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/salary/salary_structure_models.dart';
 import '../../../providers/salaryProviders/salary_structure_form_provider.dart';
@@ -25,7 +26,7 @@ Future<String?> askSalaryStructureCloneName(
   required String structureName,
   String? summary,
 }) {
-  return showDialog<String>(
+  return showAppDialog<String>(
     context: context,
     builder: (_) =>
         _CloneDialog(structureName: structureName, summary: summary),

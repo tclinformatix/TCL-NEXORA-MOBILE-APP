@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/employee/employee_common_models.dart';
 import '../../../models/employee/working_location_transfer_models.dart';
@@ -189,7 +190,7 @@ class _TransferFormState extends State<_TransferForm> {
     } else {
       first = current != null && current.isBefore(today) ? current : today;
     }
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: current ?? today,
       firstDate: first,

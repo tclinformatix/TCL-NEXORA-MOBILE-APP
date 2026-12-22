@@ -6,6 +6,8 @@ import 'package:nexora/utils/color_resolver.dart';
 import 'package:nexora/widgets/cards/outlined_cards.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/attendance/employee_regularization_models.dart';
 import '../../models/attendance/my_regularization_request_models.dart';
@@ -118,7 +120,7 @@ class _MyRegularizationRequestScreenState
     BuildContext context,
     MyRegularizationRequestProvider provider,
   ) async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: provider.selectedStartDate ?? DateTime.now(),
       firstDate: DateTime(2000),
@@ -131,7 +133,7 @@ class _MyRegularizationRequestScreenState
     BuildContext context,
     MyRegularizationRequestProvider provider,
   ) async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate:
           provider.selectedEndDate ??
@@ -144,7 +146,7 @@ class _MyRegularizationRequestScreenState
   }
 
   void _openModelHistory(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -161,7 +163,7 @@ class _MyRegularizationRequestScreenState
     BuildContext context,
     EmployeeRegularizationListItemModel item,
   ) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -186,7 +188,7 @@ class _MyRegularizationRequestScreenState
   Future<void> _openCreateModal(BuildContext context) async {
     final provider = context.read<MyRegularizationRequestProvider>();
     provider.resetCreateAttendance();
-    final payload = await showModalBottomSheet<Map<String, dynamic>>(
+    final payload = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -602,7 +604,7 @@ class _MyRegularizationCreateModalState
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _date ?? DateTime.now(),
       firstDate: DateTime(2000),
@@ -657,7 +659,7 @@ class _MyRegularizationCreateModalState
   }
 
   Future<void> _pickTime({required bool checkIn}) async {
-    final picked = await showTimePicker(
+    final picked = await showAppTimePicker(
       context: context,
       initialTime: (checkIn ? _checkInTime : _checkOutTime) ?? TimeOfDay.now(),
     );

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/investmentManagement/investment_models.dart';
 import '../../models/permission_models.dart';
@@ -168,7 +169,7 @@ class _InvestmentsListScreenState extends State<InvestmentsListScreen> {
   }
 
   Future<void> _openCreateModal() async {
-    final result = await showModalBottomSheet<InvestmentFormData>(
+    final result = await showAppSheet<InvestmentFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

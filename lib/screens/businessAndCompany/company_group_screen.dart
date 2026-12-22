@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/businessCompany/company_group_models.dart';
 import '../../models/permission_models.dart';
@@ -116,7 +118,7 @@ class _CompanyGroupScreenState extends State<CompanyGroupScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -130,7 +132,7 @@ class _CompanyGroupScreenState extends State<CompanyGroupScreen> {
   }
 
   void _openHistoryByIdModal(BuildContext context, CompanyGroupModel group) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -160,7 +162,7 @@ class _CompanyGroupScreenState extends State<CompanyGroupScreen> {
     BuildContext context,
     CompanyGroupProvider provider,
   ) async {
-    final result = await showModalBottomSheet<CompanyGroupFormData>(
+    final result = await showAppSheet<CompanyGroupFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -178,7 +180,7 @@ class _CompanyGroupScreenState extends State<CompanyGroupScreen> {
     CompanyGroupModel group,
   ) {
     var busy = false;
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Company Group',

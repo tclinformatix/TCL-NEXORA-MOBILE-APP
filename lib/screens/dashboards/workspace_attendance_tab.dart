@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoSlidingSegmentedControl;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/dashboards/workspace_models.dart';
 import '../../providers/dashboardProviders/workspace_provider.dart';
@@ -66,7 +67,7 @@ class _WorkspaceAttendanceTabState extends State<WorkspaceAttendanceTab>
     }
     final today = DateUtils.dateOnly(provider.now());
     final current = provider.rangeDates;
-    final picked = await showDateRangePicker(
+    final picked = await showAppDateRangePicker(
       context: context,
       firstDate: DateTime(2000),
       lastDate: DateTime(today.year + 1, 12, 31),

@@ -13,6 +13,8 @@ import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../../models/permission_models.dart';
@@ -90,7 +92,7 @@ class _FiscalYearState extends State<FiscalYear> {
     final companyUuid = provider.selectedCompanyUuid;
     if (companyUuid == null) return;
 
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -124,7 +126,7 @@ class _FiscalYearState extends State<FiscalYear> {
                 if (provider.hasAuditViewPermission)...[
                   ActionButton(
                     onPressed: () {
-                      showModalBottomSheet(
+                      showAppSheet(
                         context: context,
                         useSafeArea: true,
                         isScrollControlled: true,
@@ -338,7 +340,7 @@ class FiscalYearListTile extends StatelessWidget {
     final companyUuid = provider.selectedCompanyUuid;
     if (companyUuid == null) return;
 
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -356,7 +358,7 @@ class FiscalYearListTile extends StatelessWidget {
     final companyUuid = provider.selectedCompanyUuid;
     if (companyUuid == null) return;
 
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -468,7 +470,7 @@ class FiscalYearListTile extends StatelessWidget {
               items.add(
                 PopupMenuItem(
                   onTap: () {
-                    showModalBottomSheet(
+                    showAppSheet(
                       context: context,
                       useSafeArea: true,
                       isScrollControlled: true,
@@ -508,7 +510,7 @@ class FiscalYearListTile extends StatelessWidget {
                 items.add(
                   PopupMenuItem(
                     onTap: () {
-                      showDialog(
+                      showAppDialog(
                         context: context,
                         builder: (context) => _DeleteFiscalYearDialog(
                           fiscalYear: fiscalYear,

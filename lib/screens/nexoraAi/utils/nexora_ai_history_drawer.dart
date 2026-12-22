@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/nexoraAi/nexora_ai_models.dart';
 import '../../../providers/nexoraAiProviders/nexora_ai_provider.dart';
@@ -211,7 +212,7 @@ class NexoraAiHistoryDrawer extends StatelessWidget {
     NexoraAiProvider provider,
     NexoraAiConversation conversation,
   ) async {
-    final title = await showDialog<String>(
+    final title = await showAppDialog<String>(
       context: context,
       builder: (context) => _RenameDialog(initial: conversation.title),
     );

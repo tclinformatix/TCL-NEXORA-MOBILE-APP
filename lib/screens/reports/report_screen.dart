@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/reports/report_catalogue_models.dart';
@@ -578,7 +579,7 @@ class _ReportViewState extends State<_ReportView> {
     ReportProvider provider,
     DateTime? selected,
   ) async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: selected ?? DateTime.now(),
       firstDate: DateTime(2000),
@@ -613,7 +614,7 @@ class _BooleanFilterTile extends StatelessWidget {
           Expanded(
             child: Text(label, style: Theme.of(context).textTheme.labelLarge),
           ),
-          Switch(value: value, onChanged: onChanged),
+          Switch.adaptive(value: value, onChanged: onChanged),
         ],
       ),
     );

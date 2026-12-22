@@ -11,6 +11,9 @@ import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/infinite_scroll.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
 import '../../models/accounting/accounting_voucher_management_models.dart';
@@ -182,7 +185,7 @@ class _VoucherEntryFormModalState extends State<VoucherEntryFormModal> {
 
   Future<void> _pickDate() async {
     final current = _selectedDate ?? DateTime.now();
-    final date = await showDatePicker(
+    final date = await showAppDatePicker(
       context: context,
       initialDate: current,
       firstDate: DateTime(2000),
@@ -510,7 +513,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
     }
     if (!context.mounted) return;
 
-    final Map<String, dynamic>? result = await showModalBottomSheet<Map<String, dynamic>>(
+    final Map<String, dynamic>? result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -523,7 +526,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
   }
 
   Future<void> _openEditModal(BuildContext context, {required VoucherModelBasic existing}) async {
-    final Map<String, dynamic>? result = await showModalBottomSheet<Map<String, dynamic>>(
+    final Map<String, dynamic>? result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -547,7 +550,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
   }
 
   Future<void> _pickStartDate() async {
-    final date = await showDatePicker(
+    final date = await showAppDatePicker(
       context: context,
       initialDate: DateTime.now(),
       firstDate: DateTime(2000),
@@ -561,7 +564,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
   }
 
   Future<void> _pickEndDate() async {
-    final date = await showDatePicker(
+    final date = await showAppDatePicker(
       context: context,
       initialDate: DateTime.now(),
       firstDate: DateTime(2000),
@@ -609,7 +612,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
           if (provider.hasAuditViewModelPermission)...[
             ActionButton(
               onPressed: () {
-                showModalBottomSheet(
+                showAppSheet(
                   context: context,
                   useSafeArea: true,
                   isScrollControlled: true,
@@ -1036,7 +1039,7 @@ class VoucherCard extends StatelessWidget {
       ) && voucher.status == 'DRAFT' && !voucher.canBeResubmitted)...[
         PopupMenuItem(
           onTap: () async {
-            await showDialog(
+            await showAppDialog(
                 context: context,
                 builder: (context) {
                   return ActionConfirmationDialog(
@@ -1069,7 +1072,7 @@ class VoucherCard extends StatelessWidget {
           || voucher.status == 'RESUBMITTED'))...[
         PopupMenuItem(
           onTap: () async {
-            await showDialog(
+            await showAppDialog(
               context: context,
               builder: (context) {
                 return DeleteDialog(
@@ -1114,7 +1117,7 @@ class VoucherCard extends StatelessWidget {
       ) && context.read<AccountingVoucherManagementProvider>().voucherHistoryById != null)...[
         PopupMenuItem(
           onTap: () {
-            showModalBottomSheet(
+            showAppSheet(
               context: context,
               useSafeArea: true,
               isScrollControlled: true,

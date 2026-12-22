@@ -19,11 +19,16 @@ class PlatformCapabilities {
   /// Linux outside a snap (snapd updates snaps).
   final bool updatesItself;
 
+  /// The app may close itself when back runs out of places to go. Apple does
+  /// not let an iOS app quit, and a browser tab is closed by the browser.
+  final bool quits;
+
   const PlatformCapabilities({
     this.push = false,
     this.minimize = false,
     this.progressNotifications = false,
     this.updatesItself = false,
+    this.quits = false,
   });
 
   /// [os] is `Platform.operatingSystem`.
@@ -38,6 +43,7 @@ class PlatformCapabilities {
           minimize: os == 'android',
           progressNotifications: os == 'android',
           updatesItself: os == 'windows' || (os == 'linux' && !snap),
+          quits: os != 'ios',
         );
 
   static final PlatformCapabilities current = kIsWeb

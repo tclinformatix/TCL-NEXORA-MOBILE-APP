@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -155,7 +156,7 @@ class _DailySiteRequisitionScreenState
 
   Future<void> _delete(DailySiteLine line) async {
     final provider = _provider;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Remove From Sheet',
@@ -174,7 +175,7 @@ class _DailySiteRequisitionScreenState
     final lines = provider.selectedLines;
     final totals = DailySiteTotals.of(lines);
     final projects = provider.selectedProjectCount;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Delete ${lines.length} line${lines.length == 1 ? '' : 's'}',

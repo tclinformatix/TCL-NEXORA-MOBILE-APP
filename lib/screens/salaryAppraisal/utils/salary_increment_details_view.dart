@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/permission_models.dart';
 import '../../../models/salaryAppraisal/salary_increment_models.dart';
@@ -27,7 +28,7 @@ import '../../salary/utils/salary_type_utils.dart';
 
 /// Asks before submitting the request for approval. True when confirmed.
 Future<bool> confirmSalaryIncrementSubmit(BuildContext context) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => ActionConfirmationDialog(
       icon: Icons.send_rounded,
@@ -47,7 +48,7 @@ Future<bool> confirmSalaryIncrementSubmit(BuildContext context) async {
 
 /// Asks before cancelling the request. True when confirmed.
 Future<bool> confirmSalaryIncrementCancel(BuildContext context) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => ActionConfirmationDialog(
       icon: Icons.block_rounded,

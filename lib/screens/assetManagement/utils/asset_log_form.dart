@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../providers/assetManagementProviders/asset_log_providers.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
@@ -114,7 +115,7 @@ class _AssetTimeFieldState extends State<AssetTimeField> {
   }
 
   Future<void> _pick() async {
-    final picked = await showTimePicker(
+    final picked = await showAppTimePicker(
       context: context,
       initialTime: widget.value ?? TimeOfDay.now(),
     );

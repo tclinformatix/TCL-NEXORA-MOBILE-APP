@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/attendance/employee_regularization_models.dart';
 import '../../models/permission_models.dart';
@@ -128,7 +130,7 @@ class _EmployeeRegularizationScreenState
     BuildContext context,
     EmployeeRegularizationProvider provider,
   ) async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: provider.selectedStartDate ?? DateTime.now(),
       firstDate: DateTime(2000),
@@ -141,7 +143,7 @@ class _EmployeeRegularizationScreenState
     BuildContext context,
     EmployeeRegularizationProvider provider,
   ) async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate:
           provider.selectedEndDate ??
@@ -154,7 +156,7 @@ class _EmployeeRegularizationScreenState
   }
 
   void _openModelHistory(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -171,7 +173,7 @@ class _EmployeeRegularizationScreenState
     BuildContext context,
     EmployeeRegularizationListItemModel item,
   ) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

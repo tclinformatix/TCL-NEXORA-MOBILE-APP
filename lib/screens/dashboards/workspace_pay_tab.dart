@@ -1,3 +1,4 @@
+import 'package:nexora/theme/readable_accent.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -748,8 +749,17 @@ class _GrossBreakdown extends StatelessWidget {
             part('Tax', pay.taxPaid, Colors.blueGrey),
           ],
           part('Loans', pay.loanTotal, AppTheme.dangerColor),
-          part('Advances', pay.advanceTotal, Colors.deepPurple),
-          if (pay.isProjected) part('Arrears', pay.arrearsTotal, Colors.purple),
+          part(
+            'Advances',
+            pay.advanceTotal,
+            readableAccent(context, Colors.deepPurple),
+          ),
+          if (pay.isProjected)
+            part(
+              'Arrears',
+              pay.arrearsTotal,
+              readableAccent(context, Colors.purple),
+            ),
         ],
       ),
     );

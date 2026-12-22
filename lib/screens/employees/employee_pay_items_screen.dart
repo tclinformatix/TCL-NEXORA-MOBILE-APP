@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -162,7 +163,7 @@ class _EmployeePayItemsScreenState<P extends EmployeePayItemsProvider>
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -176,7 +177,7 @@ class _EmployeePayItemsScreenState<P extends EmployeePayItemsProvider>
   }
 
   void _openHistoryByIdModal(BuildContext context, EmployeePayItem item) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -205,7 +206,7 @@ class _EmployeePayItemsScreenState<P extends EmployeePayItemsProvider>
   Future<void> _openCreateModal(BuildContext context, P provider) async {
     final company = provider.selectedCompany;
     if (company == null) return;
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -225,7 +226,7 @@ class _EmployeePayItemsScreenState<P extends EmployeePayItemsProvider>
   Future<void> _openBulkAssign(BuildContext context, P provider) async {
     final company = provider.selectedCompany;
     if (company == null) return;
-    final result = await showModalBottomSheet<List<Map<String, dynamic>>>(
+    final result = await showAppSheet<List<Map<String, dynamic>>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -245,7 +246,7 @@ class _EmployeePayItemsScreenState<P extends EmployeePayItemsProvider>
   void _openBulkUpload(P provider) {
     final company = provider.selectedCompany;
     if (company == null) return;
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -268,7 +269,7 @@ class _EmployeePayItemsScreenState<P extends EmployeePayItemsProvider>
   void _openBulkHistory(P provider) {
     final company = provider.selectedCompany;
     if (company == null) return;
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

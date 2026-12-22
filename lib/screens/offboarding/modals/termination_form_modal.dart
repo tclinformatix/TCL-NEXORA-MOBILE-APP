@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/offboarding/offboarding_common_models.dart';
 import '../../../models/offboarding/termination_models.dart';
@@ -281,7 +282,7 @@ class _TerminationFormState extends State<_TerminationForm> {
   Future<void> _pickStart() async {
     final today = _today();
     // HR files after the fact as well, so any date will do.
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _startDate ?? today,
       firstDate: DateTime(2000),

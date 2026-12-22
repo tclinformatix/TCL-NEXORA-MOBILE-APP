@@ -8,6 +8,7 @@ import '../../../models/salaryAdvance/my_early_payout_models.dart';
 import '../../../providers/salaryAdvanceProviders/emergency_advance_payout_form_provider.dart';
 import '../../../repositories/salaryAdvanceRepositories/emergency_advance_payout_repository.dart';
 import '../../../utils/common_primitives.dart';
+import '../../../theme/readable_accent.dart';
 import '../../../utils/input_formatting.dart';
 import '../../../widgets/cards/outlined_cards.dart';
 import '../../../widgets/filters/company_filter_dropdown.dart';
@@ -522,7 +523,7 @@ List<Widget> _periodStateSection(
       if (state == null) return const [];
       final existing = state.existingRecordId;
       return [
-        _routeChips(state),
+        _routeChips(context, state),
         const SizedBox(height: 12),
         if (state.isBlocked) ...[
           OutlinedErrorCard(
@@ -581,7 +582,10 @@ List<Widget> _periodStateSection(
 }
 
 /// The payroll's position and the flow the request will go through.
-Widget _routeChips(EmergencyAdvanceCreationState state) {
+Widget _routeChips(
+  BuildContext context,
+  EmergencyAdvanceCreationState state,
+) {
   final route = state.route;
   return Wrap(
     spacing: 8,
@@ -596,7 +600,7 @@ Widget _routeChips(EmergencyAdvanceCreationState state) {
         GenericChip(
           label:
               'Resolves through ${emergencyAdvanceRouteLabel(route).toLowerCase()}',
-          color: emergencyAdvanceRouteColor(route),
+          color: readableAccent(context, emergencyAdvanceRouteColor(route)),
         ),
     ],
   );

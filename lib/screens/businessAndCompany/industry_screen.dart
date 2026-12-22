@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/businessCompany/industry_models.dart';
 import '../../models/permission_models.dart';
@@ -118,7 +120,7 @@ class _IndustryScreenState extends State<IndustryScreen> {
     IndustryProvider provider,
     IndustryModel industry,
   ) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -131,7 +133,7 @@ class _IndustryScreenState extends State<IndustryScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -145,7 +147,7 @@ class _IndustryScreenState extends State<IndustryScreen> {
   }
 
   void _openHistoryByIdModal(BuildContext context, IndustryModel industry) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -175,7 +177,7 @@ class _IndustryScreenState extends State<IndustryScreen> {
     BuildContext context,
     IndustryProvider provider,
   ) async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -193,7 +195,7 @@ class _IndustryScreenState extends State<IndustryScreen> {
     IndustryProvider provider,
     IndustryModel industry,
   ) async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -214,7 +216,7 @@ class _IndustryScreenState extends State<IndustryScreen> {
     IndustryModel industry,
   ) {
     var busy = false;
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Industry',

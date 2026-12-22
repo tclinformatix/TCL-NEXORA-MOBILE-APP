@@ -161,7 +161,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
           minLines: 2,
           maxLines: 4,
         ),
-        SwitchListTile(
+        SwitchListTile.adaptive(
           contentPadding: EdgeInsets.zero,
           title: const Text('Assets are depreciable'),
           value: _depreciable,

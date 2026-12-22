@@ -240,7 +240,7 @@ class _AssetMaintenancePlanFormModalState
             label: 'Last Service Hour Meter (hrs)',
             controller: _lastHours,
           ),
-          SwitchListTile(
+          SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             title: const Text('Active Plan'),
             value: _active,

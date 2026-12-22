@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/payroll/bank_advice_models.dart';
 import '../../models/permission_models.dart';
@@ -103,7 +104,7 @@ class _DetailsViewState extends State<_DetailsView>
   Future<void> _confirmIssue(BankAdviceDetailsProvider provider) async {
     final advice = provider.advice;
     if (advice == null) return;
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (dialogContext) => ActionConfirmationDialog(
         icon: Icons.mark_email_read_outlined,
@@ -132,7 +133,7 @@ class _DetailsViewState extends State<_DetailsView>
   Future<void> _confirmCancel(BankAdviceDetailsProvider provider) async {
     final advice = provider.advice;
     if (advice == null) return;
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (dialogContext) => ActionConfirmationDialog(
         icon: Icons.cancel_outlined,
@@ -161,7 +162,7 @@ class _DetailsViewState extends State<_DetailsView>
   Future<void> _confirmDelete(BankAdviceDetailsProvider provider) async {
     final advice = provider.advice;
     if (advice == null) return;
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Bank Advice',

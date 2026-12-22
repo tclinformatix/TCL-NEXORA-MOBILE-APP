@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/permission_models.dart';
 import '../../providers/payrollProviders/pay_period_details_provider.dart';
@@ -93,7 +94,7 @@ class _PayPeriodDetailsViewState extends State<_PayPeriodDetailsView>
 
   /// Opens Create Payroll Run on this period, then the new run's page.
   Future<void> _createPayrollRun(PayPeriodDashboardPeriod period) async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

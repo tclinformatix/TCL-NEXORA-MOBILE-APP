@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -140,7 +141,7 @@ class _OffboardingPoliciesScreenState extends State<OffboardingPoliciesScreen> {
 
   Future<void> _openCreateModal() async {
     final provider = _provider;
-    final result = await showModalBottomSheet<OffboardingPolicyFormData>(
+    final result = await showAppSheet<OffboardingPolicyFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -162,7 +163,7 @@ class _OffboardingPoliciesScreenState extends State<OffboardingPoliciesScreen> {
 
   Future<void> _openEditModal(OffboardingPolicyModel policy) async {
     final provider = _provider;
-    final result = await showModalBottomSheet<OffboardingPolicyFormData>(
+    final result = await showAppSheet<OffboardingPolicyFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -198,7 +199,7 @@ class _OffboardingPoliciesScreenState extends State<OffboardingPoliciesScreen> {
   }
 
   void _openModelHistory() {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -213,7 +214,7 @@ class _OffboardingPoliciesScreenState extends State<OffboardingPoliciesScreen> {
 
   void _openHistoryById(OffboardingPolicyModel policy) {
     final provider = _provider;
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

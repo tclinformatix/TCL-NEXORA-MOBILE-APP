@@ -7,6 +7,7 @@ import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/bullet_list.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../theme/app_theme.dart';
@@ -115,7 +116,7 @@ class _AccountingConfigurationFiscalYearFormModalState extends State<AccountingC
 
   Future<void> _pickStartDate() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _startDate ?? widget.initialFiscalYear?.startDate ?? now,
       firstDate: DateTime(1990),
@@ -132,7 +133,7 @@ class _AccountingConfigurationFiscalYearFormModalState extends State<AccountingC
 
   Future<void> _pickEndDate() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _endDate ?? widget.initialFiscalYear?.endDate ?? now,
       firstDate: DateTime(1990),

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/applicationTemplates/application_template_models.dart';
 import '../../../theme/app_theme.dart';
@@ -36,7 +37,7 @@ class AccentColorTiles extends StatelessWidget {
   });
 
   Future<void> _pickCustom(BuildContext context) async {
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppSheet<String>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

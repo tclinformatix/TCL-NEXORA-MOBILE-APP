@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/leaveManagement/signatory_layer_models.dart';
 import '../../models/permission_models.dart';
@@ -135,7 +137,7 @@ class _SignatoryLayersScreenState extends State<SignatoryLayersScreen> {
   }
 
   Future<void> _openCreate(SignatoryLayersProvider provider) async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -151,7 +153,7 @@ class _SignatoryLayersScreenState extends State<SignatoryLayersScreen> {
   }
 
   Future<void> _openBulkCreate(SignatoryLayersProvider provider) async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -172,7 +174,7 @@ class _SignatoryLayersScreenState extends State<SignatoryLayersScreen> {
   ) async {
     final companyId = provider.selectedCompany?.id;
     if (companyId == null) return;
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -193,7 +195,7 @@ class _SignatoryLayersScreenState extends State<SignatoryLayersScreen> {
   }
 
   void _openSignatories(SignatoryLayerListItemModel layer) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -203,7 +205,7 @@ class _SignatoryLayersScreenState extends State<SignatoryLayersScreen> {
   }
 
   void _openModelHistory() {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -217,7 +219,7 @@ class _SignatoryLayersScreenState extends State<SignatoryLayersScreen> {
   }
 
   void _openHistory(SignatoryLayerListItemModel layer) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -246,7 +248,7 @@ class _SignatoryLayersScreenState extends State<SignatoryLayersScreen> {
     SignatoryLayersProvider provider,
     SignatoryLayerListItemModel layer,
   ) async {
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Signatory Layer',

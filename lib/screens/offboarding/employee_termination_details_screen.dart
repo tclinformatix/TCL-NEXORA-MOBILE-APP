@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/offboarding/offboarding_common_models.dart';
@@ -83,7 +84,7 @@ class _EmployeeTerminationDetailsScreenState
     final repository = context.read<EmployeeTerminationRepository>();
     final choices = await provider.loadChoices();
     if (choices == null || !mounted) return;
-    final result = await showModalBottomSheet<TerminationFormData>(
+    final result = await showAppSheet<TerminationFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -142,7 +143,7 @@ class _EmployeeTerminationDetailsScreenState
   }
 
   void _openHistory() {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

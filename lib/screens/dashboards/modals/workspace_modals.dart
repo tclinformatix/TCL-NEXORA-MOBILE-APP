@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/dashboards/approval_center_models.dart';
 import '../../../models/dashboards/workspace_models.dart';
@@ -23,7 +25,7 @@ Future<T?> _showSheet<T>(
   required List<Widget> Function(BuildContext context) slivers,
   double maxHeightFactor = 0.85,
 }) {
-  return showModalBottomSheet<T>(
+  return showAppSheet<T>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
@@ -138,7 +140,7 @@ Future<void> showApprovalDecisionDialog(
   required ApprovalRow row,
   required bool approve,
 }) {
-  return showDialog<void>(
+  return showAppDialog<void>(
     context: context,
     barrierDismissible: false,
     builder: (_) => _DecisionDialog(

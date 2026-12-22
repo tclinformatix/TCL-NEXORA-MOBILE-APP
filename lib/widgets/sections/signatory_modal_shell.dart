@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 import '../general/modal_header_sliver_app_bar.dart';
 
 /// Lets anything inside the signatory modal close the whole modal - which a
@@ -30,7 +31,7 @@ class SignatoryModalScope extends InheritedWidget {
 /// close button always closes the *whole* modal - from the chain or from the
 /// history - and its title follows the page on show.
 Future<void> showSignatorySheet(BuildContext context, WidgetBuilder firstPage) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,

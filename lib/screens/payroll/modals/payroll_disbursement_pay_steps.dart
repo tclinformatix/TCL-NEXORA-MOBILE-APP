@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/payroll/payroll_disbursement_models.dart';
 import '../../../models/salaryAdvance/salary_advance_management_models.dart';
@@ -21,7 +22,7 @@ Future<DateTime?> _pickDate(
   DateTime? lastDate,
 }) {
   final last = lastDate ?? DateTime(2100);
-  return showDatePicker(
+  return showAppDatePicker(
     context: context,
     initialDate: initial.isAfter(last) ? last : initial,
     firstDate: DateTime(2000),
@@ -629,7 +630,7 @@ class _PayrollPaymentStepState extends State<PayrollPaymentStep> {
           'Each cheque is made out to the employee it pays — one leaf each.',
         ),
       const SizedBox(height: 8),
-      SwitchListTile(
+      SwitchListTile.adaptive(
         dense: true,
         contentPadding: EdgeInsets.zero,
         value: c.isPostDated,
@@ -869,7 +870,7 @@ class _PayrollExceptionsStepState extends State<PayrollExceptionsStep> {
           // that would be hidden behind the panel's own background.
           Material(
             type: MaterialType.transparency,
-            child: SwitchListTile(
+            child: SwitchListTile.adaptive(
               dense: true,
               contentPadding: EdgeInsets.zero,
               value: c.exceptionCheque.isPostDated,

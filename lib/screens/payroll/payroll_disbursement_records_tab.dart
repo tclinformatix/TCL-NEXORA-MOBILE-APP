@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/payroll/payroll_disbursement_models.dart';
 import '../../providers/payrollProviders/payroll_disbursement_details_provider.dart';
@@ -390,7 +391,7 @@ class _PayrollPaidTabState extends State<PayrollPaidTab>
     DateTime? lastDate,
   }) async {
     final provider = context.read<PayrollDisbursementDetailsProvider>();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: DateTime.tryParse(current) ?? DateTime.now(),
       firstDate: firstDate ?? DateTime(2000),

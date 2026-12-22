@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../forms/custom_text_form_field.dart';
 import 'erp_widgets.dart';
@@ -55,7 +56,7 @@ class _ErpDateFieldState extends State<ErpDateField> {
     final first = widget.firstDate ?? DateTime(2000);
     var initial = DateTime.tryParse(widget.value ?? '') ?? DateTime.now();
     if (initial.isBefore(first)) initial = first;
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: initial,
       firstDate: first,

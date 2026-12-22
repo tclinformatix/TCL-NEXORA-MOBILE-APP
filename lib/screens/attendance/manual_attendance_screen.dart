@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/screens/attendance/widgets/misc_widgets.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/attendance/manual_attendance_models.dart';
 import '../../models/permission_models.dart';
@@ -185,7 +188,7 @@ class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
     BuildContext context,
     ManualAttendanceProvider provider,
   ) async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: provider.selectedDate,
       firstDate: DateTime(2000),
@@ -196,7 +199,7 @@ class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -218,7 +221,7 @@ class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
 
     final isEdit = item != null && item.hasRecord;
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -236,7 +239,7 @@ class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
   }
 
   void _openBulkUploadModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -246,7 +249,7 @@ class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
   }
 
   void _openBulkUpdateModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -261,7 +264,7 @@ class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
     BuildContext context,
     ManualAttendanceProvider provider,
   ) {
-    showDialog<void>(
+    showAppDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Bulk Operations'),

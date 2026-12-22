@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/payroll/tax_summary_models.dart';
 import '../../../providers/payrollProviders/tax_summary_provider.dart';
@@ -15,7 +16,7 @@ import '../utils/tax_utils.dart';
 // ── Opening the sheets ────────────────────────────────────────────────────────
 
 void showTaxRunSummarySheet(BuildContext context, TaxPayrollRunModel run) {
-  showModalBottomSheet(
+  showAppSheet(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
@@ -29,7 +30,7 @@ void showTaxEmployeesSheet(
   required int runId,
   required String runName,
 }) {
-  showModalBottomSheet(
+  showAppSheet(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
@@ -44,7 +45,7 @@ void showTaxEmployeeDetailsSheet(
   required int runId,
   required String employeeId,
 }) {
-  showModalBottomSheet(
+  showAppSheet(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
@@ -55,7 +56,7 @@ void showTaxEmployeeDetailsSheet(
 }
 
 void showTaxFiscalSummarySheet(BuildContext context) {
-  showModalBottomSheet(
+  showAppSheet(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,

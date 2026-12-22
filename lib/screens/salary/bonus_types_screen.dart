@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/salary/bonus_type_models.dart';
@@ -115,7 +116,7 @@ class _BonusTypesScreenState extends State<BonusTypesScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -129,7 +130,7 @@ class _BonusTypesScreenState extends State<BonusTypesScreen> {
   }
 
   void _openHistoryByIdModal(BuildContext context, BonusTypeModel bonusType) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -161,7 +162,7 @@ class _BonusTypesScreenState extends State<BonusTypesScreen> {
     BuildContext context,
     BonusTypeProvider provider,
   ) async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

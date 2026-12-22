@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/offboarding/resignation_models.dart';
 import '../../models/permission_models.dart';
@@ -185,7 +186,7 @@ class _ResignationsListScreenState extends State<ResignationsListScreen> {
   }
 
   Future<void> _openCreateModal() async {
-    final result = await showModalBottomSheet<ResignationFormData>(
+    final result = await showAppSheet<ResignationFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

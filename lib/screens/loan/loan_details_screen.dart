@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/loan/loan_details_models.dart';
@@ -132,7 +134,7 @@ class _LoanDetailsViewState extends State<_LoanDetailsView> {
       await _refresh();
       return;
     }
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -147,7 +149,7 @@ class _LoanDetailsViewState extends State<_LoanDetailsView> {
   }
 
   Future<void> _confirmSubmit() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => ActionConfirmationDialog(
         icon: Icons.send_rounded,
@@ -167,7 +169,7 @@ class _LoanDetailsViewState extends State<_LoanDetailsView> {
   }
 
   Future<void> _confirmDelete(LoanDetailModel details) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Loan Request',
@@ -201,7 +203,7 @@ class _LoanDetailsViewState extends State<_LoanDetailsView> {
       );
       return;
     }
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -239,7 +241,7 @@ class _LoanDetailsViewState extends State<_LoanDetailsView> {
 
   void _openHistory() {
     final provider = context.read<LoanDetailsProvider>();
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

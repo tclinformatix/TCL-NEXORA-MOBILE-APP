@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -231,7 +232,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
     final company = provider.selectedCompany;
     if (company == null) return;
     final selectedStatus = provider.selectedStatus;
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -258,7 +259,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
   void _openBulkUpload(EmployeesProvider provider) {
     final company = provider.selectedCompany;
     if (company == null) return;
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -276,7 +277,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
   void _openBulkHistory(EmployeesProvider provider) {
     final company = provider.selectedCompany;
     if (company == null) return;
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -291,7 +292,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
   }
 
   void _openModelHistory() {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -305,7 +306,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
   }
 
   void _openHistoryById(EmployeeListItem employee) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

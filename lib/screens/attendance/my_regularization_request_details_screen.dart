@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/utils/input_formatting.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/attendance/employee_regularization_models.dart';
 import '../../models/attendance/my_regularization_request_models.dart';
@@ -94,7 +97,7 @@ class _MyRegularizationRequestDetailsScreenState
     EmployeeRegularizationDetailModel details,
   ) async {
     final provider = context.read<MyRegularizationRequestDetailsProvider>();
-    final payload = await showModalBottomSheet<Map<String, dynamic>>(
+    final payload = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -113,7 +116,7 @@ class _MyRegularizationRequestDetailsScreenState
   }
 
   Future<void> _confirmSubmit(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (_) => ActionConfirmationDialog(
         icon: Icons.send_rounded,
@@ -135,7 +138,7 @@ class _MyRegularizationRequestDetailsScreenState
   }
 
   Future<void> _confirmDelete(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (_) => DeleteDialog(
         title: 'Delete Regularization Request',
@@ -156,7 +159,7 @@ class _MyRegularizationRequestDetailsScreenState
 
   void _openHistory(BuildContext context) {
     final provider = context.read<MyRegularizationRequestDetailsProvider>();
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -695,7 +698,7 @@ class _MyRegularizationEditModalState extends State<MyRegularizationEditModal> {
   }
 
   Future<void> _pickTime({required bool checkIn}) async {
-    final picked = await showTimePicker(
+    final picked = await showAppTimePicker(
       context: context,
       initialTime: (checkIn ? _checkIn : _checkOut) ?? TimeOfDay.now(),
     );

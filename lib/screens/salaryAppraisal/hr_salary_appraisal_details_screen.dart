@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../providers/salaryAppraisalProviders/salary_appraisal_details_providers.dart';
 import '../../providers/salaryAppraisalProviders/salary_appraisal_list_providers.dart';
@@ -63,7 +65,7 @@ class _HrSalaryAppraisalDetailsScreenState
   ) async {
     final provider = context.read<HrSalaryAppraisalDetailsProvider>();
     final repository = context.read<HrSalaryAppraisalRepository>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -78,7 +80,7 @@ class _HrSalaryAppraisalDetailsScreenState
   }
 
   Future<void> _confirmSubmit(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => ActionConfirmationDialog(
         icon: Icons.send_rounded,
@@ -110,7 +112,7 @@ class _HrSalaryAppraisalDetailsScreenState
     final scheduled = details.workflowStatus == hrSalaryAppraisalScheduled
         ? ' A scheduled change to the salary will not happen.'
         : '';
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Employee Promotion and Appraisal',

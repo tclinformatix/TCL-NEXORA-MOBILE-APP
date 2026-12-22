@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/payroll/payroll_run_models.dart';
 import '../../../providers/payrollProviders/payroll_run_form_providers.dart';
@@ -19,7 +20,7 @@ class PayrollRunSelectionSummary extends StatelessWidget {
   const PayrollRunSelectionSummary({super.key, required this.selection});
 
   void _open(BuildContext context) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

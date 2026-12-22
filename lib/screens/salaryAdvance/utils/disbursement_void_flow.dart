@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/salaryAdvance/salary_advance_details_models.dart';
 import '../../../providers/salaryAdvanceProviders/salary_advance_details_provider.dart'
@@ -36,7 +37,7 @@ Future<bool> runDisbursementVoidFlow(
   // refused and changed nothing. Say which others go with it and ask again.
   if (result.status == SalaryAdvanceVoidStatus.needsSiblingConfirmation) {
     if (!context.mounted) return false;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) {
         final others = result.siblings.length;
@@ -143,7 +144,7 @@ Future<String?> _askReason(
   SalaryAdvanceDisbursementModel row,
 ) async {
   var reason = '';
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => ActionConfirmationDialog(
       icon: Icons.undo_rounded,
@@ -174,7 +175,7 @@ Future<String?> _askReason(
 /// the bank. The void succeeded; these are for a person to follow up, so they
 /// are a dialog to read, not a toast that disappears.
 Future<void> _showNeedsAttention(BuildContext context, List<String> notes) {
-  return showDialog<void>(
+  return showAppDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),

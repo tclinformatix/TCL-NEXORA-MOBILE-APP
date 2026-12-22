@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/employee/add_employee_models.dart';
 import '../../models/employee/employee_common_models.dart';
@@ -183,7 +184,7 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
   }
 
   void _exportPayroll() {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -225,7 +226,7 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
     EmployeeEmergencyContact? contact,
   ]) async {
     final own = provider.contact.data;
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

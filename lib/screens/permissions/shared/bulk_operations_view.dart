@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/permissions/role_access_models.dart';
 import '../../../providers/permissionProviders/bulk_operations_provider.dart';
@@ -77,7 +78,7 @@ class _BulkOperationsViewState<P extends BulkOperationsProvider>
     required Color color,
     required Widget content,
   }) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(title),

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/leaveManagement/leave_balance_models.dart';
 import '../../models/permission_models.dart';
@@ -56,7 +58,7 @@ class _LeaveBalanceDetailsScreenState extends State<LeaveBalanceDetailsScreen> {
   }
 
   Future<void> _openEdit(LeaveBalanceDetailModel details) async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -100,7 +102,7 @@ class _LeaveBalanceDetailsScreenState extends State<LeaveBalanceDetailsScreen> {
   // }
 
   void _openHistory(LeaveBalanceDetailModel details) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -364,7 +366,7 @@ class _LeaveBalanceDetailsScreenState extends State<LeaveBalanceDetailsScreen> {
       if (provider.hasUpdatePermission)
         ActionButton(
           onPressed: () async {
-            await showDialog<void>(
+            await showAppDialog<void>(
               context: context,
               builder: (dialogContext) => ActionConfirmationDialog(
                 icon: Icons.forward_rounded,

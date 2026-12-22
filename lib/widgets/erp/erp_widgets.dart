@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -24,7 +26,7 @@ import '../../models/common/erp_utils_models.dart';
 // ── Sheets and dialogs ──────────────────────────────────────────────────────
 
 Future<T?> showErpSheet<T>(BuildContext context, Widget child) =>
-    showModalBottomSheet<T>(
+    showAppSheet<T>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -125,7 +127,7 @@ Future<bool> confirmErpDelete(
   required String title,
   required String subtitle,
 }) async =>
-    await showDialog<bool>(
+    await showAppDialog<bool>(
       context: context,
       builder: (context) => DeleteDialog(
         title: title,
@@ -514,7 +516,7 @@ Future<bool> confirmErpAction(
   required Color color,
   bool irreversible = false,
 }) async =>
-    await showDialog<bool>(
+    await showAppDialog<bool>(
       context: context,
       builder: (context) => ActionConfirmationDialog(
         isIrreversible: irreversible,

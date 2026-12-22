@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/salary/salary_deduction_type_models.dart';
@@ -116,7 +117,7 @@ class _SalaryDeductionTypesScreenState
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -133,7 +134,7 @@ class _SalaryDeductionTypesScreenState
     BuildContext context,
     SalaryDeductionTypeModel deductionType,
   ) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -166,7 +167,7 @@ class _SalaryDeductionTypesScreenState
     BuildContext context,
     SalaryDeductionTypeProvider provider,
   ) async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

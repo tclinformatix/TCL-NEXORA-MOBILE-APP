@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/salary/salary_structure_models.dart';
 import '../../models/salary/salary_type_common_models.dart';
@@ -98,7 +99,7 @@ class _SalaryStructureEmployeesTabState
     final companyId = details?.company?.id;
     if (details == null || companyId == null) return;
 
-    final draft = await showModalBottomSheet<SalaryStructureAssignDraft>(
+    final draft = await showAppSheet<SalaryStructureAssignDraft>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -127,7 +128,7 @@ class _SalaryStructureEmployeesTabState
     List<SalaryStructureEmployeeModel> employees, {
     bool isAll = false,
   }) async {
-    final draft = await showModalBottomSheet<SalaryStructureRemoveDraft>(
+    final draft = await showAppSheet<SalaryStructureRemoveDraft>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../models/offboarding/offboarding_common_models.dart';
 import '../../../services/download_manager.dart';
@@ -455,7 +456,7 @@ Future<bool> confirmOffboardingDelete(
   required Future<bool> Function() onDelete,
 }) async {
   var busy = false;
-  final deleted = await showDialog<bool>(
+  final deleted = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => DeleteDialog(
       title: title,
@@ -485,7 +486,7 @@ Future<bool> confirmOffboardingAction(
   required String confirmLabel,
   Widget? content,
 }) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => ActionConfirmationDialog(
       icon: icon,

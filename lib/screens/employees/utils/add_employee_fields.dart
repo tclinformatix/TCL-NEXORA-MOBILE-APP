@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/employee/employee_common_models.dart';
 import '../../../models/employee/employee_details_models.dart';
@@ -153,7 +154,7 @@ class _EmployeeDateFieldState extends State<EmployeeDateField> {
     var initial = widget.value ?? widget.initialDate ?? employeeToday();
     if (initial.isBefore(first)) initial = first;
     if (initial.isAfter(last)) initial = last;
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: initial,
       firstDate: first,
@@ -354,7 +355,7 @@ class EmployeeSwitchTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return SwitchListTile(
+    return SwitchListTile.adaptive(
       contentPadding: EdgeInsets.zero,
       title: Text(title, style: textTheme.bodySmall),
       subtitle: subtitle == null

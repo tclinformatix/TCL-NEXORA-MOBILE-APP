@@ -7,6 +7,7 @@ import '../../routes/app_navigation.dart';
 import '../../routes/app_routes.dart';
 import '../../routes/notification_link_router.dart';
 import '../../screens/payroll/payroll_disbursement_handoff.dart';
+import '../../screens/shell/shell_nav_state.dart';
 import '../../services/push/push_service.dart';
 
 /// Holds everything that belongs to one signed-in session.
@@ -31,6 +32,7 @@ class SessionScope extends StatelessWidget {
   static void restart() {
     AppNavigation.reset();
     PayrollDisbursementHandoff.clear();
+    ShellNavState.instance.clearSession();
     // The previous account's notifications, and a tap on one that was waiting
     // for a session, are not for whoever signs in next.
     NotificationLinkRouter.clearPending();

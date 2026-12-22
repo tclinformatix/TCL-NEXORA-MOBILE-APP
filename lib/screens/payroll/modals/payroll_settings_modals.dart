@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/payroll/payroll_settings_models.dart';
 import '../../../utils/input_formatting.dart';
@@ -297,7 +298,7 @@ class _PayrollSettingsFormModalState extends State<PayrollSettingsFormModal>
     required TextEditingController controller,
     required ValueChanged<DateTime> onPicked,
   }) async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: current,
       firstDate: DateTime(2000),
@@ -343,7 +344,7 @@ class _PayrollSettingsFormModalState extends State<PayrollSettingsFormModal>
     required ValueChanged<bool> onChanged,
     String? subtitle,
   }) {
-    return SwitchListTile(
+    return SwitchListTile.adaptive(
       dense: true,
       contentPadding: EdgeInsets.zero,
       value: value,

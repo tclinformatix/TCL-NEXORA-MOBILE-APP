@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/loan/loan_details_models.dart';
 import '../../../models/loan/loan_management_models.dart';
@@ -213,7 +214,7 @@ class _MyLoanFormState extends State<_MyLoanForm> {
   // ── Dates ──────────────────────────────────────────────────────────────────
 
   Future<void> _pickLoanDate() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _loanDate ?? DateTime.now(),
       firstDate: DateTime(2000),
@@ -227,7 +228,7 @@ class _MyLoanFormState extends State<_MyLoanForm> {
   }
 
   Future<void> _pickRepaymentStart() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _repaymentStart ?? _loanDate ?? DateTime.now(),
       firstDate: DateTime(2000),

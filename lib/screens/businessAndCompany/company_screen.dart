@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/businessCompany/company_models.dart';
 import '../../models/permission_models.dart';
@@ -129,7 +130,7 @@ class _CompanyScreenState extends State<CompanyScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -143,7 +144,7 @@ class _CompanyScreenState extends State<CompanyScreen> {
   }
 
   void _openHistoryByIdModal(BuildContext context, CompanyModel company) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -173,7 +174,7 @@ class _CompanyScreenState extends State<CompanyScreen> {
     BuildContext context,
     CompanyProvider provider,
   ) async {
-    final result = await showModalBottomSheet<CompanyFormData>(
+    final result = await showAppSheet<CompanyFormData>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -135,7 +136,7 @@ class _RequisitionSummarizerScreenState
   /// A summary written by hand is only replaced once the user agrees.
   Future<void> _regenerate(TopSheetRow row) async {
     if (row.isManual) {
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showAppDialog<bool>(
         context: context,
         builder: (context) => ActionConfirmationDialog(
           icon: Icons.auto_awesome_rounded,

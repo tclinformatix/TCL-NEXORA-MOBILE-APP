@@ -4,6 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoSlidingSegmentedControl;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/notifications/notification_models.dart';
 import '../../providers/notificationProviders/notifications_provider.dart';
@@ -60,7 +61,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Future<void> _pickStart(NotificationsProvider provider) async {
     final range = provider.range;
     final today = DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: range.start ?? range.end ?? today,
       firstDate: DateTime(2000),
@@ -74,7 +75,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Future<void> _pickEnd(NotificationsProvider provider) async {
     final range = provider.range;
     final today = DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: range.end ?? today,
       firstDate: range.start ?? DateTime(2000),

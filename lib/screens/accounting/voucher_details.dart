@@ -10,9 +10,12 @@ import 'package:nexora/widgets/general/details_app_bar_actions.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/theme/app_theme.dart';
+import 'package:nexora/theme/breakpoints.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/widgets/sections/signatory_details_section.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/accounting/accounting_voucher_type_models.dart';
 import '../../models/accounting/configuration/accounting_config_fiscal_models.dart';
@@ -118,7 +121,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
   Future<void> _pickDate() async {
     final current = _selectedDate ?? DateTime.now();
-    final date = await showDatePicker(
+    final date = await showAppDatePicker(
       context: context,
       initialDate: current,
       firstDate: DateTime(2000),
@@ -191,7 +194,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
     final details = provider.voucherDetails;
     if (details == null) return;
 
-    await showDialog(
+    await showAppDialog(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Delete voucher line?'
@@ -212,7 +215,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
     if (voucher == null) return;
 
-    await showDialog(
+    await showAppDialog(
       context: context,
       builder: (context) => ActionConfirmationDialog(
         icon: Icons.check_circle_outline_rounded,
@@ -237,7 +240,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
     if (voucher == null) return;
 
-    await showDialog(
+    await showAppDialog(
       context: context,
       builder: (context) => ActionConfirmationDialog(
           icon: Icons.check_circle_outline_rounded,
@@ -264,7 +267,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
     final GlobalKey<FormState> reasonKey = GlobalKey<FormState>();
 
-    await showDialog(
+    await showAppDialog(
       context: context,
       builder: (context) => ActionConfirmationDialog(
         icon: Icons.warning_amber_rounded,
@@ -886,10 +889,14 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
     final GlobalKey<FormState> newLineFormKey = GlobalKey<FormState>();
 
-    await showDialog(
+    await showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
-        constraints: BoxConstraints(minWidth: MediaQuery.sizeOf(context).width * 0.8),
+        constraints: dialogConstraints(
+          MediaQuery.sizeOf(context).width,
+          width: kDialogMaxWidth,
+          fill: true,
+        ),
         shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
         contentPadding: const EdgeInsets.all(16),
         actionsPadding: const EdgeInsets.all(16),

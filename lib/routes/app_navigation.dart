@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/routes/navigation_history.dart';
+import 'package:nexora/theme/breakpoints.dart';
 import 'package:nexora/routes/navigation_restorable.dart';
 import 'package:nexora/routes/notification_link_router.dart';
 
@@ -41,6 +42,9 @@ class AppNavigation {
   /// Whether a session is on screen: [launch] has run and the user has not
   /// signed out since.
   static bool get isLaunched => history.current != null;
+
+  /// Whether back has a previous destination to return to.
+  static bool get canGoBack => history.canGoBack;
 
   /// Lets a test supply light screens instead of `AppRoutes.routes`.
   @visibleForTesting
@@ -312,10 +316,20 @@ class AppNavigation {
             builder: (_) => const SizedBox.shrink(),
           );
     }
+    // Beside a permanent sidebar or rail the switch is instant: a fade would
+    // take the menu, which is part of every page, with it.
+    final view = WidgetsBinding.instance.platformDispatcher.implicitView;
+    final wide =
+        view != null &&
+        WindowClass.of(view.physicalSize.width / view.devicePixelRatio) !=
+            WindowClass.compact;
+    final duration = wide
+        ? Duration.zero
+        : const Duration(milliseconds: 200);
     return PageRouteBuilder<dynamic>(
       settings: settings,
-      transitionDuration: const Duration(milliseconds: 200),
-      reverseTransitionDuration: const Duration(milliseconds: 200),
+      transitionDuration: duration,
+      reverseTransitionDuration: duration,
       pageBuilder: (context, _, _) => builder(context),
       transitionsBuilder: (_, animation, _, child) => FadeTransition(
         opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),

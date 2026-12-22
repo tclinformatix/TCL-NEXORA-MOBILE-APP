@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/salary/bonus_record_models.dart'
     show BonusEmployeeOption;
@@ -144,7 +145,7 @@ class _AssignSheetState extends State<_AssignSheet> {
   }
 
   Future<void> _pickFrom() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _effectiveFrom,
       firstDate: DateTime(2000),
@@ -158,7 +159,7 @@ class _AssignSheetState extends State<_AssignSheet> {
   }
 
   Future<void> _pickTo() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _effectiveTo ?? _effectiveFrom,
       firstDate: _effectiveFrom,
@@ -476,7 +477,7 @@ class _SalaryStructureRemoveModalState
   }
 
   Future<void> _pickTo() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _effectiveTo ?? DateTime.now(),
       firstDate: DateTime(2000),

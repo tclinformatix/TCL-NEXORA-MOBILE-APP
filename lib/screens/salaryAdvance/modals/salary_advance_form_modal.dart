@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/cards/info_cards.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/salaryAdvance/emergency_advance_payout_models.dart';
 import '../../../models/salaryAdvance/salary_advance_details_models.dart';
@@ -319,7 +320,7 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
 
   Future<void> _pickAdvanceDate() async {
     final today = DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: (_advanceDate != null && !_advanceDate!.isAfter(today))
           ? _advanceDate!

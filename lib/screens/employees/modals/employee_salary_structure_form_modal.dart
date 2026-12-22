@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/employee/add_employee_models.dart'
     show EmployeeSalaryStructureOption;
@@ -191,7 +192,7 @@ class _EmployeeSalaryStructureFormState
   }
 
   Future<DateTime?> _pick(DateTime? current, {DateTime? first}) {
-    return showDatePicker(
+    return showAppDatePicker(
       context: context,
       initialDate: current ?? first ?? DateTime.now(),
       firstDate: first ?? DateTime(2000),
@@ -493,7 +494,7 @@ class _EmployeeSalaryStructureFormState
           ),
           const SizedBox(height: 8),
 
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _isActive,

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/messFooding/mess_fooding_common_models.dart';
@@ -109,7 +111,7 @@ class _MessFoodingManagementDetailsScreenState
     final companyId = period?.companyId;
     if (period == null || companyId == null) return;
     final provider = context.read<MessFoodingHeaderDetailsProvider>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -131,7 +133,7 @@ class _MessFoodingManagementDetailsScreenState
 
   Future<void> _confirmDelete(MessFoodingHeaderDetailModel details) async {
     var busy = false;
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Mess Fooding Header',
@@ -170,7 +172,7 @@ class _MessFoodingManagementDetailsScreenState
     required Future<bool> Function(MessFoodingHeaderDetailsProvider) action,
   }) async {
     var busy = false;
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (dialogContext) => ActionConfirmationDialog(
         icon: icon,
@@ -202,7 +204,7 @@ class _MessFoodingManagementDetailsScreenState
   }
 
   void _openHistory(MessFoodingHeaderDetailModel details) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

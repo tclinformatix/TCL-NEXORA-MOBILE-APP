@@ -259,7 +259,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
     final required = _schema[key] == 'REQUIRED';
     switch (assetFieldInput(key)) {
       case AssetFieldInput.toggle:
-        return SwitchListTile(
+        return SwitchListTile.adaptive(
           contentPadding: EdgeInsets.zero,
           title: Text(label, style: Theme.of(context).textTheme.bodySmall),
           value: _toggles[key]!,

@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/screens/attendance/widgets/misc_widgets.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/attendance/attendance_records_models.dart';
 import '../../models/permission_models.dart';
@@ -182,7 +185,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     BuildContext context,
     AttendanceRecordProvider provider,
   ) async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: provider.selectedDate,
       firstDate: DateTime(2000),
@@ -193,7 +196,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -211,7 +214,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     int id,
     String employeeName,
   ) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -238,7 +241,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
   }
 
   void _openAnalyticsModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -254,7 +257,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     final company = provider.selectedCompany;
     if (company == null) return;
 
-    await showModalBottomSheet<Map<String, dynamic>>(
+    await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -268,7 +271,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     AttendanceRecordListItemModel record,
   ) {
     final provider = context.read<AttendanceRecordProvider>();
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -285,7 +288,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     BuildContext context,
     AttendanceRecordListItemModel attendanceEmployee,
   ) async {
-    await showModalBottomSheet<Map<String, dynamic>>(
+    await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -305,7 +308,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     final company = provider.selectedCompany;
     if (company == null) return;
 
-    final result = await showModalBottomSheet<Map<String, DateTime?>>(
+    final result = await showAppSheet<Map<String, DateTime?>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -341,7 +344,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     final company = provider.selectedCompany;
     if (company == null) return;
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -659,7 +662,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     BuildContext context,
     AttendanceIngestHealthCompanyModel company,
   ) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
         icon: Icon(

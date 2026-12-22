@@ -442,7 +442,7 @@ class _HierarchyOrgChartScreenState extends State<HierarchyOrgChartScreen> {
                     onChanged: (id) => provider.setDepth(id as int?),
                   ),
                 ],
-                SwitchListTile(
+                SwitchListTile.adaptive(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Include people who have left'),

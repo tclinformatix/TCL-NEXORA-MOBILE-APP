@@ -9,6 +9,7 @@ import 'package:nexora/widgets/general/bullet_list.dart';
 import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../theme/app_theme.dart';
@@ -192,7 +193,7 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
 
   Future<void> _pickStartDate(DateTime? initialDate, DateTime? lastDate) async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _startDate ?? widget.initialFiscalPeriod?.startDate ?? initialDate ?? now,
       firstDate: initialDate ?? DateTime(1990),
@@ -210,7 +211,7 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
 
   Future<void> _pickEndDate(DateTime? initialDate, DateTime? lastDate) async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _endDate ?? widget.initialFiscalPeriod?.endDate ?? initialDate ?? now,
       firstDate: initialDate ?? DateTime(1990),

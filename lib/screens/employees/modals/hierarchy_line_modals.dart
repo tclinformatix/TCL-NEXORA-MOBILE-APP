@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/employee/employee_common_models.dart';
 import '../../../models/employee/employee_hierarchy_models.dart';
@@ -319,7 +320,7 @@ class _LineFormState extends State<_LineForm> {
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _effectiveFrom ?? DateTime.now(),
       firstDate: DateTime(2000),
@@ -427,7 +428,7 @@ class _LineFormState extends State<_LineForm> {
           onTap: _pickDate,
         ),
         const SizedBox(height: 16),
-        SwitchListTile(
+        SwitchListTile.adaptive(
           dense: true,
           contentPadding: EdgeInsets.zero,
           title: const Text('Primary line manager'),
@@ -435,7 +436,7 @@ class _LineFormState extends State<_LineForm> {
           onChanged: (value) => setState(() => _isPrimary = value),
         ),
         const SizedBox(height: 8),
-        SwitchListTile(
+        SwitchListTile.adaptive(
           dense: true,
           contentPadding: EdgeInsets.zero,
           title: const Text('Active'),
@@ -600,7 +601,7 @@ class _BulkAssignFormState extends State<_BulkAssignForm> {
           inputFormatters: [InputFormatting.digitsOnly],
         ),
         const SizedBox(height: 16),
-        SwitchListTile(
+        SwitchListTile.adaptive(
           dense: true,
           contentPadding: EdgeInsets.zero,
           title: const Text('Primary line'),
@@ -818,7 +819,7 @@ class _ReassignFormState extends State<_ReassignForm> {
           onChanged: (id) => setState(() => _toId = id),
         ),
         const SizedBox(height: 16),
-        SwitchListTile(
+        SwitchListTile.adaptive(
           dense: true,
           contentPadding: EdgeInsets.zero,
           title: const Text('Leave the reports with no manager for now'),

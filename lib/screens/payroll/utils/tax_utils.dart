@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../repositories/payrollRepositories/tax_summary_repository.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
@@ -90,7 +91,7 @@ class _TaxDateFieldState extends State<TaxDateField> {
   }
 
   Future<void> _pick() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: widget.value ?? DateTime.now(),
       firstDate: widget.firstDate ?? DateTime(2000),

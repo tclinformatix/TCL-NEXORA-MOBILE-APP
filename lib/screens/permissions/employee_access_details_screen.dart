@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/permission_models.dart';
@@ -165,7 +167,7 @@ class _EmployeeAccessViewState extends State<_EmployeeAccessView>
 
   void _openHistory(String name) {
     final details = _details;
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -190,7 +192,7 @@ class _EmployeeAccessViewState extends State<_EmployeeAccessView>
   }
 
   Future<void> _confirmLeave() async {
-    final leave = await showDialog<bool>(
+    final leave = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Discard unsaved changes?'),

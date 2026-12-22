@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/messFooding/mess_fooding_entry_models.dart';
 import '../../models/messFooding/mess_fooding_header_models.dart';
@@ -56,7 +57,7 @@ class MessFoodingCollectionsTab extends StatelessWidget {
       idOf: (item) => item.id,
       onChanged: onChanged,
       openForm: (context, initial) =>
-          showModalBottomSheet<Map<String, dynamic>>(
+          showAppSheet<Map<String, dynamic>>(
             context: context,
             useSafeArea: true,
             isScrollControlled: true,
@@ -130,7 +131,7 @@ class MessFoodingCollectionsTab extends StatelessWidget {
 
     switch (choice) {
       case _BulkChoice.upload:
-        await showModalBottomSheet<void>(
+        await showAppSheet<void>(
           context: context,
           useSafeArea: true,
           isScrollControlled: true,
@@ -148,7 +149,7 @@ class MessFoodingCollectionsTab extends StatelessWidget {
           ),
         );
       case _BulkChoice.history:
-        await showModalBottomSheet<void>(
+        await showAppSheet<void>(
           context: context,
           useSafeArea: true,
           isScrollControlled: true,

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
 
 import '../../../models/employee/employee_common_models.dart';
 import '../../../models/employee/employee_pay_item_models.dart';
@@ -173,7 +174,7 @@ class _BulkAssignFormState extends State<_BulkAssignForm> {
   }
 
   Future<DateTime?> _pickDate(DateTime? current) {
-    return showDatePicker(
+    return showAppDatePicker(
       context: context,
       initialDate: current ?? DateTime.now(),
       firstDate: DateTime(2000),

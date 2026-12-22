@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../modals/audit_history_by_id_modal.dart';
 import '../../../modals/audit_history_modal.dart';
@@ -129,7 +131,7 @@ class _RequisitionListViewState<P extends RequisitionListProvider>
       ?.pushNamed(AppRoutes.requisitionDetails, arguments: id);
 
   void _openAnalytics() {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       requestFocus: false,
@@ -144,7 +146,7 @@ class _RequisitionListViewState<P extends RequisitionListProvider>
   }
 
   void _openModelHistory() {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -158,7 +160,7 @@ class _RequisitionListViewState<P extends RequisitionListProvider>
   }
 
   void _openHistory(RequisitionListItem requisition) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -200,7 +202,7 @@ class _RequisitionListViewState<P extends RequisitionListProvider>
   }
 
   Future<void> _confirmDelete(RequisitionListItem requisition) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Delete Requisition',

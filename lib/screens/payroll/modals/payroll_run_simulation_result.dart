@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/payroll/payroll_run_simulation_models.dart';
 import '../../../models/payroll/tax_summary_models.dart'
@@ -14,7 +15,7 @@ import '../utils/payroll_run_widgets.dart';
 import 'payroll_run_modals.dart';
 
 void _sheet(BuildContext context, Widget child) {
-  showModalBottomSheet<void>(
+  showAppSheet<void>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/utils/input_formatting.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/attendance/employee_regularization_models.dart';
 import '../../models/permission_models.dart';
@@ -103,7 +104,7 @@ class _EmployeeRegularizationDetailsScreenState
     EmployeeRegularizationDetailModel details,
   ) async {
     final provider = context.read<EmployeeRegularizationDetailsProvider>();
-    final payload = await showModalBottomSheet<Map<String, dynamic>>(
+    final payload = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -126,7 +127,7 @@ class _EmployeeRegularizationDetailsScreenState
 
   void _openHistory(BuildContext context) {
     final provider = context.read<EmployeeRegularizationDetailsProvider>();
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

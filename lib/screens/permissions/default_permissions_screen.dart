@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/permission_models.dart';
 import '../../providers/permissionProviders/default_matrix_provider.dart';
@@ -134,7 +135,7 @@ class _DefaultPermissionsViewState extends State<_DefaultPermissionsView>
     final page = _page;
     final missing = page.coverage?.missing ?? 0;
     // The reason when confirmed (empty when none was given), else null.
-    final reason = await showDialog<String>(
+    final reason = await showAppDialog<String>(
       context: context,
       builder: (_) => _ApplyDefaultsDialog(missing: missing),
     );
@@ -144,7 +145,7 @@ class _DefaultPermissionsViewState extends State<_DefaultPermissionsView>
 
   Future<bool> _confirmLeave() async {
     if (_matrix.draft.isEmpty) return true;
-    final leave = await showDialog<bool>(
+    final leave = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Discard unsaved changes?'),

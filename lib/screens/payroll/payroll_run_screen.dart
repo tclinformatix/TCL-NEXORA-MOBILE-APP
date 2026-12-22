@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -193,7 +195,7 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
   // ── Sheets ────────────────────────────────────────────────────────────────
 
   Future<T?> _sheet<T>(Widget child) {
-    return showModalBottomSheet<T>(
+    return showAppSheet<T>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -275,7 +277,7 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
   void _confirmDelete(PayrollRunListItem run) {
     final provider = context.read<PayrollRunProvider>();
     var busy = false;
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Payroll Run',

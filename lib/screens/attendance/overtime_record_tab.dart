@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/attendance/overtime_models.dart';
 import '../../models/permission_models.dart';
@@ -189,7 +192,7 @@ class _OvertimeRecordTabState extends State<OvertimeRecordTab> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -203,7 +206,7 @@ class _OvertimeRecordTabState extends State<OvertimeRecordTab> {
   }
 
   void _openHistoryByIdModal(BuildContext context, int id) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -236,7 +239,7 @@ class _OvertimeRecordTabState extends State<OvertimeRecordTab> {
     final companyId = provider.selectedCompanyId;
     if (companyId == null) return;
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -251,7 +254,7 @@ class _OvertimeRecordTabState extends State<OvertimeRecordTab> {
 
   void _confirmDelete(BuildContext context, OvertimeRecordListItemModel item) {
     final provider = context.read<OvertimeRecordProvider>();
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Delete Overtime Record',
@@ -958,7 +961,7 @@ class _OvertimeRecordFormModalState extends State<OvertimeRecordFormModal> {
   }
 
   Future<void> _pickOvertimeDate() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _overtimeDate ?? DateTime.now(),
       firstDate: DateTime(2000),

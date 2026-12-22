@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/permissions/role_access_models.dart';
 import '../../../providers/permissionProviders/role_bulk_access_controller.dart';
@@ -18,7 +19,7 @@ Future<bool> showRoleBulkAccessModal(
   required bool canGrant,
   required bool canRevoke,
 }) async =>
-    await showModalBottomSheet<bool>(
+    await showAppSheet<bool>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -42,7 +43,7 @@ Future<bool> showRoleBulkAccessModal(
             revokeReasonHint: 'e.g. Retiring this access',
             grantReasonHint: 'e.g. Temporary system administrator',
             options: (controller) => [
-              SwitchListTile(
+              SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Include system roles'),
                 subtitle: const Text('Such as the default employee role.'),

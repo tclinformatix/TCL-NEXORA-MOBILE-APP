@@ -1,5 +1,7 @@
 import 'package:flutter_auto_size_text/flutter_auto_size_text.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/attendance/attendance_records_models.dart';
 import '../../models/attendance/attendance_report_edit_models.dart';
@@ -159,7 +161,7 @@ class _EmployeeAttendanceEditScreenState
   }
 
   Future<void> _confirmDiscard() async {
-    final discard = await showDialog<bool>(
+    final discard = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => ActionConfirmationDialog(
         icon: Icons.warning_amber_rounded,
@@ -493,7 +495,7 @@ class _EmployeeAttendanceEditScreenState
         Text(label, style: textTheme.labelLarge),
         OutlinedButton.icon(
           onPressed: () async {
-            final picked = await showTimePicker(
+            final picked = await showAppTimePicker(
               context: context,
               initialTime: _parseTime(value) ?? TimeOfDay.now(),
             );

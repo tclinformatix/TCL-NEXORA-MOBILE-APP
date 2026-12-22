@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../models/payroll/payroll_disbursement_models.dart';
 import '../../models/permission_models.dart';
@@ -159,7 +160,7 @@ class _PayrollDisbursementScreenState extends State<PayrollDisbursementScreen> {
   // ── Sheets ────────────────────────────────────────────────────────────────
 
   void _openSummary() {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -177,7 +178,7 @@ class _PayrollDisbursementScreenState extends State<PayrollDisbursementScreen> {
     final provider = context.read<PayrollDisbursementProvider>();
     final company = provider.selectedCompany;
     if (company == null) return;
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

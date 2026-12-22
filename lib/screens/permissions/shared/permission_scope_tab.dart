@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../../providers/permissionProviders/permission_scope_provider.dart';
 import '../../../theme/app_theme.dart';
@@ -66,7 +67,7 @@ class _PermissionScopeTabState<P extends PermissionScopeProvider>
     final removeCompanies = provider.companiesToRemove.length;
     final removeLocations = provider.locationsToRemove.length;
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Update data scope?'),

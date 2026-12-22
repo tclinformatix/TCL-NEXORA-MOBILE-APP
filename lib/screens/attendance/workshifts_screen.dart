@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/utils/input_formatting.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/general/app_pickers.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../models/attendance/workshifts_models.dart';
 import '../../models/permission_models.dart';
@@ -187,7 +190,7 @@ class _WorkshiftsScreenState extends State<WorkshiftsScreen> {
   }
 
   void _openModelHistoryModal(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -201,7 +204,7 @@ class _WorkshiftsScreenState extends State<WorkshiftsScreen> {
   }
 
   void _openHistoryByIdModal(BuildContext context, int id) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -234,7 +237,7 @@ class _WorkshiftsScreenState extends State<WorkshiftsScreen> {
     final companyId = provider.selectedCompanyId;
     if (companyId == null) return;
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -252,7 +255,7 @@ class _WorkshiftsScreenState extends State<WorkshiftsScreen> {
     WorkshiftListItemModel item,
   ) async {
     final provider = context.read<WorkshiftsProvider>();
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    final result = await showAppSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -270,7 +273,7 @@ class _WorkshiftsScreenState extends State<WorkshiftsScreen> {
 
   void _confirmDelete(BuildContext context, WorkshiftListItemModel item) {
     final provider = context.read<WorkshiftsProvider>();
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Delete Workshift',
@@ -1001,7 +1004,7 @@ class _WorkshiftFormModalState extends State<WorkshiftFormModal> {
   }
 
   Future<void> _pickStartTime() async {
-    final picked = await showTimePicker(
+    final picked = await showAppTimePicker(
       context: context,
       initialTime: _startTime ?? TimeOfDay.now(),
     );
@@ -1013,7 +1016,7 @@ class _WorkshiftFormModalState extends State<WorkshiftFormModal> {
   }
 
   Future<void> _pickEndTime() async {
-    final picked = await showTimePicker(
+    final picked = await showAppTimePicker(
       context: context,
       initialTime: _endTime ?? TimeOfDay.now(),
     );
@@ -1374,14 +1377,14 @@ class _WorkshiftFormModalState extends State<WorkshiftFormModal> {
           ),
           const SizedBox(height: 16),
 
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _flexibleHours,
             onChanged: (value) => setState(() => _flexibleHours = value),
             title: const Text('Flexible Hours'),
           ),
-          SwitchListTile(
+          SwitchListTile.adaptive(
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _isNightShift,

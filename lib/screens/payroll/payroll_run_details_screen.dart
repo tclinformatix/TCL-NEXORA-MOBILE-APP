@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/payroll/payroll_run_models.dart';
@@ -111,7 +113,7 @@ class _PayrollRunDetailsViewState extends State<_PayrollRunDetailsView>
   }
 
   Future<T?> _sheet<T>(Widget child) {
-    return showModalBottomSheet<T>(
+    return showAppSheet<T>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -137,7 +139,7 @@ class _PayrollRunDetailsViewState extends State<_PayrollRunDetailsView>
   void _confirmDelete(PayrollRunDetail run) {
     final provider = _provider;
     var busy = false;
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => DeleteDialog(
         title: 'Delete Payroll Run',
@@ -197,7 +199,7 @@ class _PayrollRunDetailsViewState extends State<_PayrollRunDetailsView>
 
   void _confirmFinalize() {
     final provider = _provider;
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => ActionConfirmationDialog(
         icon: Icons.check_circle_outline_rounded,

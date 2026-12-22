@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
 import '../../../models/payroll/payroll_cost_center_models.dart';
 import '../../../models/payroll/payroll_run_models.dart';
@@ -22,7 +23,7 @@ Future<void> showPayrollCostCenterSheet(
   List<PayrollCoverageEmployee> extraEmployees = const [],
   VoidCallback? onChanged,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
