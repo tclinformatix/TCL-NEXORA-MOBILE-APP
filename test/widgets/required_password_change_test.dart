@@ -56,6 +56,7 @@ const _changed = <String, dynamic>{
 class _Server implements HttpClientAdapter {
   final List<RequestOptions> requests = [];
   (int, Map<String, dynamic>) change = (200, _changed);
+  (int, Map<String, dynamic>) login = (200, _mustChange);
 
   List<String> get paths => [for (final request in requests) request.path];
 
@@ -67,7 +68,7 @@ class _Server implements HttpClientAdapter {
   ) async {
     requests.add(options);
     final (status, body) = switch (options.path) {
-      ApiEndpoints.login => (200, _mustChange),
+      ApiEndpoints.login => login,
       ApiEndpoints.changePassword => change,
       _ => (404, const <String, dynamic>{}),
     };
@@ -270,5 +271,75 @@ void main() {
     expect(await app.storage.readAccessToken(), 'new-access');
     expect(await app.storage.readRefreshToken(), 'new-refresh');
     expect(app.auth.currentUser?.username, 'EMP-001');
+  });
+
+  group('sign-in autofill', () {
+    /// Requests to save the sign-in; leaving the screen sends a cancel
+    /// (`false`), which saves nothing.
+    int finishes(WidgetTester tester) => tester.testTextInput.log
+        .where(
+          (call) =>
+              call.method == 'TextInput.finishAutofillContext' &&
+              call.arguments == true,
+        )
+        .length;
+
+    Future<void> signIn(WidgetTester tester, _App app) async {
+      await app.open(tester, const LoginScreen());
+      await tester.enterText(find.byType(TextField).at(0), 'EMP-001');
+      await tester.enterText(find.byType(TextField).at(1), 'Some-pass-1');
+      tester.testTextInput.log.clear();
+      await tester.tap(
+        find.byWidgetPredicate((widget) => widget is ElevatedButton),
+      );
+      await _settle(tester);
+    }
+
+    testWidgets('the fields are offered as a username and a password', (
+      tester,
+    ) async {
+      await _App().open(tester, const LoginScreen());
+      CustomTextFormField field(String label) => tester.widget(
+        find.byWidgetPredicate(
+          (widget) => widget is CustomTextFormField && widget.label == label,
+        ),
+      );
+      expect(field('Employee ID or Email').autofillHints, [
+        AutofillHints.username,
+      ]);
+      expect(field('Password').autofillHints, [AutofillHints.password]);
+      expect(find.byType(AutofillGroup), findsOneWidget);
+    });
+
+    testWidgets('a successful sign-in offers to save it', (tester) async {
+      final app = _App()
+        ..server.login = (
+          200,
+          {
+            'access': 'a',
+            'refresh': 'r',
+            'user': _user,
+            'super_user': false,
+          },
+        );
+      await signIn(tester, app);
+      expect(app.auth.isAuthenticated, isTrue);
+      expect(finishes(tester), 1);
+    });
+
+    testWidgets('a refused sign-in does not', (tester) async {
+      final app = _App()
+        ..server.login = (401, {'error': 'Invalid credentials'});
+      await signIn(tester, app);
+      expect(app.auth.isAuthenticated, isFalse);
+      expect(finishes(tester), 0);
+    });
+
+    testWidgets('a password that must change is not saved', (tester) async {
+      final app = _App();
+      await signIn(tester, app);
+      expect(app.auth.passwordChangeRequired, isTrue);
+      expect(finishes(tester), 0);
+    });
   });
 }
