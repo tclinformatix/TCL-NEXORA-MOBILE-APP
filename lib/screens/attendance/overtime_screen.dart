@@ -348,6 +348,7 @@ class _OvertimeTypeTabState extends State<OvertimeTypeTab> {
                       children: [
                         if (_searchController.text.isNotEmpty)
                           IconButton(
+                            tooltip: 'Clear',
                             onPressed: _clearSearch,
                             icon: const Icon(Icons.close_rounded),
                           ),

@@ -1248,10 +1248,12 @@ SliverToBoxAdapter _searchField({
           children: [
             if (controller.text.isNotEmpty)
               IconButton(
+                tooltip: 'Clear',
                 onPressed: onClear,
                 icon: const Icon(Icons.close_rounded),
               ),
             IconButton(
+              tooltip: 'Filters',
               onPressed: onFilter,
               icon: Badge(
                 isLabelVisible: filterCount > 0,

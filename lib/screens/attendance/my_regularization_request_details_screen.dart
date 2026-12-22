@@ -196,6 +196,7 @@ class _MyRegularizationRequestDetailsScreenState
       return Scaffold(
         appBar: AppBar(
           leading: IconButton(
+            tooltip: 'Back',
             onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
             icon: const Icon(Icons.arrow_back_ios_new_rounded),
           ),
@@ -223,6 +224,7 @@ class _MyRegularizationRequestDetailsScreenState
               floating: true,
               pinned: true,
               leading: IconButton(
+                tooltip: 'Back',
                 onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
               ),
@@ -817,6 +819,7 @@ class _MyRegularizationEditModalState extends State<MyRegularizationEditModal> {
                       isReadOnly: true,
                       onTap: () => _pickTime(checkIn: true),
                       suffix: IconButton(
+                        tooltip: 'Pick check-in time',
                         onPressed: () => _pickTime(checkIn: true),
                         icon: const Icon(Icons.access_time_rounded, size: 18),
                       ),
@@ -829,6 +832,7 @@ class _MyRegularizationEditModalState extends State<MyRegularizationEditModal> {
                       isReadOnly: true,
                       onTap: () => _pickTime(checkIn: false),
                       suffix: IconButton(
+                        tooltip: 'Pick check-out time',
                         onPressed: () => _pickTime(checkIn: false),
                         icon: const Icon(Icons.access_time_rounded, size: 18),
                       ),

@@ -194,6 +194,7 @@ class _LockUnlockAttendanceModalState extends State<LockUnlockAttendanceModal> {
                           hint: 'dd/mm/yyyy',
                           suffix: _startDate != null
                               ? IconButton(
+                                  tooltip: 'Clear',
                                   onPressed: () {
                                     setState(() {
                                       _startDate = null;
@@ -217,6 +218,7 @@ class _LockUnlockAttendanceModalState extends State<LockUnlockAttendanceModal> {
                           hint: 'dd/mm/yyyy',
                           suffix: _endDate != null
                               ? IconButton(
+                                  tooltip: 'Clear',
                                   onPressed: () {
                                     setState(() {
                                       _endDate = null;
@@ -512,6 +514,7 @@ class _SyncBiotimeModalState extends State<SyncBiotimeModal> {
                         hint: 'dd/mm/yyyy',
                         suffix: _startDate != null
                             ? IconButton(
+                                tooltip: 'Clear',
                                 onPressed: () {
                                   setState(() {
                                     _startDate = null;
@@ -535,6 +538,7 @@ class _SyncBiotimeModalState extends State<SyncBiotimeModal> {
                         hint: 'dd/mm/yyyy',
                         suffix: _endDate != null
                             ? IconButton(
+                                tooltip: 'Clear',
                                 onPressed: () {
                                   setState(() {
                                     _endDate = null;

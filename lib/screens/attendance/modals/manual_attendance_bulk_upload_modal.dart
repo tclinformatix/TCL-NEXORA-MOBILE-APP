@@ -200,6 +200,7 @@ class _ManualAttendanceBulkUploadModalState
                                 ),
                               ),
                               IconButton(
+                                tooltip: 'Clear',
                                 onPressed: provider.isBulkUploading
                                     ? null
                                     : provider.clearBulkFile,

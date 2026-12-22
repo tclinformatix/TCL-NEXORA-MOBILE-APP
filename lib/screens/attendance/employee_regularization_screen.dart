@@ -248,6 +248,7 @@ class _EmployeeRegularizationScreenState
                         suffix: _searchController.text.isEmpty
                             ? null
                             : IconButton(
+                                tooltip: 'Clear',
                                 onPressed: _clearSearch,
                                 icon: const Icon(Icons.close_rounded),
                               ),

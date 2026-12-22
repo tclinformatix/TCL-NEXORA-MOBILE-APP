@@ -97,6 +97,7 @@ class _WorkshiftDetailsScreenState extends State<WorkshiftDetailsScreen>
       return Scaffold(
         appBar: AppBar(
           leading: IconButton(
+            tooltip: 'Back',
             icon: const Icon(Icons.arrow_back_ios_new_rounded),
             onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
           ),
@@ -109,6 +110,7 @@ class _WorkshiftDetailsScreenState extends State<WorkshiftDetailsScreen>
       return Scaffold(
         appBar: AppBar(
           leading: IconButton(
+            tooltip: 'Back',
             icon: const Icon(Icons.arrow_back_ios_new_rounded),
             onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
           ),
@@ -134,6 +136,7 @@ class _WorkshiftDetailsScreenState extends State<WorkshiftDetailsScreen>
             floating: true,
             pinned: true,
             leading: IconButton(
+              tooltip: 'Back',
               icon: const Icon(Icons.arrow_back_ios_new_rounded),
               onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
             ),
@@ -571,6 +574,7 @@ class _AssignedEmployeesTabState extends State<_AssignedEmployeesTab> {
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffix: _searchController.text.isNotEmpty
                         ? IconButton(
+                            tooltip: 'Clear',
                             onPressed: _clearSearch,
                             icon: const Icon(Icons.close_rounded),
                           )
