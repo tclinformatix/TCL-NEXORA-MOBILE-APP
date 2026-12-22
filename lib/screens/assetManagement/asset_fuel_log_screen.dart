@@ -273,6 +273,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffix: _searchController.text.isNotEmpty
                             ? IconButton(
+                                tooltip: 'Clear',
                                 onPressed: _clearSearch,
                                 icon: const Icon(Icons.close_rounded),
                               )
@@ -439,6 +440,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
                       children: [
                         const Expanded(child: Text('Filters')),
                         IconButton(
+                          tooltip: 'Close',
                           onPressed: () => Scaffold.of(context).closeEndDrawer(),
                           icon: const Icon(Icons.close),
                         ),
@@ -537,6 +539,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
                                 children: [
                                   if (provider.dateFrom != null)
                                     IconButton(
+                                      tooltip: 'Clear',
                                       icon: const Icon(Icons.close_rounded, size: 18),
                                       onPressed: () {
                                         _dateFromController.clear();
@@ -574,6 +577,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
                                 children: [
                                   if (provider.dateTo != null)
                                     IconButton(
+                                      tooltip: 'Clear',
                                       icon: const Icon(Icons.close_rounded, size: 18),
                                       onPressed: () {
                                         _dateToController.clear();
@@ -1323,6 +1327,7 @@ class _AssetFuelLogModalState extends State<AssetFuelLogModal> {
               children: [
                 if (_selectedFuelDate != null)
                   IconButton(
+                    tooltip: 'Clear',
                     icon: const Icon(Icons.close_rounded, size: 18),
                     onPressed: () {
                       _fuelDateController.clear();

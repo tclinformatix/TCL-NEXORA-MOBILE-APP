@@ -67,6 +67,7 @@ class _AssetSubCategoryDetailsScreenState extends State<AssetSubCategoryDetailsS
               floating: true,
               pinned: true,
               leading: IconButton(
+                tooltip: 'Back',
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
                 onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
               ),
@@ -679,7 +680,7 @@ class _AssetsTabState extends State<_AssetsTab> {
                     hint: 'Name, Code...',
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffix: _searchController.text.isNotEmpty
-                        ? IconButton(onPressed: _clearSearch, icon: const Icon(Icons.close_rounded))
+                        ? IconButton(tooltip: 'Clear', onPressed: _clearSearch, icon: const Icon(Icons.close_rounded))
                         : null,
                     onChanged: (v) => _onSearchChanged(v ?? ''),
                     maxLines: 1,

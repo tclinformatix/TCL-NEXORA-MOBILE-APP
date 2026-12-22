@@ -69,6 +69,7 @@ class _AssetCategoryDetailsScreenState
               floating: true,
               pinned: true,
               leading: IconButton(
+                tooltip: 'Back',
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
                 onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
               ),
@@ -753,6 +754,7 @@ class _SubCategoriesListState extends State<_SubCategoriesList> {
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffix: _searchController.text.isNotEmpty
                         ? IconButton(
+                      tooltip: 'Clear',
                       onPressed: _clearSearch,
                       icon: const Icon(Icons.close_rounded),
                     )
@@ -972,6 +974,7 @@ class _AssetsListState extends State<_AssetsList> {
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffix: _searchController.text.isNotEmpty
                         ? IconButton(
+                      tooltip: 'Clear',
                       onPressed: _clearSearch,
                       icon: const Icon(Icons.close_rounded),
                     )
