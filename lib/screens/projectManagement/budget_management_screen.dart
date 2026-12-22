@@ -222,6 +222,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                           prefixIcon: const Icon(Icons.search_rounded),
                           suffix: _searchController.text.isNotEmpty
                               ? IconButton(
+                                  tooltip: 'Clear',
                                   onPressed: _clearSearch,
                                   icon: const Icon(Icons.close_rounded),
                                 )
@@ -420,6 +421,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                             children: [
                               const Expanded(child: Text('Filters')),
                               IconButton(
+                                tooltip: 'Close',
                                 onPressed: () =>
                                     Scaffold.of(context).closeEndDrawer(),
                                 icon: const Icon(Icons.close),

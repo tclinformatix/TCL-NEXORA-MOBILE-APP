@@ -299,6 +299,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
             floating: true,
             pinned: true,
             leading: IconButton(
+              tooltip: 'Back',
               icon: const Icon(Icons.arrow_back_ios_new_rounded),
               onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
             ),
@@ -406,6 +407,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                     children: [
                       if (_searchController.text.isNotEmpty)
                         IconButton(
+                          tooltip: 'Clear',
                           onPressed: _clearSearch,
                           icon: const Icon(Icons.close_rounded),
                         ),
@@ -1370,6 +1372,7 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
                       ),
                     ),
                     IconButton(
+                      tooltip: 'Close',
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.close_rounded),
                     ),

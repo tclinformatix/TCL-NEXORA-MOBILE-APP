@@ -253,6 +253,7 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
                           prefixIcon: const Icon(Icons.search_rounded),
                           suffix: _searchController.text.isNotEmpty
                               ? IconButton(
+                                  tooltip: 'Clear',
                                   onPressed: _clearSearch,
                                   icon: const Icon(Icons.close_rounded),
                                 )
@@ -475,6 +476,7 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
                             children: [
                               const Expanded(child: Text("Filters")),
                               IconButton(
+                                tooltip: 'Close',
                                 onPressed: () {
                                   Scaffold.of(context).closeEndDrawer();
                                 },
@@ -910,6 +912,7 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
                                 ),
 
                                 IconButton(
+                                  tooltip: 'Open projects of this type',
                                   visualDensity: VisualDensity.compact,
                                   onPressed: () {
                                     Navigator.pop(context);

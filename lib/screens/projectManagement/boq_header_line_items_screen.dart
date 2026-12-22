@@ -363,6 +363,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
               pinned: true,
               leading: !_isCompanyItemsPage
                   ? IconButton(
+                      tooltip: 'Back',
                       icon: const Icon(Icons.arrow_back_ios_new_rounded),
                       onPressed: () =>
                           AppRoutes.navigatorKey.currentState?.pop(),
@@ -387,6 +388,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffix: _searchController.text.isNotEmpty
                         ? IconButton(
+                            tooltip: 'Clear',
                             onPressed: _clearSearch,
                             icon: const Icon(Icons.close_rounded),
                           )
@@ -419,6 +421,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
                 if (_isCompanyItemsPage) ...[
                   Builder(
                     builder: (context) => IconButton(
+                      tooltip: 'Filters',
                       onPressed: () => Scaffold.of(context).openEndDrawer(),
                       icon: Badge(
                         isLabelVisible: provider.activeFilterCount > 0,
@@ -488,6 +491,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
                         children: [
                           const Expanded(child: Text('Filters')),
                           IconButton(
+                            tooltip: 'Close',
                             onPressed: () =>
                                 Scaffold.of(context).closeEndDrawer(),
                             icon: const Icon(Icons.close),

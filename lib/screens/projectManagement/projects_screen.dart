@@ -310,6 +310,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                           prefixIcon: const Icon(Icons.search_rounded),
                           suffix: _searchController.text.isNotEmpty
                               ? IconButton(
+                                  tooltip: 'Clear',
                                   onPressed: _clearSearch,
                                   icon: const Icon(Icons.close_rounded),
                                 )
@@ -561,6 +562,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                             children: [
                               const Expanded(child: Text('Filters')),
                               IconButton(
+                                tooltip: 'Close',
                                 onPressed: () =>
                                     Scaffold.of(context).closeEndDrawer(),
                                 icon: const Icon(Icons.close),
