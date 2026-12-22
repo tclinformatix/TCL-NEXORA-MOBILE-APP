@@ -88,6 +88,21 @@ class SalaryAdvanceVoidAttempt {
 /// (`employee-statistics`) and what has been paid out (`disbursements`).
 class SalaryAdvanceDetailsProvider extends ChangeNotifier
     with SalaryAdvanceErpPickersMixin {
+  // Downloads and PDFs finish after the page may have closed; by then the
+  // provider is disposed and must not notify.
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   final SalaryAdvanceManagementRepository _repository;
 
   SalaryAdvanceDetailsProvider({

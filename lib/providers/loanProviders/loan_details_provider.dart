@@ -30,6 +30,21 @@ import '../salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart';
 /// types: one disbursement contract, one way of confirming a batch void.
 class LoanDetailsProvider extends ChangeNotifier
     with SalaryAdvanceErpPickersMixin {
+  // Downloads and PDFs finish after the page may have closed; by then the
+  // provider is disposed and must not notify.
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   final LoanManagementRepository _repository;
 
   LoanDetailsProvider({required LoanManagementRepository repository})
