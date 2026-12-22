@@ -455,6 +455,7 @@ class _PayrollPaidTabState extends State<PayrollPaidTab>
                 suffixIcon: provider.paidStart.isEmpty
                     ? const Icon(Icons.calendar_today_outlined, size: 18)
                     : IconButton(
+                        tooltip: 'Clear',
                         onPressed: () => _clearDate(_startController, true),
                         icon: const Icon(Icons.close_rounded),
                       ),
@@ -474,6 +475,7 @@ class _PayrollPaidTabState extends State<PayrollPaidTab>
                 suffixIcon: provider.paidEnd.isEmpty
                     ? const Icon(Icons.calendar_today_outlined, size: 18)
                     : IconButton(
+                        tooltip: 'Clear',
                         onPressed: () => _clearDate(_endController, false),
                         icon: const Icon(Icons.close_rounded),
                       ),

@@ -525,6 +525,7 @@ class _PayrollRunSimulationModalState extends State<PayrollRunSimulationModal> {
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             IconButton(
+              tooltip: 'Previous page',
               onPressed: _provider.historyPage <= 1
                   ? null
                   : () => _provider.goToHistoryPage(_provider.historyPage - 1),
@@ -535,6 +536,7 @@ class _PayrollRunSimulationModalState extends State<PayrollRunSimulationModal> {
               style: theme.textTheme.labelLarge,
             ),
             IconButton(
+              tooltip: 'Next page',
               onPressed: _provider.historyPage >= _provider.historyPages
                   ? null
                   : () => _provider.goToHistoryPage(_provider.historyPage + 1),

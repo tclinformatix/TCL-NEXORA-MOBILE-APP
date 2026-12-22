@@ -442,6 +442,7 @@ class _PayrollDisbursementPayModalState
             suffix: _search.text.isEmpty
                 ? null
                 : IconButton(
+                    tooltip: 'Clear',
                     onPressed: () {
                       _search.clear();
                       _c.setSearch('');

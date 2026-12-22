@@ -47,6 +47,7 @@ class _PayrollRunSummaryView extends StatelessWidget {
               floating: true,
               pinned: true,
               leading: IconButton(
+                tooltip: 'Back',
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
                 onPressed: () => Navigator.of(context).maybePop(),
               ),

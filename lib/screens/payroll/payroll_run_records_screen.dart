@@ -113,6 +113,7 @@ class _PayrollRunRecordsViewState extends State<_PayrollRunRecordsView> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: 'Back',
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
           onPressed: _back,
         ),
@@ -182,6 +183,7 @@ class _PayrollRunRecordsViewState extends State<_PayrollRunRecordsView> {
               floating: true,
               pinned: true,
               leading: IconButton(
+                tooltip: 'Back',
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
                 onPressed: _back,
               ),

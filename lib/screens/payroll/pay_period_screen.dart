@@ -357,6 +357,7 @@ class _PayPeriodScreenState extends State<PayPeriodScreen> {
                               prefixIcon: const Icon(Icons.search_rounded),
                               suffix: _searchController.text.isNotEmpty
                                   ? IconButton(
+                                      tooltip: 'Clear',
                                       onPressed: _clearSearch,
                                       icon: const Icon(Icons.close_rounded),
                                     )

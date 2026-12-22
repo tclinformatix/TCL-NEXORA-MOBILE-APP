@@ -474,6 +474,7 @@ class _PayrollRunSheetViewState extends State<_PayrollRunSheetView> {
                   pinned: false,
                   snap: true,
                   leading: IconButton(
+                    tooltip: 'Back',
                     icon: const Icon(Icons.arrow_back_ios_new_rounded),
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
@@ -572,6 +573,7 @@ class _PayrollRunSheetViewState extends State<_PayrollRunSheetView> {
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffix: _search.text.isNotEmpty
                             ? IconButton(
+                                tooltip: 'Clear',
                                 onPressed: _clearSearch,
                                 icon: const Icon(Icons.close_rounded),
                               )
@@ -655,6 +657,7 @@ class _DisbursementSheet extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: IconButton(
+                      tooltip: 'Close',
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.close),
                     ),

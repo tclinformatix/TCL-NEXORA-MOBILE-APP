@@ -216,6 +216,7 @@ class _BankAdviceScreenState extends State<BankAdviceScreen> {
       prefixIcon: const Icon(Icons.search_rounded),
       suffix: _searchController.text.isNotEmpty
           ? IconButton(
+              tooltip: 'Clear',
               onPressed: _clearSearch,
               icon: const Icon(Icons.close_rounded),
             )
@@ -419,6 +420,7 @@ class _BankAdviceScreenState extends State<BankAdviceScreen> {
                   suffixIcon: provider.fromDate.isEmpty
                       ? const Icon(Icons.calendar_today_outlined, size: 18)
                       : IconButton(
+                          tooltip: 'Clear',
                           onPressed: () =>
                               _clearDate(_fromController, isFrom: true),
                           icon: const Icon(Icons.close_rounded),
@@ -439,6 +441,7 @@ class _BankAdviceScreenState extends State<BankAdviceScreen> {
                   suffixIcon: provider.toDate.isEmpty
                       ? const Icon(Icons.calendar_today_outlined, size: 18)
                       : IconButton(
+                          tooltip: 'Clear',
                           onPressed: () =>
                               _clearDate(_toController, isFrom: false),
                           icon: const Icon(Icons.close_rounded),
