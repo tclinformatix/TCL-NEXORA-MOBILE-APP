@@ -352,6 +352,7 @@ class _BonusRecordsScreenState extends State<BonusRecordsScreen> {
                               prefixIcon: const Icon(Icons.search_rounded),
                               suffix: _searchController.text.isNotEmpty
                                   ? IconButton(
+                                      tooltip: 'Clear',
                                       onPressed: _clearSearch,
                                       icon: const Icon(Icons.close_rounded),
                                     )
@@ -707,6 +708,7 @@ class _BonusRecordsScreenState extends State<BonusRecordsScreen> {
                     suffixIcon: provider.dateFrom == null
                         ? const Icon(Icons.calendar_today_outlined, size: 18)
                         : IconButton(
+                            tooltip: 'Clear',
                             onPressed: () => _clearDate(isFrom: true),
                             icon: const Icon(Icons.close_rounded, size: 18),
                           ),
@@ -725,6 +727,7 @@ class _BonusRecordsScreenState extends State<BonusRecordsScreen> {
                     suffixIcon: provider.dateTo == null
                         ? const Icon(Icons.calendar_today_outlined, size: 18)
                         : IconButton(
+                            tooltip: 'Clear',
                             onPressed: () => _clearDate(isFrom: false),
                             icon: const Icon(Icons.close_rounded, size: 18),
                           ),
