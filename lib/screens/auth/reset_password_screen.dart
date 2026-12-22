@@ -134,6 +134,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                           const SizedBox(height: 80),
               
                           Wrap(
+                            // The link's tap target is taller than the text.
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
                                 'Remember your password? ',

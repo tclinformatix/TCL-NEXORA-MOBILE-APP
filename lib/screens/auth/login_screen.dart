@@ -246,7 +246,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 60),
                           Wrap(
-                            // mainAxisAlignment: MainAxisAlignment.center,
+                            // The link's tap target is taller than the text.
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
                                 'New here? ',

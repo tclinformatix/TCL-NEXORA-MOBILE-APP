@@ -159,11 +159,11 @@ class AppTheme {
       color: secondaryForegroundColor,
     ),
     labelMedium: defaultTextStyle.copyWith(
-      fontSize: 10,
+      fontSize: 12,
       color: primaryForegroundColor,
     ),
     labelSmall: defaultTextStyle.copyWith(
-      fontSize: 8,
+      fontSize: 11,
       color: secondaryForegroundColor,
     ),
   );
@@ -351,9 +351,10 @@ class AppTheme {
   static final TextButtonThemeData defaultTextButtonTheme = TextButtonThemeData(
     style: TextButton.styleFrom(
       visualDensity: VisualDensity.compact,
-      minimumSize: Size.zero,
+      // 48 wide at least; the tap target follows the platform (padded to 48
+      // high on touch screens, compact on desktops).
+      minimumSize: const Size(48, 0),
       padding: const EdgeInsets.symmetric(horizontal: 4),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     ),
   );
 

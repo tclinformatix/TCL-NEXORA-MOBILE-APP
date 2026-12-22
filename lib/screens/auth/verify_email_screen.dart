@@ -276,6 +276,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                           const SizedBox(height: 60),
               
                           Wrap(
+                            // The link's tap target is taller than the text.
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
                                 'Back to ',
