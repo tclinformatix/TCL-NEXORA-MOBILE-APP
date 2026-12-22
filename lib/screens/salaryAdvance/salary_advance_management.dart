@@ -421,6 +421,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                               prefixIcon: const Icon(Icons.search_rounded),
                               suffix: _searchController.text.isNotEmpty
                                   ? IconButton(
+                                      tooltip: 'Clear',
                                       onPressed: _clearSearch,
                                       icon: const Icon(Icons.close_rounded),
                                     )
@@ -774,6 +775,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                   isReadOnly: true,
                   suffixIcon: _filterStartDateController.text.isNotEmpty
                       ? IconButton(
+                          tooltip: 'Clear',
                           icon: const Icon(Icons.close_rounded, size: 18),
                           onPressed: () {
                             setState(() {
@@ -810,6 +812,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                   isReadOnly: true,
                   suffixIcon: _filterEndDateController.text.isNotEmpty
                       ? IconButton(
+                          tooltip: 'Clear',
                           icon: const Icon(Icons.close_rounded, size: 18),
                           onPressed: () {
                             setState(() {

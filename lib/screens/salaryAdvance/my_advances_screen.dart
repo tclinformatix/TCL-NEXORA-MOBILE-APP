@@ -178,6 +178,7 @@ class _MyAdvancesScreenState extends State<MyAdvancesScreen>
             actions: [
               if (portfolio != null)...[
                 IconButton(
+                  tooltip: 'Summary',
                   icon: const Icon(Icons.dashboard_rounded),
                   onPressed: () {
                     showAppSheet(

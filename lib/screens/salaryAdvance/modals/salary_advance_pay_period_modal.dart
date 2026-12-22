@@ -199,6 +199,7 @@ class _SalaryAdvancePayPeriodModalState
               prefixIcon: const Icon(Icons.search_rounded),
               suffix: _search.isNotEmpty
                   ? IconButton(
+                tooltip: 'Clear',
                 onPressed: () {
                   _searchController.clear();
                   setState(() => _search = '');
@@ -208,6 +209,7 @@ class _SalaryAdvancePayPeriodModalState
                   : null,
               suffixIcon: locations.isNotEmpty
                   ? IconButton(
+                    tooltip: 'Filter by location',
                     onPressed: () {
                       if (_expansibleController.isExpanded) {
                         _expansibleController.collapse();

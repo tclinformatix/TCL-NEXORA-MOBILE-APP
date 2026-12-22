@@ -379,6 +379,7 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
               floating: true,
               pinned: true,
               leading: IconButton(
+                tooltip: 'Back',
                 onPressed: _goBack,
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
               ),
@@ -550,6 +551,7 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
   AppBar _backBar() {
     return AppBar(
       leading: IconButton(
+        tooltip: 'Back',
         icon: const Icon(Icons.arrow_back_ios_new_rounded),
         onPressed: _goBack,
       ),
