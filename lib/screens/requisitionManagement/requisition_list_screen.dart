@@ -234,6 +234,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                           prefixIcon: const Icon(Icons.search_rounded),
                           suffix: _searchController.text.isNotEmpty
                               ? IconButton(
+                                  tooltip: 'Clear',
                                   onPressed: _clearSearch,
                                   icon: const Icon(Icons.close_rounded),
                                 )
@@ -458,6 +459,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                             children: [
                               const Expanded(child: Text('Filters')),
                               IconButton(
+                                tooltip: 'Close',
                                 onPressed: () =>
                                     Scaffold.of(context).closeEndDrawer(),
                                 icon: const Icon(Icons.close),
@@ -611,6 +613,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                               suffixIcon:
                                   _filterDateFromController.text.isNotEmpty
                                   ? IconButton(
+                                      tooltip: 'Clear',
                                       icon: const Icon(
                                         Icons.close_rounded,
                                         size: 18,
@@ -662,6 +665,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                               suffixIcon:
                                   _filterDateToController.text.isNotEmpty
                                   ? IconButton(
+                                      tooltip: 'Clear',
                                       icon: const Icon(
                                         Icons.close_rounded,
                                         size: 18,
