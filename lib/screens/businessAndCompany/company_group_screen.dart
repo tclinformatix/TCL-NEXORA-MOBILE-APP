@@ -238,6 +238,7 @@ class _CompanyGroupScreenState extends State<CompanyGroupScreen> {
                       prefixIcon: const Icon(Icons.search_rounded),
                       suffixIcon: _searchController.text.isNotEmpty
                           ? IconButton(
+                              tooltip: 'Clear',
                               onPressed: _clearSearch,
                               icon: const Icon(Icons.close_rounded),
                             )

@@ -373,6 +373,7 @@ class _CompanyDesignationScreenState extends State<CompanyDesignationScreen> {
                           prefixIcon: const Icon(Icons.search_rounded),
                           suffix: _searchController.text.isNotEmpty
                               ? IconButton(
+                                  tooltip: 'Clear',
                                   onPressed: _clearSearch,
                                   icon: const Icon(Icons.close_rounded),
                                 )
