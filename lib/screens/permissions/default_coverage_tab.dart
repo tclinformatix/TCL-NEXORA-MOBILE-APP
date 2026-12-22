@@ -54,6 +54,7 @@ class _DefaultCoverageTabState extends State<DefaultCoverageTab>
               prefixIcon: const Icon(Icons.search_rounded),
               suffix: _search.text.isNotEmpty
                   ? IconButton(
+                      tooltip: 'Clear',
                       onPressed: () {
                         _search.clear();
                         page.setSearch('');

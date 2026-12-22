@@ -120,6 +120,7 @@ class _EmployeeRolesTabState extends State<EmployeeRolesTab>
             prefixIcon: const Icon(Icons.search_rounded),
             suffix: _search.text.isNotEmpty
                 ? IconButton(
+                    tooltip: 'Clear',
                     onPressed: () {
                       _search.clear();
                       provider.setSearch('');

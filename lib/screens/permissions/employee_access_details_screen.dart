@@ -342,6 +342,7 @@ class _EmployeeAccessViewState extends State<_EmployeeAccessView>
   }
 
   Widget _backButton() => IconButton(
+    tooltip: 'Back',
     onPressed: () => AppRoutes.navigatorKey.currentState?.maybePop(),
     icon: const Icon(Icons.arrow_back_ios_new_rounded),
   );

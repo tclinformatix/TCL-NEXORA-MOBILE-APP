@@ -331,6 +331,7 @@ class _RoleDetailsViewState extends State<_RoleDetailsView>
   }
 
   Widget _backButton() => IconButton(
+    tooltip: 'Back',
     onPressed: () => AppRoutes.navigatorKey.currentState?.maybePop(),
     icon: const Icon(Icons.arrow_back_ios_new_rounded),
   );

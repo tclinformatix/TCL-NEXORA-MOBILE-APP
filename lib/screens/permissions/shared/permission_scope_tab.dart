@@ -122,6 +122,7 @@ class _PermissionScopeTabState<P extends PermissionScopeProvider>
             prefixIcon: const Icon(Icons.search_rounded),
             suffix: _search.text.isNotEmpty
                 ? IconButton(
+                    tooltip: 'Clear',
                     onPressed: () {
                       _search.clear();
                       provider.setSearch('');
