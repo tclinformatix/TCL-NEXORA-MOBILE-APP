@@ -657,6 +657,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffix: _linesSearchController.text.isNotEmpty
                     ? IconButton(
+                  tooltip: 'Clear',
                   onPressed: () {
                     _linesSearchController.clear();
                     provider.setVoucherLinesSearchText('');
@@ -1026,6 +1027,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
               floating: true,
               pinned: true,
               leading: IconButton(
+                tooltip: 'Back',
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
                 onPressed: () {
                   AppRoutes.navigatorKey.currentState?.pop();

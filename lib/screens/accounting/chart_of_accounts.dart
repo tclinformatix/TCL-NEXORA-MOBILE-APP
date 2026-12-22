@@ -315,6 +315,7 @@ class _ChartOfAccountsState extends State<ChartOfAccounts> {
                           child: Text('Chart of Accounts Filters'),
                         ),
                         IconButton(
+                          tooltip: 'Close',
                           onPressed: () =>
                               Scaffold.of(context).closeEndDrawer(),
                           icon: const Icon(Icons.close),

@@ -235,6 +235,7 @@ class _FxRatesState extends State<FxRates> {
                       },
                       suffix: _searchController.text.isNotEmpty
                           ? IconButton(
+                              tooltip: 'Clear',
                               onPressed: () {
                                 _searchController.clear();
                                 setState(() {});

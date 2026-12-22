@@ -216,6 +216,7 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
                       onChanged: (_) => setState(() {}),
                       suffix: _searchController.text.isNotEmpty
                           ? IconButton(
+                              tooltip: 'Clear',
                               onPressed: () {
                                 _searchController.clear();
                                 setState(() {});

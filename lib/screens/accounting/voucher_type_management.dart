@@ -347,6 +347,7 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
                                   const Expanded(child: Text("Voucher Types Filters")),
 
                                   IconButton(
+                                    tooltip: 'Close',
                                     onPressed: () {
                                       Scaffold.of(context).closeEndDrawer();
                                     },

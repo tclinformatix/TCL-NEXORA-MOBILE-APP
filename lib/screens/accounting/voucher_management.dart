@@ -681,6 +681,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
                         hint: "Search Voucher No, Voucher type...",
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffix: _searchController.text.isNotEmpty ? IconButton(
+                          tooltip: 'Clear',
                           onPressed: () {
                             _searchController.clear();
                             _onSearch(null);
@@ -839,6 +840,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
                               const Expanded(child: Text("Filters")),
 
                               IconButton(
+                                tooltip: 'Close',
                                 onPressed: () {
                                   Scaffold.of(context).closeEndDrawer();
                                 },

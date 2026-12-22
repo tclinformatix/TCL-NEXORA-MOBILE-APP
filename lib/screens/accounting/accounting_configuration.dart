@@ -254,6 +254,7 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
                               const Expanded(child: Text("Select Company")),
 
                               IconButton(
+                                tooltip: 'Close',
                                 onPressed: () {
                                   Scaffold.of(context).closeEndDrawer();
                                 },

@@ -177,6 +177,7 @@ class _CurrencyState extends State<Currency> {
                     setState(() {});
                   },
                   suffixIcon: _searchController.text.isNotEmpty ? IconButton(
+                    tooltip: 'Clear',
                     onPressed: () {
                       _searchController.clear();
                       setState(() {});

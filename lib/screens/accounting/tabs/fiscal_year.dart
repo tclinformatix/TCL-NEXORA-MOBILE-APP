@@ -200,6 +200,7 @@ class _FiscalYearState extends State<FiscalYear> {
                       prefixIcon: const Icon(Icons.search_rounded),
                       onChanged: (_) => setState(() {}),
                       suffix: _searchController.text.isNotEmpty ? IconButton(
+                        tooltip: 'Clear',
                         onPressed: () {
                           _searchController.clear();
                           setState(() {});
