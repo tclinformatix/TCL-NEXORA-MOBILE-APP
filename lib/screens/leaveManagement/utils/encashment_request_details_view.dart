@@ -135,6 +135,7 @@ class EncashmentRequestDetailsView extends StatelessWidget {
             floating: true,
             pinned: true,
             leading: IconButton(
+              tooltip: 'Back',
               onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
               icon: const Icon(Icons.arrow_back_ios_new_rounded),
             ),
@@ -175,6 +176,7 @@ class EncashmentRequestDetailsView extends StatelessWidget {
   AppBar _backBar() {
     return AppBar(
       leading: IconButton(
+        tooltip: 'Back',
         icon: const Icon(Icons.arrow_back_ios_new_rounded),
         onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
       ),

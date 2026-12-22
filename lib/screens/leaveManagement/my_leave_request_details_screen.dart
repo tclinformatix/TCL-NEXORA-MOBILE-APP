@@ -128,6 +128,7 @@ class _MyLeaveRequestDetailsScreenState
       return Scaffold(
         appBar: AppBar(
           leading: IconButton(
+            tooltip: 'Back',
             icon: const Icon(Icons.arrow_back_ios_new_rounded),
             onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
           ),
@@ -140,6 +141,7 @@ class _MyLeaveRequestDetailsScreenState
       return Scaffold(
         appBar: AppBar(
           leading: IconButton(
+            tooltip: 'Back',
             icon: const Icon(Icons.arrow_back_ios_new_rounded),
             onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
           ),
@@ -172,6 +174,7 @@ class _MyLeaveRequestDetailsScreenState
                 floating: true,
                 pinned: true,
                 leading: IconButton(
+                  tooltip: 'Back',
                   onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
                   icon: const Icon(Icons.arrow_back_ios_new_rounded),
                 ),
