@@ -1,51 +1,6 @@
 {
-  "desktop": [
-    "/attendance/attendance-reports/report",
-    "/dashboards/approval-report",
-    "/employees/employee-hierarchy/analytics-integrity",
-    "/employees/employee-report",
-    "/leave-management/leave-reports/report",
-    "/payroll/pay-period-details",
-    "/payroll/payroll-disbursement-details",
-    "/payroll/report",
-    "/salary-advance/emergency-advance-payout-report",
-    "/salary-advance/salary-advance-report",
-    "loan/loan-report"
-  ],
-  "narrowDesktop": [
-    "/attendance/attendance-reports/report",
-    "/dashboards/approval-report",
-    "/employees/employee-hierarchy/analytics-integrity",
-    "/employees/employee-report",
-    "/leave-management/leave-reports/report",
-    "/payroll/pay-period-details",
-    "/payroll/payroll-disbursement-details",
-    "/payroll/report",
-    "/salary-advance/emergency-advance-payout-report",
-    "/salary-advance/salary-advance-report",
-    "loan/loan-report"
-  ],
-  "phone": [
-    "/accounting/accounting-configuration",
-    "/attendance/manual-attendance",
-    "/payroll/bank-advice-details",
-    "/payroll/payroll-disbursement",
-    "/payroll/payroll-disbursement-details",
-    "/salary-advance/employee-early-payout-details",
-    "/salary-advance/my-early-payout-details"
-  ],
-  "tablet": [
-    "/attendance/attendance-reports/report",
-    "/dashboards/approval-report",
-    "/employees/employee-hierarchy/analytics-integrity",
-    "/employees/employee-report",
-    "/leave-management/leave-reports/report",
-    "/payroll/pay-period-details",
-    "/payroll/payroll-disbursement-details",
-    "/payroll/payroll-run-management-details",
-    "/payroll/report",
-    "/salary-advance/emergency-advance-payout-report",
-    "/salary-advance/salary-advance-report",
-    "loan/loan-report"
-  ]
+  "desktop": [],
+  "narrowDesktop": [],
+  "phone": [],
+  "tablet": []
 }
