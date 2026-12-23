@@ -2110,8 +2110,8 @@ A summary of a list goes in a **modal opened by an app-bar icon** (`appBarAction
 Started 2026-12-20 against ERP-API `sakib2186_utils_refactor` (contract) and the web's
 `procurement-management/` pages on HRM-SITE's branch of the same name (behaviour, and the ERP repo's
 `.documentation/procurement/frontend/` notes). **Raised Requisitions For Purchase**, **Request For
-Quotation**, **Supplier Quotation**, **Comparative Statement** and **Purchase Order** are built. The rest of
-procure-to-pay, in the web's order: Terms & Conditions, Procurement Accounting Config, Vendor Bill, Vendor
+Quotation**, **Supplier Quotation**, **Comparative Statement**, **Purchase Order** and **Terms & Conditions** are
+built. The rest of procure-to-pay, in the web's order: Procurement Accounting Config, Vendor Bill, Vendor
 Adjustment. The web's inventory pages are migrated too, and the app has none of them.
 
 #### Raised Requisitions For Purchase
@@ -2427,6 +2427,42 @@ Checked 2026-12-22 against the production API (`03eef56e`).
   `test/providers/world/purchase_order_providers_test.dart` (the exports are left to the widget tests: the real
   `DownloadManager` would download), `integration_test/flows/purchase_order_flow.dart`, and the shared lists as
   above. Not exercised against a live backend.
+
+#### Terms & Conditions
+
+Built 2026-12-23 against ERP-API `sakib2186_utils_refactor` (`eefbde91`) and HRM-SITE `1cdc5702b`
+(`procurement-management/terms-and-conditions/`).
+
+- Route `/procurement-management/terms-and-conditions` (`AppRoutes.termsAndConditions` / `termsAndConditionsDetails`,
+  `ErpRecordArgs`); permission feature `terms-and-conditions` (`view`, `create`, `update`, `delete`, `audit-view`,
+  `audit-view-model`). A plain master record: no status machine, no signatories.
+- Endpoints `procurement/terms-and-conditions/…`: `utility-informations/` (`static=true` companies, `suppliers=true`
+  paged and searched by `suppliers_search`, both need `company_id`), `list/` (`company_id`, `search` on title and text,
+  `is_active`), `{id}/details/`, `create/` (POST, body takes `company`, not the doc's `company_id`), `{id}/update/`
+  (PATCH), `{id}/delete/`, `{id}/history/`, `model-history/`.
+- **List** (`TermsAndConditionsScreen`): company chosen as on every ERP list, search, a Status filter (Active /
+  Inactive); a card is the title, an Active / Inactive chip, the company and the created line; menu: history, delete. FAB:
+  all history, create. **Create** is `TermsFormModal` (title, the rich text editor, suppliers, active switch) and, as on
+  the web, opens the new template afterwards.
+- **Details** (`TermsAndConditionsDetailsScreen`, one column of cards: specifications, the text through `RichTextView`,
+  assigned suppliers; FAB history / edit / delete). Edit is the same `TermsFormModal`, confirmed before saving, with a
+  note that orders already made keep their own copy (a purchase order snapshots the text).
+- The text is HTML, written and read with the shared rich text kit (`lib/widgets/rich_text/`); an unedited text goes
+  back byte for byte (`htmlForSaving`). Both web forms refuse an empty title or an empty text (tags stripped): the app
+  uses the web's words. `for_supplier` ids go as numbers when they look like numbers, as the web sends them.
+- **Server behaviour to know:** an **inactive** template and a template's **supplier scoping** are not enforced: the PO
+  form's `terms_and_conditions` list shows every template of the company, active or not, for any supplier (the ERP's own
+  doc calls scoping advisory). Delete is refused by the server when a purchase order used the template (the message is
+  shown); the doc suggests "set inactive" instead. The web's edit sends `company` too, which the update serializer
+  ignores, so the app leaves it out.
+- Kit: `TermsOptions` (suppliers picker), the form builds its own so the details page needs no company hint.
+- Tests: `test/widgets/terms_and_conditions_test.dart` with `test/helpers/terms_fixtures.dart` (`FakeTermsApi`,
+  `openTermsPage`), `test/repositories/procurement/terms_and_conditions_repository_test.dart`,
+  `test/models/terms_and_conditions_models_test.dart` (and the missing-fields list),
+  `test/providers/world/terms_and_conditions_providers_test.dart`, `integration_test/flows/terms_and_conditions_flow.dart`,
+  the page goldens (12 images) and the sample backend / endpoint contract entries. Flow trap: an open expandable FAB
+  puts a full-screen backdrop over the page (also over the app bar's back button), so close it with a tap beside it
+  before tapping anything else. Not exercised against a live backend.
 
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 

@@ -4962,5 +4962,107 @@
   "id": "shop-9",
   "vendor_name": "Nur Cement Depot",
   "reused": false
+ },
+ "DELETE /api/procurement/terms-and-conditions/{id}/delete/": {
+  "success": "Deleted"
+ },
+ "GET /api/procurement/terms-and-conditions/list/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": [
+   {
+    "id": "7b1e4c52-93a0-4d6f-8c1d-2e5f9a0b3c64",
+    "company_name": "Tanvir Ltd",
+    "title": "Standard Purchase Terms",
+    "is_active": true,
+    "created_at": "2026-12-01T09:30:00+06:00"
+   }
+  ]
+ },
+ "GET /api/procurement/terms-and-conditions/model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/terms-and-conditions/utility-informations/": {
+  "companies": [
+   {
+    "id": "C1",
+    "reference_id": 7,
+    "company_name": "Tanvir Ltd"
+   }
+  ],
+  "suppliers": {
+   "count": 2,
+   "next": null,
+   "results": [
+    {
+     "id": "sup-1",
+     "supplier_name": "Acme Traders"
+    },
+    {
+     "id": "sup-2",
+     "supplier_name": "Bright Supplies"
+    }
+   ]
+  }
+ },
+ "GET /api/procurement/terms-and-conditions/{id}/details/": {
+  "id": "7b1e4c52-93a0-4d6f-8c1d-2e5f9a0b3c64",
+  "company_name": "Tanvir Ltd",
+  "company_id": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "title": "Standard Purchase Terms",
+  "terms_and_conditions": "<p><strong>Payment</strong> within 30 days.</p><ul><li>Goods must match the sample</li><li>Delivery to site</li></ul>",
+  "for_supplier": [
+   {
+    "id": "sup-1",
+    "supplier_name": "Acme Traders"
+   }
+  ],
+  "is_active": true,
+  "created_at": "2026-12-01T09:30:00+06:00",
+  "created_by_name": "Rahim Uddin",
+  "updated_at": "2026-12-05T14:00:00+06:00",
+  "updated_by_name": "Salma Akter"
+ },
+ "GET /api/procurement/terms-and-conditions/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "PATCH /api/procurement/terms-and-conditions/{id}/update/": {
+  "id": "7b1e4c52-93a0-4d6f-8c1d-2e5f9a0b3c64",
+  "company_name": "Tanvir Ltd",
+  "company_id": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "title": "Standard Purchase Terms",
+  "terms_and_conditions": "<p><strong>Payment</strong> within 30 days.</p><ul><li>Goods must match the sample</li><li>Delivery to site</li></ul>",
+  "for_supplier": [
+   {
+    "id": "sup-1",
+    "supplier_name": "Acme Traders"
+   }
+  ],
+  "is_active": true,
+  "created_at": "2026-12-01T09:30:00+06:00",
+  "created_by_name": "Rahim Uddin",
+  "updated_at": "2026-12-05T14:00:00+06:00",
+  "updated_by_name": "Salma Akter"
+ },
+ "POST /api/procurement/terms-and-conditions/create/": {
+  "id": "terms-9",
+  "company_name": "Tanvir Ltd",
+  "company_id": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "title": "Created Terms",
+  "terms_and_conditions": "<p><strong>Payment</strong> within 30 days.</p><ul><li>Goods must match the sample</li><li>Delivery to site</li></ul>",
+  "for_supplier": [
+   {
+    "id": "sup-1",
+    "supplier_name": "Acme Traders"
+   }
+  ],
+  "is_active": true,
+  "created_at": "2026-12-01T09:30:00+06:00",
+  "created_by_name": "Rahim Uddin",
+  "updated_at": "2026-12-05T14:00:00+06:00",
+  "updated_by_name": "Salma Akter"
  }
 }

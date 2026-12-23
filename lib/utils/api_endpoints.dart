@@ -2662,6 +2662,17 @@ class ApiEndpoints {
   static const String purchaseOrderExportExcel =
       '$procurementBaseUrl/reports/purchase-order-export/excel/';
 
+  // Terms & Conditions
+  static const String termsBaseUrl = '$procurementBaseUrl/terms-and-conditions';
+  static const String termsUtils = '$termsBaseUrl/utility-informations/';
+  static const String termsList = '$termsBaseUrl/list/';
+  static String termsDetails(String pk) => '$termsBaseUrl/$pk/details/';
+  static const String termsCreate = '$termsBaseUrl/create/';
+  static String termsUpdate(String pk) => '$termsBaseUrl/$pk/update/';
+  static String termsDelete(String pk) => '$termsBaseUrl/$pk/delete/';
+  static String termsHistoryById(String pk) => '$termsBaseUrl/$pk/history/';
+  static const String termsHistory = '$termsBaseUrl/model-history/';
+
   // Inventory Management
   static const String inventoryManagementBaseUrl = '/inventory-management';
   static const String utilsWarehousesFetch =

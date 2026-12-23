@@ -212,6 +212,7 @@ class PermissionFeature {
   static const supplierQuotation = "supplier-quotation";
   static const comparativeStatement = "comparative-statement";
   static const purchaseOrder = "purchase-order";
+  static const termsAndConditions = "terms-and-conditions";
 }
 
 class PermissionAction {

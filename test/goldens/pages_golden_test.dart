@@ -78,6 +78,8 @@ const _pages = [
   AppRoutes.comparativeStatementDetails,
   AppRoutes.purchaseOrders,
   AppRoutes.purchaseOrderDetails,
+  AppRoutes.termsAndConditions,
+  AppRoutes.termsAndConditionsDetails,
   AppRoutes.employeeEncashmentManagement,
   AppRoutes.settings,
 ];

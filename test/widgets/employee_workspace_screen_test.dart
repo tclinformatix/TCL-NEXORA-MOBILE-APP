@@ -526,7 +526,7 @@ void main() {
     });
 
     test('a page the app does not have is not guessed at', () {
-      expect(workspaceLink('/procurement-management/purchase-order/5'), isNull);
+      expect(workspaceLink('/sales-management/payment-terms/5'), isNull);
       expect(workspaceLink(null), isNull);
     });
   });

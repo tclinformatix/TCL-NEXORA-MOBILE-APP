@@ -59,6 +59,8 @@ import 'package:nexora/models/procurementManagement/comparative_statement_models
     as ncs;
 import 'package:nexora/models/procurementManagement/purchase_order_models.dart'
     as npo;
+import 'package:nexora/models/procurementManagement/terms_and_conditions_models.dart'
+    as ntc;
 import 'package:nexora/models/procurementManagement/supplier_quotation_models.dart'
     as nsq;
 import 'package:nexora/models/requisitionManagement/daily_site_models.dart'
@@ -200,6 +202,8 @@ final _models = <String, Object? Function(Map<String, dynamic> json)>{
   'ComparisonOrder': ncs.ComparisonOrder.fromJson,
   'ComparisonRecord': ncs.ComparisonRecord.fromJson,
   'PurchaseOrderRow': npo.PurchaseOrderRow.fromJson,
+  'TermsRow': ntc.TermsRow.fromJson,
+  'TermsRecord': ntc.TermsRecord.fromJson,
   'PoLine': npo.PoLine.fromJson,
   'PoSourceLine': npo.PoSourceLine.fromJson,
   'PoAdjustment': npo.PoAdjustment.fromJson,
