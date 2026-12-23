@@ -9,6 +9,7 @@ import 'package:nexora/screens/dashboards/utils/workspace_header.dart';
 import 'package:nexora/screens/dashboards/workspace_attendance_tab.dart';
 import 'package:nexora/screens/dashboards/workspace_overview_tab.dart';
 import 'package:nexora/screens/dashboards/workspace_pay_tab.dart';
+import 'package:nexora/theme/app_status_colors.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 
 import '../helpers/workspace_fixtures.dart';
@@ -255,8 +256,15 @@ void main() {
                 .first,
           )
           .color!;
-      expect(colorOf('Apply for leave'), Colors.teal);
-      expect(colorOf('Regularize attendance'), Colors.orange);
+      final leave = colorOf('Apply for leave');
+      final regularize = colorOf('Regularize attendance');
+      expect(leave, isNot(regularize));
+      // White icons on them stay readable.
+      expect(contrastRatio(Colors.white, leave), greaterThanOrEqualTo(4.5));
+      expect(
+        contrastRatio(Colors.white, regularize),
+        greaterThanOrEqualTo(4.5),
+      );
     });
 
     testWidgets("is there at once on another tab, with that tab's action", (
@@ -356,9 +364,7 @@ void main() {
       expect(days.dy, greaterThan(time.dy));
     });
 
-    testWidgets('a wide window sets paired cards side by side', (
-      tester,
-    ) async {
+    testWidgets('a wide window sets paired cards side by side', (tester) async {
       await open(tester, size: const Size(1440, 900));
       await openTab(tester, 'Attendance');
       await reveal(

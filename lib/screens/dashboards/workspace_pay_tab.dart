@@ -1,4 +1,3 @@
-import 'package:nexora/theme/readable_accent.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -13,6 +12,7 @@ import 'utils/workspace_deep_links.dart';
 import 'utils/workspace_format.dart';
 import 'utils/workspace_widgets.dart';
 import '../../utils/date_formats.dart';
+import '../../theme/app_status_colors.dart';
 
 /// "−1,200.00", or a plain "0.00" when nothing came off — never "−0.00".
 String _minus(num value) =>
@@ -159,11 +159,15 @@ class _PeriodStripState extends State<_PeriodStrip> {
                       constraints: const BoxConstraints(minWidth: 96),
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: ShapeDecoration(
-                        color: style.color.withAlpha(selected ? 45 : 0),
+                        color: context.statusColors
+                            .readable(style.color)
+                            .withAlpha(selected ? 45 : 0),
                         shape: RoundedSuperellipseBorder(
                           borderRadius: radius,
                           side: BorderSide(
-                            color: selected ? style.color : theme.dividerColor,
+                            color: selected
+                                ? context.statusColors.readable(style.color)
+                                : theme.dividerColor,
                             width: selected ? 1.5 : 1,
                           ),
                         ),
@@ -175,7 +179,13 @@ class _PeriodStripState extends State<_PeriodStrip> {
                             mainAxisSize: MainAxisSize.min,
                             spacing: 4,
                             children: [
-                              Icon(style.icon, size: 13, color: style.color),
+                              Icon(
+                                style.icon,
+                                size: 13,
+                                color: context.statusColors.readable(
+                                  style.color,
+                                ),
+                              ),
                               Text(
                                 period.from == null
                                     ? period.name
@@ -238,7 +248,7 @@ class _PayContent extends StatelessWidget {
                 for (final note in pay.notes)
                   NoticeBanner(
                     icon: Icons.info_outline_rounded,
-                    color: Colors.blue,
+                    color: context.statusColors.text(StatusTone.info),
                     message: note.message,
                   ),
               ],
@@ -260,7 +270,7 @@ class _PayContent extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             child: NoticeBanner(
               icon: Icons.info_outline_rounded,
-              color: Colors.blueGrey,
+              color: context.statusColors.text(StatusTone.neutral),
               message: pay.disclaimer!,
             ),
           ),
@@ -278,7 +288,7 @@ class _EarlyPayoutButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ElevatedButton.icon(
       style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.orange.shade800,
+        backgroundColor: context.statusColors.solid(StatusTone.warning),
         foregroundColor: Colors.white,
       ),
       onPressed: () => openWorkspaceLink(link),
@@ -309,7 +319,7 @@ class _NothingToForecast extends StatelessWidget {
     }
     return WorkspaceCard(
       icon: Icons.verified_rounded,
-      iconColor: Colors.orange,
+      iconColor: context.statusColors.text(StatusTone.warning),
       title: 'Your ${pay.payPeriodName} salary is approved',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -325,7 +335,7 @@ class _NothingToForecast extends StatelessWidget {
               formatMoney(pay.net!),
               style: theme.textTheme.headlineLarge?.copyWith(
                 fontWeight: FontWeight.w800,
-                color: Colors.orange.shade800,
+                color: context.statusColors.text(StatusTone.warning),
               ),
             ),
           if (pay.earlyPayoutLink != null)
@@ -383,7 +393,7 @@ class _PayHero extends StatelessWidget {
           AppRingGauge(
             size: 196,
             strokeWidth: 14,
-            color: Colors.green,
+            color: context.statusColors.text(StatusTone.success),
             fraction: gross <= 0 ? null : net / gross,
             child: Column(
               children: [
@@ -472,7 +482,7 @@ class _PayHero extends StatelessWidget {
                         style: theme.textTheme.headlineLarge?.copyWith(
                           fontSize: 32,
                           fontWeight: FontWeight.w800,
-                          color: style.color,
+                          color: context.statusColors.readable(style.color),
                         ),
                       ),
                     ),
@@ -488,7 +498,10 @@ class _PayHero extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    border: Border.all(color: style.color, width: 2),
+                    border: Border.all(
+                      color: context.statusColors.readable(style.color),
+                      width: 2,
+                    ),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Column(
@@ -496,7 +509,7 @@ class _PayHero extends StatelessWidget {
                       Text(
                         style.label.toUpperCase(),
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: style.color,
+                          color: context.statusColors.readable(style.color),
                           fontWeight: FontWeight.w900,
                           letterSpacing: 1.4,
                         ),
@@ -505,7 +518,7 @@ class _PayHero extends StatelessWidget {
                         Text(
                           stampDate,
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: style.color,
+                            color: context.statusColors.readable(style.color),
                           ),
                         ),
                     ],
@@ -519,7 +532,7 @@ class _PayHero extends StatelessWidget {
               value: (statement.paid / net).clamp(0, 1).toDouble(),
               minHeight: 6,
               borderRadius: BorderRadius.circular(3),
-              color: style.color,
+              color: context.statusColors.readable(style.color),
             ),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -646,7 +659,9 @@ class _PayTiles extends StatelessWidget {
           if (pay.isProjected) ...[
             StatTile(
               icon: Icons.list_alt_rounded,
-              color: Colors.lightBlue,
+              color: context.statusColors.readable(
+                AppStatusColors.hue(AccentHue.lightBlue),
+              ),
               label: 'Deductions',
               value: _minus(pay.regularDeductionTotal),
               detail: pay.messEstimated
@@ -655,7 +670,7 @@ class _PayTiles extends StatelessWidget {
             ),
             StatTile(
               icon: Icons.account_balance_rounded,
-              color: Colors.blueGrey,
+              color: context.statusColors.text(StatusTone.neutral),
               label: 'Tax',
               value: pay.taxUnavailable ? '—' : _minus(pay.taxPaid),
               detail: pay.taxUnavailable
@@ -674,7 +689,7 @@ class _PayTiles extends StatelessWidget {
             ),
           StatTile(
             icon: Icons.watch_later_rounded,
-            color: Colors.orange,
+            color: context.statusColors.text(StatusTone.warning),
             label: 'Attendance',
             value: _minus(pay.attendanceDeductionTotal),
             detail:
@@ -690,7 +705,7 @@ class _PayTiles extends StatelessWidget {
           if (pay.isActual)
             StatTile(
               icon: Icons.event_available_rounded,
-              color: Colors.green,
+              color: context.statusColors.text(StatusTone.success),
               label: 'Days paid',
               value: days == null
                   ? '—'
@@ -703,7 +718,7 @@ class _PayTiles extends StatelessWidget {
           else
             StatTile(
               icon: Icons.check_circle_rounded,
-              color: Colors.green,
+              color: context.statusColors.text(StatusTone.success),
               label: 'Last paid',
               value: last != null && last.hasRecord
                   ? formatMoney(last.netSalary)
@@ -731,12 +746,12 @@ class _GrossBreakdown extends StatelessWidget {
 
     return WorkspaceCard(
       icon: Icons.pie_chart_rounded,
-      iconColor: Colors.green,
+      iconColor: context.statusColors.text(StatusTone.success),
       title: pay.isActual
           ? 'Where the gross pay went'
           : 'Where the gross pay goes',
       child: AppStackedBarChart(
-        fallbackColor: Colors.blueGrey,
+        fallbackColor: context.statusColors.text(StatusTone.neutral),
         showLegend: true,
         showLegendPercentages: true,
         valueFormatter: formatMoney,
@@ -745,24 +760,42 @@ class _GrossBreakdown extends StatelessWidget {
           part(
             pay.isProjected ? 'Net pay' : 'Estimated pay',
             pay.isProjected ? pay.net! : pay.projectedBeforeTax,
-            Colors.green,
+            context.statusColors.text(StatusTone.success),
           ),
-          part('Attendance', pay.attendanceDeductionTotal, Colors.orange),
+          part(
+            'Attendance',
+            pay.attendanceDeductionTotal,
+            context.statusColors.text(StatusTone.warning),
+          ),
           if (pay.isProjected) ...[
-            part('Deductions', pay.regularDeductionTotal, Colors.lightBlue),
-            part('Tax', pay.taxPaid, Colors.blueGrey),
+            part(
+              'Deductions',
+              pay.regularDeductionTotal,
+              context.statusColors.readable(
+                AppStatusColors.hue(AccentHue.lightBlue),
+              ),
+            ),
+            part(
+              'Tax',
+              pay.taxPaid,
+              context.statusColors.text(StatusTone.neutral),
+            ),
           ],
           part('Loans', pay.loanTotal, AppTheme.dangerColor),
           part(
             'Advances',
             pay.advanceTotal,
-            readableAccent(context, Colors.deepPurple),
+            context.statusColors.readableGraphic(
+              AppStatusColors.hue(AccentHue.deepPurple),
+            ),
           ),
           if (pay.isProjected)
             part(
               'Arrears',
               pay.arrearsTotal,
-              readableAccent(context, Colors.purple),
+              context.statusColors.readableGraphic(
+                AppStatusColors.hue(AccentHue.purple),
+              ),
             ),
         ],
       ),
@@ -783,7 +816,7 @@ class _AttendanceDeductions extends StatelessWidget {
     final rows = pay.attendanceDeductions;
     return WorkspaceCard(
       icon: Icons.rule_rounded,
-      iconColor: Colors.orange,
+      iconColor: context.statusColors.text(StatusTone.warning),
       title: 'How your attendance priced out',
       subtitle: pay.isProjected && pay.dailyWage > 0
           ? '${formatMoney(pay.dailyWage)} a day'
@@ -866,8 +899,10 @@ class _Recoveries extends StatelessWidget {
                                 ? Icons.account_balance_rounded
                                 : Icons.payments_rounded,
                             color: row.kind == 'loan'
-                                ? Colors.orange
-                                : Colors.cyan,
+                                ? context.statusColors.text(StatusTone.warning)
+                                : context.statusColors.readable(
+                                    AppStatusColors.hue(AccentHue.cyan),
+                                  ),
                           ),
                           Expanded(
                             child: Column(

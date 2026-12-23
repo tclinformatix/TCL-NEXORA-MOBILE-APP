@@ -7,6 +7,7 @@ import '../../providers/dashboardProviders/workspace_provider.dart';
 import '../employees/utils/org_chart_canvas.dart';
 import '../employees/utils/org_chart_panel.dart';
 import 'utils/workspace_widgets.dart';
+import '../../theme/app_status_colors.dart';
 
 /// "My reporting line": my manager, my reports and nobody else's, on the shared
 /// org chart canvas.
@@ -129,9 +130,11 @@ class _WorkspaceTeamTabState extends State<WorkspaceTeamTab>
                         child: Row(
                           spacing: 12,
                           children: [
-                            const IconBadge(
+                            IconBadge(
                               icon: Icons.supervisor_account_rounded,
-                              color: Colors.teal,
+                              color: context.statusColors.readable(
+                                AppStatusColors.hue(AccentHue.teal),
+                              ),
                               size: 42,
                             ),
                             Expanded(

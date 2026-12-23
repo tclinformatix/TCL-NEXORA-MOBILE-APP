@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:shimmer/shimmer.dart';
 
 import '../../../providers/dashboardProviders/workspace_slice.dart';
+import '../../../theme/app_status_colors.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/layout/responsive_chart_row.dart';
+import '../../../widgets/loaders/skeleton/skeleton_block.dart';
+
+export '../../../widgets/loaders/skeleton/skeleton_block.dart';
 
 /// The pace of the workspace: nothing on it moves faster than this.
 const Duration kWorkspaceMotion = Duration(milliseconds: 420);
@@ -145,6 +148,7 @@ class IconBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = context.statusColors.readableGraphic(this.color);
     return Container(
       width: size,
       height: size,
@@ -184,6 +188,7 @@ class StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final color = context.statusColors.readableGraphic(this.color);
     final radius = BorderRadius.circular(14);
     return Material(
       type: MaterialType.transparency,
@@ -322,6 +327,7 @@ class NoticeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = context.statusColors.readableGraphic(this.color);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(10),
@@ -377,39 +383,6 @@ class SectionError extends StatelessWidget {
   }
 }
 
-/// A shimmering block the size of what is coming.
-class SkeletonBlock extends StatelessWidget {
-  final double height;
-  final EdgeInsets margin;
-
-  const SkeletonBlock({
-    super.key,
-    this.height = 120,
-    this.margin = const EdgeInsets.fromLTRB(12, 6, 12, 6),
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: margin,
-      child: Shimmer.fromColors(
-        baseColor: Colors.grey.withAlpha(90),
-        highlightColor: Colors.grey.withAlpha(35),
-        child: Container(
-          width: double.infinity,
-          height: height,
-          decoration: ShapeDecoration(
-            color: Colors.grey,
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(_kCardRadius),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// A slice's skeleton, failure or content, cross-fading between them. A refresh
 /// keeps the content and runs a thin line over it; a failed refresh says so
 /// under it.
@@ -446,7 +419,7 @@ class SliceView<T> extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
                   child: NoticeBanner(
                     icon: Icons.sync_problem_rounded,
-                    color: Colors.orange,
+                    color: context.statusColors.text(StatusTone.warning),
                     message: 'Not refreshed: ${slice.error}',
                   ),
                 ),

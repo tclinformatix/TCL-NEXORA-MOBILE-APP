@@ -12,18 +12,13 @@ import '../../widgets/general/chips.dart';
 import 'utils/workspace_format.dart';
 import 'utils/workspace_widgets.dart';
 import '../../utils/date_formats.dart';
+import '../../theme/app_status_colors.dart';
 
-const List<Color> _policyColors = [
-  AppTheme.primaryColor,
-  Colors.green,
-  Colors.orange,
-  Colors.cyan,
-  Colors.deepPurple,
-  Colors.pink,
-  Colors.teal,
-];
-
-Color _policyColor(int index) => _policyColors[index % _policyColors.length];
+/// Leave policies are categories, not statuses: the theme's chart series.
+Color _policyColor(BuildContext context, int index) {
+  final series = context.statusColors.series;
+  return series[index % series.length];
+}
 
 /// "My leave": what is left, what is booked next, and where it went.
 class WorkspaceLeaveTab extends StatefulWidget {
@@ -89,7 +84,7 @@ class _LeaveContent extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
             child: NoticeBanner(
               icon: Icons.info_outline_rounded,
-              color: Colors.blue,
+              color: context.statusColors.text(StatusTone.info),
               message: leave.note!,
             ),
           ),
@@ -118,7 +113,9 @@ class _LeaveContent extends StatelessWidget {
                               value: leave.usageByMonth[i].value,
                               // The month you are in stands out.
                               color: i == thisMonth
-                                  ? Colors.orange
+                                  ? context.statusColors.text(
+                                      StatusTone.warning,
+                                    )
                                   : AppTheme.primaryColor,
                             ),
                         ],
@@ -133,10 +130,12 @@ class _LeaveContent extends StatelessWidget {
               order: 3,
               child: WorkspaceCard(
                 icon: Icons.donut_large_rounded,
-                iconColor: Colors.teal,
+                iconColor: context.statusColors.readable(
+                  AppStatusColors.hue(AccentHue.teal),
+                ),
                 title: 'Requests by outcome',
                 child: AppDonutChart(
-                  fallbackColor: Colors.blueGrey,
+                  fallbackColor: context.statusColors.text(StatusTone.neutral),
                   maxHeight: 180,
                   centerSpaceRadius: 52,
                   sectionRadius: 24,
@@ -148,7 +147,9 @@ class _LeaveContent extends StatelessWidget {
                       ChartDataPoint(
                         name: entry.key,
                         value: entry.value,
-                        color: requestStateColor(entry.key),
+                        color: context.statusColors.readableGraphic(
+                          requestStateColor(entry.key),
+                        ),
                       ),
                   ],
                 ),
@@ -159,10 +160,14 @@ class _LeaveContent extends StatelessWidget {
                 order: 4,
                 child: WorkspaceCard(
                   icon: Icons.pie_chart_rounded,
-                  iconColor: Colors.deepPurple,
+                  iconColor: context.statusColors.readable(
+                    AppStatusColors.hue(AccentHue.deepPurple),
+                  ),
                   title: 'What you spent it on',
                   child: AppStackedBarChart(
-                    fallbackColor: Colors.blueGrey,
+                    fallbackColor: context.statusColors.text(
+                      StatusTone.neutral,
+                    ),
                     showLegend: true,
                     showLegendPercentages: true,
                     valueFormatter: formatCount,
@@ -171,7 +176,7 @@ class _LeaveContent extends StatelessWidget {
                         ChartDataPoint(
                           name: leave.usageByPolicy[i].key,
                           value: leave.usageByPolicy[i].value,
-                          color: _policyColor(i),
+                          color: _policyColor(context, i),
                         ),
                     ],
                   ),
@@ -204,7 +209,9 @@ class _Balances extends StatelessWidget {
     final policies = leave.policies;
     return WorkspaceCard(
       icon: Icons.luggage_rounded,
-      iconColor: Colors.teal,
+      iconColor: context.statusColors.readable(
+        AppStatusColors.hue(AccentHue.teal),
+      ),
       title: 'My balance',
       subtitle: [
         if (leave.year > 0) '${leave.year}',
@@ -229,7 +236,10 @@ class _Balances extends StatelessWidget {
                   spacing: 10,
                   children: [
                     for (var i = 0; i < policies.length; i++)
-                      _PolicyDial(policy: policies[i], color: _policyColor(i)),
+                      _PolicyDial(
+                        policy: policies[i],
+                        color: _policyColor(context, i),
+                      ),
                   ],
                 ),
               ),

@@ -5,6 +5,19 @@ import 'app_theme.dart';
 /// What a status means, independent of the colour used to draw it.
 enum StatusTone { success, warning, danger, info, neutral, accent }
 
+/// Hues for categories with no status meaning; see [AppStatusColors.hue].
+enum AccentHue {
+  teal,
+  cyan,
+  amber,
+  lightBlue,
+  purple,
+  deepPurple,
+  pink,
+  brown,
+  deepOrange,
+}
+
 /// WCAG contrast ratio between two opaque colours (1 to 21).
 double contrastRatio(Color a, Color b) {
   final la = a.computeLuminance();
@@ -84,6 +97,24 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
   /// theme at hand (helpers that return a colour later resolved by a chip,
   /// toasts drawn by the platform). Never draw text in it directly.
   static Color base(StatusTone tone) => _toneBase[tone]!;
+
+  /// The raw colour of [hue]: for categories that must look different but
+  /// carry no status (calendar event kinds, leave policies, quick actions).
+  /// Like [base], resolve it with [readable] or [readableGraphic] before
+  /// drawing text or marks in it.
+  static Color hue(AccentHue hue) => _hueBase[hue]!;
+
+  static const Map<AccentHue, Color> _hueBase = {
+    AccentHue.teal: Colors.teal,
+    AccentHue.cyan: Colors.cyan,
+    AccentHue.amber: Colors.amber,
+    AccentHue.lightBlue: Colors.lightBlue,
+    AccentHue.purple: Colors.purple,
+    AccentHue.deepPurple: Colors.deepPurple,
+    AccentHue.pink: Colors.pink,
+    AccentHue.brown: Colors.brown,
+    AccentHue.deepOrange: Colors.deepOrange,
+  };
 
   /// Background for white text in [tone] (buttons, solid badges, toasts).
   Color solid(StatusTone tone) => solidBackground(base(tone));

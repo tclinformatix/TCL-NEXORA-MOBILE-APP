@@ -5,6 +5,7 @@ import '../../../theme/app_theme.dart';
 import '../../../utils/color_resolver.dart';
 import '../../../utils/string_transformations.dart';
 import '../../../utils/date_formats.dart';
+import '../../../theme/app_status_colors.dart';
 
 final NumberFormat _money = NumberFormat('#,##0.00');
 final NumberFormat _compact = NumberFormat.compact();
@@ -106,10 +107,14 @@ StatusStyle attendanceStyle(String status) {
     ),
     'absent' => StatusStyle('Absent', color, Icons.cancel_rounded),
     'holiday' => StatusStyle('Holiday', color, Icons.celebration_rounded),
-    'off' => const StatusStyle('Day off', Colors.blueGrey, Icons.bedtime_off),
-    'no_record' => const StatusStyle(
+    'off' => StatusStyle(
+      'Day off',
+      AppStatusColors.base(StatusTone.neutral),
+      Icons.bedtime_off,
+    ),
+    'no_record' => StatusStyle(
       'No record',
-      Colors.grey,
+      AppStatusColors.base(StatusTone.neutral),
       Icons.help_outline_rounded,
     ),
     _ => StatusStyle(
@@ -122,10 +127,14 @@ StatusStyle attendanceStyle(String status) {
 
 /// Where a pay period's payroll is.
 StatusStyle payStateStyle(String state) => switch (state) {
-  'PAID' => const StatusStyle('Paid', Colors.green, Icons.check_circle_rounded),
-  'APPROVED' => const StatusStyle(
+  'PAID' => StatusStyle(
+    'Paid',
+    AppStatusColors.base(StatusTone.success),
+    Icons.check_circle_rounded,
+  ),
+  'APPROVED' => StatusStyle(
     'Approved',
-    Colors.orange,
+    AppStatusColors.base(StatusTone.warning),
     Icons.schedule_rounded,
   ),
   'ON_HOLD' => const StatusStyle(
@@ -133,9 +142,9 @@ StatusStyle payStateStyle(String state) => switch (state) {
     AppTheme.dangerColor,
     Icons.lock_rounded,
   ),
-  'CALCULATED' => const StatusStyle(
+  'CALCULATED' => StatusStyle(
     'Calculated',
-    Colors.cyan,
+    AppStatusColors.hue(AccentHue.cyan),
     Icons.calculate_rounded,
   ),
   _ => const StatusStyle(
@@ -147,32 +156,41 @@ StatusStyle payStateStyle(String state) => switch (state) {
 
 /// The status of a request or a leave, whichever module words it.
 Color requestStateColor(String state) => switch (state.toLowerCase()) {
-  'approved' => Colors.green,
-  'pending' => Colors.orange,
+  'approved' => AppStatusColors.base(StatusTone.success),
+  'pending' => AppStatusColors.base(StatusTone.warning),
   'rejected' => AppTheme.dangerColor,
-  'cancelled' => Colors.grey,
-  _ => Colors.blueGrey,
+  'cancelled' => AppStatusColors.base(StatusTone.neutral),
+  _ => AppStatusColors.base(StatusTone.neutral),
 };
 
 /// How long something has been waiting.
 Color ageColor(int days) => days >= 15
     ? AppTheme.dangerColor
     : days >= 8
-    ? Colors.orange
+    ? AppStatusColors.base(StatusTone.warning)
     : days >= 4
-    ? Colors.cyan
-    : Colors.blueGrey;
+    ? AppStatusColors.hue(AccentHue.cyan)
+    : AppStatusColors.base(StatusTone.neutral);
 
 ({IconData icon, Color color}) requestKindStyle(String kind) => switch (kind) {
-  'leave_request' => (icon: Icons.luggage_rounded, color: Colors.teal),
+  'leave_request' => (
+    icon: Icons.luggage_rounded,
+    color: AppStatusColors.hue(AccentHue.teal),
+  ),
   'attendance_regularization' => (
     icon: Icons.edit_calendar_rounded,
-    color: Colors.orange,
+    color: AppStatusColors.base(StatusTone.warning),
   ),
   'employee_loan' => (
     icon: Icons.account_balance_rounded,
     color: AppTheme.primaryColor,
   ),
-  'salary_advance' => (icon: Icons.payments_rounded, color: Colors.blueGrey),
-  _ => (icon: Icons.description_rounded, color: Colors.blueGrey),
+  'salary_advance' => (
+    icon: Icons.payments_rounded,
+    color: AppStatusColors.base(StatusTone.neutral),
+  ),
+  _ => (
+    icon: Icons.description_rounded,
+    color: AppStatusColors.base(StatusTone.neutral),
+  ),
 };

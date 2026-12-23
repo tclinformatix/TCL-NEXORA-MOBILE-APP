@@ -8,6 +8,7 @@ import 'workspace_actions.dart';
 import 'workspace_format.dart';
 import 'workspace_widgets.dart';
 import '../../../utils/date_formats.dart';
+import '../../../theme/app_status_colors.dart';
 
 /// How one event reads: what it is, in which colour, and its one line of detail.
 ({String label, Color color, IconData icon, String detail}) describeEvent(
@@ -46,35 +47,37 @@ import '../../../utils/date_formats.dart';
       final approved = event.status == 'Approved';
       return (
         label: approved ? 'Leave' : 'Leave (pending)',
-        color: approved ? Colors.teal : Colors.orange,
+        color: approved
+            ? AppStatusColors.hue(AccentHue.teal)
+            : AppStatusColors.base(StatusTone.warning),
         icon: Icons.luggage_rounded,
         detail: join([event.text('leave_type'), event.text('reason')]),
       );
     case 'holiday':
       return (
         label: 'Holiday',
-        color: Colors.blue,
+        color: AppStatusColors.base(StatusTone.info),
         icon: Icons.celebration_rounded,
         detail: event.text('name') ?? '',
       );
     case 'salary_payment':
       return (
         label: 'Salary paid',
-        color: Colors.green,
+        color: AppStatusColors.base(StatusTone.success),
         icon: Icons.account_balance_wallet_rounded,
         detail: join([event.text('payment_period'), money('net_salary')]),
       );
     case 'bonus':
       return (
         label: 'Bonus',
-        color: Colors.green,
+        color: AppStatusColors.base(StatusTone.success),
         icon: Icons.card_giftcard_rounded,
         detail: join([event.text('bonus_type'), money('amount')]),
       );
     case 'overtime':
       return (
         label: 'Overtime',
-        color: Colors.deepOrange,
+        color: AppStatusColors.hue(AccentHue.deepOrange),
         icon: Icons.alarm_rounded,
         detail: join([
           event.text('overtime_type'),
@@ -99,14 +102,14 @@ import '../../../utils/date_formats.dart';
     case 'salary_advance':
       return (
         label: 'Salary advance',
-        color: Colors.brown,
+        color: AppStatusColors.hue(AccentHue.brown),
         icon: Icons.payments_rounded,
         detail: join([money('amount'), event.text('reason')]),
       );
     default:
       return (
         label: event.type.replaceAll('_', ' '),
-        color: Colors.blueGrey,
+        color: AppStatusColors.base(StatusTone.neutral),
         icon: Icons.circle,
         detail: '',
       );
@@ -402,7 +405,9 @@ class _MonthGrid extends StatelessWidget {
                         width: 6,
                         height: 6,
                         decoration: BoxDecoration(
-                          color: describeEvent(event).color,
+                          color: context.statusColors.readableGraphic(
+                            describeEvent(event).color,
+                          ),
                           shape: BoxShape.circle,
                           border: isToday
                               ? Border.all(color: Colors.white, width: 1)

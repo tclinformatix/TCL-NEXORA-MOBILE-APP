@@ -25,6 +25,7 @@ import 'workspace_leave_tab.dart';
 import 'workspace_overview_tab.dart';
 import 'workspace_pay_tab.dart';
 import 'workspace_team_tab.dart';
+import '../../theme/app_status_colors.dart';
 
 /// The Employee Workspace, the app's landing page: the signed-in employee's own
 /// day, attendance, pay, leave and reporting line, and what waits on them.
@@ -339,13 +340,13 @@ class _DashboardAnalyticsScreenState extends State<DashboardAnalyticsScreen>
     final apply = (
       'Apply for leave',
       Icons.event_available_rounded,
-      Colors.teal,
+      context.statusColors.solidBackground(AppStatusColors.hue(AccentHue.teal)),
       () => openLeaveRequestForm(context),
     );
     final regularize = (
       'Regularize attendance',
       Icons.edit_calendar_rounded,
-      Colors.orange,
+      context.statusColors.solid(StatusTone.warning),
       () => openRegularizationForm(context),
     );
     final actions = <(String, IconData, Color, VoidCallback)>[
@@ -360,7 +361,7 @@ class _DashboardAnalyticsScreenState extends State<DashboardAnalyticsScreen>
             (
               'Download attendance report',
               Icons.picture_as_pdf_rounded,
-              Colors.blue,
+              context.statusColors.solid(StatusTone.info),
               () => showAttendanceReportSheet(context),
             ),
         ],
@@ -368,7 +369,7 @@ class _DashboardAnalyticsScreenState extends State<DashboardAnalyticsScreen>
           (
             'My payslips',
             Icons.receipt_long_rounded,
-            Colors.green,
+            context.statusColors.solid(StatusTone.success),
             () => showPayslipsSheet(context),
           ),
         ],

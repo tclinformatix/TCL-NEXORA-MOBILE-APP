@@ -14,9 +14,10 @@ import 'utils/workspace_actions.dart';
 import 'utils/workspace_format.dart';
 import 'utils/workspace_widgets.dart';
 import '../../utils/date_formats.dart';
+import '../../theme/app_status_colors.dart';
 
 const Color _regularColor = AppTheme.primaryColor;
-const Color _overtimeColor = Colors.orange;
+final Color _overtimeColor = AppStatusColors.base(StatusTone.warning);
 
 /// "My attendance" over a chosen period: where you stand, how the time was
 /// spent, the weekly pattern and every day of it.
@@ -161,7 +162,7 @@ class _WorkspaceAttendanceTabState extends State<WorkspaceAttendanceTab>
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: NoticeBanner(
                   icon: Icons.sync_problem_rounded,
-                  color: Colors.orange,
+                  color: context.statusColors.text(StatusTone.warning),
                   message: 'Not refreshed: ${provider.attendance.error}',
                 ),
               ),
@@ -317,7 +318,7 @@ class _Standing extends StatelessWidget {
                 child: _Dial(
                   value: totals.rate,
                   display: totals.rateDisplay ?? '—',
-                  color: Colors.green,
+                  color: context.statusColors.text(StatusTone.success),
                   label: 'Attendance rate',
                   caption: totals.workingDays > 0
                       ? '${formatCount(totals.creditedDays)} of '
@@ -330,9 +331,9 @@ class _Standing extends StatelessWidget {
                   value: onTime,
                   display: onTime == null ? '—' : '${formatCount(onTime)}%',
                   color: onTime == null || onTime >= 90
-                      ? Colors.green
+                      ? context.statusColors.text(StatusTone.success)
                       : onTime >= 70
-                      ? Colors.orange
+                      ? context.statusColors.text(StatusTone.warning)
                       : AppTheme.dangerColor,
                   label: 'On time',
                   caption: punctuality.avgCheckIn == null
@@ -472,7 +473,7 @@ class _CoverageNotesState extends State<_CoverageNotes> {
       if (totals.unrecordedDays > 0)
         (
           Icons.warning_amber_rounded,
-          Colors.orange,
+          context.statusColors.text(StatusTone.warning),
           '${plural(totals.unrecordedDays, 'working day')} so far with no '
               'attendance recorded. These are not counted against you — ask HR '
               'if that looks wrong.',
@@ -480,28 +481,28 @@ class _CoverageNotesState extends State<_CoverageNotes> {
       if (totals.unscheduledDays > 0)
         (
           Icons.event_note_rounded,
-          Colors.blueGrey,
+          context.statusColors.text(StatusTone.neutral),
           '${plural(totals.unscheduledDays, 'day')} in this range had no shift '
               'on your schedule, so no attendance was owed.',
         ),
       if (totals.scheduledAhead > 0)
         (
           Icons.upcoming_rounded,
-          Colors.blue,
+          context.statusColors.text(StatusTone.info),
           '${plural(totals.scheduledAhead, 'scheduled day')} still ahead, so '
               'not in your rate yet.',
         ),
       if (totals.creditedAheadDays > 0)
         (
           Icons.event_available_rounded,
-          Colors.blue,
+          context.statusColors.text(StatusTone.info),
           '${plural(totals.creditedAheadDays, 'day')} of approved leave not '
               'come round yet, counting towards neither side of your rate.',
         ),
       if (totals.creditedOffDays > 0)
         (
           Icons.star_rounded,
-          Colors.green,
+          context.statusColors.text(StatusTone.success),
           'You were at work on ${plural(totals.creditedOffDays, 'day')} that '
               'were a holiday or weekly off. Nothing was owed on them, so they '
               'are not in your rate.',
@@ -509,7 +510,7 @@ class _CoverageNotesState extends State<_CoverageNotes> {
       if (totals.creditedUnscheduledDays > 0)
         (
           Icons.help_outline_rounded,
-          Colors.orange,
+          context.statusColors.text(StatusTone.warning),
           '${plural(totals.creditedUnscheduledDays, 'day')} you attended had '
               'no shift on your schedule, so they are not in your rate. Your '
               'work schedule may start later than your attendance does.',
@@ -627,7 +628,7 @@ class _Tiles extends StatelessWidget {
               '${counts['present'] ?? 0}',
               '${counts['late'] ?? 0} late · ${counts['half_day'] ?? 0} half',
               Icons.check_circle_rounded,
-              Colors.green,
+              context.statusColors.text(StatusTone.success),
               'present',
             ),
             tile(
@@ -645,7 +646,9 @@ class _Tiles extends StatelessWidget {
               '${(counts['on_leave'] ?? 0) + (counts['exchanged_leave'] ?? 0)}',
               '${plural(totals.offDays, 'day')} off',
               Icons.luggage_rounded,
-              Colors.teal,
+              context.statusColors.readable(
+                AppStatusColors.hue(AccentHue.teal),
+              ),
               'on_leave',
             ),
             tile(
@@ -671,7 +674,9 @@ class _Tiles extends StatelessWidget {
                   ? 'no arrivals yet'
                   : '${formatCount(punctuality.onTimeRate!)}% on time',
               Icons.watch_later_rounded,
-              Colors.amber.shade800,
+              context.statusColors.readable(
+                AppStatusColors.hue(AccentHue.amber),
+              ),
               'late',
             ),
           ],
@@ -789,7 +794,9 @@ class _TimeSpentState extends State<_TimeSpent> {
                         : [
                             ChartSeries(
                               name: 'Worked to date',
-                              color: _regularColor,
+                              color: context.statusColors.readableGraphic(
+                                _regularColor,
+                              ),
                               values: [
                                 for (final row in cumulative) row.worked,
                               ],
@@ -797,7 +804,9 @@ class _TimeSpentState extends State<_TimeSpent> {
                             if (hasExpected)
                               ChartSeries(
                                 name: 'Expected to date',
-                                color: Colors.blueGrey,
+                                color: context.statusColors.text(
+                                  StatusTone.neutral,
+                                ),
                                 values: [
                                   for (final row in cumulative)
                                     row.expected ?? 0,
@@ -818,12 +827,16 @@ class _TimeSpentState extends State<_TimeSpent> {
                     series: [
                       ChartSeries(
                         name: 'Regular hours',
-                        color: _regularColor,
+                        color: context.statusColors.readableGraphic(
+                          _regularColor,
+                        ),
                         values: [for (final day in elapsed) regular(day)],
                       ),
                       ChartSeries(
                         name: 'Overtime',
-                        color: _overtimeColor,
+                        color: context.statusColors.readableGraphic(
+                          _overtimeColor,
+                        ),
                         values: [for (final day in elapsed) overtime(day)],
                       ),
                     ],
@@ -867,7 +880,7 @@ class _DayMix extends StatelessWidget {
         spacing: 8,
         children: [
           AppDonutChart(
-            fallbackColor: Colors.blueGrey,
+            fallbackColor: context.statusColors.text(StatusTone.neutral),
             maxHeight: 180,
             centerSpaceRadius: 52,
             sectionRadius: 24,
@@ -879,14 +892,18 @@ class _DayMix extends StatelessWidget {
                 ChartDataPoint(
                   name: attendanceStyle(status).label,
                   value: data.byStatus[status]!,
-                  color: attendanceStyle(status).color,
+                  color: context.statusColors.readable(
+                    attendanceStyle(status).color,
+                  ),
                 ),
             ],
           ),
           for (final status in statuses)
             Material(
               color: selected == status
-                  ? attendanceStyle(status).color.withAlpha(35)
+                  ? context.statusColors
+                        .readable(attendanceStyle(status).color)
+                        .withAlpha(35)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(10),
               child: InkWell(
@@ -906,7 +923,9 @@ class _DayMix extends StatelessWidget {
                       Icon(
                         Icons.circle,
                         size: 10,
-                        color: attendanceStyle(status).color,
+                        color: context.statusColors.readable(
+                          attendanceStyle(status).color,
+                        ),
                       ),
                       Expanded(
                         child: Text(
@@ -971,7 +990,11 @@ class _WeekPatternState extends State<_WeekPattern> {
           ),
           AppBarChart(
             height: 190,
-            fallbackColor: _late ? AppTheme.dangerColor : Colors.lightBlue,
+            fallbackColor: _late
+                ? AppTheme.dangerColor
+                : context.statusColors.readable(
+                    AppStatusColors.hue(AccentHue.lightBlue),
+                  ),
             barWidth: 18,
             valueFormatter: (value) => _late
                 ? '${value.round()}m'
@@ -996,8 +1019,8 @@ class _WeekPatternState extends State<_WeekPattern> {
                   GenericChip(
                     label: '${bucket.key}: ${bucket.value}',
                     color: bucket.key == 'On time'
-                        ? Colors.green
-                        : Colors.orange,
+                        ? context.statusColors.text(StatusTone.success)
+                        : context.statusColors.text(StatusTone.warning),
                   ),
               ],
             ),
@@ -1044,7 +1067,7 @@ class _DayRow extends StatelessWidget {
                 width: 4,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: style.color,
+                  color: context.statusColors.readable(style.color),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -1078,17 +1101,19 @@ class _DayRow extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.labelLarge?.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: style.color,
+                              color: context.statusColors.readable(style.color),
                             ),
                           ),
                         ),
                         if (day.isRegularized)
-                          const Tooltip(
+                          Tooltip(
                             message: 'Regularized',
                             child: Icon(
                               Icons.verified_outlined,
                               size: 14,
-                              color: Colors.cyan,
+                              color: context.statusColors.readableGraphic(
+                                AppStatusColors.hue(AccentHue.cyan),
+                              ),
                             ),
                           ),
                       ],

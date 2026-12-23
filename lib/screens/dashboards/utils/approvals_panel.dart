@@ -11,6 +11,7 @@ import '../modals/workspace_modals.dart';
 import 'workspace_deep_links.dart';
 import 'workspace_format.dart';
 import 'workspace_widgets.dart';
+import '../../../theme/app_status_colors.dart';
 
 /// The Approval Center: a sideways strip of the workflows with something
 /// waiting, and the selected one's queue, decidable in place.
@@ -35,7 +36,7 @@ class ApprovalsList extends StatelessWidget {
           if (degraded.isNotEmpty)
             NoticeBanner(
               icon: Icons.warning_amber_rounded,
-              color: Colors.orange,
+              color: context.statusColors.text(StatusTone.warning),
               message:
                   '${degraded.join(' and ')} approvals could not be loaded, so '
                   'this count is incomplete.',
@@ -297,7 +298,7 @@ class _QueueRow extends StatelessWidget {
                         _DecisionButton(
                           label: 'Approve',
                           icon: Icons.check_rounded,
-                          color: Colors.green,
+                          color: context.statusColors.text(StatusTone.success),
                           onPressed: busy
                               ? null
                               : () => showApprovalDecisionDialog(

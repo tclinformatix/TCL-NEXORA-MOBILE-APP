@@ -12,6 +12,7 @@ import '../../../widgets/general/chips.dart';
 import 'workspace_format.dart';
 import 'workspace_widgets.dart';
 import '../../../utils/decode_size.dart';
+import '../../../theme/app_status_colors.dart';
 
 const Color _headerEnd = Color(0xFF8B5CF6);
 
@@ -137,8 +138,7 @@ class WorkspaceTopBar extends StatelessWidget {
           spacing: 4,
           children: [
             // A wide window has the menu beside the page, and no drawer. Then
-            // the title lines up with the hero's avatar (16 in) instead of
-            // leaving an empty band of gradient where the button was.
+            // the title lines up with the hero's avatar, 16 in.
             if (Scaffold.maybeOf(context)?.hasDrawer ?? true)
               IconButton(
                 tooltip: 'Open navigation menu',
@@ -198,7 +198,7 @@ class WorkspaceTopBar extends StatelessWidget {
               icon: Badge(
                 isLabelVisible: unread > 0,
                 label: Text(unread > 99 ? '99+' : '$unread'),
-                backgroundColor: Colors.orange.shade800,
+                backgroundColor: context.statusColors.solid(StatusTone.warning),
                 textColor: Colors.white,
                 child: const Icon(Icons.notifications_outlined),
               ),
@@ -210,7 +210,7 @@ class WorkspaceTopBar extends StatelessWidget {
               icon: Badge(
                 isLabelVisible: approvals > 0,
                 label: Text(approvals > 99 ? '99+' : '$approvals'),
-                backgroundColor: Colors.orange.shade800,
+                backgroundColor: context.statusColors.solid(StatusTone.warning),
                 textColor: Colors.white,
                 child: const Icon(Icons.fact_check_outlined),
               ),

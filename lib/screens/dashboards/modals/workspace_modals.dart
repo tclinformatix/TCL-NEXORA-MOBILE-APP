@@ -15,6 +15,7 @@ import '../../../widgets/general/show_toast_message.dart';
 import '../utils/approvals_panel.dart';
 import '../utils/workspace_format.dart';
 import '../utils/workspace_widgets.dart';
+import '../../../theme/app_status_colors.dart';
 
 /// The frame of every sheet here: the shared header over a scroll view that is
 /// only as tall as it needs to be, up to [maxHeightFactor] of the screen.
@@ -213,7 +214,9 @@ class _DecisionDialogState extends State<_DecisionDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = widget.approve ? Colors.green : AppTheme.dangerColor;
+    final color = widget.approve
+        ? context.statusColors.text(StatusTone.success)
+        : AppTheme.dangerColor;
     final verb = widget.approve ? 'Approve' : 'Reject';
     return PopScope(
       canPop: !_sending,

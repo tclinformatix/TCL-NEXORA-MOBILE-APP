@@ -18,6 +18,7 @@ import 'utils/workspace_deep_links.dart';
 import 'utils/workspace_format.dart';
 import 'utils/workspace_tabs.dart';
 import 'utils/workspace_widgets.dart';
+import '../../theme/app_status_colors.dart';
 
 /// The landing view: today, what is waiting on you, where you stand, your month
 /// and what you are waiting for.
@@ -128,20 +129,20 @@ class _QuickActions extends StatelessWidget {
         (
           'Apply leave',
           Icons.event_available_rounded,
-          Colors.teal,
+          context.statusColors.readable(AppStatusColors.hue(AccentHue.teal)),
           () => openLeaveRequestForm(context),
         ),
       if (provider.canRegularize)
         (
           'Regularize',
           Icons.edit_calendar_rounded,
-          Colors.orange,
+          context.statusColors.text(StatusTone.warning),
           () => openRegularizationForm(context),
         ),
       (
         'Payslips',
         Icons.receipt_long_rounded,
-        Colors.green,
+        context.statusColors.text(StatusTone.success),
         () => showPayslipsSheet(context),
       ),
       (
@@ -240,7 +241,7 @@ class _Glance extends StatelessWidget {
         tiles: [
           StatTile(
             icon: Icons.donut_large_rounded,
-            color: Colors.green,
+            color: context.statusColors.text(StatusTone.success),
             label: 'Attendance',
             value: attendance.rateDisplay ?? '—',
             detail: attendance.workingDays > 0
@@ -251,7 +252,9 @@ class _Glance extends StatelessWidget {
           ),
           StatTile(
             icon: Icons.luggage_rounded,
-            color: Colors.teal,
+            color: context.statusColors.readable(
+              AppStatusColors.hue(AccentHue.teal),
+            ),
             label: 'Leave left',
             value: plural(summary.leaveAvailable, 'day'),
             detail: summary.leaveBasis == 'entitlement'
@@ -271,7 +274,7 @@ class _Glance extends StatelessWidget {
           ),
           StatTile(
             icon: Icons.account_balance_rounded,
-            color: Colors.orange,
+            color: context.statusColors.text(StatusTone.warning),
             label: 'You still owe',
             value: formatMoney(owed),
             detail: owedCount.isEmpty ? 'No loans or advances' : owedCount,
@@ -319,7 +322,7 @@ class _RequestsCardState extends State<_RequestsCard> {
 
     return WorkspaceCard(
       icon: Icons.hourglass_top_rounded,
-      iconColor: Colors.orange,
+      iconColor: context.statusColors.text(StatusTone.warning),
       title: 'Waiting on someone else',
       trailing: rows.isEmpty
           ? null

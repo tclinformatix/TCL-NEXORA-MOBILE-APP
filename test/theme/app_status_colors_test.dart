@@ -40,6 +40,16 @@ final _inUse = <String, Color>{
 };
 
 void main() {
+  test('every AccentHue is one of the accents checked below', () {
+    for (final hue in AccentHue.values) {
+      expect(
+        _inUse[hue.name],
+        AppStatusColors.hue(hue),
+        reason: '${hue.name} must be in _inUse so its contrast is tested',
+      );
+    }
+  });
+
   for (final palette in [AppStatusColors.light, AppStatusColors.dark]) {
     final name = palette.brightness.name;
 
@@ -48,11 +58,17 @@ void main() {
         for (final tone in StatusTone.values) {
           final text = palette.text(tone);
           for (final s in palette.surfaces) {
-            expect(contrastRatio(text, s), greaterThanOrEqualTo(4.5),
-                reason: '$tone on $s');
+            expect(
+              contrastRatio(text, s),
+              greaterThanOrEqualTo(4.5),
+              reason: '$tone on $s',
+            );
             final fill = Color.alphaBlend(palette.fill(tone), s);
-            expect(contrastRatio(text, fill), greaterThanOrEqualTo(4.5),
-                reason: '$tone on its fill over $s');
+            expect(
+              contrastRatio(text, fill),
+              greaterThanOrEqualTo(4.5),
+              reason: '$tone on its fill over $s',
+            );
           }
         }
       });
@@ -61,8 +77,11 @@ void main() {
         for (final MapEntry(:key, :value) in _inUse.entries) {
           final c = palette.readable(value);
           for (final s in palette.surfaces) {
-            expect(contrastRatio(c, s), greaterThanOrEqualTo(4.5),
-                reason: '$key on $s');
+            expect(
+              contrastRatio(c, s),
+              greaterThanOrEqualTo(4.5),
+              reason: '$key on $s',
+            );
             expect(
               contrastRatio(c, Color.alphaBlend(palette.tint(c), s)),
               greaterThanOrEqualTo(4.5),
@@ -79,14 +98,20 @@ void main() {
           final after = HSLColor.fromColor(palette.readable(value));
           expect((after.hue - before.hue).abs(), lessThan(3), reason: key);
         }
-        expect(palette.readable(Colors.green),
-            isNot(palette.readable(Colors.teal)));
-        expect(palette.readable(Colors.orange),
-            isNot(palette.readable(Colors.amber)));
+        expect(
+          palette.readable(Colors.green),
+          isNot(palette.readable(Colors.teal)),
+        );
+        expect(
+          palette.readable(Colors.orange),
+          isNot(palette.readable(Colors.amber)),
+        );
       });
 
       test('readable() leaves an already-readable colour alone', () {
-        final ok = name == 'light' ? Colors.green.shade900 : Colors.green.shade200;
+        final ok = name == 'light'
+            ? Colors.green.shade900
+            : Colors.green.shade200;
         expect(palette.readable(ok), ok);
       });
 
@@ -113,22 +138,27 @@ void main() {
     });
   }
 
-  testWidgets('the app themes carry the extension; plain themes fall back',
-      (tester) async {
+  testWidgets('the app themes carry the extension; plain themes fall back', (
+    tester,
+  ) async {
     final seen = <AppStatusColors>[];
     for (final theme in [
       AppTheme.lightTheme,
       AppTheme.darkTheme,
       ThemeData(brightness: Brightness.dark),
     ]) {
-      await tester.pumpWidget(MaterialApp(
-        theme: theme,
-        themeAnimationDuration: Duration.zero,
-        home: Builder(builder: (context) {
-          seen.add(context.statusColors);
-          return const SizedBox();
-        }),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          themeAnimationDuration: Duration.zero,
+          home: Builder(
+            builder: (context) {
+              seen.add(context.statusColors);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
     }
     expect(seen, [
       AppStatusColors.light,

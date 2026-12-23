@@ -8,6 +8,7 @@ import '../../../widgets/general/chips.dart';
 import 'workspace_format.dart';
 import 'workspace_widgets.dart';
 import '../../../utils/date_formats.dart';
+import '../../../theme/app_status_colors.dart';
 
 /// "Where am I in today's shift": the date and time, the shift as a track with
 /// now and the arrival on it, and the day's punches.
@@ -87,7 +88,9 @@ class _TodayCardState extends State<TodayCard> {
               ),
               GenericChip(
                 label: style?.label ?? 'Not recorded yet',
-                color: style?.color ?? Colors.blueGrey,
+                color:
+                    style?.color ??
+                    context.statusColors.text(StatusTone.neutral),
               ),
             ],
           ),
@@ -111,13 +114,17 @@ class _TodayCardState extends State<TodayCard> {
           if ((today?.lateMinutes ?? 0) > 0)
             NoticeBanner(
               icon: Icons.watch_later_outlined,
-              color: Colors.amber.shade800,
+              color: context.statusColors.readable(
+                AppStatusColors.hue(AccentHue.amber),
+              ),
               message: '${today!.lateMinutes} minutes late today',
             ),
           if (today?.isRegularized ?? false)
-            const NoticeBanner(
+            NoticeBanner(
               icon: Icons.verified_outlined,
-              color: Colors.cyan,
+              color: context.statusColors.readable(
+                AppStatusColors.hue(AccentHue.cyan),
+              ),
               message: 'Today was regularized',
             ),
         ],
@@ -188,10 +195,12 @@ class _ShiftTrack extends StatelessWidget {
 
     if (isOff) {
       phase = 'Day off';
-      color = Colors.deepPurple.shade300;
+      color = context.statusColors.readable(
+        AppStatusColors.hue(AccentHue.deepPurple),
+      );
     } else if (start == null || rawEnd == null) {
       phase = 'No shift on your schedule';
-      color = Colors.blueGrey;
+      color = context.statusColors.text(StatusTone.neutral);
     } else {
       // A shift that ends before it starts runs past midnight.
       final end = rawEnd <= start ? rawEnd + 1440 : rawEnd;
@@ -200,10 +209,12 @@ class _ShiftTrack extends StatelessWidget {
       showNow = true;
       if (current < start) {
         phase = 'Starts in ${_gap(start - current)}';
-        color = Colors.lightBlue;
+        color = context.statusColors.readable(
+          AppStatusColors.hue(AccentHue.lightBlue),
+        );
       } else if (current >= end) {
         phase = 'Shift finished';
-        color = Colors.green;
+        color = context.statusColors.text(StatusTone.success);
         progress = 1;
       } else {
         phase = '${_gap(end - current)} to go';
@@ -292,7 +303,9 @@ class _ShiftTrack extends StatelessWidget {
                         10,
                         DecoratedBox(
                           decoration: BoxDecoration(
-                            color: Colors.green,
+                            color: context.statusColors.text(
+                              StatusTone.success,
+                            ),
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 1.5),
                           ),

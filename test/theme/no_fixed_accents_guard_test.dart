@@ -4,9 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Folders already moved to `AppStatusColors` (lib/theme/app_status_colors.dart).
 /// Each Phase 3 module pass adds its own folder here.
-const _migrated = <String>[
-  'lib/widgets/',
-];
+const _migrated = <String>['lib/widgets/', 'lib/screens/dashboards/'];
 
 /// Inside a migrated folder, these may still name fixed colours, with the
 /// reason why.
@@ -26,7 +24,9 @@ final _fixedAccent = RegExp(
 void main() {
   test('migrated folders draw accents through AppStatusColors', () {
     final offenders = <String>[];
-    for (final file in Directory('lib').listSync(recursive: true).whereType<File>()) {
+    for (final file in Directory(
+      'lib',
+    ).listSync(recursive: true).whereType<File>()) {
       // Windows paths use backslashes; the lists above use slashes.
       final path = file.path.replaceAll(r'\', '/');
       if (!path.endsWith('.dart')) continue;
@@ -43,7 +43,8 @@ void main() {
     expect(
       offenders,
       isEmpty,
-      reason: 'Use context.statusColors (text/fill/readable/series) or '
+      reason:
+          'Use context.statusColors (text/fill/readable/series) or '
           'AppStatusColors.base(tone) instead of a fixed Colors.<hue>',
     );
   });

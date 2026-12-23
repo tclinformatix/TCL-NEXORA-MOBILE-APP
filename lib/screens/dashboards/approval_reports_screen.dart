@@ -40,17 +40,16 @@ class DashboardApprovalReportsScreen extends StatelessWidget {
   }
 }
 
-
 class DashboardApprovalReportScreen extends StatelessWidget {
-
   const DashboardApprovalReportScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final companyId = context.select<CommonPropertiesProvider, int?>(
-          (provider) => provider.company?.id,
+      (provider) => provider.company?.id,
     );
-    final report = ModalRoute.of(context)?.settings.arguments as ReportCatalogueItem;
+    final report =
+        ModalRoute.of(context)?.settings.arguments as ReportCatalogueItem;
 
     return ReportScreen(
       report: report,
