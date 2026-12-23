@@ -536,6 +536,8 @@ class AppRoutes {
       '/procurement-management/terms-and-conditions';
   static const String termsAndConditionsDetails =
       '/procurement-management/terms-and-conditions/details';
+  static const String procurementAccountingConfig =
+      '/procurement-management/procurement-accounting-config';
   static const String assetAssignments = '/asset-management/asset-assignment';
   static const String assetAssignmentDetails =
       '/asset-management/asset-assignment/details';

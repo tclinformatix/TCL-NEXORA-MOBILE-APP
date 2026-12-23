@@ -70,7 +70,11 @@ class ErpPicker<T extends ErpOption> {
     _list.reset();
   }
 
-  Future<void> search(String query) => _list.search(query, _fetch, _notify);
+  Future<void> search(String query) {
+    // A first page still on its way would land over the search's results.
+    _loads++;
+    return _list.search(query, _fetch, _notify);
+  }
 
   Future<void> loadMore() => _list.loadMore(_fetch, _notify);
 }

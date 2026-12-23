@@ -213,6 +213,7 @@ class PermissionFeature {
   static const comparativeStatement = "comparative-statement";
   static const purchaseOrder = "purchase-order";
   static const termsAndConditions = "terms-and-conditions";
+  static const procurementAccountingConfig = "procurement-accounting-config";
 }
 
 class PermissionAction {

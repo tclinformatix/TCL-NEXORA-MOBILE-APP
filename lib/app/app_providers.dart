@@ -275,6 +275,7 @@ import '../repositories/procurementManagementRepositories/rfq_repository.dart';
 import '../repositories/procurementManagementRepositories/supplier_quotation_repository.dart';
 import '../repositories/procurementManagementRepositories/comparative_statement_repository.dart';
 import '../repositories/procurementManagementRepositories/purchase_order_repository.dart';
+import '../repositories/procurementManagementRepositories/procurement_accounting_config_repository.dart';
 import '../repositories/procurementManagementRepositories/terms_and_conditions_repository.dart';
 import '../repositories/assetManagementRepositories/asset_return_repository.dart';
 import '../repositories/assetManagementRepositories/asset_request_repository.dart';
@@ -846,6 +847,11 @@ List<SingleChildWidget> appProviders({
   Provider(
     create: (context) =>
         TermsAndConditionsRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) => ProcurementAccountingConfigRepository(
+      apiService: context.read<ApiService>(),
+    ),
   ),
   Provider(
     create: (context) =>

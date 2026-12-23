@@ -1246,6 +1246,26 @@
  },
  {
   "method": "GET",
+  "path": "/api/procurement/procurement-accounting-config/get-config/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/procurement-accounting-config/get-procurement-accounting-config-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/procurement-accounting-config/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/procurement-accounting-config/5/get-procurement-accounting-config-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
   "path": "/api/procurement/purchase-order/line-items/get-po-line-item-model-history/",
   "backend": "erp"
  },
@@ -4033,6 +4053,11 @@
   "method": "POST",
   "path": "/api/mess-fooding/mess-fooding/create/",
   "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/procurement-accounting-config/set-config/",
+  "backend": "erp"
  },
  {
   "method": "POST",

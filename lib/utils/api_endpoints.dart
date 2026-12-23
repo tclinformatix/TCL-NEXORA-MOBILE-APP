@@ -2673,6 +2673,20 @@ class ApiEndpoints {
   static String termsHistoryById(String pk) => '$termsBaseUrl/$pk/history/';
   static const String termsHistory = '$termsBaseUrl/model-history/';
 
+  // Procurement Accounting Config: one record per company.
+  static const String procurementConfigBaseUrl =
+      '$procurementBaseUrl/procurement-accounting-config';
+  static const String procurementConfigUtils =
+      '$procurementConfigBaseUrl/utils/';
+  static const String procurementConfigGet =
+      '$procurementConfigBaseUrl/get-config/';
+  static const String procurementConfigSet =
+      '$procurementConfigBaseUrl/set-config/';
+  static String procurementConfigHistoryById(String pk) =>
+      '$procurementConfigBaseUrl/$pk/get-procurement-accounting-config-history/';
+  static const String procurementConfigHistory =
+      '$procurementConfigBaseUrl/get-procurement-accounting-config-model-history/';
+
   // Inventory Management
   static const String inventoryManagementBaseUrl = '/inventory-management';
   static const String utilsWarehousesFetch =

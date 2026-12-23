@@ -2110,9 +2110,8 @@ A summary of a list goes in a **modal opened by an app-bar icon** (`appBarAction
 Started 2026-12-20 against ERP-API `sakib2186_utils_refactor` (contract) and the web's
 `procurement-management/` pages on HRM-SITE's branch of the same name (behaviour, and the ERP repo's
 `.documentation/procurement/frontend/` notes). **Raised Requisitions For Purchase**, **Request For
-Quotation**, **Supplier Quotation**, **Comparative Statement**, **Purchase Order** and **Terms & Conditions** are
-built. The rest of procure-to-pay, in the web's order: Procurement Accounting Config, Vendor Bill, Vendor
-Adjustment. The web's inventory pages are migrated too, and the app has none of them.
+Quotation**, **Supplier Quotation**, **Comparative Statement**, **Purchase Order**, **Terms & Conditions** and **Procurement Accounting Config** are
+built. The rest of procure-to-pay, in the web's order: Vendor Bill, Vendor Adjustment. The web's inventory pages are migrated too, and the app has none of them.
 
 #### Raised Requisitions For Purchase
 
@@ -2463,6 +2462,43 @@ Built 2026-12-23 against ERP-API `sakib2186_utils_refactor` (`eefbde91`) and HRM
   the page goldens (12 images) and the sample backend / endpoint contract entries. Flow trap: an open expandable FAB
   puts a full-screen backdrop over the page (also over the app bar's back button), so close it with a tap beside it
   before tapping anything else. Not exercised against a live backend.
+
+#### Procurement Accounting Config
+
+- Permission feature `procurement-accounting-config`; route `AppRoutes.procurementAccountingConfig`; a sidebar page (no
+  details route), built after Asset Signatory: `AppShell`, company in the end drawer's filter, `ErpCompanyProvider`.
+- Tests: `test/widgets/procurement_accounting_config_test.dart` (45) with `test/helpers/procurement_config_fixtures.dart`
+  (`FakeConfigApi`, `openConfigPage`, `withoutConfig()`, `noAccounting`, `configBroken`),
+  `test/repositories/procurement/procurement_accounting_config_repository_test.dart`,
+  `test/models/procurement_accounting_config_models_test.dart` (and the missing-fields list),
+  `test/providers/world/procurement_accounting_config_providers_test.dart`,
+  `integration_test/flows/procurement_accounting_config_flow.dart`, 6 page goldens, sample backend / endpoint contract.
+  Not exercised against a live backend.
+- **One record per company**, read by `get-config/?company_id=` and written by `set-config/` (creates or updates, always
+  sends `company`). The grouped `set-procurement-config` / `-inventory-` / `-tax-` routes are not used, as the web.
+- An unconfigured company answers **400** (the utils raise a validation error before the view's 404), so
+  `fetchConfig` maps 400 and 404 to "not configured", as the web's `treat400AsEmpty`. The cost: a real 400 (no company
+  access) reads as "not set up" too.
+- Page: Configuration card (status, company, last update), AP & Purchase Accounts, Tax & VAT, Journals, Controls &
+  Tolerances. Empty state has an Initialize button; FAB: View All History, Audit History, Edit / Initialize.
+- **Sentinel:** a company with no base Accounting Configuration gets one fake account row `{id: '-1'}`. The options class
+  strips it and sets `noAccountingConfig`; the page shows the warning card (link to Accounting Configuration) and the
+  form refuses to save with the web's message.
+- Sub-ledger card from `employee_purchase_account_subledger_ready` (true green / false red / null nothing).
+- Form: 13 server-searched pickers, **one `ErpPicker` per field** (a search narrows the list it is made on), each loaded
+  when its menu opens (`ErpPickerField.onOpen`, added for this). Ten required, three optional (cleared = `null`). Tolerance
+  0 to 100, sent rounded **up** to three decimals on whole thousandths (`0.057` stays `0.057`).
+- Form look (the user's brief): each section header is a full-width translucent blue-grey band, smaller text with a little
+  letter spacing; the first section's note is a translucent teal box with an info icon and the web's bold / italic parts
+  (`_marked` reads `**bold**` and `__italic__`, also used for the Employee Purchase help). The FAB's all-history action is
+  labelled **Feature Audit History**.
+- **Traps found by the tests:** a form that owns `ErpPicker`s must listen to the options source and `setState` when a list
+  arrives, or an opened dropdown stays empty (T&C wraps its supplier field in a `ListenableBuilder` for the same reason).
+  `ErpPicker.search` now invalidates a first page still in flight, which could otherwise land over the search results. In
+  tests the dropdown menu builds only the rows in view, so narrow it by typing the code first; in a phone-sized flow the
+  menu of a field that already has a value has no room for a second row, so the flow changes that field through
+  `ErpPickerField.onChanged`.
+- Judgement calls: no auto-opening form for an empty company (the web does; the app shows the Initialize button).
 
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 

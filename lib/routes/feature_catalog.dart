@@ -88,6 +88,7 @@ import '../screens/procurementManagement/rfq_screen.dart';
 import '../screens/procurementManagement/supplier_quotation_screen.dart';
 import '../screens/procurementManagement/comparative_statement_screen.dart';
 import '../screens/procurementManagement/purchase_order_screen.dart';
+import '../screens/procurementManagement/procurement_accounting_config_screen.dart';
 import '../screens/procurementManagement/terms_and_conditions_screen.dart';
 import '../screens/requisitionManagement/approved_requisition_list_screen.dart';
 import '../screens/requisitionManagement/daily_site_requisition_screen.dart';
@@ -1006,6 +1007,11 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
           AppRoutes.termsAndConditionsDetails,
           stringId: true,
         ),
+      ),
+      FeatureSpec(
+        'procurement-accounting-config',
+        'Procurement Accounting Config',
+        screen: (context) => const ProcurementAccountingConfigScreen(),
       ),
     ],
   ),

@@ -5064,5 +5064,144 @@
   "created_by_name": "Rahim Uddin",
   "updated_at": "2026-12-05T14:00:00+06:00",
   "updated_by_name": "Salma Akter"
+ },
+ "GET /api/procurement/procurement-accounting-config/get-config/": {
+  "id": "5",
+  "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "company_name": "Tanvir Ltd",
+  "default_ap_account": 11,
+  "default_ap_account_code": "1.01.001",
+  "default_ap_account_name": "GR-IR Clearing",
+  "grni_ap_account": 12,
+  "grni_ap_account_code": "2.01.001",
+  "grni_ap_account_name": "Accounts Payable",
+  "rejected_goods_loss_account": 13,
+  "rejected_goods_loss_account_code": "5.02.001",
+  "rejected_goods_loss_account_name": "Rejected Goods Loss",
+  "purchase_price_variance_account": 14,
+  "purchase_price_variance_account_code": "5.02.002",
+  "purchase_price_variance_account_name": "Purchase Price Variance",
+  "landed_cost_clearing_account": 15,
+  "landed_cost_clearing_account_code": "2.01.002",
+  "landed_cost_clearing_account_name": "Landed Cost Clearing",
+  "input_vat_account": 16,
+  "input_vat_account_code": "1.02.001",
+  "input_vat_account_name": "Input VAT",
+  "ait_payable_account": 17,
+  "ait_payable_account_code": "2.02.001",
+  "ait_payable_account_name": "AIT Payable",
+  "employee_purchase_account": 18,
+  "employee_purchase_account_code": "1.03.001",
+  "employee_purchase_account_name": "Employee Purchase Advance",
+  "employee_purchase_account_subledger_ready": true,
+  "employee_purchase_account_subledger_strictness": "REQUIRED",
+  "other_po_charges_account": null,
+  "purchase_returns_account": null,
+  "default_grn_journal": 21,
+  "default_grn_journal_name": "GRN Journal",
+  "default_grn_journal_category": "PURCHASE",
+  "debit_note_journal": 22,
+  "debit_note_journal_name": "Debit Note Journal",
+  "debit_note_journal_category": "PURCHASE",
+  "vendor_bill_journal": 23,
+  "vendor_bill_journal_name": "Vendor Bill Journal",
+  "vendor_bill_journal_category": "PURCHASE",
+  "price_tolerance_percentage": "5.000",
+  "created_at": "2026-12-01T09:30:00+06:00",
+  "updated_at": "2026-12-05T14:00:00+06:00"
+ },
+ "GET /api/procurement/procurement-accounting-config/get-procurement-accounting-config-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/procurement-accounting-config/utils/": {
+  "companies": [
+   {
+    "id": "C1",
+    "reference_id": 7,
+    "company_name": "Tanvir Ltd"
+   }
+  ],
+  "accounts": {
+   "count": 2,
+   "next": null,
+   "results": [
+    {
+     "id": 11,
+     "code": "1.01.001",
+     "name": "GR-IR Clearing"
+    },
+    {
+     "id": 12,
+     "code": "2.01.001",
+     "name": "Accounts Payable"
+    }
+   ]
+  },
+  "journal": {
+   "count": 2,
+   "next": null,
+   "results": [
+    {
+     "id": 21,
+     "code": "GRN",
+     "name": "GRN Journal"
+    },
+    {
+     "id": 22,
+     "code": "VB",
+     "name": "Vendor Bill Journal"
+    }
+   ]
+  }
+ },
+ "GET /api/procurement/procurement-accounting-config/{id}/get-procurement-accounting-config-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "POST /api/procurement/procurement-accounting-config/set-config/": {
+  "id": "5",
+  "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "company_name": "Tanvir Ltd",
+  "default_ap_account": 11,
+  "default_ap_account_code": "1.01.001",
+  "default_ap_account_name": "GR-IR Clearing",
+  "grni_ap_account": 12,
+  "grni_ap_account_code": "2.01.001",
+  "grni_ap_account_name": "Accounts Payable",
+  "rejected_goods_loss_account": 13,
+  "rejected_goods_loss_account_code": "5.02.001",
+  "rejected_goods_loss_account_name": "Rejected Goods Loss",
+  "purchase_price_variance_account": 14,
+  "purchase_price_variance_account_code": "5.02.002",
+  "purchase_price_variance_account_name": "Purchase Price Variance",
+  "landed_cost_clearing_account": 15,
+  "landed_cost_clearing_account_code": "2.01.002",
+  "landed_cost_clearing_account_name": "Landed Cost Clearing",
+  "input_vat_account": 16,
+  "input_vat_account_code": "1.02.001",
+  "input_vat_account_name": "Input VAT",
+  "ait_payable_account": 17,
+  "ait_payable_account_code": "2.02.001",
+  "ait_payable_account_name": "AIT Payable",
+  "employee_purchase_account": 18,
+  "employee_purchase_account_code": "1.03.001",
+  "employee_purchase_account_name": "Employee Purchase Advance",
+  "employee_purchase_account_subledger_ready": true,
+  "employee_purchase_account_subledger_strictness": "REQUIRED",
+  "other_po_charges_account": null,
+  "purchase_returns_account": null,
+  "default_grn_journal": 21,
+  "default_grn_journal_name": "GRN Journal",
+  "default_grn_journal_category": "PURCHASE",
+  "debit_note_journal": 22,
+  "debit_note_journal_name": "Debit Note Journal",
+  "debit_note_journal_category": "PURCHASE",
+  "vendor_bill_journal": 23,
+  "vendor_bill_journal_name": "Vendor Bill Journal",
+  "vendor_bill_journal_category": "PURCHASE",
+  "price_tolerance_percentage": "5.000",
+  "created_at": "2026-12-01T09:30:00+06:00",
+  "updated_at": "2026-12-05T14:00:00+06:00"
  }
 }

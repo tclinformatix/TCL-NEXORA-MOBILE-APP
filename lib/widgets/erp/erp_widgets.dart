@@ -414,6 +414,9 @@ class ErpPickerField extends StatelessWidget {
   final double width;
   final ValueChanged<String?> onChanged;
 
+  /// Loads the list when the menu opens, for a picker nothing loaded yet.
+  final VoidCallback? onOpen;
+
   const ErpPickerField({
     super.key,
     required this.picker,
@@ -429,6 +432,7 @@ class ErpPickerField extends StatelessWidget {
     this.disabledHint,
     this.width = double.infinity,
     required this.onChanged,
+    this.onOpen,
   });
 
   @override
@@ -458,6 +462,7 @@ class ErpPickerField extends StatelessWidget {
       hasMore: picker.hasMore,
       isLoadingMore: picker.isLoadingMore,
       onLoadMore: picker.loadMore,
+      onOpen: onOpen,
       onChanged: (id) => onChanged(id as String?),
     );
   }

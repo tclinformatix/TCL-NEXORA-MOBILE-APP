@@ -61,6 +61,8 @@ import 'package:nexora/models/procurementManagement/purchase_order_models.dart'
     as npo;
 import 'package:nexora/models/procurementManagement/terms_and_conditions_models.dart'
     as ntc;
+import 'package:nexora/models/procurementManagement/procurement_accounting_config_models.dart'
+    as npc;
 import 'package:nexora/models/procurementManagement/supplier_quotation_models.dart'
     as nsq;
 import 'package:nexora/models/requisitionManagement/daily_site_models.dart'
@@ -204,6 +206,7 @@ final _models = <String, Object? Function(Map<String, dynamic> json)>{
   'PurchaseOrderRow': npo.PurchaseOrderRow.fromJson,
   'TermsRow': ntc.TermsRow.fromJson,
   'TermsRecord': ntc.TermsRecord.fromJson,
+  'AccountingConfigRecord': npc.AccountingConfigRecord.fromJson,
   'PoLine': npo.PoLine.fromJson,
   'PoSourceLine': npo.PoSourceLine.fromJson,
   'PoAdjustment': npo.PoAdjustment.fromJson,
