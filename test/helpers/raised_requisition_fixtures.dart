@@ -6,6 +6,7 @@ import 'package:nexora/providers/signatory_details_provider.dart';
 import 'package:nexora/services/download_manager.dart';
 import 'package:nexora/repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import 'package:nexora/repositories/procurementManagementRepositories/comparative_statement_repository.dart';
+import 'package:nexora/repositories/procurementManagementRepositories/purchase_order_repository.dart';
 import 'package:nexora/repositories/procurementManagementRepositories/raised_requisition_repository.dart';
 import 'package:nexora/repositories/procurementManagementRepositories/rfq_repository.dart'
     show RfqRepository;
@@ -227,6 +228,7 @@ Future<void> openRaisedPage(
         Provider(
           create: (_) => ComparativeStatementRepository(apiService: api),
         ),
+        Provider(create: (_) => PurchaseOrderRepository(apiService: api)),
         Provider<DownloadManager>.value(
           value: downloads ?? FakeDownloadManager(),
         ),

@@ -7,6 +7,7 @@ import 'flows/raised_requisition_flow.dart';
 import 'flows/rfq_flow.dart';
 import 'flows/supplier_quotation_flow.dart';
 import 'flows/comparative_statement_flow.dart';
+import 'flows/purchase_order_flow.dart';
 
 /// The app's main journeys on a device or emulator, against the fake server:
 ///
@@ -22,4 +23,5 @@ void main() {
   rfqFlows();
   supplierQuotationFlows();
   comparativeStatementFlows();
+  purchaseOrderFlows();
 }

@@ -25,6 +25,7 @@ class ErpPicker<T extends ErpOption> {
     required T Function(Map<String, dynamic>) parse,
     required String? Function() companyId,
     Map<String, dynamic>? Function()? params,
+    String? searchParam,
     required VoidCallback notify,
   }) => ErpPicker((search, pageParams) async {
     final company = companyId();
@@ -38,6 +39,7 @@ class ErpPicker<T extends ErpOption> {
         parse: parse,
         searchText: (option) => option.label,
         search: search,
+        searchParam: searchParam,
         pageParams: pageParams,
         params: extra,
       );
@@ -109,6 +111,7 @@ abstract class ErpOptionSource extends SafeChangeNotifier {
     String key,
     T Function(Map<String, dynamic>) parse, {
     Map<String, dynamic>? Function()? params,
+    String? searchParam,
   }) => ErpPicker<T>.utils(
     repository: repository,
     endpoint: endpoint,
@@ -116,6 +119,7 @@ abstract class ErpOptionSource extends SafeChangeNotifier {
     parse: parse,
     companyId: () => companyId,
     params: params,
+    searchParam: searchParam,
     notify: notifyListeners,
   );
 }

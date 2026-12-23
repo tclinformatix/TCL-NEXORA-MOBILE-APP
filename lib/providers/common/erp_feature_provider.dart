@@ -82,10 +82,11 @@ abstract class ErpFeatureProvider extends SafeChangeNotifier {
   bool _isSaving = false;
   bool get isSaving => _isSaving;
 
-  /// Runs one write. Returns whether it worked, having said so either way.
+  /// Runs one write. Returns whether it worked, having said so either way;
+  /// a null [done] leaves the success to the caller, which has more to say.
   Future<bool> save(
     Future<void> Function() write, {
-    required String done,
+    required String? done,
     required String failed,
   }) async {
     if (_isSaving) return false;
@@ -93,7 +94,7 @@ abstract class ErpFeatureProvider extends SafeChangeNotifier {
     notifyListeners();
     try {
       await write();
-      CustomToast.showToast(done, type: ToastType.success);
+      if (done != null) CustomToast.showToast(done, type: ToastType.success);
       return true;
     } catch (e) {
       CustomToast.showToast(erpErrorText(e, failed), type: ToastType.error);

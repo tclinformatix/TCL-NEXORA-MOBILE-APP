@@ -79,13 +79,16 @@ class RfqDraft {
 }
 
 /// Shows the form for a new RFQ and raises what it sends. [raisedId] and
-/// [raiseNo] fix which raise it is for. Returns what came of it, or null when
-/// nothing was raised.
+/// [raiseNo] fix which raise it is for, [purchaseOrderId] and
+/// [purchaseOrderNo] which purchase order. Returns what came of it, or null
+/// when nothing was raised.
 Future<RfqRaiseResult?> showRaiseRfq(
   BuildContext context, {
   required String companyId,
   String? raisedId,
   String? raiseNo,
+  String? purchaseOrderId,
+  String? purchaseOrderNo,
 }) async {
   final repository = context.read<RfqRepository>();
   RfqRaiseResult? raised;
@@ -96,6 +99,8 @@ Future<RfqRaiseResult?> showRaiseRfq(
       companyId: companyId,
       raisedId: raisedId,
       raiseNo: raiseNo,
+      purchaseOrderId: purchaseOrderId,
+      purchaseOrderNo: purchaseOrderNo,
       onSave: (draft) async {
         try {
           final orderId = draft.purchaseOrderId;
@@ -156,9 +161,11 @@ class RaiseRfqModal extends StatefulWidget {
   final RfqRepository repository;
   final String companyId;
 
-  /// Set when the raise is already chosen.
+  /// Set when the raise, or the purchase order, is already chosen.
   final String? raisedId;
   final String? raiseNo;
+  final String? purchaseOrderId;
+  final String? purchaseOrderNo;
 
   final Future<bool> Function(RfqDraft draft) onSave;
 
@@ -168,6 +175,8 @@ class RaiseRfqModal extends StatefulWidget {
     required this.companyId,
     this.raisedId,
     this.raiseNo,
+    this.purchaseOrderId,
+    this.purchaseOrderNo,
     required this.onSave,
   });
 
@@ -189,21 +198,34 @@ class _RaiseRfqModalState extends State<RaiseRfqModal> {
   late final _termsSearch = DebouncedSearchController(
     (q) => _options.terms.search(q),
   );
-  late final _fixedRaise = TextEditingController(text: widget.raiseNo);
+  late final _fixedRaise = TextEditingController(
+    text: widget.raiseNo ?? widget.purchaseOrderNo,
+  );
   final _location = TextEditingController();
   final _notes = TextEditingController();
 
-  late String? _mode = _isFixed ? _fromRaise : null;
+  late String? _mode = widget.purchaseOrderId != null
+      ? _fromOrder
+      : widget.raisedId != null
+      ? _fromRaise
+      : null;
   late String? _raisedId = widget.raisedId;
-  String? _orderId;
+  late String? _orderId = widget.purchaseOrderId;
   String? _termsId;
   List<RfqVendor> _suppliers = const [];
   String? _deadline;
   String? _itemRequiredBy;
   bool _copyLines = true;
 
-  bool get _isFixed => widget.raisedId != null;
+  bool get _isFixed =>
+      widget.raisedId != null || widget.purchaseOrderId != null;
   bool get _isForOrder => _mode == _fromOrder;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.purchaseOrderId != null) _options.terms.load();
+  }
 
   @override
   void dispose() {
@@ -275,7 +297,7 @@ class _RaiseRfqModalState extends State<RaiseRfqModal> {
   }
 
   List<Widget> _source(BuildContext context) => [
-    if (_isFixed)
+    if (_isFixed && !_isForOrder)
       CustomTextFormField(
         label: 'Raised Requisition',
         controller: _fixedRaise,
@@ -283,16 +305,24 @@ class _RaiseRfqModalState extends State<RaiseRfqModal> {
         maxLines: 1,
       )
     else if (_isForOrder) ...[
-      ErpPickerField(
-        picker: _options.purchaseOrders,
-        search: _orderSearch,
-        label: 'Purchase Order',
-        hint: 'Select a purchase order',
-        icon: Icons.receipt_long_outlined,
-        isRequired: true,
-        selectedId: _orderId,
-        onChanged: (id) => setState(() => _orderId = id),
-      ),
+      if (_isFixed)
+        CustomTextFormField(
+          label: 'Purchase Order',
+          controller: _fixedRaise,
+          isReadOnly: true,
+          maxLines: 1,
+        )
+      else
+        ErpPickerField(
+          picker: _options.purchaseOrders,
+          search: _orderSearch,
+          label: 'Purchase Order',
+          hint: 'Select a purchase order',
+          icon: Icons.receipt_long_outlined,
+          isRequired: true,
+          selectedId: _orderId,
+          onChanged: (id) => setState(() => _orderId = id),
+        ),
       ErpPickerField(
         picker: _options.terms,
         search: _termsSearch,

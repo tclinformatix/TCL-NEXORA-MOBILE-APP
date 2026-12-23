@@ -665,6 +665,43 @@ void main() {
       expect(find.text('PO-0008'), findsOneWidget);
       // Done: only the record's history is left to do.
       expect(find.byType(ExpandableFab), findsNothing);
+
+      await tap(tester, find.text('PO-0008'));
+
+      expect(
+        find.text(
+          'opened ${AppRoutes.purchaseOrderDetails} '
+          '(companyId: $ownCompanyId, id: po-2)',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('lists the purchase orders without opening them', (
+      tester,
+    ) async {
+      final api = FakeComparisonApi()
+        ..comparison = comparisonRecordJson(
+          status: 'APPROVED',
+          statusLabel: 'Approved',
+          cementAward: comparisonAwardJson(),
+          sandAwarded: true,
+          orders: const [
+            {'po': 'po-1', 'po_no': 'PO-0007'},
+          ],
+        );
+      await openRaisedPage(
+        tester,
+        api,
+        _details,
+        denied: {'purchase-order:view'},
+      );
+
+      await tap(tester, find.text('View Purchase Orders'));
+      await tap(tester, find.text('PO-0007'));
+
+      expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+      expect(find.textContaining('opened'), findsNothing);
     });
 
     testWidgets('exports a PDF', (tester) async {

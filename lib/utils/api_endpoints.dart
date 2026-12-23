@@ -2601,6 +2601,67 @@ class ApiEndpoints {
   static const String comparisonExportPdf =
       '$procurementBaseUrl/reports/comparative-statement-export/pdf/';
 
+  // Procurement: Purchase Order
+  static const String purchaseOrderBaseUrl =
+      '$procurementBaseUrl/purchase-order/purchase-orders';
+  static const String purchaseOrderList = '$purchaseOrderBaseUrl/fetch/';
+  static String purchaseOrderDetails(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/detail/';
+  static const String purchaseOrderCreate = '$purchaseOrderBaseUrl/create/';
+  static String purchaseOrderUpdate(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/update/';
+  static String purchaseOrderSubmit(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/submit/';
+  static String purchaseOrderAssignSupplier(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/assign-supplier/';
+  static String purchaseOrderCancel(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/cancel/';
+  static String purchaseOrderStatusHistory(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/status-history/';
+  static String purchaseOrderHistoryById(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/get-po-history/';
+  static String purchaseOrderBudgetComparison(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/budget-comparison/';
+  static String purchaseOrderAccountingSummary(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/accounting-summary/';
+  static String purchaseOrderEmployeeSettlement(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/employee-settlement/';
+  static String purchaseOrderMaterialIssues(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/material-issues/';
+  static String purchaseOrderStockTransfers(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/stock-transfers/';
+  static String purchaseOrderShopBillAdd(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/shop-bills/add/';
+  static String purchaseOrderShopBillUpdate(String pk, String billId) =>
+      '$purchaseOrderBaseUrl/$pk/shop-bills/$billId/update/';
+  static String purchaseOrderShopBillDelete(String pk, String billId) =>
+      '$purchaseOrderBaseUrl/$pk/shop-bills/$billId/delete/';
+  static const String purchaseOrderItemPriceHistory =
+      '$procurementBaseUrl/utils/item/price-history/';
+  static const String vendorQuickCreateLocalShop =
+      '/vendor-management/vendors/quick-create-local-shop/';
+  static const String purchaseOrderHistory =
+      '$purchaseOrderBaseUrl/get-po-model-history/';
+  static const String purchaseOrderLineBaseUrl =
+      '$procurementBaseUrl/purchase-order/line-items';
+  static const String purchaseOrderLineCreate =
+      '$purchaseOrderLineBaseUrl/create/';
+  static const String purchaseOrderLineBulkCreate =
+      '$purchaseOrderLineBaseUrl/bulk-create/';
+  static String purchaseOrderLineUpdate(String pk) =>
+      '$purchaseOrderLineBaseUrl/$pk/update/';
+  static String purchaseOrderLineDelete(String pk) =>
+      '$purchaseOrderLineBaseUrl/$pk/delete/';
+  static String purchaseOrderLineHistoryById(String pk) =>
+      '$purchaseOrderLineBaseUrl/$pk/get-po-line-item-history/';
+  static const String purchaseOrderLineHistory =
+      '$purchaseOrderLineBaseUrl/get-po-line-item-model-history/';
+  static const String purchaseOrderUtils = '$procurementBaseUrl/utils/po/utils/';
+  static const String purchaseOrderExportPdf =
+      '$procurementBaseUrl/reports/purchase-order-export/pdf/';
+  static const String purchaseOrderExportExcel =
+      '$procurementBaseUrl/reports/purchase-order-export/excel/';
+
   // Inventory Management
   static const String inventoryManagementBaseUrl = '/inventory-management';
   static const String utilsWarehousesFetch =

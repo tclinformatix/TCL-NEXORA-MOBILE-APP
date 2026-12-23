@@ -347,11 +347,13 @@ class _Summary extends StatelessWidget {
   }
 }
 
-/// The purchase orders made from the statement's RFQ.
+/// The purchase orders made from the statement's RFQ. Each opens its page
+/// when [onOpen] is given.
 class ComparisonOrdersModal extends StatelessWidget {
   final List<ComparisonOrder> orders;
+  final void Function(String id)? onOpen;
 
-  const ComparisonOrdersModal({super.key, required this.orders});
+  const ComparisonOrdersModal({super.key, required this.orders, this.onOpen});
 
   @override
   Widget build(BuildContext context) => ErpFormSheet(
@@ -366,6 +368,10 @@ class ComparisonOrdersModal extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.receipt_long_outlined),
           title: Text(order.poNo.isEmpty ? order.id : order.poNo),
+          trailing: onOpen == null
+              ? null
+              : const Icon(Icons.chevron_right_rounded),
+          onTap: onOpen == null ? null : () => onOpen!(order.id),
         ),
     ],
   );

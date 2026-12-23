@@ -45,7 +45,7 @@ class NexoraAiHistoryDrawer extends StatelessWidget {
           .clamp(250.0, 380.0)
           .toDouble(),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
         child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: AppTheme.statusBarStyle(theme.brightness),
           child: SafeArea(

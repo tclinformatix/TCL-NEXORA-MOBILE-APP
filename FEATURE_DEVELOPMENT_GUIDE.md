@@ -2000,6 +2000,8 @@ and a module's own folder keeps only what is about that module.
 | `ErpPagedListView<T, P>` | `widgets/erp/erp_paged_list_view.dart` | The list page: app bar with search and `appBarActions`, filter drawer, cards on an `InfiniteScroll`, FAB `actions`, an optional `header`. |
 | `ErpRecordPage`, `ErpTabbedRecordPage`, `erpRecordGuard` | `widgets/erp/erp_record_page.dart`, `erp_tabbed_record_page.dart` | A details page of cards, or of tabs (`ErpRecordTab`: title, icon, sliver, **its own FAB**; laid out by `CollapsingTabsView`); both wait for the permission check and the record. `ErpTextCard`, `erpCardMargin`, `erpChipValue`, `erpOrDash` build its cards. |
 | `ErpFormSheet`, `showErpSheet`, `ErpPickerField`, `ErpChoiceField`, `ErpDateField` | `widgets/erp/erp_widgets.dart`, `erp_date_field.dart` | Bottom-sheet forms and their fields. |
+| `ErpTabbedFormSheet`, `ErpFormTab` | `widgets/erp/erp_tabbed_form_sheet.dart` | A large form over tabs, as tall as the window allows from the first frame; the caller owns the `TabController` (to jump to the tab a refusal is about), tab bodies are kept alive, a `summary` sits above the submit button. |
+| `RichTextEditor`, `RichTextController`, `RichTextView`, `RichDocument` | `widgets/rich_text/` | HTML text fields (terms, remarks, descriptions): editing with bold / italic / underline / strike / headings / quote / lists / links, and read-only display. `htmlForSaving` keeps the original HTML until edited. |
 | `ErpCard`, `ErpAction`, `ErpMessage`, `ErpDetailTab`, `erpFab`, `showErpHistory`, `showAllErpHistory`, `confirmErpDelete`, `confirmErpAction` | `widgets/erp/erp_widgets.dart` | A `StandardListCard` with a popup menu, the empty / error message, a tab with its own FAB, one-or-expandable FAB, audit history sheets and confirmations. |
 | `erpDate`, `erpDateTime`, `erpMoney`, `erpQuantity`, `erpAmount`, `erpApiDate`, `erpCount`, `erpChoiceLabel` | `widgets/erp/erp_widgets.dart` | The ERP formatters. |
 
@@ -2108,8 +2110,8 @@ A summary of a list goes in a **modal opened by an app-bar icon** (`appBarAction
 Started 2026-12-20 against ERP-API `sakib2186_utils_refactor` (contract) and the web's
 `procurement-management/` pages on HRM-SITE's branch of the same name (behaviour, and the ERP repo's
 `.documentation/procurement/frontend/` notes). **Raised Requisitions For Purchase**, **Request For
-Quotation**, **Supplier Quotation** and **Comparative Statement** are built. The rest of procure-to-pay, in the
-web's order: Purchase Order, then Terms & Conditions, Procurement Accounting Config, Vendor Bill, Vendor
+Quotation**, **Supplier Quotation**, **Comparative Statement** and **Purchase Order** are built. The rest of
+procure-to-pay, in the web's order: Terms & Conditions, Procurement Accounting Config, Vendor Bill, Vendor
 Adjustment. The web's inventory pages are migrated too, and the app has none of them.
 
 #### Raised Requisitions For Purchase
@@ -2141,7 +2143,7 @@ Adjustment. The web's inventory pages are migrated too, and the app has none of 
 - History: the record's is `status-history/` (the usual `history` list plus a `status_timeline`, which the app does not
   show separately), the model's `get-requisition-raised-for-po-model-history/`.
 - **Raise RFQ** is on a `PENDING` raise's page (`request-for-quotation:create`), with the raise fixed; it opens the new
-  RFQ. Create Purchase Order waits for the Purchase Order pages.
+  RFQ. Purchase Order's *From Raised PO* create mode picks a raise; the raise's page has no shortcut to it.
 - A page another page opens takes `ErpRecordArgs` (`lib/routes/erp_record_args.dart`): the record's id and, when the
   opener knows it, the company. A bare id still works (deep links).
 - Tests, at the level of the other features: `test/widgets/raised_requisition_test.dart` with
@@ -2306,12 +2308,124 @@ Checked 2026-12-22: each fault below is in ERP-API `production` (`03eef56e`) as 
   error when the company has none configured.
 - **The signatory rejection** (`post_rejection_logic`) saves no `rejection_reason` and no `rejected_by`, so the overview's
   *Rejection Reason* is empty for a statement a signatory rejected.
-- **PO links:** the web opens each generated PO's own page. The app lists the numbers only, until Purchase Order is built.
+- **PO links:** each generated order's number in *View Purchase Orders* opens the order's page (`purchase-order:view`;
+  without it the numbers are plain text).
 
 - Tests: `test/widgets/comparative_statement_test.dart` with `test/helpers/comparative_statement_fixtures.dart`
   (`FakeComparisonApi`), `test/repositories/procurement/comparative_statement_repository_test.dart`,
   `test/providers/world/comparative_statement_providers_test.dart` (the PDF export is left to the widget tests: the real
   `DownloadManager` would download), `integration_test/flows/comparative_statement_flow.dart`, and the shared lists as
+  above. Not exercised against a live backend.
+
+#### Purchase Order
+
+Built 2026-12-22 against ERP-API `sakib2186_utils_refactor` (`eefbde91`, production `03eef56e`) and HRM-SITE's
+`1cdc5702b`, with the features the staging branch (`11fbf684d`) added (assign supplier). It is the page the other
+four feed: a statement's approval makes orders, a raised requisition or an RFQ can start one, and an order can start an
+RFQ.
+
+- Route `/procurement-management/purchase-order` (`AppRoutes.purchaseOrders` / `purchaseOrderDetails`, `ErpRecordArgs`);
+  permission feature `purchase-order` (`view`, `create`, `update`, `submit`, `resubmit`, `cancel`, `export`,
+  `excel_export`, `audit-view`, `audit-view-model`; approval belongs to the signatories). Statuses `DRAFT` →
+  `PENDING_APPROVAL` → `APPROVED`, or `REJECTED` / `CANCELLED`, plus the receiving statuses the server moves on.
+- Endpoints `procurement/purchase-order/purchase-orders/…` (`fetch`, `{id}/detail` wrapped in `data`, `create`,
+  `{id}/update` PATCH, `{id}/submit`, `{id}/assign-supplier`, `{id}/cancel`, `{id}/status-history`,
+  `{id}/get-po-history`, `get-po-model-history`), lines `procurement/purchase-order/line-items/…` (`create`,
+  `bulk-create`, `{id}/update`, `{id}/delete`, and their histories); utils `procurement/utils/po/utils/` (static
+  `purchase_order_status`, `po_creation_type`; paged `suppliers`, `rfq`, `raised_for_po`, `requisitions`, `currencies`,
+  `employees`, `terms_and_conditions`, `items` (search param `item_search`, hence `searchParam` on `ErpOptionSource`),
+  `uom`; `requisition_lines=true` answers the source lines); PDF / Excel
+  `procurement/reports/purchase-order-export/{pdf,excel}/?po_id=` (permissions `export` / `excel_export`).
+- **List** (`PurchaseOrderScreen`): filters status, supplier, RFQ, raised requisition, creation mode, created from /
+  until; the card's tag is the PO number, the title the supplier ("Paid by …" for an employee-paid order, "No supplier
+  yet" for an order waiting for one). **Create** (app-bar `+`) is a full-height tabbed sheet
+  (`ErpTabbedFormSheet`, `widgets/erp/erp_tabbed_form_sheet.dart`: it takes the height the window allows from the first
+  frame, so it never jumps; the caller owns the `TabController` and a refused form moves to the tab that holds the
+  problem) in three modes - *Direct Purchase*, *From Requisition*, *From Raised PO* - the web's. Tabs: **Details**
+  (mode, source, *Who pays the shops?*, supplier or buyer, delivery, currencies, default VAT / AIT, recovery, remarks),
+  **Terms & Conditions** (template + the rich text editor), **Shop Bills** (only for employee-paid), **Line Items**,
+  **Adjustments**, **Summary** (the waterfall); "How the total is built" is a dialog from a header button, and the
+  bottom bar always shows the net payable (or "Settle with X"). A mode that starts from a source fills the lines from it
+  (`requisition_lines=true`) and each line can be dropped or have its quantity changed; a direct purchase starts empty.
+  The supplier is required in every mode but employee-paid (the server insists; see below).
+- **Employee-paid purchases** (direct mode, *Employee paid cash at local shops*): no supplier, no advance recovery, AIT
+  fixed at 0 (switching back to a supplier does not restore it, as on the web); the buyer defaults to the signed-in
+  employee (the server also defaults it); one or more **shop bills** (shop from the `suppliers` picker, challan / invoice
+  number, date; *Shop not listed? Add it* posts `vendor-management/vendors/quick-create-local-shop/`), every line
+  names the bill it was bought on (`shop_bill_ref`; on an existing order `challan_id`). The web has no UI to add, change
+  or delete a bill on an existing order, so neither has the app (the endpoints are defined, `purchaseOrderShopBill*`).
+  Text sizes of these screens come from `purchase_order_text.dart` (one step under the theme's scale).
+- **Money is worked in whole thousandths** (`poRound`, `PoLineFigures.of`, `PoTotals.of`), half up, as the server does,
+  so a line, a total and the preview agree to the last digit. Adjustments (freight, handling, insurance, additional
+  discount, rebate, custom: *Add* or *Deduct*, with an *in item cost* switch) are `PoAdjustment`; `poAdjustmentProblems`
+  is the web's refusals (a name, an amount above zero, deductions that would make the grand total or the stock cost
+  negative). A line's own refusals are `PoLineDraft.problem`, in the web's words.
+- **Details** (`PurchaseOrderDetailsScreen`, four tabs, app bar folds away): **Overview** (status, mode, supplier or
+  who pays, the inter-company twin, links to the requisition and RFQ, dates, delivery, rates, shop bills, terms,
+  remarks), **Line Items** (one card per line with its stock cost and stock unit cost, tax codes, the shop bill; tap a
+  line for the receipt of its total and cost; a *Price History* action; a Totals card; a draft's cards have Edit /
+  Delete / History, a draft from a requisition also lists *Not On This Order (N)*), **Financial Summary** (mismatch
+  warning, stat tiles, *Where the money goes*, *Rates used on lines*, the waterfall) and **Analytics** (fulfilment once
+  the order cannot be edited; budget variance, price intelligence with a Compare sheet, accounting - GRNs, vendor bills,
+  payment progress -, employee settlement, material issues, stock transfers). The analytics panels load once, when the
+  tab is first shown (`openAnalytics`), each on its own so one failing shows a Retry and leaves the others; they reload
+  with the order afterwards. Voucher, GRN and bill numbers are text only: the app has no ERP accounting pages.
+  FABs: Audit History, Status History (the server's status log), Edit, Assign Supplier, Raise RFQ, Submit / Resubmit,
+  Cancel, *How Totals Work*; on Line Items *Include Requisition Lines* and *Add Line Item*.
+  App bar: Signatories, Export PDF, Export Excel. "Open RFQ" needs `request-for-quotation:view` (`canOpenRfq`), "Open
+  Requisition" the requisition list's `view`.
+- **Editing the header** (`EditPurchaseOrderModal`, a draft or rejected order): terms, delivery, contact, currency and
+  rate, default VAT / AIT, advance recovery, adjustments. Two switches apply the new default VAT / AIT to the lines
+  already on the order (one request per line, `updateLineRates`; a failure is named in the toast, the header is already
+  saved). **Lines** are added (one), included from the requisition (many, `bulk-create`), edited and deleted while the
+  order is editable.
+- **Including requisition lines** defaults each quantity to what is *left* (requisition quantity less what other orders
+  took). The web defaults to the full quantity, which over-orders a requisition that is part way through; the user can
+  still raise it.
+- **Terms and conditions are HTML** on the server, shown and edited as such with the app's own rich text kit
+  (`lib/widgets/rich_text/`, no package: the app uses `material_ui`, which third-party editors do not build against):
+  `RichDocument` (reads and writes the Quill-style HTML - paragraphs, two heading levels, quotes, bullet / numbered
+  lists, bold / italic / underline / strike, links; anything else is kept as its text), `RichTextController` (a
+  `TextEditingController` that keeps the formats per character; `htmlForSaving` returns the **original HTML untouched**
+  until the text is edited), `RichTextEditor` (toolbar + field, `label` / `isRequired` / `errorText`) and `RichTextView`
+  (read-only). Reuse these for any HTML field (the Terms & Conditions feature, remarks...). `poTerms*` in the model are
+  the old plain-text helpers, kept for their tests.
+- **Assign Supplier** (`needsSupplier`: an order with no supplier that is not employee-paid) picks a supplier from the
+  paged `suppliers` and posts `{supplier}`; it shows on `update`. **Submit / Resubmit / Cancel** are the status
+  transitions, each confirmed; the server's `can_submit` / `can_resubmit` / `can_cancel` decide, with the permission.
+  **Raise RFQ** opens the shared `showRaiseRfq` with the order fixed (`purchaseOrderId` / `purchaseOrderNo`: the mode picker
+  hidden, the terms picker loaded at once) and opens the new RFQ.
+- **Approving and rejecting is the signatories'** (`SignatoryDetailsSection.erp`, `SignatoryTaskType.purchaseorder`, the
+  content-type model name `purchaseorder`); a decision refetches the details.
+- **Not built:** the `violations[]` list a refused submit can answer (the web ignores it too; the app shows the
+  message), and adding / changing / deleting a shop bill of an existing order (the web has no UI for it either).
+- Shared kit changes: `ErpApiRepository.fetchUtilsPage(searchParam:)` and `erpPicker(searchParam:)`;
+  `ErpFeatureProvider.save(done:)` is optional; `PermissionFeature.purchaseOrder`; `ComparisonOrdersModal.onOpen`.
+
+##### Waiting on fixes (review the ERP and web commits, then sync)
+
+Checked 2026-12-22 against the production API (`03eef56e`).
+
+- **The raised-requisition filter** (`raised_for_po` on the list) compares against `raise_no`, while the picker hands
+  out the primary key, so choosing a raise filters to nothing. The app sends what the web sends.
+- **Supplier is required on create in every mode but employee-paid**, even where the RFQ or the statement already names
+  one; the web's form looks as though it were optional in *From Requisition*.
+- **A line's server permission** is checked against a different feature from the order's own `update`, so a user who may
+  edit the order can still be refused on a line. The app shows the toast the server sends.
+- **Submitting needs a signatory engine** for the company, and so does assigning a supplier; with none the server
+  answers 500.
+- **`violations[]`** on a refused submit is never shown by the web; the app shows the message only.
+- **Excluded lines** on the web start at the quantity *already ordered* where the app starts at the quantity *left*
+  (see above): if the web is meant to be the rule, the default is `PoSourceLine.suggestedQuantity`.
+
+- Tests: `test/widgets/purchase_order_test.dart` with `test/helpers/purchase_order_fixtures.dart`
+  (`FakePurchaseOrderApi`), `test/repositories/procurement/purchase_order_repository_test.dart`,
+  `test/models/purchase_order_models_test.dart` (the money, the adjustments, the terms),
+  `test/models/purchase_order_analytics_models_test.dart` (budget, price history, accounting, stock, settlement, shop
+  bills, cost allocation, inter-company), `test/widgets/rich_text_test.dart`,
+  `test/widgets/erp_tabbed_form_sheet_test.dart`,
+  `test/providers/world/purchase_order_providers_test.dart` (the exports are left to the widget tests: the real
+  `DownloadManager` would download), `integration_test/flows/purchase_order_flow.dart`, and the shared lists as
   above. Not exercised against a live backend.
 
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)

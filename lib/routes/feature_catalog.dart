@@ -87,6 +87,7 @@ import '../screens/procurementManagement/raised_requisition_screen.dart';
 import '../screens/procurementManagement/rfq_screen.dart';
 import '../screens/procurementManagement/supplier_quotation_screen.dart';
 import '../screens/procurementManagement/comparative_statement_screen.dart';
+import '../screens/procurementManagement/purchase_order_screen.dart';
 import '../screens/requisitionManagement/approved_requisition_list_screen.dart';
 import '../screens/requisitionManagement/daily_site_requisition_screen.dart';
 import '../screens/requisitionManagement/requisition_list_screen.dart';
@@ -989,6 +990,12 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
           AppRoutes.comparativeStatementDetails,
           stringId: true,
         ),
+      ),
+      FeatureSpec(
+        'purchase-order',
+        'Purchase Order',
+        screen: (context) => const PurchaseOrderScreen(),
+        record: RecordLink(AppRoutes.purchaseOrderDetails, stringId: true),
       ),
     ],
   ),

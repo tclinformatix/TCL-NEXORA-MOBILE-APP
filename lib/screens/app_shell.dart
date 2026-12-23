@@ -92,7 +92,7 @@ class _DrawerBackdrop extends StatelessWidget {
       child: child,
     ),
     _ => BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+      filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
       child: child,
     ),
   };

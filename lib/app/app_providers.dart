@@ -274,6 +274,7 @@ import '../repositories/procurementManagementRepositories/raised_requisition_rep
 import '../repositories/procurementManagementRepositories/rfq_repository.dart';
 import '../repositories/procurementManagementRepositories/supplier_quotation_repository.dart';
 import '../repositories/procurementManagementRepositories/comparative_statement_repository.dart';
+import '../repositories/procurementManagementRepositories/purchase_order_repository.dart';
 import '../repositories/assetManagementRepositories/asset_return_repository.dart';
 import '../repositories/assetManagementRepositories/asset_request_repository.dart';
 import '../providers/pageFinderProviders/page_finder_provider.dart';
@@ -836,6 +837,10 @@ List<SingleChildWidget> appProviders({
     create: (context) => ComparativeStatementRepository(
       apiService: context.read<ApiService>(),
     ),
+  ),
+  Provider(
+    create: (context) =>
+        PurchaseOrderRepository(apiService: context.read<ApiService>()),
   ),
   Provider(
     create: (context) =>

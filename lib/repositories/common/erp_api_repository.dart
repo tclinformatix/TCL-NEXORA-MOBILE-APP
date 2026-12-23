@@ -143,6 +143,10 @@ abstract class ErpApiRepository {
     required T Function(Map<String, dynamic>) parse,
     required String Function(T) searchText,
     String? search,
+
+    /// The query parameter the server searches [key] by, when it is not
+    /// `<key>_search` (the items are searched by `item_search`).
+    String? searchParam,
     Map<String, dynamic>? pageParams,
     Map<String, dynamic> params = const {},
   }) async {
@@ -150,7 +154,7 @@ abstract class ErpApiRepository {
       'company_id': companyId,
       ...params,
       key: 'true',
-      '${key}_search': ?search,
+      searchParam ?? '${key}_search': ?search,
       ...?pageParams,
     });
     final page = requisitionUtilsPage(decoded[key], parse);

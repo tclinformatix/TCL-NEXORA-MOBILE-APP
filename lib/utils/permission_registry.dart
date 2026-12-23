@@ -211,6 +211,7 @@ class PermissionFeature {
   static const requestForQuotation = "request-for-quotation";
   static const supplierQuotation = "supplier-quotation";
   static const comparativeStatement = "comparative-statement";
+  static const purchaseOrder = "purchase-order";
 }
 
 class PermissionAction {

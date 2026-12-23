@@ -18,6 +18,7 @@ import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/sections/signatory_details_section.dart';
 import 'modals/comparative_statement_modals.dart';
+import 'purchase_order_screen.dart';
 import 'utils/comparative_statement_widgets.dart';
 
 /// One comparative statement: its overview, the prices side by side with who
@@ -194,8 +195,15 @@ class _DetailsPageState extends State<_DetailsPage> {
         arguments: record.requisitionId,
       );
 
-  Future<void> _showOrders(ComparisonRecord record) =>
-      showErpSheet<void>(context, ComparisonOrdersModal(orders: record.orders));
+  Future<void> _showOrders(ComparisonRecord record) => showErpSheet<void>(
+    context,
+    ComparisonOrdersModal(
+      orders: record.orders,
+      onOpen: _provider.canOpenPurchaseOrder
+          ? (id) => openPurchaseOrder(id, companyId: _provider.companyId)
+          : null,
+    ),
+  );
 
   // ── Build ─────────────────────────────────────────────────────────────────
 

@@ -55,6 +55,10 @@ class ComparativeStatementDetailsProvider extends ErpFeatureProvider
       PermissionFeature.requisitionList,
       PermissionAction.view,
     ),
+    PermissionCheckRequest(
+      PermissionFeature.purchaseOrder,
+      PermissionAction.view,
+    ),
   ];
 
   bool _may(String action) =>
@@ -80,6 +84,9 @@ class ComparativeStatementDetailsProvider extends ErpFeatureProvider
 
   bool get canCancel =>
       _may(PermissionAction.cancel) && (record?.isCancellable ?? false);
+
+  bool get canOpenPurchaseOrder =>
+      can(PermissionFeature.purchaseOrder, PermissionAction.view);
 
   bool get canOpenRfq =>
       can(PermissionFeature.requestForQuotation, PermissionAction.view) &&

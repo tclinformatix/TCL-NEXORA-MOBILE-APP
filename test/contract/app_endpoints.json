@@ -161,6 +161,11 @@
  },
  {
   "method": "DELETE",
+  "path": "/api/procurement/purchase-order/line-items/pol-1/delete/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
   "path": "/api/procurement/purchase-order/raised-for-po/5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11/delete/",
   "backend": "erp"
  },
@@ -1236,6 +1241,66 @@
  },
  {
   "method": "GET",
+  "path": "/api/procurement/purchase-order/line-items/get-po-line-item-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/line-items/pol-1/get-po-line-item-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/fetch/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/get-po-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/accounting-summary/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/budget-comparison/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/employee-settlement/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/get-po-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/material-issues/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/status-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/stock-transfers/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
   "path": "/api/procurement/purchase-order/raised-for-po/fetch/",
   "backend": "erp"
  },
@@ -1337,6 +1402,16 @@
  {
   "method": "GET",
   "path": "/api/procurement/utils/comparision-cs/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/utils/item/price-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/utils/po/utils/",
   "backend": "erp"
  },
  {
@@ -3171,6 +3246,16 @@
  },
  {
   "method": "PATCH",
+  "path": "/api/procurement/purchase-order/line-items/pol-1/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
   "path": "/api/procurement/rfq/rfq-line-items/1e9c4b7a-52d8-4f36-b1a9-7c0d3e8f2a64/update/",
   "backend": "erp"
  },
@@ -3913,6 +3998,36 @@
   "method": "POST",
   "path": "/api/mess-fooding/mess-fooding/create/",
   "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/purchase-order/line-items/bulk-create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/purchase-order/line-items/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/purchase-order/purchase-orders/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/assign-supplier/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/cancel/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/submit/",
+  "backend": "erp"
  },
  {
   "method": "POST",
@@ -4718,6 +4833,11 @@
   "method": "POST",
   "path": "/api/service_permission/user-role/bulk-assign/",
   "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/vendor-management/vendors/quick-create-local-shop/",
+  "backend": "erp"
  },
  {
   "method": "PUT",
