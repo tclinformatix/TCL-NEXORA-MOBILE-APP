@@ -4,6 +4,7 @@ import 'package:nexora/utils/string_transformations.dart';
 import 'package:nexora/widgets/general/kpi_grid.dart';
 
 import '../../models/reports/report_models.dart';
+import '../../theme/app_status_colors.dart';
 import '../../theme/app_theme.dart';
 import '../cards/outlined_cards.dart';
 import '../cards/sections.dart';
@@ -51,7 +52,7 @@ class _ReportSectionWidget extends StatelessWidget {
         icon: Icons.help_outline_rounded,
         title: section.header.isEmpty ? 'Unsupported section' : section.header,
         message: 'Unsupported report section type: ${section.kind}',
-        color: Colors.teal,
+        color: AppStatusColors.base(StatusTone.info),
         isExpanded: true,
       ),
     };
@@ -140,7 +141,7 @@ class _ReportSectionWidget extends StatelessWidget {
             SectionCard(
               title: section.chart!.title,
               icon: _chartIcon(section.chart!.kind),
-              backgroundColor: Colors.blueGrey.withAlpha(40),
+              backgroundColor: context.statusColors.fill(StatusTone.neutral),
               child: _chart(context, section.chart!),
             ),
             const SizedBox(height: 16),
@@ -176,7 +177,7 @@ class _ReportSectionWidget extends StatelessWidget {
       icon: Icons.info_outline_rounded,
       title: section.header.isEmpty ? 'Note' : section.header,
       message: section.text,
-      color: Colors.teal,
+      color: AppStatusColors.base(StatusTone.info),
       isExpanded: true,
     );
   }
@@ -185,16 +186,7 @@ class _ReportSectionWidget extends StatelessWidget {
     final chartRows = section.rows
         .where((row) => row['__kind__'] == null)
         .toList(growable: false);
-    final palette = <Color>[
-      Colors.blue,
-      Colors.green,
-      Colors.orange,
-      Colors.purple,
-      Colors.teal,
-      Colors.red,
-      Colors.indigo,
-      Colors.amber,
-    ];
+    final palette = context.statusColors.series;
     final data = List<ChartDataPoint>.generate(
       chartRows.length,
       (index) => ChartDataPoint(
@@ -233,10 +225,10 @@ class _ReportSectionWidget extends StatelessWidget {
 }
 
 Color _metricColor(String? value) => switch (value?.toLowerCase()) {
-  'success' || 'green' => Colors.green,
-  'warning' || 'orange' => Colors.orange,
-  'danger' || 'error' || 'red' => AppTheme.dangerColor,
-  'info' || 'teal' => Colors.teal,
+  'success' || 'green' => AppStatusColors.base(StatusTone.success),
+  'warning' || 'orange' => AppStatusColors.base(StatusTone.warning),
+  'danger' || 'error' || 'red' => AppStatusColors.base(StatusTone.danger),
+  'info' || 'teal' => AppStatusColors.base(StatusTone.info),
   'secondary' || 'purple' => AppTheme.secondaryColor,
   _ => AppTheme.primaryColor,
 };

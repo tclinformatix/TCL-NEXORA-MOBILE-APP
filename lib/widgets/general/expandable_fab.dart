@@ -152,7 +152,7 @@ class _ExpandableFabState extends State<ExpandableFab> with SingleTickerProvider
           child: Material(
             shape: const CircleBorder(),
             clipBehavior: Clip.antiAlias,
-            color: Colors.grey,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             elevation: 4,
             child: InkWell(
               onTap: _toggle,

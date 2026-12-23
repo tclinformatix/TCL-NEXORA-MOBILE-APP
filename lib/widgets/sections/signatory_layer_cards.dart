@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/signatory_details_model.dart';
-import '../../theme/app_theme.dart';
+import '../../theme/app_status_colors.dart';
 import '../general/chips.dart';
 import '../general/text_item_display_widgets.dart';
 
@@ -34,20 +34,14 @@ enum SignatoryAction {
   bool get commentRequired => !approving;
 }
 
-Color signatoryStatusColor(String? status) {
-  switch (status?.toLowerCase()) {
-    case 'approved':
-      return Colors.green;
-    case 'rejected':
-      return AppTheme.dangerColor;
-    case 'pending':
-      return Colors.orange;
+StatusTone signatoryStatusTone(String? status) {
+  return switch (status?.toLowerCase()) {
+    'approved' => StatusTone.success,
+    'rejected' => StatusTone.danger,
+    'pending' => StatusTone.warning,
     // Passed over because the request was decided without this approver.
-    case 'bypassed':
-      return Colors.blueGrey;
-    default:
-      return Colors.grey;
-  }
+    _ => StatusTone.neutral,
+  };
 }
 
 IconData signatoryStatusIcon(String? status) {
@@ -74,7 +68,7 @@ class SignatoryStatusChip extends StatelessWidget {
     return SolidColorChip(
       label: status,
       fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
-      color: signatoryStatusColor(status),
+      color: context.statusColors.solid(signatoryStatusTone(status)),
     );
   }
 }
@@ -137,7 +131,7 @@ class SignatoryLayerCards extends StatelessWidget {
 
     return Card(
       color: Theme.of(context).brightness == Brightness.dark ? Color.alphaBlend(
-        Colors.blueGrey.withAlpha(30),
+        context.statusColors.fill(StatusTone.neutral),
         Theme.of(context).bottomSheetTheme.modalBackgroundColor!
       ) : null,
       margin: const EdgeInsets.only(bottom: 12),
@@ -153,7 +147,7 @@ class SignatoryLayerCards extends StatelessWidget {
                   topRight: Radius.circular(12),
                 ),
               ),
-              color: signatoryStatusColor(layerStatus).withAlpha(40),
+              color: context.statusColors.fill(signatoryStatusTone(layerStatus)),
             ),
             child: Row(
               children: [
@@ -187,7 +181,7 @@ class SignatoryLayerCards extends StatelessWidget {
   Widget _entryTile(BuildContext context, SignatoryDetailModel entry) {
     final approver = entry.sequenceApproverInformation;
     final entryStatus = approver.layerStatus;
-    final color = signatoryStatusColor(entryStatus);
+    final color = context.statusColors.text(signatoryStatusTone(entryStatus));
     final decide = onAction;
     final actions = <SignatoryAction>[
       if (decide != null) ...[
@@ -233,7 +227,7 @@ class SignatoryLayerCards extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: Colors.blueGrey.withAlpha(30),
+                color: context.statusColors.fill(StatusTone.neutral),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: IconLeadingRow(
@@ -271,9 +265,9 @@ class SignatoryLayerCards extends StatelessWidget {
       child: ElevatedButton(
         onPressed: busy ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: action.approving
-              ? Colors.green
-              : AppTheme.dangerColor,
+          backgroundColor: context.statusColors.solid(
+            action.approving ? StatusTone.success : StatusTone.danger,
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           shape: RoundedSuperellipseBorder(
             borderRadius: BorderRadius.circular(8),

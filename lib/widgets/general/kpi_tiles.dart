@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/app_status_colors.dart';
+
 class TotalsHeaderKpiTiles extends StatelessWidget {
   final String label;
   final String value;
@@ -10,7 +12,6 @@ class TotalsHeaderKpiTiles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: ShapeDecoration(
@@ -45,7 +46,7 @@ class TotalsHeaderKpiTiles extends StatelessWidget {
             value,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               fontWeight: FontWeight.bold,
-              color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+              color: context.statusColors.text(StatusTone.neutral),
             ),
           ),
         ],

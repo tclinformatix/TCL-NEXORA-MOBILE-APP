@@ -1,19 +1,24 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/app_status_colors.dart';
+
 class InfoCard extends StatelessWidget {
   final String info;
-  final MaterialColor? color;
+  /// Any hue; it is made readable on the current theme. Defaults to info.
+  final Color? color;
   final double? fontSize;
   const InfoCard({super.key, required this.info, this.color, this.fontSize});
 
   @override
   Widget build(BuildContext context) {
-    final mainColor = color ?? Colors.teal;
-    final resolvedColor = Theme.of(context).brightness == Brightness.dark ? mainColor.shade300 : mainColor.shade800;
+    final palette = context.statusColors;
+    final resolvedColor = color == null
+        ? palette.text(StatusTone.info)
+        : palette.readable(color!);
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: ShapeDecoration(
-        color: mainColor.withAlpha(40),
+        color: palette.tint(resolvedColor),
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(8),
         ),

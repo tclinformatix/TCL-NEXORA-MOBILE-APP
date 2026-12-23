@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:nexora/utils/color_utils.dart';
-
+import '../../theme/app_status_colors.dart';
 import '../../theme/app_theme.dart';
 
 class SolidColorChip extends StatelessWidget {
@@ -19,7 +18,8 @@ class SolidColorChip extends StatelessWidget {
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(8),
         ),
-        color: color,
+        // Darkened where white text would not read on it.
+        color: context.statusColors.solidBackground(color),
       ),
       child: Text(
         label,
@@ -56,16 +56,18 @@ class GenericChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.statusColors;
+    final ink = palette.readable(color);
     return Container(
       padding: padding ?? const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: ShapeDecoration(
         shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
-        color: color.withAlpha(40),
+        color: palette.tint(ink),
       ),
       child: Text(
         label,
         style: (labelStyle ?? Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: color,
+          color: ink,
           fontWeight: FontWeight.bold,
         ))?.copyWith(
           fontSize: fontSize,
@@ -88,11 +90,13 @@ class GenericChipWithAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.statusColors;
+    final ink = palette.readable(color);
     return Container(
       padding: padding ?? const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        color: color.withAlpha(40),
+        color: palette.tint(ink),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -102,7 +106,7 @@ class GenericChipWithAction extends StatelessWidget {
             child: Text(
               label,
               style: (labelStyle ?? Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: color,
+                color: ink,
                 fontWeight: FontWeight.bold,
               ))?.copyWith(
                 fontSize: fontSize,
@@ -112,7 +116,7 @@ class GenericChipWithAction extends StatelessWidget {
           ),
 
           Material(
-            color: color,
+            color: palette.solidBackground(color),
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
@@ -147,17 +151,16 @@ class OutlinedChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resolvedColor = Theme.of(context).brightness == Brightness.dark
-        ? color.toMaterialColor.shade500
-        : color.toMaterialColor.shade800;
+    final palette = context.statusColors;
+    final resolvedColor = palette.readable(color);
     return Container(
       padding: padding ?? const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
       decoration: ShapeDecoration(
         shape: RoundedSuperellipseBorder(
-          side: BorderSide(color: resolvedColor.withAlpha(100)),
+          side: BorderSide(color: resolvedColor.withAlpha(palette.isDark ? 120 : 100)),
           borderRadius: BorderRadius.circular(borderRadius ?? 8)
         ),
-        color: resolvedColor.withAlpha(20),
+        color: palette.tint(resolvedColor),
       ),
       child: Text(
         label,
@@ -215,6 +218,10 @@ class DualLabelChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool hasLabel1 = label1 != null || label1Widget != null;
     final bool hasLabel2 = label2 != null || label2Widget != null;
+    // White text sits on both halves, so each is darkened until it reads.
+    final palette = context.statusColors;
+    final background1 = palette.solidBackground(color ?? label1color ?? AppStatusColors.base(StatusTone.neutral));
+    final background2 = palette.solidBackground(color ?? label2color ?? AppStatusColors.base(StatusTone.neutral));
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -222,7 +229,7 @@ class DualLabelChip extends StatelessWidget {
         if (hasLabel1)...[
           Container(
             decoration: BoxDecoration(
-              color: color ?? label1color ?? Colors.grey.withAlpha(127),
+              color: background1,
               borderRadius: BorderRadius.only(
                 topLeft: borderRadius?.topLeft ?? const Radius.circular(5),
                 bottomLeft: borderRadius?.bottomLeft ?? const Radius.circular(5),
@@ -245,9 +252,9 @@ class DualLabelChip extends StatelessWidget {
         if (hasLabel2)...[
           Container(
             decoration: BoxDecoration(
-              color: color ?? label2color ?? Colors.grey.withAlpha(127),
+              color: background2,
               border: dividerColor != null || dividerThickness != null
-                  ? BoxBorder.fromLTRB(left: BorderSide(color: dividerColor ?? Colors.grey, width: dividerThickness ?? 1))
+                  ? BoxBorder.fromLTRB(left: BorderSide(color: dividerColor ?? palette.text(StatusTone.neutral), width: dividerThickness ?? 1))
                   : null,
               borderRadius: BorderRadius.only(
                 topRight: borderRadius?.topRight ?? const Radius.circular(5),

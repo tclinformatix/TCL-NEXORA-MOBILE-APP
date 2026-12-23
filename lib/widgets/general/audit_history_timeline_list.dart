@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/audit_history_models.dart';
-import '../../theme/app_theme.dart';
+import '../../theme/app_status_colors.dart';
 import 'action_log_widgets.dart';
 import 'text_item_display_widgets.dart';
 import 'timeline_entry.dart';
@@ -138,7 +138,7 @@ class _AuditHistoryChangesTableState extends State<AuditHistoryChangesTable> {
             shape: RoundedSuperellipseBorder(
               borderRadius: BorderRadius.circular(8),
             ),
-            color: Colors.blue.withAlpha(30)
+            color: context.statusColors.fill(StatusTone.info)
           ),
           child: Text(
             formattedValue,
@@ -184,7 +184,9 @@ class _AuditHistoryChangesTableState extends State<AuditHistoryChangesTable> {
             label: 'Old Value',
             unformattedValue: oldValue,
             labelStyle: labelStyle!,
-            valueStyle: valueStyle!.copyWith(color: AppTheme.dangerColor),
+            valueStyle: valueStyle!.copyWith(
+              color: context.statusColors.text(StatusTone.danger),
+            ),
           ),
           const SizedBox(width: 10),
           _valueDisplay(
@@ -192,9 +194,7 @@ class _AuditHistoryChangesTableState extends State<AuditHistoryChangesTable> {
             unformattedValue: newValue,
             labelStyle: labelStyle,
             valueStyle: valueStyle.copyWith(
-              color: theme.brightness == Brightness.dark
-                  ? Colors.green
-                  : Colors.green.shade700
+              color: context.statusColors.text(StatusTone.success),
             ),
           ),
         ],
@@ -210,7 +210,7 @@ class _AuditHistoryChangesTableState extends State<AuditHistoryChangesTable> {
       margin: const EdgeInsets.only(top: 4),
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: ShapeDecoration(
-        color: Colors.grey.withAlpha(Theme.of(context).brightness == Brightness.dark ? 30 : 60),
+        color: context.statusColors.fill(StatusTone.neutral),
         shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       ),
       child: changes.isEmpty
@@ -237,13 +237,14 @@ class _AuditHistoryTimelineTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = resolveActionColor(item.actionType);
+    final palette = context.statusColors;
+    final accent = palette.text(resolveActionTone(item.actionType));
     final textTheme = Theme.of(context).textTheme;
     return TimelineEntry(
       nodeSize: 18,
       connectorThickness: 2,
       isLastEntry: isLast,
-      color: Colors.blueGrey,
+      color: palette.text(StatusTone.neutral),
       expandedColor: accent,
       backgroundColor: Theme.of(context).bottomSheetTheme.modalBackgroundColor,
       title: Wrap(

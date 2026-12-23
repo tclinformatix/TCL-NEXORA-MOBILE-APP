@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:nexora/utils/color_utils.dart';
 
+import 'app_status_colors.dart';
+
 /// Contains the set of properties that define the app theme.
 class AppTheme {
   // Private constructor to prevent instantiation
@@ -562,6 +564,7 @@ class AppTheme {
     useMaterial3: true,
     brightness: Brightness.light,
     colorSchemeSeed: primaryColor,
+    extensions: const [AppStatusColors.light],
 
     appBarTheme: defaultAppBarTheme,
     textTheme: defaultTextTheme,
@@ -617,6 +620,7 @@ class AppTheme {
     useMaterial3: true,
     brightness: Brightness.dark,
     colorSchemeSeed: primaryColor,
+    extensions: const [AppStatusColors.dark],
 
     appBarTheme: defaultAppBarTheme.copyWith(
       backgroundColor: primaryBackgroundColorDark,

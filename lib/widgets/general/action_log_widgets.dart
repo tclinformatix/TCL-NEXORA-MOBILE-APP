@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:nexora/theme/app_theme.dart';
+import 'package:nexora/theme/app_status_colors.dart';
 import 'package:nexora/utils/string_transformations.dart';
-
-import '../../utils/color_utils.dart';
 
 enum ActionType {
   create,
@@ -27,13 +25,12 @@ ActionType resolveActionType(String action) {
   };
 }
 
-Color resolveActionColor(ActionType type) {
+StatusTone resolveActionTone(ActionType type) {
   return switch (type) {
-    ActionType.create => Colors.green,
-    ActionType.read => Colors.blue,
-    ActionType.update => Colors.orange,
-    ActionType.delete => AppTheme.dangerColor,
-    _ => Colors.blue,
+    ActionType.create => StatusTone.success,
+    ActionType.update => StatusTone.warning,
+    ActionType.delete => StatusTone.danger,
+    ActionType.read || ActionType.action => StatusTone.info,
   };
 }
 
@@ -51,9 +48,10 @@ class ActionBadge extends StatelessWidget {
       ActionType.delete => Icons.delete_rounded,
       _ => Icons.info_outline_rounded,
     };
-    final color = resolveActionColor(type).toMaterialColor;
-    final backgroundColor = color.withAlpha(40);
-    final foregroundColor = Theme.of(context).brightness == Brightness.dark ? color.shade400 : color.shade800;
+    final palette = context.statusColors;
+    final tone = resolveActionTone(type);
+    final backgroundColor = palette.fill(tone);
+    final foregroundColor = palette.text(tone);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: ShapeDecoration(

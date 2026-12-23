@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/app_status_colors.dart';
+
 import '../../providers/common/paged_list.dart';
 
 /// Reads the next page of [list] as the user nears the end of the scroll view
@@ -111,7 +113,9 @@ class PagedListFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = Theme.of(
       context,
-    ).textTheme.labelMedium?.copyWith(color: Colors.grey);
+    ).textTheme.labelMedium?.copyWith(
+      color: context.statusColors.text(StatusTone.neutral),
+    );
     final error = list.moreError;
     final loaded = loadedCount ?? list.items.length;
     return SliverToBoxAdapter(

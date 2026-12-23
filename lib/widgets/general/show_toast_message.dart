@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:toastification/toastification.dart';
 
+import '../../theme/app_status_colors.dart';
 import '../../utils/custom_debug_print.dart';
 
 /// An enum for the different types of toast messages,
@@ -33,19 +34,15 @@ class CustomToast {
 
   /// Returns a [Color] based on the [ToastType].
   /// To be used by the [Fluttertoast.showToast] method.
-  static _getToastColor(ToastType? type) {
-    switch (type) {
-      case ToastType.success:
-        return Colors.green;
-      case ToastType.error:
-        return Colors.red;
-      case ToastType.warning:
-        return Colors.orange;
-      case ToastType.info:
-        return Colors.blue;
-      default:
-        return Colors.blue;
-    }
+  static Color _getToastColor(ToastType? type) {
+    // The platform draws white text on it, whatever the app theme is.
+    final tone = switch (type) {
+      ToastType.success => StatusTone.success,
+      ToastType.error => StatusTone.danger,
+      ToastType.warning => StatusTone.warning,
+      ToastType.info || null => StatusTone.info,
+    };
+    return AppStatusColors.light.solid(tone);
   }
 
   /// Returns a [ToastificationType] based on the [ToastType].

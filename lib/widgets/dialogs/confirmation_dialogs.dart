@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../theme/app_theme.dart';
+import '../../theme/app_status_colors.dart';
 import '../../theme/breakpoints.dart';
 
 class DeleteDialog extends StatelessWidget {
@@ -29,13 +29,15 @@ class DeleteDialog extends StatelessWidget {
       ),
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       icon: const Icon(Icons.warning_amber_rounded, size: 48),
-      iconColor: AppTheme.dangerColor,
+      iconColor: context.statusColors.text(StatusTone.danger),
       titlePadding: const EdgeInsets.all(16),
       contentPadding: const EdgeInsets.all(16),
       actionsPadding: const EdgeInsets.all(16),
       title: Text(
         title,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppTheme.dangerColor),
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+          color: context.statusColors.text(StatusTone.danger),
+        ),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -78,7 +80,10 @@ class DeleteDialog extends StatelessWidget {
         ),
         ElevatedButton.icon(
           onPressed: onDelete,
-          style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerColor, foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: context.statusColors.solid(StatusTone.danger),
+            foregroundColor: Colors.white,
+          ),
           icon: const Icon(Icons.delete_rounded),
           label: const Text('Delete'),
         ),
@@ -89,7 +94,9 @@ class DeleteDialog extends StatelessWidget {
 
 class ActionConfirmationDialog extends StatelessWidget {
   final IconData? icon;
-  final Color primaryColor;
+  /// The dialog's accent: made readable for the icon and title, and darkened
+  /// for the confirm button's white text. Defaults to neutral.
+  final Color? primaryColor;
   final String title;
   final String? subtitle;
   final Widget? content;
@@ -104,7 +111,7 @@ class ActionConfirmationDialog extends StatelessWidget {
   const ActionConfirmationDialog({
     super.key,
     this.icon,
-    this.primaryColor = Colors.grey,
+    this.primaryColor,
     required this.title,
     this.subtitle,
     this.content,
@@ -119,6 +126,9 @@ class ActionConfirmationDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.statusColors;
+    final accent = primaryColor ?? AppStatusColors.base(StatusTone.neutral);
+    final ink = palette.readable(accent);
     return AlertDialog(
       constraints: dialogConstraints(
         MediaQuery.sizeOf(context).width,
@@ -128,13 +138,13 @@ class ActionConfirmationDialog extends StatelessWidget {
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       // icon: const Icon(Icons.check_circle_outline_rounded, size: 48),
       icon: icon != null ? Icon(icon, size: 48) : null,
-      iconColor: primaryColor,
+      iconColor: ink,
       titlePadding: const EdgeInsets.symmetric(horizontal: 16),
       contentPadding: const EdgeInsets.all(16),
       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       title: Text(
         title,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(color: primaryColor),
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(color: ink),
       ),
       content: Form(
         key: formKey,
@@ -185,7 +195,10 @@ class ActionConfirmationDialog extends StatelessWidget {
             if (formKey != null && !formKey!.currentState!.validate()) return;
             onConfirm?.call();
           },
-          style: ElevatedButton.styleFrom(backgroundColor: primaryColor, foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: palette.solidBackground(accent),
+            foregroundColor: Colors.white,
+          ),
           icon: Icon(confirmIcon),
           label: Text(confirmLabel),
         ),

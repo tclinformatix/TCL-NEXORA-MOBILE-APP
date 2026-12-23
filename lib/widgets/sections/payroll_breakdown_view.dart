@@ -2,7 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/payroll_breakdown_models.dart';
-import '../../theme/app_theme.dart';
+import '../../theme/app_status_colors.dart';
 import '../general/chips.dart';
 import '../../utils/date_formats.dart';
 
@@ -11,9 +11,13 @@ final _amountFormat = NumberFormat('#,##0.00');
 /// "৳150,000.00"
 String formatPayrollAmount(double amount) => '৳${_amountFormat.format(amount)}';
 
-const _earningsColor = Color(0xFF22C55E);
-const _deductionsColor = AppTheme.dangerColor;
-const _carryColor = Color(0xFFF5B301);
+// Readable on the current theme's surfaces (see AppStatusColors).
+Color _earningsColor(BuildContext context) =>
+    context.statusColors.text(StatusTone.success);
+Color _deductionsColor(BuildContext context) =>
+    context.statusColors.text(StatusTone.danger);
+Color _carryColor(BuildContext context) =>
+    context.statusColors.text(StatusTone.warning);
 
 /// Below this width the Earnings and Deductions ledgers stack instead of sitting
 /// side by side.
@@ -237,7 +241,7 @@ class _LedgerCard extends StatelessWidget {
       pinFooter: pinFooter,
       title: 'Earnings & Additions',
       headTitle: 'Earning Head',
-      color: _earningsColor,
+      color: _earningsColor(context),
       headerTotal: breakdown.grossPay,
       rows: _earningRows,
       footerLabel: 'Total Gross Pay',
@@ -248,7 +252,7 @@ class _LedgerCard extends StatelessWidget {
       pinFooter: pinFooter,
       title: 'Deductions & Recoveries',
       headTitle: 'Deduction Head',
-      color: _deductionsColor,
+      color: _deductionsColor(context),
       headerTotal: breakdown.totalDeductions,
       rows: _deductionRows,
       footerLabel: 'Total Deductions',
@@ -285,7 +289,10 @@ class _LedgerCard extends StatelessWidget {
                   ],
                 ),
                 if (projected)
-                  const GenericChip(label: 'Estimate', color: Colors.blue)
+                  GenericChip(
+                    label: 'Estimate',
+                    color: AppStatusColors.base(StatusTone.info),
+                  )
                 else
                   Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
@@ -295,7 +302,9 @@ class _LedgerCard extends StatelessWidget {
                       Text('Payment Status:', style: textTheme.labelLarge),
                       SolidColorChip(
                         label: payment.isPaid ? 'Paid' : 'Unpaid',
-                        color: payment.isPaid ? Colors.green : Colors.orange,
+                        color: AppStatusColors.base(
+                          payment.isPaid ? StatusTone.success : StatusTone.warning,
+                        ),
                         fontSize: textTheme.labelLarge?.fontSize,
                       ),
                       if (payment.paymentDate != null)
@@ -303,7 +312,7 @@ class _LedgerCard extends StatelessWidget {
                           label:
                               'Disbursed: '
                               '${dateFormat('dd MMM yyyy').format(payment.paymentDate!.toLocal())}',
-                          color: Colors.blueGrey,
+                          color: AppStatusColors.base(StatusTone.neutral),
                         ),
                     ],
                   ),
@@ -399,7 +408,7 @@ class _LedgerPanel extends StatelessWidget {
           ),
         ),
         Container(
-          color: Colors.blueGrey.withAlpha(25),
+          color: context.statusColors.fill(StatusTone.neutral),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           child: Row(
             children: [
@@ -414,7 +423,7 @@ class _LedgerPanel extends StatelessWidget {
         ],
         if (pinFooter) const Spacer(),
         Container(
-          color: Colors.blueGrey.withAlpha(25),
+          color: context.statusColors.fill(StatusTone.neutral),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
@@ -470,7 +479,10 @@ class _LedgerRow extends StatelessWidget {
                       ),
                     ),
                     if (row.tag != null)
-                      GenericChip(label: row.tag!, color: Colors.blueGrey),
+                      GenericChip(
+                        label: row.tag!,
+                        color: AppStatusColors.base(StatusTone.neutral),
+                      ),
                   ],
                 ),
                 if (row.subtext != null)
@@ -485,14 +497,14 @@ class _LedgerRow extends StatelessWidget {
                 : formatPayrollAmount(row.amount),
             style: row.informational
                 ? textTheme.bodySmall?.copyWith(
-                    color: Colors.grey,
+                    color: context.statusColors.text(StatusTone.neutral),
                     fontStyle: FontStyle.italic,
                     fontFeatures: _amountStyleFeatures,
                   )
                 : _amountStyle(
                     textTheme.bodySmall,
                     color: deduction && row.amount > 0
-                        ? _deductionsColor
+                        ? _deductionsColor(context)
                         : null,
                   ),
           ),
@@ -561,7 +573,7 @@ class _SettlementStrip extends StatelessWidget {
     }
 
     return Container(
-      color: Colors.blueGrey.withAlpha(25),
+      color: context.statusColors.fill(StatusTone.neutral),
       padding: const EdgeInsets.all(16),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
@@ -577,7 +589,7 @@ class _SettlementStrip extends StatelessWidget {
               metric(
                 'Total Deductions',
                 breakdown.totalDeductions,
-                color: _deductionsColor,
+                color: _deductionsColor(context),
               ),
               if (requested != null && requested > 0)
                 metric('Requested Early Payout', requested),
@@ -592,7 +604,7 @@ class _SettlementStrip extends StatelessWidget {
                 formatPayrollAmount(breakdown.netWage),
                 style: _amountStyle(
                   textTheme.titleLarge,
-                  color: _earningsColor,
+                  color: _earningsColor(context),
                 ),
               ),
             ],
@@ -694,7 +706,10 @@ class _NumberedItemRow extends StatelessWidget {
                   ),
                 ),
                 if (tag != null)
-                  GenericChip(label: tag!, color: Colors.blueGrey),
+                  GenericChip(
+                    label: tag!,
+                    color: AppStatusColors.base(StatusTone.neutral),
+                  ),
               ],
             ),
           ),
@@ -733,7 +748,7 @@ class _ArrearsOwedCard extends StatelessWidget {
             trailing: GenericChip(
               label:
                   'Total Owed: ${formatPayrollAmount(breakdown.totalArrearsOwed)}',
-              color: _deductionsColor,
+              color: _deductionsColor(context),
             ),
           ),
           const Divider(height: 1),
@@ -747,7 +762,7 @@ class _ArrearsOwedCard extends StatelessWidget {
                     number: i + 1,
                     label: items[i].label,
                     amount: items[i].amount,
-                    amountColor: _deductionsColor,
+                    amountColor: _deductionsColor(context),
                   ),
                 ],
               ],
@@ -784,7 +799,9 @@ class _CarriedForwardCard extends StatelessWidget {
                     "month's salary.",
             trailing: GenericChip(
               label: 'Total Shortfall: ${formatPayrollAmount(total)}',
-              color: total > 0 ? _carryColor : Colors.blueGrey,
+              color: total > 0
+                  ? _carryColor(context)
+                  : AppStatusColors.base(StatusTone.neutral),
             ),
           ),
           const Divider(height: 1),
@@ -797,7 +814,7 @@ class _CarriedForwardCard extends StatelessWidget {
                       shape: RoundedSuperellipseBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      color: Colors.blueGrey.withAlpha(30),
+                      color: context.statusColors.fill(StatusTone.neutral),
                     ),
                     child: Wrap(
                       alignment: WrapAlignment.spaceBetween,
@@ -810,9 +827,9 @@ class _CarriedForwardCard extends StatelessWidget {
                           "period's earnings.",
                           style: textTheme.labelLarge,
                         ),
-                        const GenericChip(
+                        GenericChip(
                           label: '✓ No Balance Carried Forward',
-                          color: Colors.green,
+                          color: AppStatusColors.base(StatusTone.success),
                         ),
                       ],
                     ),
@@ -828,7 +845,7 @@ class _CarriedForwardCard extends StatelessWidget {
                           amount: items[i].amount != 0
                               ? items[i].amount
                               : items[i].carriedForward,
-                          amountColor: _carryColor,
+                          amountColor: _carryColor(context),
                         ),
                       ],
                     ],

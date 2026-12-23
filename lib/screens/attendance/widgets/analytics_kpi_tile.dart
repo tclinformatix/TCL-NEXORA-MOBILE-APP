@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../theme/app_status_colors.dart';
+
 /// Compact metric tile used by the attendance analytics modal and the employee
 /// period (weekly/monthly) report body.
 class AnalyticsKpiTile extends StatelessWidget {
@@ -27,6 +29,8 @@ class AnalyticsKpiTile extends StatelessWidget {
   });
 
   Widget buildMainBody(BuildContext context, double borderRadius) {
+    // [color] is the tile's hue; text and icon use its readable shade.
+    final ink = context.statusColors.readable(color);
     return ClipRRect(
       borderRadius: BorderRadius.circular(borderRadius),
       child: Container(
@@ -65,7 +69,7 @@ class AnalyticsKpiTile extends StatelessWidget {
                     color: color.withAlpha(40),
                   ),
                   padding: const EdgeInsets.all(6),
-                  child: Icon(icon, size: 17, color: color),
+                  child: Icon(icon, size: 17, color: ink),
                 ),
               ],
             ),
@@ -73,7 +77,7 @@ class AnalyticsKpiTile extends StatelessWidget {
               value,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: color,
+                color: ink,
               ),
             ),
             if (detail != null && detail!.isNotEmpty) ...[

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/theme/app_status_colors.dart';
 import 'package:nexora/theme/app_theme.dart';
 
 class OutlinedInfoCard extends StatelessWidget {
@@ -81,16 +82,18 @@ class OutlinedInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.statusColors;
+    final ink = palette.readable(color ?? AppTheme.primaryColor);
     return Container(
       width: isExpanded == true ? double.infinity : null,
       margin: getMargin(),
       padding: getPadding(),
       decoration: ShapeDecoration(
         shape: RoundedSuperellipseBorder(
-          side: BorderSide(color: (color ?? AppTheme.primaryColor).withAlpha(160)),
+          side: BorderSide(color: ink.withAlpha(160)),
           borderRadius: BorderRadius.circular(10),
         ),
-        color: (color ?? AppTheme.primaryColor).withAlpha(20),
+        color: palette.tint(ink),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,7 +101,7 @@ class OutlinedInfoCard extends StatelessWidget {
           if (icon != null)...[
             Icon(
               icon,
-              color: color ?? AppTheme.primaryColor,
+              color: ink,
               size: iconSize ?? (
                   title != null
                       ? Theme.of(context).textTheme.titleMedium?.fontSize
@@ -117,7 +120,7 @@ class OutlinedInfoCard extends StatelessWidget {
                   Text(
                     title!,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: color ?? AppTheme.primaryColor,
+                      color: ink,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -127,7 +130,7 @@ class OutlinedInfoCard extends StatelessWidget {
                   Text(
                     message!,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: color ?? AppTheme.primaryColor,
+                      color: ink,
                     ),
                   ),
                 ]
@@ -152,8 +155,8 @@ class OutlinedErrorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const borderColor = AppTheme.dangerColorActive;
-    final color = Theme.of(context).brightness == Brightness.dark ? AppTheme.dangerColor : borderColor;
+    final palette = context.statusColors;
+    final color = palette.text(StatusTone.danger);
 
     return Container(
       width: isExpanded == true ? double.infinity : null,
@@ -161,10 +164,10 @@ class OutlinedErrorCard extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: ShapeDecoration(
         shape: RoundedSuperellipseBorder(
-          side: const BorderSide(color: AppTheme.dangerColorActive),
+          side: BorderSide(color: palette.border(StatusTone.danger)),
           borderRadius: BorderRadius.circular(10),
         ),
-        color: color.withAlpha(40)
+        color: palette.fill(StatusTone.danger),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

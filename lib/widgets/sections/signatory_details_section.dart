@@ -5,7 +5,7 @@ import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_dialog.dart';
 import '../../models/signatory_details_model.dart';
-import '../../theme/app_theme.dart';
+import '../../theme/app_status_colors.dart';
 import 'signatory_history_page.dart';
 import 'signatory_layer_cards.dart';
 import 'signatory_modal_shell.dart';
@@ -178,7 +178,9 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
     // Read now: the modal and this state are gone by the time a decision lands.
     final refresh = widget.refreshData;
     final closeModal = SignatoryModalScope.closeOf(context);
-    final color = action.approving ? Colors.green : AppTheme.dangerColor;
+    final color = AppStatusColors.base(
+      action.approving ? StatusTone.success : StatusTone.danger,
+    );
 
     showAppDialog<void>(
       context: context,
