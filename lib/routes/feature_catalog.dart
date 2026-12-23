@@ -90,6 +90,7 @@ import '../screens/procurementManagement/comparative_statement_screen.dart';
 import '../screens/procurementManagement/purchase_order_screen.dart';
 import '../screens/procurementManagement/procurement_accounting_config_screen.dart';
 import '../screens/procurementManagement/terms_and_conditions_screen.dart';
+import '../screens/procurementManagement/vendor_bill_screen.dart';
 import '../screens/requisitionManagement/approved_requisition_list_screen.dart';
 import '../screens/requisitionManagement/daily_site_requisition_screen.dart';
 import '../screens/requisitionManagement/requisition_list_screen.dart';
@@ -1012,6 +1013,12 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
         'procurement-accounting-config',
         'Procurement Accounting Config',
         screen: (context) => const ProcurementAccountingConfigScreen(),
+      ),
+      FeatureSpec(
+        'vendor-bill',
+        'Vendor Bill',
+        screen: (context) => const VendorBillScreen(),
+        record: RecordLink(AppRoutes.vendorBillDetails, stringId: true),
       ),
     ],
   ),

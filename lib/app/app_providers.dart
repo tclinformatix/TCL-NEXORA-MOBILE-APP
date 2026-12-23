@@ -277,6 +277,7 @@ import '../repositories/procurementManagementRepositories/comparative_statement_
 import '../repositories/procurementManagementRepositories/purchase_order_repository.dart';
 import '../repositories/procurementManagementRepositories/procurement_accounting_config_repository.dart';
 import '../repositories/procurementManagementRepositories/terms_and_conditions_repository.dart';
+import '../repositories/procurementManagementRepositories/vendor_bill_repository.dart';
 import '../repositories/assetManagementRepositories/asset_return_repository.dart';
 import '../repositories/assetManagementRepositories/asset_request_repository.dart';
 import '../providers/pageFinderProviders/page_finder_provider.dart';
@@ -852,6 +853,10 @@ List<SingleChildWidget> appProviders({
     create: (context) => ProcurementAccountingConfigRepository(
       apiService: context.read<ApiService>(),
     ),
+  ),
+  Provider(
+    create: (context) =>
+        VendorBillRepository(apiService: context.read<ApiService>()),
   ),
   Provider(
     create: (context) =>

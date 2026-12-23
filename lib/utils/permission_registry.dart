@@ -214,6 +214,7 @@ class PermissionFeature {
   static const purchaseOrder = "purchase-order";
   static const termsAndConditions = "terms-and-conditions";
   static const procurementAccountingConfig = "procurement-accounting-config";
+  static const vendorBill = "vendor-bill";
 }
 
 class PermissionAction {

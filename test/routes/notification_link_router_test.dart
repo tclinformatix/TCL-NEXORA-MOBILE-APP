@@ -116,7 +116,7 @@ void main() {
     await _signIn(tester);
 
     NotificationLinkRouter.open(
-      _tap(link: 'procurement-management/vendor-bill/5'),
+      _tap(link: 'procurement-management/vendor-adjustment/5'),
     );
     await tester.pumpAndSettle();
     expect(find.text('Not found {title: Page Not Found}'), findsOneWidget);

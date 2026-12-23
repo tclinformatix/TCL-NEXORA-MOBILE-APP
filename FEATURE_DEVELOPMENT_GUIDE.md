@@ -2110,8 +2110,8 @@ A summary of a list goes in a **modal opened by an app-bar icon** (`appBarAction
 Started 2026-12-20 against ERP-API `sakib2186_utils_refactor` (contract) and the web's
 `procurement-management/` pages on HRM-SITE's branch of the same name (behaviour, and the ERP repo's
 `.documentation/procurement/frontend/` notes). **Raised Requisitions For Purchase**, **Request For
-Quotation**, **Supplier Quotation**, **Comparative Statement**, **Purchase Order**, **Terms & Conditions** and **Procurement Accounting Config** are
-built. The rest of procure-to-pay, in the web's order: Vendor Bill, Vendor Adjustment. The web's inventory pages are migrated too, and the app has none of them.
+Quotation**, **Supplier Quotation**, **Comparative Statement**, **Purchase Order**, **Terms & Conditions**, **Procurement Accounting Config** and **Vendor Bill** are
+built. The rest of procure-to-pay, in the web's order: Vendor Adjustment. The web's inventory pages are migrated too, and the app has none of them.
 
 #### Raised Requisitions For Purchase
 
@@ -2499,6 +2499,65 @@ Built 2026-12-23 against ERP-API `sakib2186_utils_refactor` (`eefbde91`) and HRM
   menu of a field that already has a value has no room for a second row, so the flow changes that field through
   `ErpPickerField.onChanged`.
 - Judgement calls: no auto-opening form for an empty company (the web does; the app shows the Initialize button).
+
+#### Vendor Bill
+
+Built 2026-12-23 against ERP-API `sakib2186_utils_refactor` (`bee86553`) and HRM-SITE `staging` (`11fbf684d`,
+`procurement-management/vendor-bill/`; the older refactor branch lacks bill types, PO adjustments, payment hold and
+settlement). Tests: `test/widgets/vendor_bill_test.dart` (list, details, Run Match, actions, create, edit; fake API in
+`test/helpers/vendor_bill_fixtures.dart`), `test/repositories/procurement/vendor_bill_repository_test.dart`,
+`test/models/vendor_bill_models_test.dart` (and the models in the missing-fields registry),
+`test/providers/world/vendor_bill_providers_test.dart`, the flow `integration_test/flows/vendor_bill_flow.dart`, and page
+goldens for both routes. The number fields take only digits and a dot, so a negative cannot be typed: the "negative"
+refusals are reached by a malformed number such as `1.2.3`.
+
+- Route `/procurement-management/vendor-bill` (`AppRoutes.vendorBills` / `vendorBillDetails`); permission feature
+  `vendor-bill` (`view`, `create`, `update`, `submit`, `reject`, `reverse`, `hold`, `audit-view`, `audit-view-model`).
+  Statuses `DRAFT` -> `PENDING_APPROVAL` -> `POSTED` (by the signatories' approval), or `REJECTED` / `REVERSED`; match
+  results `MATCHED` / `VARIANCE` / `EXCEPTION`. The server sends no status lists, so `vendorBillStatuses`,
+  `vendorBillMatchStatuses` and `vendorBillTypes` in the model are the web's.
+- Endpoints `procurement/vendor-bill/…`: `fetch/`, `{id}/detail/` (wrapped in `data`), `create/`, `{id}/update/` (PUT),
+  `{id}/match/`, `billable-grns/?supplier=`, `{id}/submit-approval/`, `{id}/reject/` (`rejection_reason`),
+  `{id}/reverse/` (`reason`; the web also sends `reversal_date`, which the server ignores), `{id}/payment-hold/`
+  (`hold`, `reason`), `{id}/get-history/`, `get-model-history/`, and the module's own lookups
+  `lookups/companies/` and `lookups/suppliers/?company_id=&search=` (both `{results: [{id, label}]}`, not paged).
+  There is **no `utils/` endpoint**: `VendorBillRepository.fetchStatic` stands in for it (companies from the lookup, the
+  three fixed lists), so the list provider's `utilsEndpoint` is the companies lookup. The lookup does not say which
+  company is the user's own, so the page starts on the first one (alphabetically); the user changes it in the drawer.
+- **The list is not company-scoped**: `fetch/` ignores `company_id` and answers the bills of every company the user has
+  (the web does the same). The drawer's company only scopes the supplier filter and the new-bill form.
+- **List** (`VendorBillScreen`): filters status, match status, supplier, invoice from / until; search on bill no,
+  invoice no and PO no. The card's tag is the bill number, the title the supplier; menu: Edit Draft Bill, Submit for
+  Approval (confirmed), View History. FAB: **Feature Audit History** (all history), Create.
+- **Create** (`CreateVendorBillModal`, `ErpTabbedFormSheet`: *Details*, *GRN Lines*, *Adjustments*): supplier (lookup),
+  then the PO (only those with something left to bill: derived from `billable-grns` of the supplier, which is all the
+  web loads too), type, invoice no / date / received date, exchange rate, unplanned charges, remarks. Lines: tick the
+  GRN lines to bill; each takes quantity (defaults to what is available), invoice price (defaults to the PO's),
+  discount (blank follows the PO's share for the quantity), VAT % and AIT % (blank follows the PO line). Adjustments:
+  the PO's charges and deductions for the billed quantity, the invoiced amount typed only when it differs. The bottom bar
+  shows the estimate before tax (goods - discount +/- adjustments + unplanned charges); VAT and AIT are the server's.
+  The web's refusals are its words, in its order (header, then "Select at least one GRN line to bill.", quantity,
+  adjustments). Creating opens the new bill. `FREIGHT` can be chosen as on the web, though the lines still come from
+  `billable-grns` (the web never uses `billable-landed-grns` either).
+- **Edit** (`EditVendorBillModal`, a draft, confirmed before saving): invoice details, each line's quantity / price /
+  discount / VAT / AIT, and each PO charge's invoiced amount. `vendorBillEditBody` sends only what changed (a blank
+  line field is left alone, a blank adjustment goes back to following the PO with `reset: true`); no change is
+  refused with "Nothing has changed.". The lines themselves are fixed: to bill another receipt, reject the draft.
+- **Details** (`VendorBillDetailsScreen`, three tabs): **Overview** (details, the amounts,
+  remarks, record), **Lines** (one card per line with its match chip, the charges'
+  shares, taxes and net payable; then PO charges & deductions and the tax breakdown) and **Settlement** (the bill's
+  events with the running balance, payments awaiting posting, the hold). *Run Match* shows the three-way result at once in
+  a sheet of its own (rows only, no card: the sheet has the title; the card at the end of the Overview was below the fold
+  with nothing to say it had arrived). `InfoRow` has an optional `verticalPadding` for such a list. FABs: Audit History, Run Match, Edit Draft
+  Bill, Submit for Approval, **Reject Bill**, Reverse Bill; Hold Payment / Release Payment Hold on the settlement tab.
+  App bar: Signatories (`SignatoryTaskType.vendorbill`; approving posts the bill, and is the signatories' to do).
+- **Reject Bill is not in the web's staging page** (the server has `reject/` and the web's edit note tells the user to
+  reject a draft, but no button calls it); the app offers it on a draft or pending bill with `reject`. **Reverse**
+  needs `reverse` (the web accepts `update` too, which the server refuses). **Submit** needs `submit` (the web's list
+  also shows it for `update`). **Hold** needs `hold` and a reason.
+- Voucher and PO are text / an *Open Purchase Order* button (`purchase-order:view`); the app has no accounting pages.
+- Not built: the *Accounting Trace* card, payment / vendor-adjustment links in the settlement events (no such pages
+  yet), the freight bill flow.
 
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 

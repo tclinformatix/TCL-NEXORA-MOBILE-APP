@@ -1491,6 +1491,46 @@
  },
  {
   "method": "GET",
+  "path": "/api/procurement/vendor-bill/billable-grns/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-bill/fetch/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-bill/get-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-bill/lookups/companies/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-bill/lookups/suppliers/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-bill/7/detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-bill/7/get-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-bill/7/match/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
   "path": "/api/project-management/boq-management/boq-header-line-items/fetch-boq-header-line-items/",
   "backend": "erp"
  },
@@ -4166,6 +4206,31 @@
  },
  {
   "method": "POST",
+  "path": "/api/procurement/vendor-bill/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-bill/7/payment-hold/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-bill/7/reject/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-bill/7/reverse/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-bill/7/submit-approval/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
   "path": "/api/project-management/boq-management/boq-header-line-items/create-boq-header-line-item/",
   "backend": "erp"
  },
@@ -4957,6 +5022,11 @@
  {
   "method": "PUT",
   "path": "/api/procurement/purchase-order/raised-for-po/5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/procurement/vendor-bill/7/update/",
   "backend": "erp"
  },
  {

@@ -10,6 +10,7 @@ import 'package:nexora/screens/procurementManagement/supplier_quotation_details_
 import 'package:nexora/screens/procurementManagement/comparative_statement_details_screen.dart';
 import 'package:nexora/screens/procurementManagement/purchase_order_details_screen.dart';
 import 'package:nexora/screens/procurementManagement/terms_and_conditions_details_screen.dart';
+import 'package:nexora/screens/procurementManagement/vendor_bill_details_screen.dart';
 import 'erp_record_args.dart';
 import 'package:nexora/screens/assetManagement/asset_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_meter_reading_details_screen.dart';
@@ -538,6 +539,9 @@ class AppRoutes {
       '/procurement-management/terms-and-conditions/details';
   static const String procurementAccountingConfig =
       '/procurement-management/procurement-accounting-config';
+  static const String vendorBills = '/procurement-management/vendor-bill';
+  static const String vendorBillDetails =
+      '/procurement-management/vendor-bill/details';
   static const String assetAssignments = '/asset-management/asset-assignment';
   static const String assetAssignmentDetails =
       '/asset-management/asset-assignment/details';
@@ -1062,6 +1066,10 @@ class AppRoutes {
       );
       return TermsAndConditionsDetailsScreen(id: id, companyId: companyId);
     },
+    // The bill says which company it is of, so the company is not needed.
+    vendorBillDetails: (context) => VendorBillDetailsScreen(
+      id: erpRecordArgs(ModalRoute.of(context)?.settings.arguments).id,
+    ),
     assetMeterReadingDetails: (context) => AssetMeterReadingDetailsScreen(
       id: '${ModalRoute.of(context)?.settings.arguments}',
     ),

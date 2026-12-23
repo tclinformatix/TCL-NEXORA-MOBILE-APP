@@ -63,6 +63,8 @@ import 'package:nexora/models/procurementManagement/terms_and_conditions_models.
     as ntc;
 import 'package:nexora/models/procurementManagement/procurement_accounting_config_models.dart'
     as npc;
+import 'package:nexora/models/procurementManagement/vendor_bill_models.dart'
+    as nvb;
 import 'package:nexora/models/procurementManagement/supplier_quotation_models.dart'
     as nsq;
 import 'package:nexora/models/requisitionManagement/daily_site_models.dart'
@@ -207,6 +209,17 @@ final _models = <String, Object? Function(Map<String, dynamic> json)>{
   'TermsRow': ntc.TermsRow.fromJson,
   'TermsRecord': ntc.TermsRecord.fromJson,
   'AccountingConfigRecord': npc.AccountingConfigRecord.fromJson,
+  'VendorBillRow': nvb.VendorBillRow.fromJson,
+  'VendorBillLine': nvb.VendorBillLine.fromJson,
+  'VendorBillAdjustment': nvb.VendorBillAdjustment.fromJson,
+  'VendorBillTaxLine': nvb.VendorBillTaxLine.fromJson,
+  'VendorBillEvent': nvb.VendorBillEvent.fromJson,
+  'VendorBillPending': nvb.VendorBillPending.fromJson,
+  'VendorBillRecord': nvb.VendorBillRecord.fromJson,
+  'VendorBillMatchResult': nvb.VendorBillMatchResult.fromJson,
+  'ExpectedAdjustment': nvb.ExpectedAdjustment.fromJson,
+  'BillableGrnLine': nvb.BillableGrnLine.fromJson,
+  'BillSupplier': nvb.BillSupplier.fromJson,
   'PoLine': npo.PoLine.fromJson,
   'PoSourceLine': npo.PoSourceLine.fromJson,
   'PoAdjustment': npo.PoAdjustment.fromJson,

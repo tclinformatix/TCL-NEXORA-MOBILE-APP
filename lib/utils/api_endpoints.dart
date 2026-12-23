@@ -2687,6 +2687,35 @@ class ApiEndpoints {
   static const String procurementConfigHistory =
       '$procurementConfigBaseUrl/get-procurement-accounting-config-model-history/';
 
+  // Vendor Bill: the supplier's invoice matched against the PO and the goods
+  // received, then posted to the real Accounts Payable.
+  static const String vendorBillBaseUrl = '$procurementBaseUrl/vendor-bill';
+  static const String vendorBillLookupCompanies =
+      '$vendorBillBaseUrl/lookups/companies/';
+  static const String vendorBillLookupSuppliers =
+      '$vendorBillBaseUrl/lookups/suppliers/';
+  static const String vendorBillList = '$vendorBillBaseUrl/fetch/';
+  static const String vendorBillBillableGrns =
+      '$vendorBillBaseUrl/billable-grns/';
+  static const String vendorBillCreate = '$vendorBillBaseUrl/create/';
+  static String vendorBillDetails(String pk) =>
+      '$vendorBillBaseUrl/$pk/detail/';
+  static String vendorBillUpdate(String pk) =>
+      '$vendorBillBaseUrl/$pk/update/';
+  static String vendorBillMatch(String pk) => '$vendorBillBaseUrl/$pk/match/';
+  static String vendorBillSubmit(String pk) =>
+      '$vendorBillBaseUrl/$pk/submit-approval/';
+  static String vendorBillReject(String pk) =>
+      '$vendorBillBaseUrl/$pk/reject/';
+  static String vendorBillReverse(String pk) =>
+      '$vendorBillBaseUrl/$pk/reverse/';
+  static String vendorBillPaymentHold(String pk) =>
+      '$vendorBillBaseUrl/$pk/payment-hold/';
+  static String vendorBillHistoryById(String pk) =>
+      '$vendorBillBaseUrl/$pk/get-history/';
+  static const String vendorBillHistory =
+      '$vendorBillBaseUrl/get-model-history/';
+
   // Inventory Management
   static const String inventoryManagementBaseUrl = '/inventory-management';
   static const String utilsWarehousesFetch =

@@ -23,6 +23,7 @@ enum SignatoryTaskType {
   assetreturnrequest,
   supplierquotationcomparison,
   purchaseorder,
+  vendorbill,
 }
 
 class SignatoryDetailModel {

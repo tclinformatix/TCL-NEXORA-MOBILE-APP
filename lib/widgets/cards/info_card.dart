@@ -99,6 +99,10 @@ class InfoRow extends StatelessWidget {
   final String? value;
   final Widget? valueWidget;
 
+  /// The space above and below the row; a list of many short rows may take
+  /// less.
+  final double verticalPadding;
+
   const InfoRow({
     super.key,
     required this.icon,
@@ -106,6 +110,7 @@ class InfoRow extends StatelessWidget {
     required this.label,
     this.value,
     this.valueWidget,
+    this.verticalPadding = 8,
   });
 
   @override
@@ -119,7 +124,7 @@ class InfoRow extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: EdgeInsets.symmetric(vertical: verticalPadding),
       child: SelectionArea(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
