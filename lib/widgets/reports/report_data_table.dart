@@ -4,10 +4,11 @@ import 'package:intl/intl.dart';
 import '../../models/reports/report_models.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/date_formats.dart';
+import '../layout/horizontal_table_scroll.dart';
 
 /// A whole report table at once, for the short ones (a breakdown). The detail
 /// table, which can be thousands of rows long, is a `ReportSliverTable`.
-class ReportDataTable extends StatefulWidget {
+class ReportDataTable extends StatelessWidget {
   final List<ReportColumn> columns;
   final List<Map<String, dynamic>> rows;
   final bool serial;
@@ -24,52 +25,30 @@ class ReportDataTable extends StatefulWidget {
   });
 
   @override
-  State<ReportDataTable> createState() => _ReportDataTableState();
-}
-
-class _ReportDataTableState extends State<ReportDataTable> {
-  final _horizontalController = ScrollController();
-
-  @override
-  void dispose() {
-    _horizontalController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (widget.columns.isEmpty) {
+    if (columns.isEmpty) {
       return Text(
         'No columns available',
         style: Theme.of(context).textTheme.bodySmall,
       );
     }
     final layout = ReportTableLayout(
-      columns: widget.columns,
-      rows: widget.rows,
-      serial: widget.serial,
-      shareColumn: widget.shareColumn,
+      columns: columns,
+      rows: rows,
+      serial: serial,
+      shareColumn: shareColumn,
     );
-    return Scrollbar(
-      controller: _horizontalController,
-      thumbVisibility: true,
-      scrollbarOrientation: ScrollbarOrientation.bottom,
-      child: SingleChildScrollView(
-        controller: _horizontalController,
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.only(bottom: 12),
-        child: SizedBox(
-          width: layout.width,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              layout.header(context),
-              for (var index = 0; index < widget.rows.length; index++)
-                layout.row(context, index),
-              if (widget.totals.isNotEmpty)
-                layout.totals(context, widget.totals),
-            ],
-          ),
+    return HorizontalTableScroll(
+      child: SizedBox(
+        width: layout.width,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            layout.header(context),
+            for (var index = 0; index < rows.length; index++)
+              layout.row(context, index),
+            if (totals.isNotEmpty) layout.totals(context, totals),
+          ],
         ),
       ),
     );

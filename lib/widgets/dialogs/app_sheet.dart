@@ -112,3 +112,36 @@ Future<T?> showAppSheet<T>({
     },
   );
 }
+
+/// The [CustomScrollView] of a form opened by [showAppSheet]. As a dialog it
+/// shrink-wraps, so a short form is as tall as its fields rather than 90% of
+/// the window; as a sheet, or with a long form, it scrolls as before.
+///
+/// Not for slivers that fill what is left of the viewport
+/// ([SliverFillRemaining], [SliverFillViewport]): a shrink-wrapped viewport
+/// has no remaining space to fill. Keep a [CustomScrollView] for those.
+class AppSheetScrollView extends StatelessWidget {
+  final List<Widget> slivers;
+  final ScrollController? controller;
+  final ScrollPhysics? physics;
+  final ScrollViewKeyboardDismissBehavior keyboardDismissBehavior;
+
+  const AppSheetScrollView({
+    super.key,
+    required this.slivers,
+    this.controller,
+    this.physics,
+    this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomScrollView(
+      controller: controller,
+      physics: physics,
+      keyboardDismissBehavior: keyboardDismissBehavior,
+      shrinkWrap: AppSheetScope.isDialogOf(context),
+      slivers: slivers,
+    );
+  }
+}

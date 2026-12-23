@@ -1,6 +1,7 @@
 import 'package:flutter_auto_size_text/flutter_auto_size_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/screens/shell/app_shell_scope.dart';
+import 'package:nexora/widgets/layout/master_detail_layout.dart';
 
 class CustomSliverAppBar extends StatelessWidget {
   final Widget? leading;
@@ -32,6 +33,14 @@ class CustomSliverAppBar extends StatelessWidget {
     this.backgroundColor,
     this.isTitleCollapsible = true,
   });
+
+  /// In the details pane of a list it closes the pane: there is no route of
+  /// its own to go back from.
+  Widget? _paneClose(BuildContext context) {
+    final pane = DetailsPaneScope.maybeOf(context);
+    if (pane == null) return null;
+    return CloseButton(onPressed: pane.close);
+  }
 
   /// A top-level screen on a wide window has no drawer button; when there is
   /// somewhere to go back to it leads with the shell's back instead.
@@ -103,7 +112,8 @@ class CustomSliverAppBar extends StatelessWidget {
           floating: floating ?? true,
           pinned: pinned ?? false,
           snap: snap ?? true,
-          leading: leading ?? _shellBack(context),
+          leading: leading ?? _paneClose(context) ?? _shellBack(context),
+          automaticallyImplyLeading: DetailsPaneScope.maybeOf(context) == null,
           title: Container(
             padding: actions != null && actions!.isNotEmpty
                 ? EdgeInsets.zero

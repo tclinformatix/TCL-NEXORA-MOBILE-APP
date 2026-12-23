@@ -3,8 +3,8 @@ import 'package:flutter/gestures.dart' show kBackMouseButton;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Esc. Closes the top dialog or sheet, else an open drawer, else a page
-/// pushed on top of another. Never leaves a top-level page.
+/// Esc. Closes the top dialog or sheet, else an open drawer, else an open
+/// details pane, else a page pushed on top of another. Never leaves a top-level page.
 class AppDismissIntent extends Intent {
   const AppDismissIntent();
 }
@@ -65,6 +65,16 @@ abstract interface class ShellKeyTarget {
   void historyBack();
 }
 
+/// A details pane beside a list (see `MasterDetailLayout`): Esc closes it
+/// before it would leave the page.
+abstract interface class PaneKeyTarget {
+  /// The route the pane's list sits in.
+  ModalRoute<Object?>? get route;
+
+  /// Closes the pane, as its close button does.
+  void closePane();
+}
+
 /// A screen's own keyboard handlers, from [ScreenActions].
 class _ScreenTarget {
   final ModalRoute<Object?>? Function() route;
@@ -81,9 +91,21 @@ class AppShortcutTargets {
 
   static final List<ShellKeyTarget> _shells = [];
   static final List<_ScreenTarget> _screens = [];
+  static final List<PaneKeyTarget> _panes = [];
 
   static void registerShell(ShellKeyTarget shell) => _shells.add(shell);
   static void unregisterShell(ShellKeyTarget shell) => _shells.remove(shell);
+
+  static void registerPane(PaneKeyTarget pane) => _panes.add(pane);
+  static void unregisterPane(PaneKeyTarget pane) => _panes.remove(pane);
+
+  /// The open details pane on the current route, the last one opened.
+  static PaneKeyTarget? get currentPane {
+    for (final pane in _panes.reversed) {
+      if (pane.route?.isCurrent ?? false) return pane;
+    }
+    return null;
+  }
 
   static ShellKeyTarget? get currentShell {
     for (final shell in _shells.reversed) {
@@ -105,6 +127,7 @@ class AppShortcutTargets {
   static void resetForTest() {
     _shells.clear();
     _screens.clear();
+    _panes.clear();
   }
 }
 
@@ -138,10 +161,13 @@ class _DismissAction extends Action<AppDismissIntent> {
       }
     }
     final shell = AppShortcutTargets.currentShell;
-    if (shell != null) {
-      if (shell.closeDrawers()) return true;
-      if (shell.isTopLevel) return false;
+    if (shell?.closeDrawers() ?? false) return true;
+    final pane = AppShortcutTargets.currentPane;
+    if (pane != null) {
+      pane.closePane();
+      return true;
     }
+    if (shell?.isTopLevel ?? false) return false;
     return _popPushedPage();
   }
 
