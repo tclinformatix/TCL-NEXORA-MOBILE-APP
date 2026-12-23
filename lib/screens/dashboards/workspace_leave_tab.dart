@@ -94,83 +94,91 @@ class _LeaveContent extends StatelessWidget {
             ),
           ),
         EnterFade(child: _Balances(leave: leave)),
-        EnterFade(order: 1, child: _Upcoming(rows: leave.upcoming)),
-        EnterFade(
-          order: 2,
-          child: WorkspaceCard(
-            icon: Icons.bar_chart_rounded,
-            title: 'When you take leave',
-            subtitle: 'Counted against the month each leave starts in',
-            child: AppBarChart(
-              height: 190,
-              barWidth: 14,
-              fallbackColor: AppTheme.primaryColor,
-              valueFormatter: formatCount,
-              emptyLabel: 'No leave taken this year.',
-              data: leave.usageByMonth.every((row) => row.value == 0)
-                  ? const []
-                  : [
-                      for (var i = 0; i < leave.usageByMonth.length; i++)
-                        ChartDataPoint(
-                          name: leave.usageByMonth[i].key,
-                          value: leave.usageByMonth[i].value,
-                          // The month you are in stands out.
-                          color: i == thisMonth
-                              ? Colors.orange
-                              : AppTheme.primaryColor,
-                        ),
-                    ],
-            ),
-          ),
-        ),
-        EnterFade(
-          order: 3,
-          child: WorkspaceCard(
-            icon: Icons.donut_large_rounded,
-            iconColor: Colors.teal,
-            title: 'Requests by outcome',
-            child: AppDonutChart(
-              fallbackColor: Colors.blueGrey,
-              maxHeight: 180,
-              centerSpaceRadius: 52,
-              sectionRadius: 24,
-              centerLabel: 'Requests',
-              emptyLabel: 'No requests raised this year.',
-              valueFormatter: formatCount,
-              data: [
-                for (final entry in outcomes)
-                  ChartDataPoint(
-                    name: entry.key,
-                    value: entry.value,
-                    color: requestStateColor(entry.key),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        if (leave.usageByPolicy.isNotEmpty)
-          EnterFade(
-            order: 4,
-            child: WorkspaceCard(
-              icon: Icons.pie_chart_rounded,
-              iconColor: Colors.deepPurple,
-              title: 'What you spent it on',
-              child: AppStackedBarChart(
-                fallbackColor: Colors.blueGrey,
-                showLegend: true,
-                showLegendPercentages: true,
-                valueFormatter: formatCount,
-                data: [
-                  for (var i = 0; i < leave.usageByPolicy.length; i++)
-                    ChartDataPoint(
-                      name: leave.usageByPolicy[i].key,
-                      value: leave.usageByPolicy[i].value,
-                      color: _policyColor(i),
-                    ),
-                ],
+        WorkspaceCardRow(
+          children: [
+            EnterFade(order: 1, child: _Upcoming(rows: leave.upcoming)),
+            EnterFade(
+              order: 2,
+              child: WorkspaceCard(
+                icon: Icons.bar_chart_rounded,
+                title: 'When you take leave',
+                subtitle: 'Counted against the month each leave starts in',
+                child: AppBarChart(
+                  height: 190,
+                  barWidth: 14,
+                  fallbackColor: AppTheme.primaryColor,
+                  valueFormatter: formatCount,
+                  emptyLabel: 'No leave taken this year.',
+                  data: leave.usageByMonth.every((row) => row.value == 0)
+                      ? const []
+                      : [
+                          for (var i = 0; i < leave.usageByMonth.length; i++)
+                            ChartDataPoint(
+                              name: leave.usageByMonth[i].key,
+                              value: leave.usageByMonth[i].value,
+                              // The month you are in stands out.
+                              color: i == thisMonth
+                                  ? Colors.orange
+                                  : AppTheme.primaryColor,
+                            ),
+                        ],
+                ),
               ),
             ),
-          ),
+          ],
+        ),
+        WorkspaceCardRow(
+          children: [
+            EnterFade(
+              order: 3,
+              child: WorkspaceCard(
+                icon: Icons.donut_large_rounded,
+                iconColor: Colors.teal,
+                title: 'Requests by outcome',
+                child: AppDonutChart(
+                  fallbackColor: Colors.blueGrey,
+                  maxHeight: 180,
+                  centerSpaceRadius: 52,
+                  sectionRadius: 24,
+                  centerLabel: 'Requests',
+                  emptyLabel: 'No requests raised this year.',
+                  valueFormatter: formatCount,
+                  data: [
+                    for (final entry in outcomes)
+                      ChartDataPoint(
+                        name: entry.key,
+                        value: entry.value,
+                        color: requestStateColor(entry.key),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            if (leave.usageByPolicy.isNotEmpty)
+              EnterFade(
+                order: 4,
+                child: WorkspaceCard(
+                  icon: Icons.pie_chart_rounded,
+                  iconColor: Colors.deepPurple,
+                  title: 'What you spent it on',
+                  child: AppStackedBarChart(
+                    fallbackColor: Colors.blueGrey,
+                    showLegend: true,
+                    showLegendPercentages: true,
+                    valueFormatter: formatCount,
+                    data: [
+                      for (var i = 0; i < leave.usageByPolicy.length; i++)
+                        ChartDataPoint(
+                          name: leave.usageByPolicy[i].key,
+                          value: leave.usageByPolicy[i].value,
+                          color: _policyColor(i),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: OutlinedButton.icon(

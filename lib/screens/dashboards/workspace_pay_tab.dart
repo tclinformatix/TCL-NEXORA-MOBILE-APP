@@ -249,8 +249,12 @@ class _PayContent extends StatelessWidget {
           child: _PayTiles(pay: pay, lastPay: lastPay),
         ),
         EnterFade(order: 2, child: _GrossBreakdown(pay: pay)),
-        EnterFade(order: 3, child: _AttendanceDeductions(pay: pay)),
-        EnterFade(order: 4, child: _Recoveries(pay: pay)),
+        WorkspaceCardRow(
+          children: [
+            EnterFade(order: 3, child: _AttendanceDeductions(pay: pay)),
+            EnterFade(order: 4, child: _Recoveries(pay: pay)),
+          ],
+        ),
         if (pay.disclaimer != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

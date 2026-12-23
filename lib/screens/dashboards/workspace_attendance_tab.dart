@@ -171,14 +171,18 @@ class _WorkspaceAttendanceTabState extends State<WorkspaceAttendanceTab>
               order: 2,
               child: _Tiles(data: data, selected: filter, onTap: _showDays),
             ),
-            EnterFade(order: 3, child: _TimeSpent(data: data)),
-            EnterFade(
-              order: 4,
-              child: _DayMix(
-                data: data,
-                selected: filter,
-                onSelect: (status) => _showDays(status),
-              ),
+            WorkspaceCardRow(
+              children: [
+                EnterFade(order: 3, child: _TimeSpent(data: data)),
+                EnterFade(
+                  order: 4,
+                  child: _DayMix(
+                    data: data,
+                    selected: filter,
+                    onSelect: (status) => _showDays(status),
+                  ),
+                ),
+              ],
             ),
             EnterFade(order: 5, child: _WeekPattern(data: data)),
           ],
@@ -610,68 +614,77 @@ class _Tiles extends StatelessWidget {
       onTap: () => onTap(status),
     );
 
-    final width = MediaQuery.sizeOf(context).width;
     return WorkspaceCard(
       padding: const EdgeInsets.all(10),
-      child: StatTileGrid(
-        columns: width >= 390 ? 3 : 2,
-        tiles: [
-          tile(
-            'Present',
-            '${counts['present'] ?? 0}',
-            '${counts['late'] ?? 0} late · ${counts['half_day'] ?? 0} half',
-            Icons.check_circle_rounded,
-            Colors.green,
-            'present',
-          ),
-          tile(
-            'Absent',
-            '${counts['absent'] ?? 0}',
-            totals.workingDays > 0
-                ? 'of ${totals.workingDays} owed'
-                : 'nothing owed',
-            Icons.cancel_rounded,
-            AppTheme.dangerColor,
-            'absent',
-          ),
-          tile(
-            'On leave',
-            '${(counts['on_leave'] ?? 0) + (counts['exchanged_leave'] ?? 0)}',
-            '${plural(totals.offDays, 'day')} off',
-            Icons.luggage_rounded,
-            Colors.teal,
-            'on_leave',
-          ),
-          tile(
-            'Hours',
-            formatHours(punctuality.totalWorkHours),
-            punctuality.avgWorkHours == null
-                ? 'none recorded'
-                : '${formatHours(punctuality.avgWorkHours)} a day',
-            Icons.hourglass_bottom_rounded,
-            _regularColor,
-          ),
-          tile(
-            'Overtime',
-            formatHours(punctuality.totalOvertimeHours),
-            'beyond your shift',
-            Icons.alarm_rounded,
-            _overtimeColor,
-          ),
-          tile(
-            'Late',
-            '${punctuality.lateDays}',
-            punctuality.onTimeRate == null
-                ? 'no arrivals yet'
-                : '${formatCount(punctuality.onTimeRate!)}% on time',
-            Icons.watch_later_rounded,
-            Colors.amber.shade800,
-            'late',
-          ),
-        ],
+      // From the card's own width: the window is wider than the tab beside
+      // the sidebar. A phone (346 inside the card) takes 3, a wide tab all 6.
+      child: LayoutBuilder(
+        builder: (context, constraints) => StatTileGrid(
+          columns: _tileColumns(constraints.maxWidth),
+          tiles: [
+            tile(
+              'Present',
+              '${counts['present'] ?? 0}',
+              '${counts['late'] ?? 0} late · ${counts['half_day'] ?? 0} half',
+              Icons.check_circle_rounded,
+              Colors.green,
+              'present',
+            ),
+            tile(
+              'Absent',
+              '${counts['absent'] ?? 0}',
+              totals.workingDays > 0
+                  ? 'of ${totals.workingDays} owed'
+                  : 'nothing owed',
+              Icons.cancel_rounded,
+              AppTheme.dangerColor,
+              'absent',
+            ),
+            tile(
+              'On leave',
+              '${(counts['on_leave'] ?? 0) + (counts['exchanged_leave'] ?? 0)}',
+              '${plural(totals.offDays, 'day')} off',
+              Icons.luggage_rounded,
+              Colors.teal,
+              'on_leave',
+            ),
+            tile(
+              'Hours',
+              formatHours(punctuality.totalWorkHours),
+              punctuality.avgWorkHours == null
+                  ? 'none recorded'
+                  : '${formatHours(punctuality.avgWorkHours)} a day',
+              Icons.hourglass_bottom_rounded,
+              _regularColor,
+            ),
+            tile(
+              'Overtime',
+              formatHours(punctuality.totalOvertimeHours),
+              'beyond your shift',
+              Icons.alarm_rounded,
+              _overtimeColor,
+            ),
+            tile(
+              'Late',
+              '${punctuality.lateDays}',
+              punctuality.onTimeRate == null
+                  ? 'no arrivals yet'
+                  : '${formatCount(punctuality.onTimeRate!)}% on time',
+              Icons.watch_later_rounded,
+              Colors.amber.shade800,
+              'late',
+            ),
+          ],
+        ),
       ),
     );
   }
+
+  static int _tileColumns(double width) => width >= 780
+      ? 6
+      : width >= 340
+      ? 3
+      : 2;
 }
 
 class _Segments<T extends Object> extends StatelessWidget {
@@ -1009,121 +1022,125 @@ class _DayRow extends StatelessWidget {
       if (day.lateMinutes > 0) '${day.lateMinutes}m late',
     ].join('\n');
 
-    return Card(
-      margin: const EdgeInsets.fromLTRB(12, 3, 12, 3),
-      elevation: 1,
-      color: day.isToday
-          ? Color.alphaBlend(
-              AppTheme.primaryColor.withAlpha(28),
-              theme.cardTheme.color ?? theme.colorScheme.surface,
-            )
-          : null,
-      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(14)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
-        child: Row(
-          spacing: 10,
-          children: [
-            Container(
-              width: 4,
-              height: 36,
-              decoration: BoxDecoration(
-                color: style.color,
-                borderRadius: BorderRadius.circular(2),
+    return LayoutBuilder(
+      builder: (context, constraints) => Card(
+        margin: const EdgeInsets.fromLTRB(12, 3, 12, 3),
+        elevation: 1,
+        color: day.isToday
+            ? Color.alphaBlend(
+                AppTheme.primaryColor.withAlpha(28),
+                theme.cardTheme.color ?? theme.colorScheme.surface,
+              )
+            : null,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
+          child: Row(
+            spacing: 10,
+            children: [
+              Container(
+                width: 4,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: style.color,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 34),
-              child: Column(
-                children: [
-                  Text(
-                    '${day.date.day}',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    dateFormat('EEE').format(day.date),
-                    style: theme.textTheme.labelMedium,
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    spacing: 4,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          style.label,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: style.color,
-                          ),
-                        ),
-                      ),
-                      if (day.isRegularized)
-                        const Tooltip(
-                          message: 'Regularized',
-                          child: Icon(
-                            Icons.verified_outlined,
-                            size: 14,
-                            color: Colors.cyan,
-                          ),
-                        ),
-                    ],
-                  ),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      '${day.checkIn ?? '—'}  –  ${day.checkOut ?? '—'}',
-                      style: theme.textTheme.labelLarge,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // Capped, so a day both late and over wraps instead of pushing
-            // the row off the screen.
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: MediaQuery.sizeOf(context).width * 0.3,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    formatHours(day.workHours),
-                    textAlign: TextAlign.end,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (extras.isNotEmpty)
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 34),
+                child: Column(
+                  children: [
                     Text(
-                      extras,
-                      textAlign: TextAlign.end,
+                      '${day.date.day}',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      dateFormat('EEE').format(day.date),
                       style: theme.textTheme.labelMedium,
                     ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            if (canRegularize && !day.isOff)
-              IconButton(
-                tooltip: 'Regularize ${formatShortDay(day.date)}',
-                visualDensity: VisualDensity.compact,
-                onPressed: () =>
-                    openRegularizationForm(context, date: day.date),
-                icon: const Icon(Icons.edit_calendar_rounded, size: 18),
-              )
-            else
-              const SizedBox(width: 6),
-          ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      spacing: 4,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            style.label,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: style.color,
+                            ),
+                          ),
+                        ),
+                        if (day.isRegularized)
+                          const Tooltip(
+                            message: 'Regularized',
+                            child: Icon(
+                              Icons.verified_outlined,
+                              size: 14,
+                              color: Colors.cyan,
+                            ),
+                          ),
+                      ],
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '${day.checkIn ?? '—'}  –  ${day.checkOut ?? '—'}',
+                        style: theme.textTheme.labelLarge,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Capped, so a day both late and over wraps instead of pushing
+              // the row off the screen.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * 0.3,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      formatHours(day.workHours),
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (extras.isNotEmpty)
+                      Text(
+                        extras,
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.labelMedium,
+                      ),
+                  ],
+                ),
+              ),
+              if (canRegularize && !day.isOff)
+                IconButton(
+                  tooltip: 'Regularize ${formatShortDay(day.date)}',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () =>
+                      openRegularizationForm(context, date: day.date),
+                  icon: const Icon(Icons.edit_calendar_rounded, size: 18),
+                )
+              else
+                const SizedBox(width: 6),
+            ],
+          ),
         ),
       ),
     );

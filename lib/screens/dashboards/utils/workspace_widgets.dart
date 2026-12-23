@@ -3,6 +3,7 @@ import 'package:shimmer/shimmer.dart';
 
 import '../../../providers/dashboardProviders/workspace_slice.dart';
 import '../../../theme/app_theme.dart';
+import '../../../widgets/layout/responsive_chart_row.dart';
 
 /// The pace of the workspace: nothing on it moves faster than this.
 const Duration kWorkspaceMotion = Duration(milliseconds: 420);
@@ -86,6 +87,46 @@ class WorkspaceCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(_kCardRadius),
       ),
       child: onTap == null ? body : InkWell(onTap: onTap, child: body),
+    );
+  }
+}
+
+/// Cards side by side when the tab is wide enough for each to keep the phone
+/// card's width, stacked in the same order when not. Measures the width it is
+/// given, not the window, so the sidebar is accounted for. The cards keep their
+/// own margins, which make the gap between them.
+class WorkspaceCardRow extends StatelessWidget {
+  final List<Widget> children;
+
+  const WorkspaceCardRow({super.key, required this.children});
+
+  /// A phone card's width with its margins (12 each side).
+  static const double minCardWidth = 384;
+
+  static bool sideBySide(double width) =>
+      ResponsiveChartRow.columnsFor(
+        width,
+        minChildWidth: minCardWidth,
+        spacing: 0,
+      ) >=
+      2;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (children.length < 2 || !sideBySide(constraints.maxWidth)) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: children,
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [for (final child in children) Expanded(child: child)],
+        );
+      },
     );
   }
 }

@@ -337,6 +337,76 @@ void main() {
     });
   });
 
+  group('wide layout', () {
+    Offset at(WidgetTester tester, String text) =>
+        tester.getTopLeft(find.text(text).first);
+
+    testWidgets('a phone stacks the cards in their order', (tester) async {
+      await open(tester);
+      await openTab(tester, 'Attendance');
+      await reveal(
+        tester,
+        find.text('How the days were spent'),
+        WorkspaceAttendanceTab,
+      );
+
+      final time = at(tester, 'How the time was spent');
+      final days = at(tester, 'How the days were spent');
+      expect(days.dx, time.dx);
+      expect(days.dy, greaterThan(time.dy));
+    });
+
+    testWidgets('a wide window sets paired cards side by side', (
+      tester,
+    ) async {
+      await open(tester, size: const Size(1440, 900));
+      await openTab(tester, 'Attendance');
+      await reveal(
+        tester,
+        find.text('How the days were spent'),
+        WorkspaceAttendanceTab,
+      );
+
+      final time = at(tester, 'How the time was spent');
+      final days = at(tester, 'How the days were spent');
+      expect(days.dy, time.dy);
+      expect(days.dx, greaterThan(time.dx + 300));
+    });
+
+    testWidgets('attendance tiles take 3 columns on a phone', (tester) async {
+      await open(tester);
+      await openTab(tester, 'Attendance');
+      await reveal(tester, find.text('Hours').first, WorkspaceAttendanceTab);
+      expect(at(tester, 'On leave').dy, at(tester, 'Present').dy);
+      expect(at(tester, 'Hours').dy, greaterThan(at(tester, 'Present').dy));
+    });
+
+    testWidgets('attendance tiles take one row when wide', (tester) async {
+      await open(tester, size: const Size(1440, 900));
+      await openTab(tester, 'Attendance');
+      await reveal(tester, find.text('Late').first, WorkspaceAttendanceTab);
+      expect(at(tester, 'Late').dy, at(tester, 'Present').dy);
+    });
+
+    testWidgets('with no menu button the title lines up with the avatar', (
+      tester,
+    ) async {
+      await open(tester, size: const Size(1440, 900));
+      expect(find.byTooltip('Open navigation menu'), findsNothing);
+
+      final title = tester.getTopLeft(find.text('Employee Workspace')).dx;
+      final avatar = tester
+          .getTopLeft(
+            find.descendant(
+              of: find.byType(WorkspaceHero),
+              matching: find.byType(WorkspaceAvatar),
+            ),
+          )
+          .dx;
+      expect(title, avatar);
+    });
+  });
+
   group('attendance', () {
     testWidgets('a tile narrows the day list and the chip clears it', (
       tester,

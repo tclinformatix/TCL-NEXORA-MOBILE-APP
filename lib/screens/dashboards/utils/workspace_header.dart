@@ -136,14 +136,18 @@ class WorkspaceTopBar extends StatelessWidget {
         child: Row(
           spacing: 4,
           children: [
-            // A wide window has the menu beside the page, and no drawer.
+            // A wide window has the menu beside the page, and no drawer. Then
+            // the title lines up with the hero's avatar (16 in) instead of
+            // leaving an empty band of gradient where the button was.
             if (Scaffold.maybeOf(context)?.hasDrawer ?? true)
               IconButton(
                 tooltip: 'Open navigation menu',
                 color: Colors.white,
                 onPressed: () => Scaffold.of(context).openDrawer(),
                 icon: const Icon(Icons.menu_rounded),
-              ),
+              )
+            else
+              const SizedBox(width: 8),
             Expanded(
               child: ValueListenableBuilder<bool>(
                 valueListenable: collapsed,

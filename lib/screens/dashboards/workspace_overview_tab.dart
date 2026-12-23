@@ -66,25 +66,34 @@ class _WorkspaceOverviewTabState extends State<WorkspaceOverviewTab>
               ),
             ),
             EnterFade(order: 1, child: _QuickActions()),
-            const EnterFade(order: 2, child: _ApprovalsCard()),
-            EnterFade(
-              order: 3,
-              child: SliceView<WorkspaceSummary>(
-                slice: provider.summary,
-                onRetry: provider.loadSummary,
-                skeletonHeight: 180,
-                builder: (context, summary) =>
-                    _Glance(summary: summary, onOpenTab: widget.onOpenTab),
-              ),
+            WorkspaceCardRow(
+              children: [
+                const EnterFade(order: 2, child: _ApprovalsCard()),
+                EnterFade(
+                  order: 3,
+                  child: SliceView<WorkspaceSummary>(
+                    slice: provider.summary,
+                    onRetry: provider.loadSummary,
+                    skeletonHeight: 180,
+                    builder: (context, summary) =>
+                        _Glance(summary: summary, onOpenTab: widget.onOpenTab),
+                  ),
+                ),
+              ],
             ),
-            EnterFade(order: 4, child: CalendarCard(provider: provider)),
-            EnterFade(
-              order: 5,
-              child: SliceView<List<WorkspaceRequest>>(
-                slice: provider.requests,
-                onRetry: provider.loadRequests,
-                builder: (context, requests) => _RequestsCard(rows: requests),
-              ),
+            WorkspaceCardRow(
+              children: [
+                EnterFade(order: 4, child: CalendarCard(provider: provider)),
+                EnterFade(
+                  order: 5,
+                  child: SliceView<List<WorkspaceRequest>>(
+                    slice: provider.requests,
+                    onRetry: provider.loadRequests,
+                    builder: (context, requests) =>
+                        _RequestsCard(rows: requests),
+                  ),
+                ),
+              ],
             ),
             EnterFade(
               order: 6,
