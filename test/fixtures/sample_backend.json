@@ -1353,6 +1353,10 @@
   "history": [],
   "total_changes": 0
  },
+ "GET /api/procurement/reports/abc-analysis/preview/": {},
+ "GET /api/procurement/reports/catalogue/list/": {},
+ "GET /api/procurement/reports/catalogue/utils/": {},
+ "GET /api/procurement/reports/lookups/employees/": {},
  "GET /api/procurement/rfq/comparisons/fetch/": {
   "count": 1,
   "total_pages": 1,
@@ -2481,6 +2485,10 @@
   "total_items": 1,
   "total_amount": 1.0
  },
+ "GET /api/requisition-management/reports/approval-status/preview/": {},
+ "GET /api/requisition-management/reports/catalogue/list/": {},
+ "GET /api/requisition-management/reports/catalogue/utils/": {},
+ "GET /api/requisition-management/reports/lookups/employees/": {},
  "GET /api/requisition-management/requisition-management-utils/boq-header-line-items/": [],
  "GET /api/requisition-management/requisition-management-utils/boq-headers/": [],
  "GET /api/requisition-management/requisition-management-utils/informations/utils/": {

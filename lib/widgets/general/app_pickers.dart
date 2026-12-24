@@ -17,9 +17,12 @@ enum AppPickerStyle {
   cupertino;
 
   /// From `Theme.of(context).platform`, so tests and the theme can override it.
-  static AppPickerStyle of(BuildContext context) => switch (Theme.of(context).platform) {
+  static AppPickerStyle of(BuildContext context) =>
+      switch (Theme.of(context).platform) {
         TargetPlatform.iOS => cupertino,
-        TargetPlatform.linux || TargetPlatform.windows || TargetPlatform.macOS => input,
+        TargetPlatform.linux ||
+        TargetPlatform.windows ||
+        TargetPlatform.macOS => input,
         _ => material,
       };
 }
@@ -40,7 +43,11 @@ Future<DateTime?> showAppDatePicker({
   if (style == AppPickerStyle.cupertino) {
     final first = DateUtils.dateOnly(firstDate);
     final last = DateUtils.dateOnly(lastDate);
-    final start = _clamp(DateUtils.dateOnly(initialDate ?? currentDate ?? DateTime.now()), first, last);
+    final start = _clamp(
+      DateUtils.dateOnly(initialDate ?? currentDate ?? DateTime.now()),
+      first,
+      last,
+    );
     final picked = await _showCupertinoWheel(
       context,
       initial: start,
@@ -61,8 +68,11 @@ Future<DateTime?> showAppDatePicker({
     lastDate: lastDate,
     currentDate: currentDate,
     helpText: helpText,
-    initialEntryMode: initialEntryMode ??
-        (style == AppPickerStyle.input ? DatePickerEntryMode.input : DatePickerEntryMode.calendar),
+    initialEntryMode:
+        initialEntryMode ??
+        (style == AppPickerStyle.input
+            ? DatePickerEntryMode.input
+            : DatePickerEntryMode.calendar),
     builder: _dayFirst,
   );
 }
@@ -78,7 +88,13 @@ Future<TimeOfDay?> showAppTimePicker({
   final style = AppPickerStyle.of(context);
   if (style == AppPickerStyle.cupertino) {
     final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day, initialTime.hour, initialTime.minute);
+    final start = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      initialTime.hour,
+      initialTime.minute,
+    );
     final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
     final picked = await _showCupertinoWheel(
       context,
@@ -96,8 +112,11 @@ Future<TimeOfDay?> showAppTimePicker({
     context: context,
     initialTime: initialTime,
     helpText: helpText,
-    initialEntryMode: initialEntryMode ??
-        (style == AppPickerStyle.input ? TimePickerEntryMode.input : TimePickerEntryMode.dial),
+    initialEntryMode:
+        initialEntryMode ??
+        (style == AppPickerStyle.input
+            ? TimePickerEntryMode.input
+            : TimePickerEntryMode.dial),
   );
 }
 
@@ -120,8 +139,11 @@ Future<DateTimeRange?> showAppDateRangePicker({
     initialDateRange: initialDateRange,
     currentDate: currentDate,
     helpText: helpText,
-    initialEntryMode: initialEntryMode ??
-        (style == AppPickerStyle.input ? DatePickerEntryMode.input : DatePickerEntryMode.calendar),
+    initialEntryMode:
+        initialEntryMode ??
+        (style == AppPickerStyle.input
+            ? DatePickerEntryMode.input
+            : DatePickerEntryMode.calendar),
     builder: _dayFirst,
   );
 }
@@ -130,12 +152,13 @@ Future<DateTimeRange?> showAppDateRangePicker({
 /// the app's own date fields. The app ships no localizations, so Flutter's
 /// fallback would otherwise expect month first (12/01 = 1 December).
 Widget _dayFirst(BuildContext context, Widget? child) => Localizations.override(
-      context: context,
-      delegates: const [_DayFirstLocalizationsDelegate()],
-      child: child,
-    );
+  context: context,
+  delegates: const [_DayFirstLocalizationsDelegate()],
+  child: child,
+);
 
-class _DayFirstLocalizationsDelegate extends LocalizationsDelegate<MaterialLocalizations> {
+class _DayFirstLocalizationsDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
   const _DayFirstLocalizationsDelegate();
 
   @override
@@ -143,7 +166,9 @@ class _DayFirstLocalizationsDelegate extends LocalizationsDelegate<MaterialLocal
 
   @override
   Future<MaterialLocalizations> load(Locale locale) =>
-      SynchronousFuture<MaterialLocalizations>(const DayFirstMaterialLocalizations());
+      SynchronousFuture<MaterialLocalizations>(
+        const DayFirstMaterialLocalizations(),
+      );
 
   @override
   bool shouldReload(_DayFirstLocalizationsDelegate old) => false;
@@ -167,7 +192,12 @@ class DayFirstMaterialLocalizations extends DefaultMaterialLocalizations {
     final day = int.tryParse(parts[0]);
     final month = int.tryParse(parts[1]);
     final year = int.tryParse(parts[2]);
-    if (day == null || month == null || year == null || month < 1 || month > 12 || day < 1) {
+    if (day == null ||
+        month == null ||
+        year == null ||
+        month < 1 ||
+        month > 12 ||
+        day < 1) {
       return null;
     }
     final date = DateTime(year, month, day);
@@ -208,7 +238,10 @@ Future<DateTime?> _showCupertinoWheel(
                 ),
                 CupertinoButton(
                   onPressed: () => Navigator.of(popupContext).pop(value),
-                  child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w600)),
+                  child: const Text(
+                    'Done',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 ),
               ],
             ),

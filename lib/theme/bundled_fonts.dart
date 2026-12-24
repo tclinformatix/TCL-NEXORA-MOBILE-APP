@@ -14,20 +14,21 @@ import 'package:google_fonts/google_fonts.dart';
 ///
 /// Call once, before `runApp`. Tests call it too (`test/flutter_test_config.dart`),
 /// so no test ever reaches for the network.
-void useBundledFonts({AssetBundle? bundle, String assetRoot = 'assets/google_fonts'}) {
+void useBundledFonts({
+  AssetBundle? bundle,
+  String assetRoot = 'assets/google_fonts',
+}) {
   GoogleFonts.config.allowRuntimeFetching = false;
   final source = bundle ?? rootBundle;
 
   // Both fonts are under the SIL Open Font License, which travels with them.
   // Read only when the licence page is opened.
   LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(
-      ['Figtree (font)'],
-      await source.loadString('$assetRoot/OFL-Figtree.txt'),
-    );
-    yield LicenseEntryWithLineBreaks(
-      ['JetBrains Mono (font)'],
-      await source.loadString('$assetRoot/OFL-JetBrainsMono.txt'),
-    );
+    yield LicenseEntryWithLineBreaks([
+      'Figtree (font)',
+    ], await source.loadString('$assetRoot/OFL-Figtree.txt'));
+    yield LicenseEntryWithLineBreaks([
+      'JetBrains Mono (font)',
+    ], await source.loadString('$assetRoot/OFL-JetBrainsMono.txt'));
   });
 }

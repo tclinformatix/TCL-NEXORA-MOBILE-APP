@@ -1346,6 +1346,26 @@
  },
  {
   "method": "GET",
+  "path": "/api/procurement/reports/abc-analysis/preview/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/reports/catalogue/list/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/reports/catalogue/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/reports/lookups/employees/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
   "path": "/api/procurement/rfq/comparisons/fetch/",
   "backend": "erp"
  },
@@ -1722,6 +1742,26 @@
  {
   "method": "GET",
   "path": "/api/requisition-management/line-items/by-requisition/R1/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/reports/approval-status/preview/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/reports/catalogue/list/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/reports/catalogue/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/reports/lookups/employees/",
   "backend": "erp"
  },
  {

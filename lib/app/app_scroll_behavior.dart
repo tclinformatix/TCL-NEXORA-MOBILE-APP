@@ -42,8 +42,7 @@ class AppScrollBehavior extends MaterialScrollBehavior {
       case TargetPlatform.linux:
       case TargetPlatform.macOS:
       case TargetPlatform.windows:
-        if (context.findAncestorWidgetOfExactType<NestedScrollView>() !=
-            null) {
+        if (context.findAncestorWidgetOfExactType<NestedScrollView>() != null) {
           return PrimaryScrollController.none(
             child: Scrollbar(
               thickness: _thickness,

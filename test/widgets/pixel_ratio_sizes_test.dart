@@ -48,7 +48,10 @@ void main() {
         double slack() {
           final preferred = tester
               .widgetList<PreferredSize>(
-                find.ancestor(of: control, matching: find.byType(PreferredSize)),
+                find.ancestor(
+                  of: control,
+                  matching: find.byType(PreferredSize),
+                ),
               )
               .first
               .preferredSize

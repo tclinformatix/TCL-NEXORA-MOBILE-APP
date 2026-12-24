@@ -57,16 +57,24 @@ Future<List<String?>> _open(
   final results = <String?>[];
   tester.view.physicalSize = const Size(1200, 900);
   tester.view.devicePixelRatio = 1;
-  tester.view.padding = FakeViewPadding(top: padding.top, bottom: padding.bottom);
+  tester.view.padding = FakeViewPadding(
+    top: padding.top,
+    bottom: padding.bottom,
+  );
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(MaterialApp(
-    theme: ThemeData(platform: platform),
-    home: Scaffold(
-      body: Center(
-        child: _Host(onResult: results.add, barrierDismissible: barrierDismissible),
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: ThemeData(platform: platform),
+      home: Scaffold(
+        body: Center(
+          child: _Host(
+            onResult: results.add,
+            barrierDismissible: barrierDismissible,
+          ),
+        ),
       ),
     ),
-  ));
+  );
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle();
   return results;
@@ -76,8 +84,14 @@ ModalRoute<dynamic> _route(WidgetTester tester) =>
     ModalRoute.of(tester.element(find.byKey(const Key('title'))))!;
 
 void main() {
-  for (final platform in [TargetPlatform.android, TargetPlatform.linux, TargetPlatform.windows]) {
-    testWidgets('${platform.name}: Material route, barrier and Esc close it', (tester) async {
+  for (final platform in [
+    TargetPlatform.android,
+    TargetPlatform.linux,
+    TargetPlatform.windows,
+  ]) {
+    testWidgets('${platform.name}: Material route, barrier and Esc close it', (
+      tester,
+    ) async {
       final results = await _open(tester, platform);
       expect(_route(tester), isA<DialogRoute<String>>());
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -93,7 +107,9 @@ void main() {
     });
   }
 
-  testWidgets('iOS: Cupertino route; the barrier does not close it', (tester) async {
+  testWidgets('iOS: Cupertino route; the barrier does not close it', (
+    tester,
+  ) async {
     final results = await _open(tester, TargetPlatform.iOS);
     expect(_route(tester), isA<CupertinoDialogRoute<String>>());
     expect(_route(tester).barrierDismissible, isFalse);
@@ -108,14 +124,20 @@ void main() {
   });
 
   testWidgets('iOS: an explicit barrierDismissible wins', (tester) async {
-    final results = await _open(tester, TargetPlatform.iOS, barrierDismissible: true);
+    final results = await _open(
+      tester,
+      TargetPlatform.iOS,
+      barrierDismissible: true,
+    );
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
     expect(find.text('Proceed?'), findsNothing);
     expect(results, [null]);
   });
 
-  testWidgets('macOS: Cupertino route; Esc and the barrier close it', (tester) async {
+  testWidgets('macOS: Cupertino route; Esc and the barrier close it', (
+    tester,
+  ) async {
     final results = await _open(tester, TargetPlatform.macOS);
     expect(_route(tester), isA<CupertinoDialogRoute<String>>());
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -130,7 +152,9 @@ void main() {
     expect(results, [null, null]);
   });
 
-  testWidgets('android: an explicit barrierDismissible false keeps it open', (tester) async {
+  testWidgets('android: an explicit barrierDismissible false keeps it open', (
+    tester,
+  ) async {
     await _open(tester, TargetPlatform.android, barrierDismissible: false);
     await tester.tapAt(const Offset(5, 5));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -138,14 +162,26 @@ void main() {
     expect(find.text('Proceed?'), findsOneWidget);
   });
 
-  for (final platform in [TargetPlatform.android, TargetPlatform.iOS, TargetPlatform.macOS]) {
-    testWidgets('${platform.name}: the dialog keeps the caller\'s theme', (tester) async {
+  for (final platform in [
+    TargetPlatform.android,
+    TargetPlatform.iOS,
+    TargetPlatform.macOS,
+  ]) {
+    testWidgets('${platform.name}: the dialog keeps the caller\'s theme', (
+      tester,
+    ) async {
       await _open(tester, platform);
       expect(find.text('primary ${_red.toARGB32()}'), findsOneWidget);
     });
 
-    testWidgets('${platform.name}: the dialog stays inside the safe area', (tester) async {
-      await _open(tester, platform, padding: const EdgeInsets.only(top: 60, bottom: 40));
+    testWidgets('${platform.name}: the dialog stays inside the safe area', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        platform,
+        padding: const EdgeInsets.only(top: 60, bottom: 40),
+      );
       final context = tester.element(find.byKey(const Key('title')));
       expect(MediaQuery.paddingOf(context), EdgeInsets.zero);
     });
@@ -156,26 +192,28 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     var deleted = false;
-    await tester.pumpWidget(MaterialApp(
-      theme: ThemeData(platform: TargetPlatform.iOS),
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: TextButton(
-            onPressed: () => showAppDialog<void>(
-              context: context,
-              builder: (_) => DeleteDialog(
-                title: 'Delete item?',
-                subtitle: 'It goes for good.',
-                content: const ListTile(title: Text('Item 7')),
-                isIrreversible: true,
-                onDelete: () => deleted = true,
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showAppDialog<void>(
+                context: context,
+                builder: (_) => DeleteDialog(
+                  title: 'Delete item?',
+                  subtitle: 'It goes for good.',
+                  content: const ListTile(title: Text('Item 7')),
+                  isIrreversible: true,
+                  onDelete: () => deleted = true,
+                ),
               ),
+              child: const Text('open'),
             ),
-            child: const Text('open'),
           ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

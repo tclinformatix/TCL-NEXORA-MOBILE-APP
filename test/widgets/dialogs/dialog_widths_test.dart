@@ -17,10 +17,8 @@ Future<void> _show(WidgetTester tester, Size size, Widget dialog) async {
         builder: (context) => Scaffold(
           body: Center(
             child: TextButton(
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (_) => dialog,
-              ),
+              onPressed: () =>
+                  showDialog<void>(context: context, builder: (_) => dialog),
               child: const Text('open'),
             ),
           ),
@@ -32,14 +30,13 @@ Future<void> _show(WidgetTester tester, Size size, Widget dialog) async {
   await tester.pumpAndSettle();
 }
 
-double _dialogWidth(WidgetTester tester) =>
-    tester
-        .getSize(
-          find
-              .descendant(of: find.byType(Dialog), matching: find.byType(Material))
-              .first,
-        )
-        .width;
+double _dialogWidth(WidgetTester tester) => tester
+    .getSize(
+      find
+          .descendant(of: find.byType(Dialog), matching: find.byType(Material))
+          .first,
+    )
+    .width;
 
 void main() {
   group('dialogConstraints', () {
@@ -52,7 +49,11 @@ void main() {
       expect(desktop.maxWidth, kConfirmDialogMaxWidth);
       expect(desktop.minWidth, kConfirmDialogMinWidth);
 
-      final filled = dialogConstraints(1440, width: kDialogMaxWidth, fill: true);
+      final filled = dialogConstraints(
+        1440,
+        width: kDialogMaxWidth,
+        fill: true,
+      );
       expect(filled.minWidth, kDialogMaxWidth);
       expect(filled.maxWidth, kDialogMaxWidth);
 
@@ -69,7 +70,10 @@ void main() {
       await _show(
         tester,
         size,
-        const ActionConfirmationDialog(title: 'Approve?', isIrreversible: false),
+        const ActionConfirmationDialog(
+          title: 'Approve?',
+          isIrreversible: false,
+        ),
       );
       final width = _dialogWidth(tester);
       expect(width, lessThanOrEqualTo(kConfirmDialogMaxWidth));
@@ -91,7 +95,9 @@ void main() {
         ),
       );
       final width = _dialogWidth(tester);
-      final expected = size == _desktop ? kConfirmDialogMaxWidth : size.width - 80;
+      final expected = size == _desktop
+          ? kConfirmDialogMaxWidth
+          : size.width - 80;
       expect(width, expected);
       expect(tester.takeException(), isNull);
     });
@@ -126,6 +132,9 @@ void main() {
         ),
       ),
     );
-    expect(tester.getSize(find.byType(BulkActionBar)).width, kConfirmDialogMaxWidth);
+    expect(
+      tester.getSize(find.byType(BulkActionBar)).width,
+      kConfirmDialogMaxWidth,
+    );
   });
 }

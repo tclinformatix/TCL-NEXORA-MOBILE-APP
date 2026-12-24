@@ -7,6 +7,7 @@ import '../../integration_test/flows/supplier_quotation_flow.dart';
 import '../../integration_test/flows/comparative_statement_flow.dart';
 import '../../integration_test/flows/purchase_order_flow.dart';
 import '../../integration_test/flows/procurement_accounting_config_flow.dart';
+import '../../integration_test/flows/procurement_reports_flow.dart';
 import '../../integration_test/flows/terms_and_conditions_flow.dart';
 import '../../integration_test/flows/vendor_adjustment_flow.dart';
 import '../../integration_test/flows/vendor_bill_flow.dart';
@@ -22,6 +23,7 @@ void main() {
   supplierQuotationFlows();
   comparativeStatementFlows();
   purchaseOrderFlows();
+  procurementReportsFlows();
   termsAndConditionsFlows();
   procurementAccountingConfigFlows();
   vendorBillFlows();

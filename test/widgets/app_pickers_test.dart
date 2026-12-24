@@ -34,21 +34,28 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
-Future<Object?> _date(BuildContext c) =>
-    showAppDatePicker(context: c, initialDate: _initial, firstDate: _first, lastDate: _last);
+Future<Object?> _date(BuildContext c) => showAppDatePicker(
+  context: c,
+  initialDate: _initial,
+  firstDate: _first,
+  lastDate: _last,
+);
 
-Future<Object?> _time(BuildContext c) =>
-    showAppTimePicker(context: c, initialTime: const TimeOfDay(hour: 9, minute: 30));
+Future<Object?> _time(BuildContext c) => showAppTimePicker(
+  context: c,
+  initialTime: const TimeOfDay(hour: 9, minute: 30),
+);
 
 Future<Object?> _range(BuildContext c) => showAppDateRangePicker(
-      context: c,
-      firstDate: _first,
-      lastDate: _last,
-      initialDateRange: DateTimeRange(start: _initial, end: DateTime(2026, 6, 20)),
-    );
+  context: c,
+  firstDate: _first,
+  lastDate: _last,
+  initialDateRange: DateTimeRange(start: _initial, end: DateTime(2026, 6, 20)),
+);
 
-DatePickerEntryMode _dateMode(WidgetTester tester) =>
-    tester.widget<DatePickerDialog>(find.byType(DatePickerDialog)).initialEntryMode;
+DatePickerEntryMode _dateMode(WidgetTester tester) => tester
+    .widget<DatePickerDialog>(find.byType(DatePickerDialog))
+    .initialEntryMode;
 
 void main() {
   group('style by platform', () {
@@ -62,13 +69,17 @@ void main() {
     ]) {
       testWidgets(platform.name, (tester) async {
         late AppPickerStyle got;
-        await tester.pumpWidget(MaterialApp(
-          theme: ThemeData(platform: platform),
-          home: Builder(builder: (c) {
-            got = AppPickerStyle.of(c);
-            return const SizedBox();
-          }),
-        ));
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(platform: platform),
+            home: Builder(
+              builder: (c) {
+                got = AppPickerStyle.of(c);
+                return const SizedBox();
+              },
+            ),
+          ),
+        );
         expect(got, style);
       });
     }
@@ -84,7 +95,9 @@ void main() {
       expect(results, [_initial]);
     });
 
-    testWidgets('Linux: typed entry; a typed date comes back at midnight', (tester) async {
+    testWidgets('Linux: typed entry; a typed date comes back at midnight', (
+      tester,
+    ) async {
       final results = <Object?>[];
       await _pump(tester, TargetPlatform.linux, _date, results);
       expect(_dateMode(tester), DatePickerEntryMode.input);
@@ -104,24 +117,33 @@ void main() {
       expect(results, [null]);
     });
 
-    testWidgets('iOS: a wheel; Done returns the day at midnight, the same as Material', (tester) async {
-      final results = <Object?>[];
-      await _pump(tester, TargetPlatform.iOS, _date, results);
-      expect(find.byType(DatePickerDialog), findsNothing);
-      final wheel = tester.widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker));
-      expect(wheel.mode, CupertinoDatePickerMode.date);
-      expect(wheel.minimumDate, _first);
-      expect(wheel.maximumDate, _last);
-      await tester.tap(find.text('Done'));
-      await tester.pumpAndSettle();
-      expect(results, [_initial]);
-    });
+    testWidgets(
+      'iOS: a wheel; Done returns the day at midnight, the same as Material',
+      (tester) async {
+        final results = <Object?>[];
+        await _pump(tester, TargetPlatform.iOS, _date, results);
+        expect(find.byType(DatePickerDialog), findsNothing);
+        final wheel = tester.widget<CupertinoDatePicker>(
+          find.byType(CupertinoDatePicker),
+        );
+        expect(wheel.mode, CupertinoDatePickerMode.date);
+        expect(wheel.minimumDate, _first);
+        expect(wheel.maximumDate, _last);
+        await tester.tap(find.text('Done'));
+        await tester.pumpAndSettle();
+        expect(results, [_initial]);
+      },
+    );
 
     testWidgets('iOS: turning the wheel changes the result', (tester) async {
       final results = <Object?>[];
       await _pump(tester, TargetPlatform.iOS, _date, results);
       // The day column; one row down is the 16th.
-      await tester.drag(find.text('15'), const Offset(0, -40), warnIfMissed: false);
+      await tester.drag(
+        find.text('15'),
+        const Offset(0, -40),
+        warnIfMissed: false,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
@@ -138,12 +160,19 @@ void main() {
       expect(results, [null]);
     });
 
-    testWidgets('iOS: an initial date outside the range starts at its edge', (tester) async {
+    testWidgets('iOS: an initial date outside the range starts at its edge', (
+      tester,
+    ) async {
       final results = <Object?>[];
       await _pump(
         tester,
         TargetPlatform.iOS,
-        (c) => showAppDatePicker(context: c, initialDate: DateTime(2030, 1, 1, 13, 5), firstDate: _first, lastDate: _last),
+        (c) => showAppDatePicker(
+          context: c,
+          initialDate: DateTime(2030, 1, 1, 13, 5),
+          firstDate: _first,
+          lastDate: _last,
+        ),
         results,
       );
       await tester.tap(find.text('Done'));
@@ -162,12 +191,23 @@ void main() {
       expect(l.dateHelpText, 'dd/mm/yyyy');
     });
     test('rejects impossible or partial dates', () {
-      for (final bad in ['31/02/2026', '13/13/2026', '00/01/2026', '01/2026', '01/01/26', 'a/b/cdef', '', null]) {
+      for (final bad in [
+        '31/02/2026',
+        '13/13/2026',
+        '00/01/2026',
+        '01/2026',
+        '01/01/26',
+        'a/b/cdef',
+        '',
+        null,
+      ]) {
         expect(l.parseCompactDate(bad), isNull, reason: '$bad');
       }
     });
 
-    testWidgets('an invalid day shows the error and keeps the picker open', (tester) async {
+    testWidgets('an invalid day shows the error and keeps the picker open', (
+      tester,
+    ) async {
       final results = <Object?>[];
       await _pump(tester, TargetPlatform.linux, _date, results);
       await tester.enterText(find.byType(TextField), '31/02/2026');
@@ -189,7 +229,12 @@ void main() {
     testWidgets('Android: the dial', (tester) async {
       final results = <Object?>[];
       await _pump(tester, TargetPlatform.android, _time, results);
-      expect(tester.widget<TimePickerDialog>(find.byType(TimePickerDialog)).initialEntryMode, TimePickerEntryMode.dial);
+      expect(
+        tester
+            .widget<TimePickerDialog>(find.byType(TimePickerDialog))
+            .initialEntryMode,
+        TimePickerEntryMode.dial,
+      );
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
       expect(results, [const TimeOfDay(hour: 9, minute: 30)]);
@@ -198,16 +243,28 @@ void main() {
     testWidgets('Windows: typed entry', (tester) async {
       final results = <Object?>[];
       await _pump(tester, TargetPlatform.windows, _time, results);
-      expect(tester.widget<TimePickerDialog>(find.byType(TimePickerDialog)).initialEntryMode, TimePickerEntryMode.input);
+      expect(
+        tester
+            .widget<TimePickerDialog>(find.byType(TimePickerDialog))
+            .initialEntryMode,
+        TimePickerEntryMode.input,
+      );
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
       expect(results, [const TimeOfDay(hour: 9, minute: 30)]);
     });
 
-    testWidgets('iOS: a time wheel; Done returns the same TimeOfDay', (tester) async {
+    testWidgets('iOS: a time wheel; Done returns the same TimeOfDay', (
+      tester,
+    ) async {
       final results = <Object?>[];
       await _pump(tester, TargetPlatform.iOS, _time, results);
-      expect(tester.widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker)).mode, CupertinoDatePickerMode.time);
+      expect(
+        tester
+            .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
+            .mode,
+        CupertinoDatePickerMode.time,
+      );
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(results, [const TimeOfDay(hour: 9, minute: 30)]);
@@ -221,7 +278,9 @@ void main() {
       expect(find.byType(TextField), findsNWidgets(2));
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
-      expect(results, [DateTimeRange(start: _initial, end: DateTime(2026, 6, 20))]);
+      expect(results, [
+        DateTimeRange(start: _initial, end: DateTime(2026, 6, 20)),
+      ]);
     });
 
     testWidgets('Android: the calendar', (tester) async {

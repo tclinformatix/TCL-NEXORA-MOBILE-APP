@@ -124,7 +124,8 @@ class _RailGroup extends StatelessWidget {
         waitDuration: const Duration(milliseconds: 500),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: () => controller.isOpen ? controller.close() : controller.open(),
+          onTap: () =>
+              controller.isOpen ? controller.close() : controller.open(),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
             child: Column(

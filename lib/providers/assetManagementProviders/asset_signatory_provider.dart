@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../models/assetManagement/asset_setup_models.dart';
 import '../../models/permission_models.dart';
 import '../../models/utils_paginated_list_model.dart';
@@ -145,7 +147,7 @@ class AssetSignatoryProvider extends ErpCompanyProvider
       subCategoryOptions.setPage(await _subCategories(null, null));
     }
     // Only the form needs them, so the page does not wait.
-    await searchEmployees('');
+    unawaited(searchEmployees(''));
   }
 
   Future<void> selectCompany(String? id) async {

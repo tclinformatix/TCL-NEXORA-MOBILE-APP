@@ -13,10 +13,12 @@ import 'dart:io';
 const _wrapperPath = 'lib/widgets/dialogs/app_sheet.dart';
 const _import = "import 'package:nexora/widgets/dialogs/app_sheet.dart';";
 
-void main(List<String> args) =>
-    runMigration(args, wrapperPath: _wrapperPath, import: _import, renames: {
-      'showModalBottomSheet': 'showAppSheet',
-    });
+void main(List<String> args) => runMigration(
+  args,
+  wrapperPath: _wrapperPath,
+  import: _import,
+  renames: {'showModalBottomSheet': 'showAppSheet'},
+);
 
 /// Shared by the call codemods (`migrate_sheets.dart`, `migrate_pickers.dart`):
 /// renames each call in [renames] in the paths given in [args], and adds
@@ -46,7 +48,9 @@ void runMigration(
     stdout.writeln('${file.path}: $n');
     if (!check) file.writeAsStringSync(out);
   }
-  stdout.writeln('${check ? 'would change' : 'changed'} $calls calls in $files files');
+  stdout.writeln(
+    '${check ? 'would change' : 'changed'} $calls calls in $files files',
+  );
 }
 
 /// Rewrites [source]; returns it with the number of calls changed. Lines that
@@ -68,7 +72,8 @@ void runMigration(
     final code = comment < 0 ? line : line.substring(0, comment);
     if (!call.hasMatch(code)) continue;
     final rest = comment < 0 ? '' : line.substring(comment);
-    lines[i] = code.replaceAllMapped(call, (m) {
+    lines[i] =
+        code.replaceAllMapped(call, (m) {
           n++;
           return renames[m[1]]!;
         }) +
@@ -107,8 +112,9 @@ String _addImport(String source, String import) {
 Iterable<File> _dartFiles(List<String> paths) sync* {
   for (final p in paths) {
     if (FileSystemEntity.isDirectorySync(p)) {
-      final entries = Directory(p).listSync(recursive: true).whereType<File>().toList()
-        ..sort((a, b) => a.path.compareTo(b.path));
+      final entries =
+          Directory(p).listSync(recursive: true).whereType<File>().toList()
+            ..sort((a, b) => a.path.compareTo(b.path));
       yield* entries.where((f) => f.path.endsWith('.dart'));
     } else if (p.endsWith('.dart')) {
       yield File(p);

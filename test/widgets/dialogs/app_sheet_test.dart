@@ -46,29 +46,37 @@ Future<void> _open(
 }
 
 Widget _form(BuildContext context) => CustomScrollView(
-      slivers: [
-        ModalHeaderSliverAppBar(
-          icon: Icons.edit,
-          title: 'Form',
-          onClose: () => Navigator.of(context).pop(),
+  slivers: [
+    ModalHeaderSliverAppBar(
+      icon: Icons.edit,
+      title: 'Form',
+      onClose: () => Navigator.of(context).pop(),
+    ),
+    SliverList.list(
+      children: [
+        const TextField(key: Key('field')),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop('saved'),
+          child: const Text('save'),
         ),
-        SliverList.list(children: [
-          const TextField(key: Key('field')),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop('saved'),
-            child: const Text('save'),
-          ),
-        ]),
       ],
-    );
+    ),
+  ],
+);
 
 Widget _menu(BuildContext context) => Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ListTile(title: const Text('one'), onTap: () => Navigator.of(context).pop('one')),
-        ListTile(title: const Text('two'), onTap: () => Navigator.of(context).pop('two')),
-      ],
-    );
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    ListTile(
+      title: const Text('one'),
+      onTap: () => Navigator.of(context).pop('one'),
+    ),
+    ListTile(
+      title: const Text('two'),
+      onTap: () => Navigator.of(context).pop('two'),
+    ),
+  ],
+);
 
 bool _isDialogIn(WidgetTester tester, Finder content) =>
     AppSheetScope.isDialogOf(tester.element(content));
@@ -81,8 +89,14 @@ void main() {
     expect(_isDialogIn(tester, find.byKey(const Key('field'))), isFalse);
   });
 
-  for (final form in [FormFactor.tablet, FormFactor.narrowDesktop, FormFactor.desktop]) {
-    testWidgets('${form.name} gets a dialog at most 720 wide and 90% high', (tester) async {
+  for (final form in [
+    FormFactor.tablet,
+    FormFactor.narrowDesktop,
+    FormFactor.desktop,
+  ]) {
+    testWidgets('${form.name} gets a dialog at most 720 wide and 90% high', (
+      tester,
+    ) async {
       await _open(tester, form, builder: _form);
       expect(find.byType(BottomSheet), findsNothing);
       expect(find.byType(Dialog), findsOneWidget);
@@ -92,7 +106,10 @@ void main() {
       expect(box.width, lessThanOrEqualTo(720));
       expect(box.width, lessThanOrEqualTo(form.size.width - 48));
       // A non-shrink-wrapped scroll view fills the dialog's height cap.
-      expect(box.height, closeTo(form.size.height * kAppSheetDialogMaxHeightFactor, 1));
+      expect(
+        box.height,
+        closeTo(form.size.height * kAppSheetDialogMaxHeightFactor, 1),
+      );
       final rect = tester.getRect(find.byType(CustomScrollView));
       expect(rect.center.dx, closeTo(form.size.width / 2, 1));
     });
@@ -135,19 +152,26 @@ void main() {
     expect(results, [null]);
   });
 
-  testWidgets('desktop: Esc closes the dialog even with requestFocus false and focus cleared on push', (tester) async {
-    final results = <Object?>[];
-    await _open(tester, FormFactor.desktop, builder: _menu, results: results);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(find.byType(Dialog), findsNothing);
-    expect(results, [null]);
-  });
+  testWidgets(
+    'desktop: Esc closes the dialog even with requestFocus false and focus cleared on push',
+    (tester) async {
+      final results = <Object?>[];
+      await _open(tester, FormFactor.desktop, builder: _menu, results: results);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+      expect(results, [null]);
+    },
+  );
 
   testWidgets('the dialog takes the sheet background colour', (tester) async {
     await _open(tester, FormFactor.desktop, builder: _menu);
     final dialog = tester.widget<Dialog>(find.byType(Dialog));
     final theme = Theme.of(tester.element(find.byType(Dialog)));
-    expect(dialog.backgroundColor, theme.bottomSheetTheme.modalBackgroundColor ?? theme.bottomSheetTheme.backgroundColor);
+    expect(
+      dialog.backgroundColor,
+      theme.bottomSheetTheme.modalBackgroundColor ??
+          theme.bottomSheetTheme.backgroundColor,
+    );
   });
 }

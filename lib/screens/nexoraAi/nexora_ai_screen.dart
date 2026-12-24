@@ -150,7 +150,8 @@ class _NexoraAiScreenState extends State<NexoraAiScreen> {
     final provider = _provider;
     final text = _input.text;
     if (!provider.canSend(text)) return;
-    await HapticFeedback.lightImpact();
+    // A buzz, not a step: sending must not wait for the platform to answer.
+    unawaited(HapticFeedback.lightImpact());
     _input.clear();
     final sent = await provider.send(text);
     // Not sent at all: give the text back rather than lose it.

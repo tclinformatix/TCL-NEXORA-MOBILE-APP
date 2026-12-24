@@ -66,47 +66,47 @@ void main() {
     }),
   );
 
-  testWidgets(
-    'tabs sharing a NestedScrollView controller switch without the '
-    'multiple-positions assert',
-    (tester) async {
-      await tester.pumpWidget(
-        _app(
-          DefaultTabController(
-            length: 3,
-            child: NestedScrollView(
-              headerSliverBuilder: (_, _) => const [
-                SliverToBoxAdapter(child: SizedBox(height: 200)),
-                SliverToBoxAdapter(
-                  child: TabBar(
-                    tabs: [Tab(text: 'A'), Tab(text: 'B'), Tab(text: 'C')],
-                  ),
+  testWidgets('tabs sharing a NestedScrollView controller switch without the '
+      'multiple-positions assert', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        DefaultTabController(
+          length: 3,
+          child: NestedScrollView(
+            headerSliverBuilder: (_, _) => const [
+              SliverToBoxAdapter(child: SizedBox(height: 200)),
+              SliverToBoxAdapter(
+                child: TabBar(
+                  tabs: [
+                    Tab(text: 'A'),
+                    Tab(text: 'B'),
+                    Tab(text: 'C'),
+                  ],
                 ),
-              ],
-              body: TabBarView(children: [_list(), _list(), _list()]),
-            ),
+              ),
+            ],
+            body: TabBarView(children: [_list(), _list(), _list()]),
           ),
         ),
+      ),
+    );
+    // The drag scrolls the tab bar away, so switch through the controller.
+    final tabs = DefaultTabController.of(
+      tester.element(find.byType(TabBarView)),
+    );
+    for (final index in [1, 2, 0]) {
+      tabs.animateTo(index);
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byType(TabBarView),
+        const Offset(0, -400),
+        kind: PointerDeviceKind.mouse,
       );
-      // The drag scrolls the tab bar away, so switch through the controller.
-      final tabs = DefaultTabController.of(
-        tester.element(find.byType(TabBarView)),
-      );
-      for (final index in [1, 2, 0]) {
-        tabs.animateTo(index);
-        await tester.pumpAndSettle();
-        await tester.drag(
-          find.byType(TabBarView),
-          const Offset(0, -400),
-          kind: PointerDeviceKind.mouse,
-        );
-        await tester.pumpAndSettle();
-      }
-      expect(tester.takeException(), isNull);
-      for (final bar in tester.widgetList<Scrollbar>(find.byType(Scrollbar))) {
-        expect(bar.interactive, isFalse);
-      }
-    },
-    variant: const TargetPlatformVariant({TargetPlatform.linux}),
-  );
+      await tester.pumpAndSettle();
+    }
+    expect(tester.takeException(), isNull);
+    for (final bar in tester.widgetList<Scrollbar>(find.byType(Scrollbar))) {
+      expect(bar.interactive, isFalse);
+    }
+  }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
 }
