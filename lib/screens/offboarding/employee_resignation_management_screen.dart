@@ -18,6 +18,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/filters/company_filter_dropdown.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/general/expandable_fab.dart';
+import 'employee_resignation_details_screen.dart';
 import 'modals/resignation_form_modal.dart';
 import 'resignations_list_screen.dart';
 
@@ -145,6 +146,9 @@ class _EmployeeResignationManagementScreenState
       showEmployee: true,
       showReasonFilter: true,
       canCreateNow: provider.selectedCompanyId != null,
+      detailsBuilder: (_, id) =>
+          EmployeeResignationDetailsScreen(resignationId: id),
+      selectionScope: () => provider.selectedCompanyId,
       createModalBuilder: (_) => ResignationFormModal(
         policySource: repository,
         employeeSource: repository,

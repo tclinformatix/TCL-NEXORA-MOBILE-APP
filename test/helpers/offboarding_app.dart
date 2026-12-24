@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexora/app/app_shortcuts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/permission_models.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
@@ -21,6 +22,7 @@ import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
+import 'app_shell_fakes.dart';
 import 'my_advance_fixtures.dart'
     show FakeAuthProvider, FakePermissionsProvider;
 import 'offboarding_fixtures.dart';
@@ -86,6 +88,7 @@ Widget offboardingApp(
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<AuthProvider>.value(value: FakeAuthProvider()),
+      fakeCommonPropertiesProvider(),
       ChangeNotifierProvider<PermissionsProvider>.value(
         value: OffboardingPermissions(denied: denied, deniedPairs: deniedPairs),
       ),
@@ -142,6 +145,7 @@ Widget offboardingApp(
       child: MaterialApp(
         theme: theme,
         navigatorKey: AppRoutes.navigatorKey,
+        builder: (context, child) => AppShortcuts(child: child!),
         home: home,
         onGenerateRoute: (settings) {
           fakes.pushed.add(settings);

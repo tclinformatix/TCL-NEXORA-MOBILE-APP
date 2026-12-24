@@ -9,7 +9,6 @@ import '../../models/permission_models.dart';
 import '../../providers/offboardingProviders/employee_termination_details_provider.dart';
 import '../../providers/offboardingProviders/employee_terminations_provider.dart';
 import '../../repositories/offboardingRepositories/employee_termination_repository.dart';
-import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/exit_date_utils.dart';
@@ -20,6 +19,7 @@ import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
+import '../../widgets/layout/master_detail_layout.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/sections/signatory_details_section.dart';
 import 'modals/termination_form_modal.dart';
@@ -77,7 +77,10 @@ class _EmployeeTerminationDetailsScreenState
   Future<void> _refreshList() =>
       context.read<EmployeeTerminationsProvider>().refreshAfterChange();
 
-  void _goBack() => AppRoutes.navigatorKey.currentState?.pop();
+  void _goBack() => closeDetails(context);
+
+  /// Beside a list the pane's own close button leads the app bar.
+  bool get _inPane => DetailsPaneScope.maybeOf(context) != null;
 
   Future<void> _openEditModal(TerminationDetailModel details) async {
     final provider = _provider;
@@ -205,11 +208,13 @@ class _EmployeeTerminationDetailsScreenState
           CustomSliverAppBar(
             floating: true,
             pinned: true,
-            leading: IconButton(
-              tooltip: 'Back',
-              onPressed: _goBack,
-              icon: const Icon(Icons.arrow_back_ios_new_rounded),
-            ),
+            leading: _inPane
+                ? null
+                : IconButton(
+                    tooltip: 'Back',
+                    onPressed: _goBack,
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                  ),
             title: details == null
                 ? 'Termination Details'
                 : 'Termination #${details.id}',
@@ -564,11 +569,13 @@ class _EmployeeTerminationDetailsScreenState
 
   AppBar _backBar() {
     return AppBar(
-      leading: IconButton(
-        tooltip: 'Back',
-        onPressed: _goBack,
-        icon: const Icon(Icons.arrow_back_ios_new_rounded),
-      ),
+      leading: _inPane
+          ? CloseButton(onPressed: _goBack)
+          : IconButton(
+              tooltip: 'Back',
+              onPressed: _goBack,
+              icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            ),
     );
   }
 }

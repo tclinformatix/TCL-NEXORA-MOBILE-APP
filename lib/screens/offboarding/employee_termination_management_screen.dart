@@ -25,8 +25,10 @@ import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/infinite_scroll.dart';
+import '../../widgets/layout/master_detail_layout.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
+import 'employee_termination_details_screen.dart';
 import 'modals/termination_form_modal.dart';
 import 'utils/offboarding_widgets.dart';
 import 'utils/termination_widgets.dart';
@@ -50,6 +52,11 @@ class EmployeeTerminationManagementScreen extends StatefulWidget {
 class _EmployeeTerminationManagementScreenState
     extends State<EmployeeTerminationManagementScreen> {
   final _searchController = TextEditingController();
+
+  /// The termination open beside the list (wide windows), and the company it
+  /// is in: another company closes the pane.
+  int? _selectedId;
+  int? _selectedCompanyId;
 
   // Owned here rather than in the filter drawer, so EntityFilterDropdown keeps
   // showing a pick when the drawer is reopened.
@@ -176,6 +183,13 @@ class _EmployeeTerminationManagementScreenState
   }
 
   void _openDetails(int terminationId) {
+    if (MasterDetailLayout.isSplit(context)) {
+      setState(() {
+        _selectedId = terminationId;
+        _selectedCompanyId = _provider.selectedCompanyId;
+      });
+      return;
+    }
     AppRoutes.navigatorKey.currentState?.pushNamed(
       AppRoutes.employeeTerminationDetails,
       arguments: TerminationDetailsArgs(
@@ -184,6 +198,12 @@ class _EmployeeTerminationManagementScreenState
       ),
     );
   }
+
+  /// The details page refreshes the list itself after a change.
+  void _onDetailsClosed(Object? _) => setState(() => _selectedId = null);
+
+  int? get _selection =>
+      _selectedCompanyId == _provider.selectedCompanyId ? _selectedId : null;
 
   Future<void> _openCreateModal() async {
     final provider = _provider;
@@ -254,66 +274,78 @@ class _EmployeeTerminationManagementScreenState
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<EmployeeTerminationsProvider>();
+    final fab = _buildFab(provider);
     return AppShell(
       currentRoute: AppRoutes.employeeTerminationManagement,
       endDrawer: _buildFilters(),
-      floatingActionButton: _buildFab(provider),
-      child: Builder(
-        builder: (context) {
-          return RefreshIndicator(
-            onRefresh: _refresh,
-            child: InfiniteScroll(
-              list: provider.list,
-              child: CustomScrollView(
-                key: const PageStorageKey('employee_termination_management'),
-                slivers: [
-                  CustomSliverAppBar(
-                    floating: true,
-                    pinned: true,
-                    title: 'Employee Termination Management',
-                    subtitle: provider.selectedCompany?.name,
-                    appBarBottomWidget: PreferredSize(
-                      preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                      child: Padding(
-                        padding: const EdgeInsets.only(
-                          left: 16,
-                          right: 16,
-                          bottom: 8,
-                          top: 6,
+      floatingActionButton: MasterDetailLayout.shellFab(context, fab),
+      child: MasterDetailLayout<int>(
+        selectedId: _selection,
+        onClosed: _onDetailsClosed,
+        listFloatingActionButton: fab,
+        detailBuilder: (_, id) => EmployeeTerminationDetailsScreen(
+          terminationId: id,
+          companyId: provider.selectedCompanyId,
+        ),
+        list: Builder(
+          builder: (context) {
+            return RefreshIndicator(
+              onRefresh: _refresh,
+              child: InfiniteScroll(
+                list: provider.list,
+                child: CustomScrollView(
+                  key: const PageStorageKey('employee_termination_management'),
+                  slivers: [
+                    CustomSliverAppBar(
+                      floating: true,
+                      pinned: true,
+                      title: 'Employee Termination Management',
+                      subtitle: provider.selectedCompany?.name,
+                      appBarBottomWidget: PreferredSize(
+                        preferredSize: const Size.fromHeight(
+                          kToolbarHeight + 6,
                         ),
-                        child: CustomTextFormField(
-                          controller: _searchController,
-                          hint: 'Search by name or employee ID...',
-                          prefixIcon: const Icon(Icons.search_rounded),
-                          suffix: _searchController.text.isNotEmpty
-                              ? IconButton(
-                                  tooltip: 'Clear',
-                                  onPressed: _clearSearch,
-                                  icon: const Icon(Icons.close_rounded),
-                                )
-                              : null,
-                          suffixIcon: IconButton(
-                            tooltip: 'Termination Filters',
-                            onPressed: () =>
-                                Scaffold.of(context).openEndDrawer(),
-                            icon: Badge(
-                              isLabelVisible: provider.activeFilterCount > 0,
-                              label: Text('${provider.activeFilterCount}'),
-                              child: const Icon(Icons.filter_alt_rounded),
-                            ),
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                            left: 16,
+                            right: 16,
+                            bottom: 8,
+                            top: 6,
                           ),
-                          onChanged: (value) => _onSearchChanged(value ?? ''),
-                          maxLines: 1,
+                          child: CustomTextFormField(
+                            controller: _searchController,
+                            hint: 'Search by name or employee ID...',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            suffix: _searchController.text.isNotEmpty
+                                ? IconButton(
+                                    tooltip: 'Clear',
+                                    onPressed: _clearSearch,
+                                    icon: const Icon(Icons.close_rounded),
+                                  )
+                                : null,
+                            suffixIcon: IconButton(
+                              tooltip: 'Termination Filters',
+                              onPressed: () =>
+                                  Scaffold.of(context).openEndDrawer(),
+                              icon: Badge(
+                                isLabelVisible: provider.activeFilterCount > 0,
+                                label: Text('${provider.activeFilterCount}'),
+                                child: const Icon(Icons.filter_alt_rounded),
+                              ),
+                            ),
+                            onChanged: (value) => _onSearchChanged(value ?? ''),
+                            maxLines: 1,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  ..._buildBody(provider),
-                ],
+                    ..._buildBody(provider),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -431,6 +463,7 @@ class _EmployeeTerminationManagementScreenState
           ),
         ];
       case DataUiStatus.loaded:
+        final selected = _selection;
         return [
           SliverMainAxisGroup(
             slivers: [
@@ -443,6 +476,7 @@ class _EmployeeTerminationManagementScreenState
                     return TerminationListCard(
                       termination: termination,
                       statusLabels: provider.statuses,
+                      selected: termination.id == selected,
                       onTap: () => _openDetails(termination.id),
                       onViewHistory: provider.hasAuditViewPermission
                           ? () => _openHistoryById(termination)

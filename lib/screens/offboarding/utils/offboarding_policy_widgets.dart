@@ -44,7 +44,12 @@ class OffboardingPolicyCard extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
         clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(10, hasMenu ? 0 : 10, hasMenu ? 0 : 10, 10),
+          padding: EdgeInsets.fromLTRB(
+            10,
+            hasMenu ? 0 : 10,
+            hasMenu ? 0 : 10,
+            10,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 4,
@@ -53,7 +58,10 @@ class OffboardingPolicyCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Padding(
-                      padding: EdgeInsets.only(top: hasMenu ? 10 : 0, right: hasMenu ? 10 : 0),
+                      padding: EdgeInsets.only(
+                        top: hasMenu ? 10 : 0,
+                        right: hasMenu ? 10 : 0,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: 2,
@@ -92,7 +100,7 @@ class OffboardingPolicyCard extends StatelessWidget {
                     ),
                   ),
 
-                  if (hasMenu)...[
+                  if (hasMenu) ...[
                     PopupMenuButton<void>(
                       padding: EdgeInsets.zero,
                       itemBuilder: (context) => [
@@ -117,7 +125,7 @@ class OffboardingPolicyCard extends StatelessWidget {
                 ],
               ),
 
-              if (description != null)...[
+              if (description != null) ...[
                 Padding(
                   padding: EdgeInsets.only(right: hasMenu ? 10 : 0),
                   child: TitleValueText(

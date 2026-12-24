@@ -6,7 +6,6 @@ import '../../models/offboarding/resignation_models.dart';
 import '../../models/permission_models.dart';
 import '../../providers/offboardingProviders/resignation_details_provider_base.dart';
 import '../../repositories/offboardingRepositories/offboarding_repository_base.dart';
-import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/exit_date_utils.dart';
@@ -17,6 +16,7 @@ import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
+import '../../widgets/layout/master_detail_layout.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/sections/signatory_details_section.dart';
 import 'modals/resignation_form_modal.dart';
@@ -82,7 +82,10 @@ class _ResignationDetailsScreenState extends State<ResignationDetailsScreen> {
     await _provider.fetchDetails(widget.resignationId, force: true);
   }
 
-  void _goBack() => AppRoutes.navigatorKey.currentState?.pop();
+  void _goBack() => closeDetails(context);
+
+  /// Beside a list the pane's own close button leads the app bar.
+  bool get _inPane => DetailsPaneScope.maybeOf(context) != null;
 
   Future<void> _openEditModal(ResignationDetailModel details) async {
     final reasons = await _provider.loadReasons();
@@ -184,11 +187,13 @@ class _ResignationDetailsScreenState extends State<ResignationDetailsScreen> {
           CustomSliverAppBar(
             floating: true,
             pinned: true,
-            leading: IconButton(
-              tooltip: 'Back',
-              onPressed: _goBack,
-              icon: const Icon(Icons.arrow_back_ios_new_rounded),
-            ),
+            leading: _inPane
+                ? null
+                : IconButton(
+                    tooltip: 'Back',
+                    onPressed: _goBack,
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                  ),
             title: details == null
                 ? 'Resignation Details'
                 : 'Resignation #${details.id}',
@@ -251,11 +256,13 @@ class _ResignationDetailsScreenState extends State<ResignationDetailsScreen> {
 
   AppBar _backBar() {
     return AppBar(
-      leading: IconButton(
-        tooltip: 'Back',
-        onPressed: _goBack,
-        icon: const Icon(Icons.arrow_back_ios_new_rounded),
-      ),
+      leading: _inPane
+          ? CloseButton(onPressed: _goBack)
+          : IconButton(
+              tooltip: 'Back',
+              onPressed: _goBack,
+              icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            ),
     );
   }
 }

@@ -17,6 +17,7 @@ import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/infinite_scroll.dart';
+import '../../widgets/layout/master_detail_layout.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'utils/offboarding_widgets.dart';
@@ -51,6 +52,14 @@ class ResignationsListScreen extends StatefulWidget {
   final String emptyMessage;
   final String currentRoute;
   final String detailsRoute;
+
+  /// The details page for a resignation, shown beside the list on wide
+  /// windows (narrower ones push [detailsRoute]).
+  final Widget Function(BuildContext context, int resignationId) detailsBuilder;
+
+  /// What a resignation id is only unique within (HR's company): the pane
+  /// closes when it changes.
+  final Object? Function()? selectionScope;
   final String permissionFeature;
   final bool showEmployee;
   final bool showReasonFilter;
@@ -84,6 +93,8 @@ class ResignationsListScreen extends StatefulWidget {
     required this.emptyMessage,
     required this.currentRoute,
     required this.detailsRoute,
+    required this.detailsBuilder,
+    this.selectionScope,
     required this.permissionFeature,
     required this.createModalBuilder,
     required this.createResignation,
@@ -106,6 +117,9 @@ class _ResignationsListScreenState extends State<ResignationsListScreen> {
   final _reasonSearchController = TextEditingController();
 
   Timer? _searchDebounce;
+
+  int? _selectedId;
+  Object? _selectedScope;
 
   ResignationsProviderBase get _provider => widget.provider;
 
@@ -179,6 +193,13 @@ class _ResignationsListScreenState extends State<ResignationsListScreen> {
   }
 
   void _openDetails(int resignationId) {
+    if (MasterDetailLayout.isSplit(context)) {
+      setState(() {
+        _selectedId = resignationId;
+        _selectedScope = widget.selectionScope?.call();
+      });
+      return;
+    }
     AppRoutes.navigatorKey.currentState?.pushNamed(
       widget.detailsRoute,
       arguments: resignationId,
@@ -199,6 +220,12 @@ class _ResignationsListScreenState extends State<ResignationsListScreen> {
     _openDetails(createdId);
   }
 
+  /// The details page refreshes the list itself after a change.
+  void _onDetailsClosed(Object? _) => setState(() => _selectedId = null);
+
+  int? get _selection =>
+      _selectedScope == widget.selectionScope?.call() ? _selectedId : null;
+
   bool get _canCreate =>
       _provider.hasCreatePermission &&
       _provider.utilsStatus == DataUiStatus.loaded &&
@@ -208,90 +235,100 @@ class _ResignationsListScreenState extends State<ResignationsListScreen> {
   Widget build(BuildContext context) {
     final provider = _provider;
     final searchHint = widget.searchHint;
+    final fab = _buildFab();
     return AppShell(
       currentRoute: widget.currentRoute,
       endDrawer: _buildFilters(),
-      floatingActionButton: _buildFab(),
-      child: Builder(
-        builder: (context) {
-          return RefreshIndicator(
-            onRefresh: _refresh,
-            child: InfiniteScroll(
-              list: provider.list,
-              child: CustomScrollView(
-                key: PageStorageKey(widget.currentRoute),
-                slivers: [
-                  CustomSliverAppBar(
-                    floating: true,
-                    pinned: true,
-                    title: widget.title,
-                    subtitle: widget.subtitle,
-                    // With no search field there is nowhere to put the filter icon
-                    // but the app bar.
-                    actions: searchHint != null
-                        ? null
-                        : [
-                            IconButton(
-                              tooltip: widget.filtersTooltip,
-                              onPressed: () =>
-                                  Scaffold.of(context).openEndDrawer(),
-                              icon: Badge(
-                                isLabelVisible: _provider.activeFilterCount > 0,
-                                label: Text('${_provider.activeFilterCount}'),
-                                child: const Icon(Icons.filter_alt_rounded),
-                              ),
-                            ),
-                          ],
-                    appBarBottomWidget: searchHint == null
-                        ? null
-                        : PreferredSize(
-                            preferredSize: const Size.fromHeight(
-                              kToolbarHeight + 6,
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.only(
-                                left: 16,
-                                right: 16,
-                                bottom: 8,
-                                top: 6,
-                              ),
-                              child: CustomTextFormField(
-                                controller: _searchController,
-                                hint: searchHint,
-                                prefixIcon: const Icon(Icons.search_rounded),
-                                suffix: _searchController.text.isNotEmpty
-                                    ? IconButton(
-                                        tooltip: 'Clear',
-                                        onPressed: _clearSearch,
-                                        icon: const Icon(Icons.close_rounded),
-                                      )
-                                    : null,
-                                suffixIcon: IconButton(
-                                  tooltip: widget.filtersTooltip,
-                                  onPressed: () =>
-                                      Scaffold.of(context).openEndDrawer(),
-                                  icon: Badge(
-                                    isLabelVisible:
-                                        _provider.activeFilterCount > 0,
-                                    label: Text(
-                                      '${_provider.activeFilterCount}',
-                                    ),
-                                    child: const Icon(Icons.filter_alt_rounded),
-                                  ),
+      floatingActionButton: MasterDetailLayout.shellFab(context, fab),
+      child: MasterDetailLayout<int>(
+        selectedId: _selection,
+        onClosed: _onDetailsClosed,
+        listFloatingActionButton: fab,
+        detailBuilder: widget.detailsBuilder,
+        list: Builder(
+          builder: (context) {
+            return RefreshIndicator(
+              onRefresh: _refresh,
+              child: InfiniteScroll(
+                list: provider.list,
+                child: CustomScrollView(
+                  key: PageStorageKey(widget.currentRoute),
+                  slivers: [
+                    CustomSliverAppBar(
+                      floating: true,
+                      pinned: true,
+                      title: widget.title,
+                      subtitle: widget.subtitle,
+                      // With no search field there is nowhere to put the filter icon
+                      // but the app bar.
+                      actions: searchHint != null
+                          ? null
+                          : [
+                              IconButton(
+                                tooltip: widget.filtersTooltip,
+                                onPressed: () =>
+                                    Scaffold.of(context).openEndDrawer(),
+                                icon: Badge(
+                                  isLabelVisible:
+                                      _provider.activeFilterCount > 0,
+                                  label: Text('${_provider.activeFilterCount}'),
+                                  child: const Icon(Icons.filter_alt_rounded),
                                 ),
-                                onChanged: (value) =>
-                                    _onSearchChanged(value ?? ''),
-                                maxLines: 1,
+                              ),
+                            ],
+                      appBarBottomWidget: searchHint == null
+                          ? null
+                          : PreferredSize(
+                              preferredSize: const Size.fromHeight(
+                                kToolbarHeight + 6,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.only(
+                                  left: 16,
+                                  right: 16,
+                                  bottom: 8,
+                                  top: 6,
+                                ),
+                                child: CustomTextFormField(
+                                  controller: _searchController,
+                                  hint: searchHint,
+                                  prefixIcon: const Icon(Icons.search_rounded),
+                                  suffix: _searchController.text.isNotEmpty
+                                      ? IconButton(
+                                          tooltip: 'Clear',
+                                          onPressed: _clearSearch,
+                                          icon: const Icon(Icons.close_rounded),
+                                        )
+                                      : null,
+                                  suffixIcon: IconButton(
+                                    tooltip: widget.filtersTooltip,
+                                    onPressed: () =>
+                                        Scaffold.of(context).openEndDrawer(),
+                                    icon: Badge(
+                                      isLabelVisible:
+                                          _provider.activeFilterCount > 0,
+                                      label: Text(
+                                        '${_provider.activeFilterCount}',
+                                      ),
+                                      child: const Icon(
+                                        Icons.filter_alt_rounded,
+                                      ),
+                                    ),
+                                  ),
+                                  onChanged: (value) =>
+                                      _onSearchChanged(value ?? ''),
+                                  maxLines: 1,
+                                ),
                               ),
                             ),
-                          ),
-                  ),
-                  ..._buildBody(),
-                ],
+                    ),
+                    ..._buildBody(),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -408,6 +445,7 @@ class _ResignationsListScreenState extends State<ResignationsListScreen> {
         ];
       case DataUiStatus.loaded:
         final onViewHistory = widget.onViewHistory;
+        final selected = _selection;
         return [
           SliverMainAxisGroup(
             slivers: [
@@ -421,6 +459,7 @@ class _ResignationsListScreenState extends State<ResignationsListScreen> {
                       resignation: resignation,
                       statusLabels: provider.statuses,
                       showEmployee: widget.showEmployee,
+                      selected: resignation.id == selected,
                       onTap: () => _openDetails(resignation.id),
                       onViewHistory: onViewHistory == null
                           ? null

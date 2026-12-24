@@ -201,7 +201,10 @@ class _OffboardingPolicyDetailsScreenState
                   if (provider.detailsStatus == DataUiStatus.initial ||
                       provider.detailsStatus == DataUiStatus.loading)
                     const SliverFillRemaining(
-                      child: GenericSkeletonLoader(itemCount: 2, itemHeight: 170),
+                      child: GenericSkeletonLoader(
+                        itemCount: 2,
+                        itemHeight: 170,
+                      ),
                     )
                   else if (provider.detailsStatus == DataUiStatus.error)
                     OffboardingMessageSliver(

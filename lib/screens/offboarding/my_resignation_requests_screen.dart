@@ -6,6 +6,7 @@ import '../../repositories/offboardingRepositories/my_resignation_repository.dar
 import '../../routes/app_routes.dart';
 import '../../utils/permission_registry.dart';
 import 'modals/resignation_form_modal.dart';
+import 'my_resignation_request_details_screen.dart';
 import 'resignations_list_screen.dart';
 
 /// The signed-in employee's resignation requests. The list, its Status filter and
@@ -30,6 +31,8 @@ class MyResignationRequestsScreen extends StatelessWidget {
       detailsRoute: AppRoutes.myResignationRequestDetails,
       permissionFeature: PermissionFeature.myResignationRequests,
       canCreateNow: provider.formCompanyId != null,
+      detailsBuilder: (_, id) =>
+          MyResignationRequestDetailsScreen(resignationId: id),
       createModalBuilder: (_) => ResignationFormModal(
         policySource: repository,
         reasons: provider.reasons,
