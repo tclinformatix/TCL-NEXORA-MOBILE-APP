@@ -33,7 +33,8 @@ class MyResignationRequestsScreen extends StatelessWidget {
       canCreateNow: provider.formCompanyId != null,
       detailsBuilder: (_, id) =>
           MyResignationRequestDetailsScreen(resignationId: id),
-      createModalBuilder: (_) => ResignationFormModal(
+      createModalBuilder: (_, save) => ResignationFormModal(
+        onSave: save,
         policySource: repository,
         reasons: provider.reasons,
         companyId: provider.formCompanyId,

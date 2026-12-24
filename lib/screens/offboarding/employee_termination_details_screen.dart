@@ -88,7 +88,7 @@ class _EmployeeTerminationDetailsScreenState
     final repository = context.read<EmployeeTerminationRepository>();
     final choices = await provider.loadChoices();
     if (choices == null || !mounted) return;
-    final result = await showAppSheet<TerminationFormData>(
+    final saved = await showAppSheet<bool>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -98,14 +98,13 @@ class _EmployeeTerminationDetailsScreenState
         choices: choices,
         companyId: widget.companyId,
         initial: details,
+        onSave: (data) async =>
+            await provider.updateTermination(widget.terminationId, data)
+            ? true
+            : null,
       ),
     );
-    if (result == null || !mounted) return;
-    final success = await provider.updateTermination(
-      widget.terminationId,
-      result,
-    );
-    if (!mounted || !success) return;
+    if (saved != true || !mounted) return;
     await _refreshList();
   }
 

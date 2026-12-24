@@ -34,8 +34,9 @@ class MyWorkingLocationTransferRequestsScreen extends StatelessWidget {
       canCreateNow: provider.formCompanyId != null,
       detailsBuilder: (_, id) =>
           MyWorkingLocationTransferRequestDetailsScreen(transferId: id),
-      createModalBuilder: (_) => WorkingLocationTransferFormModal(
+      createModalBuilder: (_, save) => WorkingLocationTransferFormModal(
         locationSource: repository,
+        onSave: save,
         companyId: provider.formCompanyId,
       ),
       createTransfer: provider.createTransfer,

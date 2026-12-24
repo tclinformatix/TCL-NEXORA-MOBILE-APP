@@ -239,7 +239,7 @@ void main() {
         await settleTransferToasts(tester);
       });
 
-      testWidgets('a refusal from the server is toasted and nothing opens', (
+      testWidgets('a refusal is toasted and the form keeps what was typed', (
         tester,
       ) async {
         final fakes = TransferFakes()
@@ -272,6 +272,18 @@ void main() {
           findsOneWidget,
         );
         expect(fakes.pushed, isEmpty);
+        await settleTransferToasts(tester);
+
+        // Still open with the destination and reason, so a retry needs no
+        // retyping.
+        expect(find.text('Create Transfer'), findsOneWidget);
+        expect(find.text('Annex (AN-02)'), findsOneWidget);
+        expect(find.text('Why'), findsOneWidget);
+        fakes.my.mutationError = null;
+        await _create(tester);
+
+        expect(fakes.pushed, hasLength(1));
+        expect(find.text('Create Transfer'), findsNothing);
         await settleTransferToasts(tester);
       });
     });

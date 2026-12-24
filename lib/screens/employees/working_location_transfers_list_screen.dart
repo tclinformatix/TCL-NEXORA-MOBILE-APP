@@ -54,8 +54,13 @@ class WorkingLocationTransfersListScreen extends StatefulWidget {
   final String permissionFeature;
   final bool showEmployee;
 
-  /// Builds the create form (each feature configures its own).
-  final Widget Function(BuildContext context) createModalBuilder;
+  /// Builds the create form (each feature configures its own). The form saves
+  /// through `save` ([createTransfer]) and stays open when it fails.
+  final Widget Function(
+    BuildContext context,
+    Future<int?> Function(WorkingLocationTransferFormData data) save,
+  )
+  createModalBuilder;
 
   /// Performs the create call for what the form returned; the new transfer's id,
   /// or null when it failed.
@@ -210,15 +215,14 @@ class _WorkingLocationTransfersListScreenState
       _selectedScope == widget.selectionScope?.call() ? _selectedId : null;
 
   Future<void> _openCreateModal() async {
-    final result = await showAppSheet<WorkingLocationTransferFormData>(
+    final createdId = await showAppSheet<int>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: widget.createModalBuilder,
+      builder: (sheetContext) =>
+          widget.createModalBuilder(sheetContext, widget.createTransfer),
     );
-    if (result == null || !mounted) return;
-    final createdId = await widget.createTransfer(result);
     if (createdId == null || !mounted) return;
     _openDetails(createdId);
   }

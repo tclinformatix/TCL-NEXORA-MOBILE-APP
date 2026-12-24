@@ -301,7 +301,7 @@ void main() {
         await settleOffboardingToasts(tester);
       });
 
-      testWidgets('a refused create keeps the list and opens nothing', (
+      testWidgets('a refused create keeps the form and what was picked', (
         tester,
       ) async {
         final fakes = await openOffboarding(
@@ -314,10 +314,23 @@ void main() {
         await tester.tap(find.byTooltip('New Resignation Request'));
         await tester.pumpAndSettle();
         await pickOffboarding(tester, 'Select Reason', 'Personal Reasons');
+        final picked = find.text('Personal Reasons').evaluate().length;
         await _create(tester);
 
         expect(fakes.my.created, isEmpty);
         expect(fakes.pushed.length, pushedBefore);
+        await settleOffboardingToasts(tester);
+
+        // The form is still open with the reason picked, so a retry needs no
+        // retyping.
+        expect(find.text('Create Request'), findsOneWidget);
+        expect(find.text('Personal Reasons'), findsNWidgets(picked));
+        fakes.my.mutationError = null;
+        await _create(tester);
+
+        expect(fakes.my.created, hasLength(1));
+        expect(fakes.pushed.length, pushedBefore + 1);
+        expect(find.text('Create Request'), findsNothing);
         await settleOffboardingToasts(tester);
       });
     });

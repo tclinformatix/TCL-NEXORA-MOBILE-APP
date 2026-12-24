@@ -428,7 +428,7 @@ void main() {
         });
       });
 
-      testWidgets('a refused create keeps the list and opens nothing', (
+      testWidgets('a refused create keeps the form and what was picked', (
         tester,
       ) async {
         final fakes = await openOffboarding(tester, _list, denied: _onlyCreate);
@@ -439,10 +439,22 @@ void main() {
 
         await _openCreateForm(tester);
         await pickOffboarding(tester, 'Select Employee', 'Jane Doe (EMP-001)');
+        final picked = find.text('Jane Doe (EMP-001)').evaluate().length;
         await _create(tester);
 
         expect(fakes.termination.created, isEmpty);
         expect(fakes.pushed.length, pushedBefore);
+        await settleOffboardingToasts(tester);
+
+        // Still open with the employee picked, so a retry needs no retyping.
+        expect(find.text('Create Termination'), findsOneWidget);
+        expect(find.text('Jane Doe (EMP-001)'), findsNWidgets(picked));
+        fakes.termination.mutationError = null;
+        await _create(tester);
+
+        expect(fakes.termination.created, hasLength(1));
+        expect(fakes.pushed.length, pushedBefore + 1);
+        expect(find.text('Create Termination'), findsNothing);
         await settleOffboardingToasts(tester);
       });
     });

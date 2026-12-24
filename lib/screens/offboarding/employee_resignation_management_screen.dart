@@ -149,7 +149,8 @@ class _EmployeeResignationManagementScreenState
       detailsBuilder: (_, id) =>
           EmployeeResignationDetailsScreen(resignationId: id),
       selectionScope: () => provider.selectedCompanyId,
-      createModalBuilder: (_) => ResignationFormModal(
+      createModalBuilder: (_, save) => ResignationFormModal(
+        onSave: save,
         policySource: repository,
         employeeSource: repository,
         reasons: provider.reasons,

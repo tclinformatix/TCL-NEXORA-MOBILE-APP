@@ -111,7 +111,7 @@ class _WorkingLocationTransferDetailsScreenState
     final companyId =
         widget.companyId ?? await _provider.loadFallbackCompanyId();
     if (companyId == null || !mounted) return;
-    final result = await showAppSheet<WorkingLocationTransferFormData>(
+    final saved = await showAppSheet<bool>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -121,11 +121,13 @@ class _WorkingLocationTransferDetailsScreenState
         companyId: companyId,
         forHr: widget.forHr,
         initial: details,
+        onSave: (data) async =>
+            await _provider.updateTransfer(widget.transferId, data)
+            ? true
+            : null,
       ),
     );
-    if (result == null || !mounted) return;
-    final success = await _provider.updateTransfer(widget.transferId, result);
-    if (!mounted || !success) return;
+    if (saved != true || !mounted) return;
     await widget.refreshList();
   }
 

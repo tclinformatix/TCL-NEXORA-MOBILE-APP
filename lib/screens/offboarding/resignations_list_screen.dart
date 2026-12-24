@@ -65,7 +65,13 @@ class ResignationsListScreen extends StatefulWidget {
   final bool showReasonFilter;
 
   /// Builds the create form (each feature configures its own).
-  final Widget Function(BuildContext context) createModalBuilder;
+  /// The form saves through `save` ([createResignation]) and stays open when it
+  /// fails.
+  final Widget Function(
+    BuildContext context,
+    Future<int?> Function(ResignationFormData data) save,
+  )
+  createModalBuilder;
 
   /// Performs the create call for what the form returned; the new resignation's
   /// id, or null when it failed.
@@ -207,15 +213,14 @@ class _ResignationsListScreenState extends State<ResignationsListScreen> {
   }
 
   Future<void> _openCreateModal() async {
-    final result = await showAppSheet<ResignationFormData>(
+    final createdId = await showAppSheet<int>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: widget.createModalBuilder,
+      builder: (sheetContext) =>
+          widget.createModalBuilder(sheetContext, widget.createResignation),
     );
-    if (result == null || !mounted) return;
-    final createdId = await widget.createResignation(result);
     if (createdId == null || !mounted) return;
     _openDetails(createdId);
   }

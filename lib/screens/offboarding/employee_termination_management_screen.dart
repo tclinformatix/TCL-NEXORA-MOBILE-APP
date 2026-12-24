@@ -208,7 +208,7 @@ class _EmployeeTerminationManagementScreenState
   Future<void> _openCreateModal() async {
     final provider = _provider;
     final repository = context.read<EmployeeTerminationRepository>();
-    final result = await showAppSheet<TerminationFormData>(
+    final createdId = await showAppSheet<int>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -219,10 +219,9 @@ class _EmployeeTerminationManagementScreenState
         choices: provider.choices,
         companyId: provider.selectedCompanyId,
         companies: provider.companies,
+        onSave: provider.createTermination,
       ),
     );
-    if (result == null || !mounted) return;
-    final createdId = await provider.createTermination(result);
     if (createdId == null || !mounted) return;
     _openDetails(createdId);
   }

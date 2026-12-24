@@ -91,7 +91,7 @@ class _ResignationDetailsScreenState extends State<ResignationDetailsScreen> {
   Future<void> _openEditModal(ResignationDetailModel details) async {
     final reasons = await _provider.loadReasons();
     if (reasons == null || !mounted) return;
-    final result = await showAppSheet<ResignationFormData>(
+    final saved = await showAppSheet<bool>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -102,14 +102,13 @@ class _ResignationDetailsScreenState extends State<ResignationDetailsScreen> {
         companyId: details.companyId,
         forHr: widget.forHr,
         initial: details,
+        onSave: (data) async =>
+            await _provider.updateResignation(widget.resignationId, data)
+            ? true
+            : null,
       ),
     );
-    if (result == null || !mounted) return;
-    final success = await _provider.updateResignation(
-      widget.resignationId,
-      result,
-    );
-    if (!mounted || !success) return;
+    if (saved != true || !mounted) return;
     await widget.refreshList();
   }
 

@@ -27,9 +27,9 @@ DateTime _today() {
 }
 
 /// Create and edit form for a resignation request, for HR and for the employee.
-/// It validates locally and pops a [ResignationFormData]; the caller sends it (the
-/// list provider's `createResignation`, the details provider's
-/// `updateResignation`).
+/// It validates locally, then saves through [onSave] (the list provider's
+/// `createResignation`, the details provider's `updateResignation`) and stays
+/// open until that succeeds, so a rejected save keeps what was typed.
 ///
 /// A resignation names a reason, the company's notice-period policy it is filed
 /// under, the day the notice starts and, optionally, the employee's own words and
@@ -57,9 +57,15 @@ class ResignationFormModal extends StatelessWidget {
   final bool forHr;
   final ResignationDetailModel? initial;
 
+  /// Sends the form. Null means the save failed (the caller has said why) and
+  /// the form stays open, keeping what was typed; anything else closes it with
+  /// that value.
+  final Future<Object?> Function(ResignationFormData data) onSave;
+
   const ResignationFormModal({
     super.key,
     required this.policySource,
+    required this.onSave,
     this.employeeSource,
     required this.reasons,
     required this.companyId,
@@ -83,6 +89,7 @@ class ResignationFormModal extends StatelessWidget {
         forHr: forHr,
         pickEmployee: initial == null && employeeSource != null,
         initial: initial,
+        onSave: onSave,
       ),
     );
   }
@@ -95,6 +102,7 @@ class _ResignationForm extends StatefulWidget {
   final bool forHr;
   final bool pickEmployee;
   final ResignationDetailModel? initial;
+  final Future<Object?> Function(ResignationFormData data) onSave;
 
   const _ResignationForm({
     required this.reasons,
@@ -103,6 +111,7 @@ class _ResignationForm extends StatefulWidget {
     required this.forHr,
     required this.pickEmployee,
     required this.initial,
+    required this.onSave,
   });
 
   @override
@@ -111,6 +120,7 @@ class _ResignationForm extends StatefulWidget {
 
 class _ResignationFormState extends State<_ResignationForm> {
   static const int _textMaxLength = 1000;
+  bool _saving = false;
 
   final _startController = TextEditingController();
   final _daysController = TextEditingController();
@@ -296,7 +306,8 @@ class _ResignationFormState extends State<_ResignationForm> {
   void _warn(String message) =>
       CustomToast.showToast(message, type: ToastType.warning);
 
-  void _submit(OffboardingFormProvider provider) {
+  Future<void> _submit(OffboardingFormProvider provider) async {
+    if (_saving) return;
     final policy = _selectedPolicy(_withOwnPolicy(provider.policies));
     final days = _days;
     final start = _startDate;
@@ -334,8 +345,8 @@ class _ResignationFormState extends State<_ResignationForm> {
       return;
     }
 
-    Navigator.pop(
-      context,
+    setState(() => _saving = true);
+    final result = await widget.onSave(
       ResignationFormData(
         employeeId: widget.pickEmployee ? _employee!.employeeId : null,
         reason: _reason!,
@@ -348,6 +359,12 @@ class _ResignationFormState extends State<_ResignationForm> {
         letter: _letter,
       ),
     );
+    if (!mounted) return;
+    if (result == null) {
+      setState(() => _saving = false);
+      return;
+    }
+    Navigator.pop(context, result);
   }
 
   @override
@@ -573,8 +590,13 @@ class _ResignationFormState extends State<_ResignationForm> {
           const SizedBox(height: 24),
 
           ElevatedButton.icon(
-            onPressed: () => _submit(provider),
-            icon: Icon(_isEdit ? Icons.save_rounded : Icons.add_rounded),
+            onPressed: _saving ? null : () => _submit(provider),
+            icon: _saving
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(_isEdit ? Icons.save_rounded : Icons.add_rounded),
             label: Text(_isEdit ? 'Save Changes' : 'Create Request'),
           ),
         ],

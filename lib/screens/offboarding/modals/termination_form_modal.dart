@@ -32,9 +32,10 @@ String? _choiceOrFirst(Map<String, String> choices, String wanted) {
   return choices.isEmpty ? null : choices.keys.first;
 }
 
-/// Create and edit form for a termination. It validates locally and pops a
-/// [TerminationFormData]; the caller sends it (the list provider's
-/// `createTermination`, the details provider's `updateTermination`).
+/// Create and edit form for a termination. It validates locally, then saves
+/// through [onSave] (the list provider's `createTermination`, the details
+/// provider's `updateTermination`) and stays open until that succeeds, so a
+/// rejected save keeps what was typed.
 ///
 /// A termination names its type, reason and who initiated it, the company's
 /// notice-period policy it is filed under and the day the notice starts; the
@@ -60,9 +61,15 @@ class TerminationFormModal extends StatelessWidget {
   final List<OffboardingCompanyModel> companies;
   final TerminationDetailModel? initial;
 
+  /// Sends the form. Null means the save failed (the caller has said why) and
+  /// the form stays open, keeping what was typed; anything else closes it with
+  /// that value.
+  final Future<Object?> Function(TerminationFormData data) onSave;
+
   const TerminationFormModal({
     super.key,
     required this.policySource,
+    required this.onSave,
     this.employeeSource,
     required this.choices,
     required this.companyId,
@@ -84,6 +91,7 @@ class TerminationFormModal extends StatelessWidget {
         companies: companies,
         pickEmployee: initial == null && employeeSource != null,
         initial: initial,
+        onSave: onSave,
       ),
     );
   }
@@ -95,6 +103,7 @@ class _TerminationForm extends StatefulWidget {
   final List<OffboardingCompanyModel> companies;
   final bool pickEmployee;
   final TerminationDetailModel? initial;
+  final Future<Object?> Function(TerminationFormData data) onSave;
 
   const _TerminationForm({
     required this.choices,
@@ -102,6 +111,7 @@ class _TerminationForm extends StatefulWidget {
     required this.companies,
     required this.pickEmployee,
     required this.initial,
+    required this.onSave,
   });
 
   @override
@@ -110,6 +120,7 @@ class _TerminationForm extends StatefulWidget {
 
 class _TerminationFormState extends State<_TerminationForm> {
   static const int _textMaxLength = 1000;
+  bool _saving = false;
 
   final _startController = TextEditingController();
   final _daysController = TextEditingController();
@@ -302,7 +313,8 @@ class _TerminationFormState extends State<_TerminationForm> {
   void _warn(String message) =>
       CustomToast.showToast(message, type: ToastType.warning);
 
-  void _submit(OffboardingFormProvider provider) {
+  Future<void> _submit(OffboardingFormProvider provider) async {
+    if (_saving) return;
     final policy = _selectedPolicy(_withOwnPolicy(provider.policies));
     final days = _days;
     final start = _startDate;
@@ -345,8 +357,8 @@ class _TerminationFormState extends State<_TerminationForm> {
       return;
     }
 
-    Navigator.pop(
-      context,
+    setState(() => _saving = true);
+    final result = await widget.onSave(
       TerminationFormData(
         employeeId: widget.pickEmployee ? _employee!.employeeId : null,
         type: _type!,
@@ -364,6 +376,12 @@ class _TerminationFormState extends State<_TerminationForm> {
         supportingDocument: _supportingDocument,
       ),
     );
+    if (!mounted) return;
+    if (result == null) {
+      setState(() => _saving = false);
+      return;
+    }
+    Navigator.pop(context, result);
   }
 
   @override
@@ -663,8 +681,13 @@ class _TerminationFormState extends State<_TerminationForm> {
           const SizedBox(height: 24),
 
           ElevatedButton.icon(
-            onPressed: () => _submit(provider),
-            icon: Icon(_isEdit ? Icons.save_rounded : Icons.add_rounded),
+            onPressed: _saving ? null : () => _submit(provider),
+            icon: _saving
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(_isEdit ? Icons.save_rounded : Icons.add_rounded),
             label: Text(_isEdit ? 'Save Changes' : 'Create Termination'),
           ),
         ],

@@ -174,8 +174,9 @@ class _EmployeeWorkingLocationTransferManagementScreenState
         ),
       ),
       selectionScope: () => provider.selectedCompanyId,
-      createModalBuilder: (_) => WorkingLocationTransferFormModal(
+      createModalBuilder: (_, save) => WorkingLocationTransferFormModal(
         locationSource: repository,
+        onSave: save,
         employeeSource: repository,
         companyId: provider.selectedCompanyId,
         companies: provider.companies,

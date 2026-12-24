@@ -18,9 +18,10 @@ import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/general/show_toast_message.dart';
 
 /// Create and edit form for a working location transfer, for HR and for the
-/// employee. It validates locally and pops a [WorkingLocationTransferFormData];
-/// the caller sends it (the list provider's `createTransfer`, the details
-/// provider's `updateTransfer`).
+/// employee. It validates locally, then saves through [onSave] (the list
+/// provider's `createTransfer`, the details provider's `updateTransfer`) and
+/// stays open until that succeeds, so a rejected save keeps what was typed. It
+/// pops with what [onSave] returned.
 ///
 /// A transfer names the destination location, the day it takes effect and the
 /// employee's reason. The destination list is the company's paged, server-searched
@@ -46,9 +47,14 @@ class WorkingLocationTransferFormModal extends StatelessWidget {
   final bool forHr;
   final WorkingLocationTransferDetail? initial;
 
+  /// Sends the form. Null means the save failed (the caller has said why) and
+  /// the form stays open; anything else closes it with that value.
+  final Future<Object?> Function(WorkingLocationTransferFormData data) onSave;
+
   const WorkingLocationTransferFormModal({
     super.key,
     required this.locationSource,
+    required this.onSave,
     this.employeeSource,
     required this.companyId,
     this.companies = const [],
@@ -70,6 +76,7 @@ class WorkingLocationTransferFormModal extends StatelessWidget {
         forHr: forHr,
         pickEmployee: initial == null && employeeSource != null,
         initial: initial,
+        onSave: onSave,
       ),
     );
   }
@@ -81,6 +88,7 @@ class _TransferForm extends StatefulWidget {
   final bool forHr;
   final bool pickEmployee;
   final WorkingLocationTransferDetail? initial;
+  final Future<Object?> Function(WorkingLocationTransferFormData data) onSave;
 
   const _TransferForm({
     required this.companyId,
@@ -88,6 +96,7 @@ class _TransferForm extends StatefulWidget {
     required this.forHr,
     required this.pickEmployee,
     required this.initial,
+    required this.onSave,
   });
 
   @override
@@ -107,6 +116,7 @@ class _TransferFormState extends State<_TransferForm> {
   WorkingLocationTransferEmployeeOption? _employee;
   int? _locationId;
   DateTime? _date;
+  bool _saving = false;
 
   bool get _isEdit => widget.initial != null;
 
@@ -204,7 +214,8 @@ class _TransferFormState extends State<_TransferForm> {
   void _warn(String message) =>
       CustomToast.showToast(message, type: ToastType.warning);
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_saving) return;
     final date = _date;
     final reason = _reasonController.text.trim();
     final unchangedDate =
@@ -231,8 +242,8 @@ class _TransferFormState extends State<_TransferForm> {
       return;
     }
 
-    Navigator.pop(
-      context,
+    setState(() => _saving = true);
+    final result = await widget.onSave(
       WorkingLocationTransferFormData(
         employeeId: widget.pickEmployee ? _employee!.employeeId : null,
         transferredLocationId: _locationId!,
@@ -240,6 +251,12 @@ class _TransferFormState extends State<_TransferForm> {
         reason: reason,
       ),
     );
+    if (!mounted) return;
+    if (result == null) {
+      setState(() => _saving = false);
+      return;
+    }
+    Navigator.pop(context, result);
   }
 
   @override
@@ -393,8 +410,13 @@ class _TransferFormState extends State<_TransferForm> {
           const SizedBox(height: 24),
 
           ElevatedButton.icon(
-            onPressed: _submit,
-            icon: Icon(_isEdit ? Icons.save_rounded : Icons.add_rounded),
+            onPressed: _saving ? null : _submit,
+            icon: _saving
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(_isEdit ? Icons.save_rounded : Icons.add_rounded),
             label: Text(_isEdit ? 'Save Changes' : 'Create Transfer'),
           ),
         ],
