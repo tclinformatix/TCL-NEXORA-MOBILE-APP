@@ -14,6 +14,7 @@ import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
+import '../../widgets/layout/adaptive_card_grid.dart';
 import '../../widgets/filters/company_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
@@ -430,7 +431,9 @@ class _OffboardingPoliciesScreenState extends State<OffboardingPoliciesScreen> {
             slivers: [
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(0, 4, 0, 0),
-                sliver: SliverList.builder(
+                sliver: AdaptiveCardGrid(
+                  // The cards bring their own margins.
+                  spacing: 0,
                   itemCount: provider.items.length,
                   itemBuilder: (context, index) {
                     final policy = provider.items[index];

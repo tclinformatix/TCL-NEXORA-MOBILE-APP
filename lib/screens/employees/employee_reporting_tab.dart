@@ -151,7 +151,7 @@ class _ReportingBodyState extends State<_ReportingBody>
           ),
           const SizedBox(height: 12),
           SizedBox(
-            height: 380,
+            height: orgChartHeightFor(MediaQuery.sizeOf(context)),
             child: Card(
               margin: EdgeInsets.zero,
               clipBehavior: Clip.antiAlias,
@@ -323,3 +323,9 @@ class _PeopleCard extends StatelessWidget {
     );
   }
 }
+
+/// The org chart's height: a phone keeps the 380 it has always had; a wider
+/// window gives it about half its height, up to 720, so the tree has room
+/// without the tab becoming a wall of chart.
+double orgChartHeightFor(Size window) =>
+    window.width < 600 ? 380 : (window.height * 0.55).clamp(380.0, 720.0);

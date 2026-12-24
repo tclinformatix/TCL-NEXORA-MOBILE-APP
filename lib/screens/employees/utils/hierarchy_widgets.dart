@@ -7,6 +7,7 @@ import '../../../widgets/charts/app_charts.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/kpi_grid.dart';
 import '../../../widgets/general/text_item_display_widgets.dart';
+import '../../../widgets/layout/responsive_chart_row.dart';
 import '../../attendance/widgets/analytics_kpi_tile.dart';
 import '../../salary/utils/salary_type_utils.dart';
 import 'employee_pay_item_utils.dart';
@@ -442,56 +443,66 @@ class HierarchyAnalyticsView extends StatelessWidget {
       spacing: 16,
       children: [
         KpiGrid(baseRatio: 1.25, tiles: tiles),
-        SectionCard(
-          title: 'Reporting levels',
-          icon: Icons.layers_outlined,
-          child: a.levels.isEmpty
-              ? const Text('No reporting lines yet.')
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 8,
-                  children: [
-                    AppBarChart(
-                      height: 220,
-                      fallbackColor: AppTheme.primaryColor,
+        // The two charts sit side by side when there is room.
+        ResponsiveChartRow(
+          children: [
+            SectionCard(
+              title: 'Reporting levels',
+              icon: Icons.layers_outlined,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = constraints.maxWidth;
+                  return a.levels.isEmpty
+                      ? const Text('No reporting lines yet.')
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 8,
+                          children: [
+                            AppBarChart(
+                              height: chartHeightFor(width),
+                              fallbackColor: AppTheme.primaryColor,
+                              data: [
+                                for (final entry in a.levels.entries)
+                                  ChartDataPoint(
+                                    name: 'Level ${entry.key}',
+                                    value: entry.value,
+                                  ),
+                              ],
+                            ),
+                            Text(
+                              'Level 1 is the line manager of record.',
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
+                          ],
+                        );
+                },
+              ),
+            ),
+            SectionCard(
+              title: 'Largest teams',
+              icon: Icons.groups_2_outlined,
+              child: a.largestTeams.isEmpty
+                  ? const Text('No managers with direct reports yet.')
+                  : AppBarChart(
+                      height: 40.0 * a.largestTeams.length + 40,
+                      swapAxes: true,
+                      dataOrder: ChartDataOrder.highestFirst,
+                      fallbackColor: Colors.blue,
+                      categoryAxisReservedSize: 110,
                       data: [
-                        for (final entry in a.levels.entries)
+                        for (final team in a.largestTeams)
                           ChartDataPoint(
-                            name: 'Level ${entry.key}',
-                            value: entry.value,
+                            name: team.name,
+                            value: team.directReports,
                           ),
                       ],
+                      tooltipData: {
+                        for (final team in a.largestTeams)
+                          team.name: {'Employee ID': team.managerId},
+                      },
                     ),
-                    Text(
-                      'Level 1 is the line manager of record.',
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                  ],
-                ),
-        ),
-        SectionCard(
-          title: 'Largest teams',
-          icon: Icons.groups_2_outlined,
-          child: a.largestTeams.isEmpty
-              ? const Text('No managers with direct reports yet.')
-              : AppBarChart(
-                  height: 40.0 * a.largestTeams.length + 40,
-                  swapAxes: true,
-                  dataOrder: ChartDataOrder.highestFirst,
-                  fallbackColor: Colors.blue,
-                  categoryAxisReservedSize: 110,
-                  data: [
-                    for (final team in a.largestTeams)
-                      ChartDataPoint(
-                        name: team.name,
-                        value: team.directReports,
-                      ),
-                  ],
-                  tooltipData: {
-                    for (final team in a.largestTeams)
-                      team.name: {'Employee ID': team.managerId},
-                  },
-                ),
+            ),
+          ],
         ),
       ],
     );

@@ -17,6 +17,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
+import '../../widgets/layout/adaptive_card_grid.dart';
 import '../../widgets/filters/company_filter_dropdown.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
@@ -548,7 +549,9 @@ class _HierarchyLinesScreenState extends State<HierarchyLinesScreen> {
     final lines = provider.lines;
     return SliverMainAxisGroup(
       slivers: [
-        SliverList.builder(
+        AdaptiveCardGrid(
+          // The cards bring their own margins.
+          spacing: 0,
           itemCount: lines.length,
           itemBuilder: (context, index) {
             final line = lines[index];

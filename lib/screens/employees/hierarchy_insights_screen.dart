@@ -10,6 +10,7 @@ import '../../providers/employeeProviders/hierarchy_insights_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
+import '../../widgets/layout/adaptive_card_grid.dart';
 import '../../widgets/filters/company_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
@@ -371,7 +372,9 @@ class _HierarchyInsightsScreenState extends State<HierarchyInsightsScreen>
                 ),
               ),
             ),
-            SliverList.builder(
+            AdaptiveCardGrid(
+              // The cards bring their own margins.
+              spacing: 0,
               itemCount: list.items.length,
               itemBuilder: (context, index) {
                 final row = list.items[index];
@@ -489,10 +492,7 @@ class _SegmentLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Text(
-        label,
-        style: style(context),
-      ),
+      child: Text(label, style: style(context)),
     );
   }
 }
