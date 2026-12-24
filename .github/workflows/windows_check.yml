@@ -1,0 +1,48 @@
+name: Windows check (temporary)
+on:
+  push:
+    branches: [windows-check]
+concurrency:
+  group: windows-check
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run: {shell: bash}
+    steps:
+      - run: tzutil /s "Bangladesh Standard Time"
+        shell: pwsh
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/flutter
+      - name: Phase 3 tests
+        run: >-
+          flutter test
+          test/widgets/layout/master_detail_layout_test.dart
+          test/widgets/employee_list_master_detail_test.dart
+          test/widgets/working_location_transfer_master_detail_test.dart
+          test/widgets/offboarding_master_detail_test.dart
+          test/widgets/employee_adaptive_lists_test.dart
+          test/widgets/working_location_transfer_screens_test.dart
+          test/widgets/offboarding_resignation_screens_test.dart
+          test/widgets/offboarding_termination_screens_test.dart
+          test/widgets/hierarchy_screens_test.dart
+          test/widgets/pixel_ratio_sizes_test.dart
+          test/theme/decoupled_ui_imports_guard_test.dart
+          test/theme/no_fixed_accents_guard_test.dart
+          test/theme/app_status_colors_test.dart
+      - name: Build
+        if: success() || failure()
+        run: flutter build windows --debug --dart-define-from-file=config/staging.json
+      - name: Phase 3.4 screens in the Windows app
+        if: success() || failure()
+        run: flutter test integration_test/windows_check_test.dart -d windows --dart-define=SHOTS_DIR="$(cygpath -m "$GITHUB_WORKSPACE")/shots"
+      - name: App flows in the Windows app
+        if: success() || failure()
+        run: flutter test integration_test/app_flows_test.dart -d windows --dart-define-from-file=config/staging.json
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with: {name: shots, path: shots/, if-no-files-found: warn, retention-days: 3}
