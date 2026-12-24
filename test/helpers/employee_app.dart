@@ -21,6 +21,8 @@ import 'package:nexora/repositories/employeeRepositories/employee_hierarchy_repo
 import 'package:nexora/repositories/employeeRepositories/employee_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_reports_repository.dart';
 import 'package:nexora/services/download_manager.dart';
+import 'package:nexora/providers/common_properties_provider.dart';
+import 'package:nexora/repositories/common_properties_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
@@ -56,6 +58,15 @@ class EmployeePermissions extends FakePermissionsProvider {
         details: PermissionResultDetails(source: 'test'),
       ),
   ];
+}
+
+class _FakeCommonRepository extends Fake
+    implements CommonPropertiesRepository {}
+
+/// The desktop sidebar also names the account.
+class _DrawerAuthProvider extends FakeAuthProvider {
+  @override
+  String? get userName => null;
 }
 
 /// One fake per employee repository, and the routes the app was asked to open.
@@ -113,7 +124,12 @@ Widget employeeApp(
 }) {
   return MultiProvider(
     providers: [
-      ChangeNotifierProvider<AuthProvider>.value(value: FakeAuthProvider()),
+      ChangeNotifierProvider<AuthProvider>.value(value: _DrawerAuthProvider()),
+      // The shell's sidebar (desktop sizes) reads it.
+      ChangeNotifierProvider(
+        create: (_) =>
+            CommonPropertiesProvider(repository: _FakeCommonRepository()),
+      ),
       ChangeNotifierProvider<PermissionsProvider>.value(
         value: EmployeePermissions(denied: denied, deniedPairs: deniedPairs),
       ),

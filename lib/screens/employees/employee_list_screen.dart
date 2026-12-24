@@ -27,8 +27,10 @@ import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/no_permission.dart';
+import '../../widgets/layout/master_detail_layout.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
+import 'employee_details_screen.dart';
 import 'modals/employee_attendance_reports_sheet.dart';
 import 'modals/employee_bulk_modals.dart';
 import 'modals/employee_export_modal.dart';
@@ -64,6 +66,11 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
     'department': _departmentSearchController,
     'designation': _designationSearchController,
   };
+
+  /// The employee shown beside the list on a wide window, and the company it
+  /// was picked in: another company's list drops it.
+  String? _selectedId;
+  int? _selectedCompanyId;
 
   Timer? _searchDebounce;
   Timer? _locationDebounce;
@@ -200,6 +207,16 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
   }
 
   Future<void> _openDetails(EmployeeListItem employee) async {
+    if (MasterDetailLayout.isSplit(context)) {
+      setState(() {
+        _selectedId = employee.employeeId;
+        _selectedCompanyId = context
+            .read<EmployeesProvider>()
+            .selectedCompany
+            ?.id;
+      });
+      return;
+    }
     await AppRoutes.navigatorKey.currentState?.pushNamed(
       AppRoutes.employeesEmployeeDetails,
       arguments: employee.employeeId,
@@ -209,6 +226,18 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
     final provider = context.read<EmployeesProvider>();
     if (provider.hasViewPermission) await provider.fetchEmployees(silent: true);
   }
+
+  /// The pane closed (its close button, Esc, or a delete in it): like coming
+  /// back from the page, the list re-reads what it may have changed.
+  Future<void> _onDetailsClosed(Object? _) async {
+    setState(() => _selectedId = null);
+    final provider = context.read<EmployeesProvider>();
+    if (provider.hasViewPermission) await provider.fetchEmployees(silent: true);
+  }
+
+  /// The selection, unless the company has changed since it was made.
+  String? _selectionIn(EmployeesProvider provider) =>
+      _selectedCompanyId == provider.selectedCompany?.id ? _selectedId : null;
 
   void _openAttendanceReports(
     EmployeeListItem employee,
@@ -336,8 +365,8 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
   Future<void> _confirmDelete(
     EmployeeListItem employee,
     EmployeesProvider provider,
-  ) {
-    return confirmEmployeeDelete(
+  ) async {
+    final deleted = await confirmEmployeeDelete(
       context,
       title: 'Delete Employee',
       message:
@@ -345,6 +374,9 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
           'it will be removed.',
       onDelete: () => provider.deleteEmployee(employee),
     );
+    if (deleted && mounted && _selectedId == employee.employeeId) {
+      setState(() => _selectedId = null);
+    }
   }
 
   // ── Build ─────────────────────────────────────────────────────────────────
@@ -352,87 +384,103 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<EmployeesProvider>();
+    final fab = _buildFab(provider);
+    final selected = _selectionIn(provider);
     final canSearch =
         provider.permissionStatus == DataUiStatus.loaded &&
         provider.hasViewPermission;
     return AppShell(
       currentRoute: AppRoutes.employeesEmployeeList,
       endDrawer: canSearch ? _buildFilters() : null,
-      floatingActionButton: _buildFab(provider),
+      floatingActionButton: MasterDetailLayout.shellFab(context, fab),
       child: ScreenActions(
         onRefresh: _refresh,
-        onNew: canSearch && provider.hasCreatePermission ? _openAddEmployee : null,
+        onNew: canSearch && provider.hasCreatePermission
+            ? _openAddEmployee
+            : null,
         searchFocusNode: canSearch ? _searchFocus : null,
         searchController: _searchController,
-        child: Builder(
-        builder: (context) {
-          return RefreshIndicator(
-            onRefresh: _refresh,
-            child: InfiniteScroll(
-              list: provider.list,
-              child: CustomScrollView(
-                key: const PageStorageKey(AppRoutes.employeesEmployeeList),
-                slivers: [
-                  CustomSliverAppBar(
-                    floating: true,
-                    pinned: true,
-                    title: 'Employee List',
-                    subtitle: provider.selectedCompany?.name,
-                    actions: _buildAppBarActions(provider),
-                    appBarBottomWidget: !canSearch
-                        ? null
-                        : PreferredSize(
-                            preferredSize: const Size.fromHeight(
-                              kToolbarHeight + 6,
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.only(
-                                left: 16,
-                                right: 16,
-                                bottom: 8,
-                                top: 6,
-                              ),
-                              child: CustomTextFormField(
-                                controller: _searchController,
-                                focusNode: _searchFocus,
-                                hint: 'Search by name or employee ID...',
-                                prefixIcon: const Icon(Icons.search_rounded),
-                                suffix: _searchController.text.isNotEmpty
-                                    ? IconButton(
-                                        onPressed: _clearSearch,
-                                        tooltip: 'Clear search',
-                                        icon: const Icon(Icons.close_rounded),
-                                      )
-                                    : null,
-                                suffixIcon: IconButton(
-                                  tooltip: 'Employee Filters',
-                                  color: provider.hasActiveFilters
-                                      ? AppTheme.dangerColor
-                                      : null,
-                                  onPressed: () =>
-                                      Scaffold.of(context).openEndDrawer(),
-                                  icon: Badge(
-                                    isLabelVisible:
-                                        provider.activeFilterCount > 0,
-                                    label: Text(
-                                      '${provider.activeFilterCount}',
+        child: MasterDetailLayout<String>(
+          selectedId: selected,
+          onClosed: _onDetailsClosed,
+          listFloatingActionButton: fab,
+          detailBuilder: (context, id) => EmployeeDetailsScreen(employeeId: id),
+          list: Builder(
+            builder: (context) {
+              return RefreshIndicator(
+                onRefresh: _refresh,
+                child: InfiniteScroll(
+                  list: provider.list,
+                  child: CustomScrollView(
+                    key: const PageStorageKey(AppRoutes.employeesEmployeeList),
+                    slivers: [
+                      CustomSliverAppBar(
+                        floating: true,
+                        pinned: true,
+                        title: 'Employee List',
+                        subtitle: provider.selectedCompany?.name,
+                        actions: _buildAppBarActions(provider),
+                        appBarBottomWidget: !canSearch
+                            ? null
+                            : PreferredSize(
+                                preferredSize: const Size.fromHeight(
+                                  kToolbarHeight + 6,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(
+                                    left: 16,
+                                    right: 16,
+                                    bottom: 8,
+                                    top: 6,
+                                  ),
+                                  child: CustomTextFormField(
+                                    controller: _searchController,
+                                    focusNode: _searchFocus,
+                                    hint: 'Search by name or employee ID...',
+                                    prefixIcon: const Icon(
+                                      Icons.search_rounded,
                                     ),
-                                    child: const Icon(Icons.filter_alt_rounded),
+                                    suffix: _searchController.text.isNotEmpty
+                                        ? IconButton(
+                                            onPressed: _clearSearch,
+                                            tooltip: 'Clear search',
+                                            icon: const Icon(
+                                              Icons.close_rounded,
+                                            ),
+                                          )
+                                        : null,
+                                    suffixIcon: IconButton(
+                                      tooltip: 'Employee Filters',
+                                      color: provider.hasActiveFilters
+                                          ? AppTheme.dangerColor
+                                          : null,
+                                      onPressed: () =>
+                                          Scaffold.of(context).openEndDrawer(),
+                                      icon: Badge(
+                                        isLabelVisible:
+                                            provider.activeFilterCount > 0,
+                                        label: Text(
+                                          '${provider.activeFilterCount}',
+                                        ),
+                                        child: const Icon(
+                                          Icons.filter_alt_rounded,
+                                        ),
+                                      ),
+                                    ),
+                                    onChanged: (value) =>
+                                        _onSearchChanged(value ?? ''),
+                                    maxLines: 1,
                                   ),
                                 ),
-                                onChanged: (value) =>
-                                    _onSearchChanged(value ?? ''),
-                                maxLines: 1,
                               ),
-                            ),
-                          ),
+                      ),
+                      ..._buildBody(provider, selected),
+                    ],
                   ),
-                  ..._buildBody(provider),
-                ],
-              ),
-            ),
-          );
-        },
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -517,7 +565,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
     return ExpandableFab(children: actions);
   }
 
-  List<Widget> _buildBody(EmployeesProvider provider) {
+  List<Widget> _buildBody(EmployeesProvider provider, String? selected) {
     const skeleton = [
       SliverFillRemaining(
         child: GenericSkeletonLoader(itemCount: 6, itemHeight: 150),
@@ -561,10 +609,10 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
         ),
       ];
     }
-    return _buildList(provider);
+    return _buildList(provider, selected);
   }
 
-  List<Widget> _buildList(EmployeesProvider provider) {
+  List<Widget> _buildList(EmployeesProvider provider, String? selected) {
     switch (provider.listStatus) {
       case DataUiStatus.initial:
         return const [];
@@ -612,6 +660,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                 final employee = provider.items[index];
                 return EmployeeListCard(
                   employee: employee,
+                  selected: employee.employeeId == selected,
                   statusLabels: provider.statuses,
                   onTap: () => _openDetails(employee),
                   onAttendanceReports: provider.hasAttendanceReportsPermission

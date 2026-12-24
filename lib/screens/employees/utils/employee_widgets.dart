@@ -9,6 +9,7 @@ import '../../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/text_item_display_widgets.dart';
 import '../../../utils/decode_size.dart';
+import '../../../widgets/layout/master_detail_layout.dart';
 
 // Building blocks of Employee List and the sheets it opens: the status colours,
 // the avatar, the list card, the empty / message slivers and the delete
@@ -122,10 +123,14 @@ class EmployeeListCard extends StatelessWidget {
   final VoidCallback? onViewHistory;
   final VoidCallback? onDelete;
 
+  /// Shown in the details pane beside the list.
+  final bool selected;
+
   const EmployeeListCard({
     super.key,
     required this.employee,
     required this.onTap,
+    this.selected = false,
     this.statusLabels,
     this.onAttendanceReports,
     this.onViewHistory,
@@ -139,132 +144,139 @@ class EmployeeListCard extends StatelessWidget {
         onAttendanceReports != null ||
         onViewHistory != null ||
         onDelete != null;
-    return InkWell(
-      onTap: onTap,
-      child: Card(
-        margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 0, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 6,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: EmployeeAvatar(
-                      photoUrl: employee.photoUrl,
-                      initials: employee.initials,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        top: 10,
-                        right: hasActions ? 4 : 12,
+    return Semantics(
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        child: Card(
+          margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
+          clipBehavior: Clip.antiAlias,
+          shape: MasterDetailLayout.selectedCardShape(context, selected),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 0, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 6,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: EmployeeAvatar(
+                        photoUrl: employee.photoUrl,
+                        initials: employee.initials,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: 2,
-                        children: [
-                          SizedBox(
-                            width: double.infinity,
-                            child: Wrap(
-                              spacing: 8,
-                              runSpacing: 2,
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                GenericChip(
-                                  label: employee.employeeId,
-                                  color: AppTheme.secondaryColor,
-                                  fontSize: textTheme.labelLarge?.fontSize,
-                                ),
-                                EmployeeStatusChip(
-                                  status: employee.status,
-                                  labels: statusLabels,
-                                ),
-                              ],
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          top: 10,
+                          right: hasActions ? 4 : 12,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 2,
+                          children: [
+                            SizedBox(
+                              width: double.infinity,
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 2,
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  GenericChip(
+                                    label: employee.employeeId,
+                                    color: AppTheme.secondaryColor,
+                                    fontSize: textTheme.labelLarge?.fontSize,
+                                  ),
+                                  EmployeeStatusChip(
+                                    status: employee.status,
+                                    labels: statusLabels,
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          Text(
-                            employee.displayName,
-                            style: textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
+                            Text(
+                              employee.displayName,
+                              style: textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            employeePlacement(employee),
-                            style: textTheme.labelLarge,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                            Text(
+                              employeePlacement(employee),
+                              style: textTheme.labelLarge,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (hasActions)
+                      PopupMenuButton<void>(
+                        padding: EdgeInsets.zero,
+                        tooltip: 'More',
+                        itemBuilder: (context) => [
+                          if (onAttendanceReports != null)
+                            PopupMenuItem(
+                              onTap: onAttendanceReports,
+                              child: const Text('Attendance Reports'),
+                            ),
+                          if (onViewHistory != null)
+                            PopupMenuItem(
+                              onTap: onViewHistory,
+                              child: const Text('View History'),
+                            ),
+                          if (onDelete != null)
+                            PopupMenuItem(
+                              onTap: onDelete,
+                              child: const Text(
+                                'Delete Employee',
+                                style: TextStyle(color: AppTheme.dangerColor),
+                              ),
+                            ),
                         ],
                       ),
-                    ),
-                  ),
-                  if (hasActions)
-                    PopupMenuButton<void>(
-                      padding: EdgeInsets.zero,
-                      tooltip: 'More',
-                      itemBuilder: (context) => [
-                        if (onAttendanceReports != null)
-                          PopupMenuItem(
-                            onTap: onAttendanceReports,
-                            child: const Text('Attendance Reports'),
-                          ),
-                        if (onViewHistory != null)
-                          PopupMenuItem(
-                            onTap: onViewHistory,
-                            child: const Text('View History'),
-                          ),
-                        if (onDelete != null)
-                          PopupMenuItem(
-                            onTap: onDelete,
-                            child: const Text(
-                              'Delete Employee',
-                              style: TextStyle(color: AppTheme.dangerColor),
-                            ),
-                          ),
-                      ],
-                    ),
-                ],
-              ),
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(right: 12),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: ShapeDecoration(
-                  color: Colors.blueGrey.withAlpha(40),
-                  shape: RoundedSuperellipseBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: Wrap(
-                  spacing: 24,
-                  runSpacing: 2,
-                  children: [
-                    TitleValueText(
-                      title: 'Phone:',
-                      value: employeeOrDash(employee.contactNumber),
-                      style: textTheme.labelLarge,
-                    ),
-                    TitleValueText(
-                      title: 'Joined:',
-                      value: formatEmployeeDate(employee.joiningDate),
-                      style: textTheme.labelLarge,
-                    ),
                   ],
                 ),
-              ),
-            ],
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(right: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  decoration: ShapeDecoration(
+                    color: Colors.blueGrey.withAlpha(40),
+                    shape: RoundedSuperellipseBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: Wrap(
+                    spacing: 24,
+                    runSpacing: 2,
+                    children: [
+                      TitleValueText(
+                        title: 'Phone:',
+                        value: employeeOrDash(employee.contactNumber),
+                        style: textTheme.labelLarge,
+                      ),
+                      TitleValueText(
+                        title: 'Joined:',
+                        value: formatEmployeeDate(employee.joiningDate),
+                        style: textTheme.labelLarge,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

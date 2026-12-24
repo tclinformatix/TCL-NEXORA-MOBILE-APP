@@ -17,6 +17,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/exit_date_utils.dart';
 import '../../utils/permission_registry.dart';
+import '../../widgets/layout/master_detail_layout.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
@@ -160,7 +161,7 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
           'record and everything filed under it will be removed.',
       onDelete: provider.deleteEmployee,
     );
-    if (deleted && mounted) AppRoutes.navigatorKey.currentState?.pop();
+    if (deleted && mounted) closeDetails(context, true);
   }
 
   /// The photo on its own, with Change Photo for those who may update.
@@ -286,11 +287,14 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
           CustomSliverAppBar(
             floating: true,
             pinned: true,
-            leading: IconButton(
-              tooltip: 'Back',
-              onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
-              icon: const Icon(Icons.arrow_back_ios_new_rounded),
-            ),
+            // In a list's details pane the bar leads with its close button.
+            leading: DetailsPaneScope.maybeOf(context) != null
+                ? null
+                : IconButton(
+                    tooltip: 'Back',
+                    onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                  ),
             title: 'Employee Details',
             subtitle: employee == null
                 ? widget.employeeId
