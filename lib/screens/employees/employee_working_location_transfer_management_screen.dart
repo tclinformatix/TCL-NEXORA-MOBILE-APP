@@ -19,6 +19,7 @@ import '../../widgets/filters/company_filter_dropdown.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/general/expandable_fab.dart';
 import 'modals/working_location_transfer_form_modal.dart';
+import 'employee_working_location_transfer_details_screen.dart';
 import 'working_location_transfer_details_screen.dart';
 import 'working_location_transfers_list_screen.dart';
 
@@ -166,6 +167,13 @@ class _EmployeeWorkingLocationTransferManagementScreenState
         transferId: id,
         companyId: provider.selectedCompanyId,
       ),
+      detailsBuilder: (_, id) => EmployeeWorkingLocationTransferDetailsScreen(
+        args: WorkingLocationTransferDetailsArgs(
+          transferId: id,
+          companyId: provider.selectedCompanyId,
+        ),
+      ),
+      selectionScope: () => provider.selectedCompanyId,
       createModalBuilder: (_) => WorkingLocationTransferFormModal(
         locationSource: repository,
         employeeSource: repository,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/app/app_shortcuts.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/employee/employee_common_models.dart';
 import 'package:nexora/models/employee/working_location_transfer_models.dart';
@@ -20,6 +21,7 @@ import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
+import 'app_shell_fakes.dart';
 import 'my_advance_fixtures.dart'
     show FakeAuthProvider, FakePermissionsProvider;
 
@@ -388,6 +390,7 @@ Widget transferApp(
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<AuthProvider>.value(value: FakeAuthProvider()),
+      fakeCommonPropertiesProvider(),
       ChangeNotifierProvider<PermissionsProvider>.value(
         value: TransferPermissions(denied: denied, deniedPairs: deniedPairs),
       ),
@@ -416,6 +419,7 @@ Widget transferApp(
     child: ToastificationWrapper(
       child: MaterialApp(
         navigatorKey: AppRoutes.navigatorKey,
+        builder: (context, child) => AppShortcuts(child: child!),
         home: home,
         onGenerateRoute: (settings) {
           fakes.pushed.add(settings);

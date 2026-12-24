@@ -17,6 +17,7 @@ import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/infinite_scroll.dart';
+import '../../widgets/layout/master_detail_layout.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'utils/employee_widgets.dart';
@@ -68,6 +69,14 @@ class WorkingLocationTransfersListScreen extends StatefulWidget {
   /// HR passes the id with the company (the response carries none).
   final Object Function(int transferId)? detailsArguments;
 
+  /// The details page for a transfer, shown beside the list on wide windows
+  /// (narrower ones push [detailsRoute]).
+  final Widget Function(BuildContext context, int transferId) detailsBuilder;
+
+  /// What a transfer id is only unique within (HR's company): the pane closes
+  /// when it changes.
+  final Object? Function()? selectionScope;
+
   final List<Widget> Function(double width)? leadingFilters;
 
   /// The pick memory of the wrapper's own filter dropdowns, kept in the
@@ -93,6 +102,8 @@ class WorkingLocationTransfersListScreen extends StatefulWidget {
     this.canCreateNow = true,
     this.showEmployee = false,
     this.detailsArguments,
+    required this.detailsBuilder,
+    this.selectionScope,
     this.leadingFilters,
     this.pickControllers = const {},
     this.onFiltersReset,
@@ -110,6 +121,9 @@ class _WorkingLocationTransfersListScreenState
   final _searchController = TextEditingController();
 
   Timer? _searchDebounce;
+
+  int? _selectedId;
+  Object? _selectedScope;
 
   WorkingLocationTransfersProviderBase get _provider => widget.provider;
 
@@ -175,12 +189,25 @@ class _WorkingLocationTransfersListScreenState
     _provider.clearSearch();
   }
 
-  void _openDetails(Object arguments) {
+  void _openDetails(int transferId) {
+    if (MasterDetailLayout.isSplit(context)) {
+      setState(() {
+        _selectedId = transferId;
+        _selectedScope = widget.selectionScope?.call();
+      });
+      return;
+    }
     AppRoutes.navigatorKey.currentState?.pushNamed(
       widget.detailsRoute,
-      arguments: arguments,
+      arguments: _argumentsFor(transferId),
     );
   }
+
+  /// The details page refreshes the list itself after a change.
+  void _onDetailsClosed(Object? _) => setState(() => _selectedId = null);
+
+  int? get _selection =>
+      _selectedScope == widget.selectionScope?.call() ? _selectedId : null;
 
   Future<void> _openCreateModal() async {
     final result = await showAppSheet<WorkingLocationTransferFormData>(
@@ -193,7 +220,7 @@ class _WorkingLocationTransfersListScreenState
     if (result == null || !mounted) return;
     final createdId = await widget.createTransfer(result);
     if (createdId == null || !mounted) return;
-    _openDetails(_argumentsFor(createdId));
+    _openDetails(createdId);
   }
 
   Object _argumentsFor(int transferId) =>
@@ -208,90 +235,100 @@ class _WorkingLocationTransfersListScreenState
   Widget build(BuildContext context) {
     final provider = _provider;
     final searchHint = widget.searchHint;
+    final fab = _buildFab();
     return AppShell(
       currentRoute: widget.currentRoute,
       endDrawer: _buildFilters(),
-      floatingActionButton: _buildFab(),
-      child: Builder(
-        builder: (context) {
-          return RefreshIndicator(
-            onRefresh: _refresh,
-            child: InfiniteScroll(
-              list: provider.list,
-              child: CustomScrollView(
-                key: PageStorageKey(widget.currentRoute),
-                slivers: [
-                  CustomSliverAppBar(
-                    floating: true,
-                    pinned: true,
-                    title: widget.title,
-                    subtitle: widget.subtitle,
-                    // With no search field there is nowhere to put the filter icon
-                    // but the app bar.
-                    actions: searchHint != null
-                        ? null
-                        : [
-                            IconButton(
-                              tooltip: widget.filtersTooltip,
-                              onPressed: () =>
-                                  Scaffold.of(context).openEndDrawer(),
-                              icon: Badge(
-                                isLabelVisible: _provider.activeFilterCount > 0,
-                                label: Text('${_provider.activeFilterCount}'),
-                                child: const Icon(Icons.filter_alt_rounded),
-                              ),
-                            ),
-                          ],
-                    appBarBottomWidget: searchHint == null
-                        ? null
-                        : PreferredSize(
-                            preferredSize: const Size.fromHeight(
-                              kToolbarHeight + 6,
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.only(
-                                left: 16,
-                                right: 16,
-                                bottom: 8,
-                                top: 6,
-                              ),
-                              child: CustomTextFormField(
-                                controller: _searchController,
-                                hint: searchHint,
-                                prefixIcon: const Icon(Icons.search_rounded),
-                                suffix: _searchController.text.isNotEmpty
-                                    ? IconButton(
-                                        tooltip: 'Clear',
-                                        onPressed: _clearSearch,
-                                        icon: const Icon(Icons.close_rounded),
-                                      )
-                                    : null,
-                                suffixIcon: IconButton(
-                                  tooltip: widget.filtersTooltip,
-                                  onPressed: () =>
-                                      Scaffold.of(context).openEndDrawer(),
-                                  icon: Badge(
-                                    isLabelVisible:
-                                        _provider.activeFilterCount > 0,
-                                    label: Text(
-                                      '${_provider.activeFilterCount}',
-                                    ),
-                                    child: const Icon(Icons.filter_alt_rounded),
-                                  ),
+      floatingActionButton: MasterDetailLayout.shellFab(context, fab),
+      child: MasterDetailLayout<int>(
+        selectedId: _selection,
+        onClosed: _onDetailsClosed,
+        listFloatingActionButton: fab,
+        detailBuilder: widget.detailsBuilder,
+        list: Builder(
+          builder: (context) {
+            return RefreshIndicator(
+              onRefresh: _refresh,
+              child: InfiniteScroll(
+                list: provider.list,
+                child: CustomScrollView(
+                  key: PageStorageKey(widget.currentRoute),
+                  slivers: [
+                    CustomSliverAppBar(
+                      floating: true,
+                      pinned: true,
+                      title: widget.title,
+                      subtitle: widget.subtitle,
+                      // With no search field there is nowhere to put the filter icon
+                      // but the app bar.
+                      actions: searchHint != null
+                          ? null
+                          : [
+                              IconButton(
+                                tooltip: widget.filtersTooltip,
+                                onPressed: () =>
+                                    Scaffold.of(context).openEndDrawer(),
+                                icon: Badge(
+                                  isLabelVisible:
+                                      _provider.activeFilterCount > 0,
+                                  label: Text('${_provider.activeFilterCount}'),
+                                  child: const Icon(Icons.filter_alt_rounded),
                                 ),
-                                onChanged: (value) =>
-                                    _onSearchChanged(value ?? ''),
-                                maxLines: 1,
+                              ),
+                            ],
+                      appBarBottomWidget: searchHint == null
+                          ? null
+                          : PreferredSize(
+                              preferredSize: const Size.fromHeight(
+                                kToolbarHeight + 6,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.only(
+                                  left: 16,
+                                  right: 16,
+                                  bottom: 8,
+                                  top: 6,
+                                ),
+                                child: CustomTextFormField(
+                                  controller: _searchController,
+                                  hint: searchHint,
+                                  prefixIcon: const Icon(Icons.search_rounded),
+                                  suffix: _searchController.text.isNotEmpty
+                                      ? IconButton(
+                                          tooltip: 'Clear',
+                                          onPressed: _clearSearch,
+                                          icon: const Icon(Icons.close_rounded),
+                                        )
+                                      : null,
+                                  suffixIcon: IconButton(
+                                    tooltip: widget.filtersTooltip,
+                                    onPressed: () =>
+                                        Scaffold.of(context).openEndDrawer(),
+                                    icon: Badge(
+                                      isLabelVisible:
+                                          _provider.activeFilterCount > 0,
+                                      label: Text(
+                                        '${_provider.activeFilterCount}',
+                                      ),
+                                      child: const Icon(
+                                        Icons.filter_alt_rounded,
+                                      ),
+                                    ),
+                                  ),
+                                  onChanged: (value) =>
+                                      _onSearchChanged(value ?? ''),
+                                  maxLines: 1,
+                                ),
                               ),
                             ),
-                          ),
-                  ),
-                  ..._buildBody(),
-                ],
+                    ),
+                    ..._buildBody(),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -410,6 +447,7 @@ class _WorkingLocationTransfersListScreenState
         ];
       case DataUiStatus.loaded:
         final onViewHistory = widget.onViewHistory;
+        final selected = _selection;
         return [
           SliverPadding(
             padding: const EdgeInsets.only(top: 4),
@@ -421,7 +459,8 @@ class _WorkingLocationTransfersListScreenState
                   transfer: transfer,
                   statusLabels: provider.statuses,
                   showEmployee: widget.showEmployee,
-                  onTap: () => _openDetails(_argumentsFor(transfer.id)),
+                  selected: transfer.id == selected,
+                  onTap: () => _openDetails(transfer.id),
                   onViewHistory: onViewHistory == null
                       ? null
                       : () => onViewHistory(transfer),

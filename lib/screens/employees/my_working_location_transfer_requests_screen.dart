@@ -6,6 +6,7 @@ import '../../repositories/employeeRepositories/working_location_transfer_reposi
 import '../../routes/app_routes.dart';
 import '../../utils/permission_registry.dart';
 import 'modals/working_location_transfer_form_modal.dart';
+import 'my_working_location_transfer_request_details_screen.dart';
 import 'working_location_transfers_list_screen.dart';
 
 /// The signed-in employee's working location transfer requests. The list, its
@@ -31,6 +32,8 @@ class MyWorkingLocationTransferRequestsScreen extends StatelessWidget {
       detailsRoute: AppRoutes.myWorkingLocationTransferRequestDetails,
       permissionFeature: PermissionFeature.myWorkingLocationTransferRequests,
       canCreateNow: provider.formCompanyId != null,
+      detailsBuilder: (_, id) =>
+          MyWorkingLocationTransferRequestDetailsScreen(transferId: id),
       createModalBuilder: (_) => WorkingLocationTransferFormModal(
         locationSource: repository,
         companyId: provider.formCompanyId,

@@ -394,10 +394,15 @@ class FakePermissionsProvider extends PermissionsProvider {
   ];
 }
 
-/// Enough of [AuthProvider] for `AppShell`, which only reads the current user.
+/// Enough of [AuthProvider] for `AppShell`, which only reads the current user
+/// (and, on desktop, the account name).
 class FakeAuthProvider extends ChangeNotifier implements AuthProvider {
   @override
   User? get currentUser => null;
+
+  /// The desktop sidebar names the account.
+  @override
+  String? get userName => null;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
