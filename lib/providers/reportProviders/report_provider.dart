@@ -510,6 +510,29 @@ class ReportProvider extends SafeChangeNotifier {
     return value is bool ? value : filter.defaultValue;
   }
 
+  // ── Filters that take several values ──
+
+  /// The options a `multiselect` filter has chosen, in the order the utils
+  /// list them. The value is kept as the comma-separated ids the API reads.
+  List<ReportFilterOption> selectedOptions(ReportFilterDefinition filter) {
+    final ids = (_selectedFilters[filter.key]?.toString() ?? '')
+        .split(',')
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    if (ids.isEmpty) return const [];
+    return optionsFor(
+      filter.source,
+    ).where((option) => ids.contains(option.id.toString())).toList();
+  }
+
+  /// Sets a `multiselect` filter; choosing nothing drops it.
+  Future<void> setMultiFilter(
+    ReportFilterDefinition filter,
+    List<ReportFilterOption> options,
+  ) {
+    return setFilter(filter.key, options.map((o) => o.id).join(','));
+  }
+
   /// Sets a `boolean` filter. Only a value that differs from the filter's
   /// default is kept (and so sent as a query param); going back to the
   /// default drops it.

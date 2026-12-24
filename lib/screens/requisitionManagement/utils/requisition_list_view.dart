@@ -28,6 +28,7 @@ import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/custom_sliver_app_bar.dart';
 import '../../../widgets/general/no_permission.dart';
 import '../../../widgets/general/infinite_scroll.dart';
+import '../../procurementManagement/raised_requisition_screen.dart';
 import '../../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../app_shell.dart';
 import '../modals/requisition_action_modals.dart';
@@ -234,11 +235,17 @@ class _RequisitionListViewState<P extends RequisitionListProvider>
           : 'Raise $count item(s) of ${requisition.requisitionNo} for a purchase order.',
     );
     if (remarks == null || !mounted) return;
-    await _provider.raiseForPo(
+    final raised = await _provider.raiseForPo(
       requisition.id,
       remarks,
       lineIds: picked.lineIds,
     );
+    // The web goes on to the raised requisition, which is where the next
+    // step (an RFQ or a purchase order) is taken.
+    final raisedId = _provider.lastRaisedId;
+    if (raised && raisedId != null && _provider.hasOpenRaisedPermission) {
+      await openRaisedRequisition(raisedId);
+    }
   }
 
   // ── Build ─────────────────────────────────────────────────────────────────

@@ -270,18 +270,21 @@ class RequisitionRepository {
     RequisitionQuantityAdjustment.fromJson,
   );
 
-  /// All of the requisition's lines when [lineItemIds] is null.
-  Future<void> raiseForPo({
+  /// All of the requisition's lines when [lineItemIds] is null. Answers the
+  /// id of the raised requisition the server made, when it says.
+  Future<String?> raiseForPo({
     required String requisitionId,
     List<String>? lineItemIds,
     required String remarks,
   }) async {
-    await _post(ApiEndpoints.requisitionRaiseForPo, {
+    final answer = await _post(ApiEndpoints.requisitionRaiseForPo, {
       'requisition_id': requisitionId,
       'raise_entire': lineItemIds == null,
       'line_item_ids': lineItemIds ?? const <String>[],
       'remarks': remarks,
     });
+    final id = _map(answer)['id']?.toString() ?? '';
+    return id.isEmpty ? null : id;
   }
 
   // ── Line items ────────────────────────────────────────────────────────────

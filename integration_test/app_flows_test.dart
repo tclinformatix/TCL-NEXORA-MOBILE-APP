@@ -10,6 +10,7 @@ import 'flows/comparative_statement_flow.dart';
 import 'flows/purchase_order_flow.dart';
 import 'flows/procurement_accounting_config_flow.dart';
 import 'flows/terms_and_conditions_flow.dart';
+import 'flows/vendor_adjustment_flow.dart';
 import 'flows/vendor_bill_flow.dart';
 
 /// The app's main journeys on a device or emulator, against the fake server:
@@ -29,5 +30,6 @@ void main() {
   purchaseOrderFlows();
   termsAndConditionsFlows();
   vendorBillFlows();
+  vendorAdjustmentFlows();
   procurementAccountingConfigFlows();
 }

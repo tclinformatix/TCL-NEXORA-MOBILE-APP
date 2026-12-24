@@ -34,6 +34,14 @@ class VendorBillDetailsProvider extends ErpFeatureProvider {
       PermissionFeature.purchaseOrder,
       PermissionAction.view,
     ),
+    PermissionCheckRequest(
+      PermissionFeature.vendorAdjustment,
+      PermissionAction.view,
+    ),
+    PermissionCheckRequest(
+      PermissionFeature.voucherManagement,
+      PermissionAction.view,
+    ),
   ];
 
   bool _may(String action) => can(PermissionFeature.vendorBill, action);
@@ -57,6 +65,13 @@ class VendorBillDetailsProvider extends ErpFeatureProvider {
   bool get canOpenPurchaseOrder =>
       can(PermissionFeature.purchaseOrder, PermissionAction.view) &&
       (record?.purchaseOrderId.isNotEmpty ?? false);
+
+  bool get canOpenAdjustment =>
+      can(PermissionFeature.vendorAdjustment, PermissionAction.view);
+
+  bool get canOpenVoucher =>
+      can(PermissionFeature.voucherManagement, PermissionAction.view) &&
+      (record?.journalEntryId.isNotEmpty ?? false);
 
   DataUiStatus status = DataUiStatus.initial;
   String? error;

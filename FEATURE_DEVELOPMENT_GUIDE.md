@@ -845,7 +845,10 @@ options match on code or name); a catalogue filter of type `boolean` renders as 
 position is the filter's `default` (`ReportFilterDefinition.defaultValue`). The provider keeps a boolean
 in `selectedFilters` **only while it differs from the default** — `setBooleanFilter` drops the entry when
 the user flips back — so the preview/PDF/Excel calls send `<key>=true|false` only for a non-default
-choice, and Reset returns every toggle to its default; a filter with `required: true` (in practice a `select`) gets
+choice, and Reset returns every toggle to its default; a filter of type `multiselect` (the procurement reports'
+vendors / projects / categories) renders as a `MultiSelectSearchableDropdown` over the utils' list for its `source`
+(`ReportProvider.selectedOptions` / `setMultiFilter`; searched on the device, the picks are chips and the panel lists
+only what is not yet picked) and is kept in `selectedFilters` as the **comma-separated ids** the API reads; a filter with `required: true` (in practice a `select`) gets
 the `*` marker, and while any required filter has no value (`ReportProvider.missingRequiredFilters`) the
 provider does **not** call preview/PDF/Excel — the API would reject it, and a "Try again" error card would
 misrepresent a prerequisite as a failure. The body instead shows a neutral "Choose A, B, and C to run this
@@ -1962,6 +1965,10 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
   other with the day as the route argument (`openOn`). `SheetExportModal` and `RequisitionDayBar` are
   shared by both. Tests: `test/widgets/requisition_summarizer_test.dart` over
   `summarizer_fixtures.dart`; a running progress bar never settles, so those pump by hand.
+- **Linked documents:** the Purchase Orders tab's order cards open the order (`purchase-order:view`) and its
+  "Raised for Purchase" cards the raised requisition (`raised-requisitions-for-purchase:view`); raising for a PO (list
+  card or lines tab) goes on to the raised requisition when the server answers its `id`, as the web does
+  (`lastRaisedId` on the providers; the repository's `raiseForPo` answers that id).
 - **Requisition Reports** is the shared catalogue flow on the ERP (`requisition_reports_screen.dart`,
   see "Reports catalogue and report screens").
 - Not exercised against a live backend.
@@ -2110,8 +2117,8 @@ A summary of a list goes in a **modal opened by an app-bar icon** (`appBarAction
 Started 2026-12-20 against ERP-API `sakib2186_utils_refactor` (contract) and the web's
 `procurement-management/` pages on HRM-SITE's branch of the same name (behaviour, and the ERP repo's
 `.documentation/procurement/frontend/` notes). **Raised Requisitions For Purchase**, **Request For
-Quotation**, **Supplier Quotation**, **Comparative Statement**, **Purchase Order**, **Terms & Conditions**, **Procurement Accounting Config** and **Vendor Bill** are
-built. The rest of procure-to-pay, in the web's order: Vendor Adjustment. The web's inventory pages are migrated too, and the app has none of them.
+Quotation**, **Supplier Quotation**, **Comparative Statement**, **Purchase Order**, **Terms & Conditions**, **Procurement Accounting Config**, **Vendor Bill**, **Vendor Adjustment** and **Procurement Reports** are
+built. The web's inventory pages are migrated too, and the app has none of them.
 
 #### Raised Requisitions For Purchase
 
@@ -2368,7 +2375,8 @@ RFQ.
   the order cannot be edited; budget variance, price intelligence with a Compare sheet, accounting - GRNs, vendor bills,
   payment progress -, employee settlement, material issues, stock transfers). The analytics panels load once, when the
   tab is first shown (`openAnalytics`), each on its own so one failing shows a Retry and leaves the others; they reload
-  with the order afterwards. Voucher, GRN and bill numbers are text only: the app has no ERP accounting pages.
+  with the order afterwards. In the accounting panel a vendor bill opens its page (`vendor-bill:view`) and a voucher chip
+opens the accounting voucher page (`voucher-management:view`, `openVoucher`); GRN numbers stay text (no inventory pages).
   FABs: Audit History, Status History (the server's status log), Edit, Assign Supplier, Raise RFQ, Submit / Resubmit,
   Cancel, *How Totals Work*; on Line Items *Include Requisition Lines* and *Add Line Item*.
   App bar: Signatories, Export PDF, Export Excel. "Open RFQ" needs `request-for-quotation:view` (`canOpenRfq`), "Open
@@ -2555,9 +2563,69 @@ refusals are reached by a malformed number such as `1.2.3`.
   reject a draft, but no button calls it); the app offers it on a draft or pending bill with `reject`. **Reverse**
   needs `reverse` (the web accepts `update` too, which the server refuses). **Submit** needs `submit` (the web's list
   also shows it for `update`). **Hold** needs `hold` and a reason.
-- Voucher and PO are text / an *Open Purchase Order* button (`purchase-order:view`); the app has no accounting pages.
-- Not built: the *Accounting Trace* card, payment / vendor-adjustment links in the settlement events (no such pages
-  yet), the freight bill flow.
+- An *Open Purchase Order* button (`purchase-order:view`) and an *Open Voucher* button under the Accounting Voucher row
+  (`voucher-management:view`, `openVoucher` in `procurement_links.dart`). In Settlement, an `ADJUSTMENT` event (or a
+  `REVERSAL` whose description starts "Adjustment") opens the vendor adjustment (`vendor-adjustment:view`, as the web's
+  `docLink`); a payment stays unlinked, the app has no payment pages.
+- Not built: the *Accounting Trace* card, the freight bill flow.
+
+#### Procurement Reports
+
+- Route `/procurement-management/procurement-reports` (+ `.../report`, the catalogue item as argument); permission
+  feature `procurement-reports` (`view`, `export`). ERP backend `procurement/reports/`
+  (`ApiEndpoints.procurementReports*`), built on the same `report_engine` as Requisition Reports, so the screens are
+  the shared kit (see "Reports catalogue and report screens"): `procurement_reports_screen.dart` only supplies the
+  endpoints and `PermissionFeature.procurementReports` (company = the user's own, by `reference_id`, as for
+  requisitions).
+- 20 reports in four groups (Purchase Orders & Pipeline, Vendors & Payables, Receiving & Invoicing, Spend &
+  Analysis). Four of them (vendor statement, bill payment history, delivery & bill statement, vendor advance
+  register) filter by **several** vendors / projects / categories: the catalogue sends those as `type: multiselect`,
+  which the kit gained for this (comma-separated ids; see the filter paragraph there). The cost center narrows by the
+  project through `dependsOn`, the sub-category by the category (`dependsOnParam: category`), as for requisitions;
+  `vendor_required` / `item_required` selects hold the report back until chosen.
+- Tests: `test/widgets/procurement_reports_test.dart` over `test/helpers/procurement_report_fixtures.dart`
+  (`FakeProcurementReportApi`): catalogue, run, the multi-select (picks, chips, search, reset, export URLs), required
+  filter, permissions. `routeArguments` covers the report route. Not exercised against a live backend; the web's
+  Excel/PDF for the multi-select filters was not compared byte for byte.
+
+#### Vendor Adjustment
+
+Built and tested 2026-12-24 against ERP-API `sakib2186_utils_refactor` (`bee86553`, module
+`procurement/vendor_advance/`) and HRM-SITE `staging` (`procurement-management/vendor-adjustment/`). Tests:
+`test/widgets/vendor_adjustment_test.dart` (list, details, every action, create, edit; fake API in
+`test/helpers/vendor_adjustment_fixtures.dart`), `test/repositories/procurement/vendor_adjustment_repository_test.dart`,
+`test/models/vendor_adjustment_models_test.dart` (and the models in the missing-fields registry),
+`test/providers/world/vendor_adjustment_providers_test.dart`, the flow `integration_test/flows/vendor_adjustment_flow.dart`
+(registered in both flow runners), and page goldens for both routes. The amount fields take only digits and a dot, so
+the "not a number" refusal is reached with `1.2.3`.
+
+- Route `/procurement-management/vendor-adjustment` (`AppRoutes.vendorAdjustments` / `vendorAdjustmentDetails`);
+  permission feature `vendor-adjustment` (`view`, `create`, `submit`, `approve`, `reject`, `cancel`, `post`, `reverse`,
+  `audit-view`; `PermissionAction.post` was added). Statuses `DRAFT` -> `SUBMITTED` -> `APPROVED` -> `POSTED`, or `REJECTED` /
+  `CANCELLED` / `REVERSED`; the server sends no list, so `vendorAdjustmentStatuses` is the web's. Credit kinds `ADVANCE` /
+  `AP_CREDIT`.
+- Endpoints `procurement/vendor-adjustment/…`: `fetch/` (paged; filters `company`, `supplier`, `status`, `date_from`,
+  `date_to`; the server ignores `search`), `{id}/detail/` (**not** wrapped in `data`), `create/`, `{id}/update/` (**POST**,
+  not PUT; draft only; the lines are written afresh), `{id}/submit|approve|reject|cancel|post|reverse/` (all POST),
+  `{id}/get-history/`, and the lookups `lookups/companies|suppliers|open-bills|open-credits/` (`{results: [{id, label}]}`)
+  and `suggest/?bill=`. There is no `utils/` endpoint (`fetchStatic` stands in: companies from the lookup, the fixed
+  status list) and **no model-history endpoint**, so the list has no *Feature Audit History* action, only the per-record
+  history (`audit-view`).
+- **List** (`VendorAdjustmentScreen`): filters status, supplier, from / to date. Card tag = adjustment no, title = supplier,
+  "Suggested by system" for system-made ones; menu: Edit Draft (the `create` permission, as on the web), View History.
+- **Form** (`VendorAdjustmentFormModal`, tabs *Details*, *Open Bills*, *Lines*): supplier (only those holding an open
+  advance or credit; fixed when editing), date, narration. *Open Bills* lists the supplier's posted bills with something
+  left to settle, each with **Suggest** (replaces that bill's lines with the server's proposal; "No advance or credit can
+  be used on that bill." when none). *Lines*: credit, bill, amount, per line. The bar shows the total used. The web's
+  client check for a credit over-used is kept (`<advance no> only has N available.`).
+- **Details** (three tabs): *Overview* (adjustment, amounts, narration, rejection reason, record), *Lines* (a card per
+  line, opens the bill; totals) and *Status History*. FABs: Audit History, Edit Draft, Submit, Approve, Post to Ledger,
+  Reject, Cancel, Reverse. While `signatory_details` is present the checker buttons (submit/approve/reject) are hidden:
+  the signatories decide (app bar *Signatories*, `SignatoryTaskType.vendoradjustment`).
+- **Differences from the web**: the web's Reject confirm says "Send this adjustment back to draft?" but the server sets
+  `REJECTED` (final), so the app says so. **Reverse** asks for a reason as well as the date, as the server requires.
+  An *Open Voucher* button under the Voucher row opens the accounting voucher page (`voucher-management:view`).
+- `procurement_form_widgets.dart` holds `FormNote` / `FormLineCard`, shared with the Vendor Bill form.
 
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 

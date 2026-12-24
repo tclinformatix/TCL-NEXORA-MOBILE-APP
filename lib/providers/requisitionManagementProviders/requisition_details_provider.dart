@@ -49,6 +49,12 @@ class RequisitionDetailsProvider extends SafeChangeNotifier
   Set<String> _allowed = const {};
   bool _hasRaiseForPoPermission = false;
   bool _hasAddToSummaryPermission = false;
+  bool _hasOpenRaisedPermission = false;
+  bool _hasOpenPurchaseOrderPermission = false;
+
+  /// The raised requisition the last successful raise made, if the server
+  /// said which.
+  String? lastRaisedId;
 
   DataUiStatus get permissionStatus => _permissionStatus;
   bool get hasViewPermission => _allowed.contains(PermissionAction.view);
@@ -60,6 +66,8 @@ class RequisitionDetailsProvider extends SafeChangeNotifier
   bool get hasAuditViewPermission =>
       _allowed.contains(PermissionAction.auditView);
   bool get hasRaiseForPoPermission => _hasRaiseForPoPermission;
+  bool get hasOpenRaisedPermission => _hasOpenRaisedPermission;
+  bool get hasOpenPurchaseOrderPermission => _hasOpenPurchaseOrderPermission;
   bool get hasAddToSummaryPermission => _hasAddToSummaryPermission;
 
   Future<void> checkPermissions(BuildContext context) async {
@@ -87,6 +95,14 @@ class RequisitionDetailsProvider extends SafeChangeNotifier
           PermissionFeature.dailySiteRequisitions,
           PermissionAction.create,
         ),
+        PermissionCheckRequest(
+          PermissionFeature.raisedRequisitionsForPurchase,
+          PermissionAction.view,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.purchaseOrder,
+          PermissionAction.view,
+        ),
       ],
       userId:
           permissions.loadedUserId ??
@@ -99,13 +115,23 @@ class RequisitionDetailsProvider extends SafeChangeNotifier
         if (r.allowed && r.feature == PermissionFeature.requisitionList)
           r.action,
     };
-    bool mayCreate(String feature) =>
-        results.any((r) => r.allowed && r.feature == feature);
+    bool may(String feature, String action) => results.any(
+      (r) => r.allowed && r.feature == feature && r.action == action,
+    );
+    bool mayCreate(String feature) => may(feature, PermissionAction.create);
     _hasRaiseForPoPermission = mayCreate(
       PermissionFeature.raisedRequisitionsForPurchase,
     );
     _hasAddToSummaryPermission = mayCreate(
       PermissionFeature.dailySiteRequisitions,
+    );
+    _hasOpenRaisedPermission = may(
+      PermissionFeature.raisedRequisitionsForPurchase,
+      PermissionAction.view,
+    );
+    _hasOpenPurchaseOrderPermission = may(
+      PermissionFeature.purchaseOrder,
+      PermissionAction.view,
     );
     _permissionStatus = DataUiStatus.loaded;
     _notify();
@@ -397,9 +423,10 @@ class RequisitionDetailsProvider extends SafeChangeNotifier
   Future<bool> raiseSelectedForPo(String remarks) async {
     final lines = selectedLines;
     if (lines.isEmpty) return false;
+    String? raisedId;
     final done = await _run(
       () async {
-        await repository.raiseForPo(
+        raisedId = await repository.raiseForPo(
           requisitionId: id,
           lineItemIds: lines.length == _lines.length
               ? null
@@ -411,6 +438,7 @@ class RequisitionDetailsProvider extends SafeChangeNotifier
       success: 'Raised for purchase order',
       failure: 'Failed to raise for purchase order',
     );
+    lastRaisedId = done ? raisedId : null;
     // The page may have been left while this was in flight.
     if (done && !_disposed) exitSelectionMode();
     return done;

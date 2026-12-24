@@ -10,6 +10,7 @@ import 'package:nexora/screens/procurementManagement/supplier_quotation_details_
 import 'package:nexora/screens/procurementManagement/comparative_statement_details_screen.dart';
 import 'package:nexora/screens/procurementManagement/purchase_order_details_screen.dart';
 import 'package:nexora/screens/procurementManagement/terms_and_conditions_details_screen.dart';
+import 'package:nexora/screens/procurementManagement/vendor_adjustment_details_screen.dart';
 import 'package:nexora/screens/procurementManagement/vendor_bill_details_screen.dart';
 import 'erp_record_args.dart';
 import 'package:nexora/screens/assetManagement/asset_details_screen.dart';
@@ -107,6 +108,7 @@ import '../screens/loan/my_loan_details_screen.dart';
 import '../screens/loan/utils/loan_utils.dart'
     show LoanDetailsArgs, MyLoanDetailsArgs;
 import '../screens/requisitionManagement/requisition_details_screen.dart';
+import '../screens/procurementManagement/procurement_reports_screen.dart';
 import '../screens/requisitionManagement/requisition_reports_screen.dart';
 import '../screens/investmentManagement/employee_investment_details_screen.dart';
 import '../screens/investmentManagement/my_investment_request_details_screen.dart';
@@ -542,6 +544,14 @@ class AppRoutes {
   static const String vendorBills = '/procurement-management/vendor-bill';
   static const String vendorBillDetails =
       '/procurement-management/vendor-bill/details';
+  static const String vendorAdjustments =
+      '/procurement-management/vendor-adjustment';
+  static const String vendorAdjustmentDetails =
+      '/procurement-management/vendor-adjustment/details';
+  static const String procurementReports =
+      '/procurement-management/procurement-reports';
+  static const String procurementReport =
+      '/procurement-management/procurement-reports/report';
   static const String assetAssignments = '/asset-management/asset-assignment';
   static const String assetAssignmentDetails =
       '/asset-management/asset-assignment/details';
@@ -981,6 +991,7 @@ class AppRoutes {
     },
     leaveReport: (context) => const LeaveReportScreen(),
     requisitionReport: (context) => const RequisitionReportScreen(),
+    procurementReport: (context) => const ProcurementReportScreen(),
     leaveBalanceDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return LeaveBalanceDetailsScreen(leaveBalanceId: args);
@@ -1068,6 +1079,10 @@ class AppRoutes {
     },
     // The bill says which company it is of, so the company is not needed.
     vendorBillDetails: (context) => VendorBillDetailsScreen(
+      id: erpRecordArgs(ModalRoute.of(context)?.settings.arguments).id,
+    ),
+    // Likewise: the adjustment carries its company.
+    vendorAdjustmentDetails: (context) => VendorAdjustmentDetailsScreen(
       id: erpRecordArgs(ModalRoute.of(context)?.settings.arguments).id,
     ),
     assetMeterReadingDetails: (context) => AssetMeterReadingDetailsScreen(

@@ -6,6 +6,8 @@ import '../../../providers/requisitionManagementProviders/requisition_details_pr
 import '../../../theme/app_theme.dart';
 import '../../../utils/common_primitives.dart';
 import '../../../widgets/general/chips.dart';
+import '../../procurementManagement/purchase_order_screen.dart';
+import '../../procurementManagement/raised_requisition_screen.dart';
 import '../utils/requisition_widgets.dart';
 import 'requisition_details_common.dart';
 
@@ -34,6 +36,10 @@ class RequisitionPurchaseOrdersTab extends StatelessWidget {
           ),
           for (final order in data.orders)
             _DocumentCard(
+              onTap:
+                  provider.hasOpenPurchaseOrderPermission && order.id.isNotEmpty
+                  ? () => openPurchaseOrder(order.id)
+                  : null,
               number: order.poNo,
               status: order.status,
               statusDisplay: order.statusDisplay,
@@ -58,6 +64,9 @@ class RequisitionPurchaseOrdersTab extends StatelessWidget {
           const _Heading('Raised for Purchase'),
           for (final record in data.raised)
             _DocumentCard(
+              onTap: provider.hasOpenRaisedPermission && record.id.isNotEmpty
+                  ? () => openRaisedRequisition(record.id)
+                  : null,
               number: _items(record.lineItemCount),
               status: record.status,
               statusDisplay: record.statusDisplay,
@@ -255,7 +264,11 @@ class _DocumentCard extends StatelessWidget {
   final String? footer;
   final String? amount;
 
+  /// Opens the document's own page; the card is not tappable without it.
+  final VoidCallback? onTap;
+
   const _DocumentCard({
+    this.onTap,
     required this.number,
     required this.status,
     required this.statusDisplay,
@@ -281,38 +294,47 @@ class _DocumentCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 4,
-          children: [
-            Text(number, style: theme.cardTitle),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                GenericChip(label: statusDisplay, color: _statusColor(status)),
-                if (reversed)
-                  GenericChip(label: 'Reversed', color: AppTheme.dangerColor)
-                else if (!counts)
-                  const OutlinedChip(
-                    label: 'Not Counted Yet',
-                    color: Colors.blueGrey,
-                  ),
-              ],
-            ),
-            for (final (icon, text) in rows)
-              RequisitionCardRow(icon: icon, text: text),
-            if (footer != null || amount != null)
-              Row(
-                spacing: 12,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
+            children: [
+              Text(number, style: theme.cardTitle),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
                 children: [
-                  Expanded(child: Text(footer ?? '', style: theme.cardDetail)),
-                  if (amount != null) Text(amount!, style: theme.cardTitle),
+                  GenericChip(
+                    label: statusDisplay,
+                    color: _statusColor(status),
+                  ),
+                  if (reversed)
+                    GenericChip(label: 'Reversed', color: AppTheme.dangerColor)
+                  else if (!counts)
+                    const OutlinedChip(
+                      label: 'Not Counted Yet',
+                      color: Colors.blueGrey,
+                    ),
                 ],
               ),
-          ],
+              for (final (icon, text) in rows)
+                RequisitionCardRow(icon: icon, text: text),
+              if (footer != null || amount != null)
+                Row(
+                  spacing: 12,
+                  children: [
+                    Expanded(
+                      child: Text(footer ?? '', style: theme.cardDetail),
+                    ),
+                    if (amount != null) Text(amount!, style: theme.cardTitle),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );

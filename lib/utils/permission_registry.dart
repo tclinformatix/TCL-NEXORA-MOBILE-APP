@@ -215,6 +215,8 @@ class PermissionFeature {
   static const termsAndConditions = "terms-and-conditions";
   static const procurementAccountingConfig = "procurement-accounting-config";
   static const vendorBill = "vendor-bill";
+  static const vendorAdjustment = "vendor-adjustment";
+  static const procurementReports = "procurement-reports";
 }
 
 class PermissionAction {
@@ -280,5 +282,8 @@ class PermissionAction {
   static const submit = "submit";
   static const resubmit = "resubmit";
   static const cancel = "cancel";
+
+  /// Vendor Adjustment only: booking an approved adjustment to the ledger.
+  static const post = "post";
   static const publish = "publish";
 }

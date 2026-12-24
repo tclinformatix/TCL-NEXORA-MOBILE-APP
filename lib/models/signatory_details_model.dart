@@ -24,6 +24,7 @@ enum SignatoryTaskType {
   supplierquotationcomparison,
   purchaseorder,
   vendorbill,
+  vendoradjustment,
 }
 
 class SignatoryDetailModel {

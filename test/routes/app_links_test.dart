@@ -148,7 +148,7 @@ void main() {
 
     test('a page the app does not have is not guessed at', () {
       expect(
-        AppLinks.resolve('procurement-management/vendor-adjustment/5'),
+        AppLinks.resolve('sales-management/sales-order/5'),
         isNull,
       );
       expect(AppLinks.resolve('payroll/payroll-approval?id=3'), isNull);

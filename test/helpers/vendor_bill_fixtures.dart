@@ -214,6 +214,26 @@ Map<String, dynamic> billJson({
           'amount': '-500.000',
           'balance': '1820.000',
         },
+      if (status == 'POSTED')
+        {
+          'date': '2026-12-16',
+          'kind': 'ADJUSTMENT',
+          'document': 'VADJ-0003',
+          'document_id': '33',
+          'description': 'Adjustment of advance',
+          'amount': '-200.000',
+          'balance': '1620.000',
+        },
+      if (status == 'POSTED')
+        {
+          'date': '2026-12-17',
+          'kind': 'REVERSAL',
+          'document': 'VADJ-0003',
+          'document_id': '33',
+          'description': 'Adjustment reversed',
+          'amount': '200.000',
+          'balance': '1820.000',
+        },
     ],
     'pending': [
       if (status == 'POSTED')

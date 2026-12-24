@@ -8,6 +8,7 @@ import 'package:nexora/screens/requisitionManagement/modals/requisition_form_mod
 import 'package:nexora/screens/requisitionManagement/modals/requisition_line_form_modal.dart';
 import 'package:nexora/screens/requisitionManagement/requisition_details_screen.dart';
 import 'package:nexora/screens/requisitionManagement/utils/requisition_line_card.dart';
+import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/utils/api_endpoints.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/selection_mode_widgets.dart';
@@ -735,6 +736,41 @@ void main() {
       await settleToasts(tester);
     });
 
+    testWidgets('goes on to the requisition it raised', (tester) async {
+      final api = _approved();
+      await openRequisitionPage(tester, api, _screen);
+
+      await tapFabAction(tester, 'Raise for PO');
+      await tap(tester, find.text('Raise for PO (2)'));
+      await tap(tester, find.text('Raise'));
+
+      expect(
+        find.textContaining('opened ${AppRoutes.raisedRequisitionDetails}'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('id: raised-9'), findsOneWidget);
+    });
+
+    testWidgets('stays put when the raised requisition may not be opened', (
+      tester,
+    ) async {
+      final api = _approved();
+      await openRequisitionPage(
+        tester,
+        api,
+        _screen,
+        denied: {'raised-requisitions-for-purchase:view'},
+      );
+
+      await tapFabAction(tester, 'Raise for PO');
+      await tap(tester, find.text('Raise for PO (2)'));
+      await tap(tester, find.text('Raise'));
+
+      expect(find.textContaining('opened '), findsNothing);
+      expect(api.callsTo(ApiEndpoints.requisitionRaiseForPo), hasLength(1));
+      await settleToasts(tester);
+    });
+
     testWidgets('Raise for PO on the overview ticks every line', (
       tester,
     ) async {
@@ -877,6 +913,52 @@ void main() {
       expect(find.text('Procurement by Line'), findsOneWidget);
       expect(find.text('Ordered 6 of 10'), findsOneWidget);
       expect(find.text('Received 0 of 10'), findsOneWidget);
+    });
+
+    testWidgets('opens an order and a raised requisition', (tester) async {
+      await openRequisitionPage(tester, FakeRequisitionApi(), _screen);
+      await openTab(tester, 'Purchase Orders');
+
+      await tap(tester, find.text('PO-2026-014'));
+
+      expect(
+        find.textContaining('opened ${AppRoutes.purchaseOrderDetails}'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('id: po-1'), findsOneWidget);
+    });
+
+    testWidgets('opens what was raised for purchase', (tester) async {
+      await openRequisitionPage(tester, FakeRequisitionApi(), _screen);
+      await openTab(tester, 'Purchase Orders');
+
+      await tap(tester, find.text('3 items'));
+
+      expect(
+        find.textContaining('opened ${AppRoutes.raisedRequisitionDetails}'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('id: raised-1'), findsOneWidget);
+    });
+
+    testWidgets('leaves the documents unopened without permission', (
+      tester,
+    ) async {
+      await openRequisitionPage(
+        tester,
+        FakeRequisitionApi(),
+        _screen,
+        denied: {
+          'purchase-order:view',
+          'raised-requisitions-for-purchase:view',
+        },
+      );
+      await openTab(tester, 'Purchase Orders');
+
+      await tap(tester, find.text('PO-2026-014'));
+      await tap(tester, find.text('3 items'));
+
+      expect(find.textContaining('opened '), findsNothing);
     });
 
     testWidgets('says when none has been raised', (tester) async {

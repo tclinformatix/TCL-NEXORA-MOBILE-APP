@@ -18,7 +18,9 @@ import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/sections/signatory_details_section.dart';
 import 'modals/vendor_bill_modals.dart';
 import 'purchase_order_screen.dart';
+import 'utils/procurement_links.dart';
 import 'utils/vendor_bill_widgets.dart';
+import 'vendor_adjustment_screen.dart';
 
 /// One vendor bill: its overview and amounts, the lines with their taxes and
 /// charges, and what has been paid against it.
@@ -158,6 +160,9 @@ class _DetailsPageState extends State<_DetailsPage> {
 
   void _openPurchaseOrder(VendorBillRecord record) =>
       openPurchaseOrder(record.purchaseOrderId, companyId: record.companyId);
+
+  void _openAdjustment(VendorBillRecord record, VendorBillEvent event) =>
+      openVendorAdjustment(event.documentId, companyId: record.companyId);
 
   // ── Build ─────────────────────────────────────────────────────────────────
 
@@ -376,6 +381,15 @@ class _DetailsPageState extends State<_DetailsPage> {
                   if (record.journalStatus.isNotEmpty) record.journalStatus,
                 ].where((part) => part.isNotEmpty).join(' · '),
         ),
+        if (provider.canOpenVoucher)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => openVoucher(record.journalEntryId),
+              icon: const Icon(Icons.open_in_new_rounded, size: 16),
+              label: const Text('Open Voucher'),
+            ),
+          ),
         InfoRow(
           icon: Icons.currency_exchange_rounded,
           label: 'Exchange Rate',
@@ -659,6 +673,9 @@ class _DetailsPageState extends State<_DetailsPage> {
               tagColor: _kinds[event.kind]?.$2 ?? Colors.blueGrey,
               title: event.document.isEmpty ? '—' : event.document,
               subtitle: event.description.isEmpty ? null : event.description,
+              onTap: event.isAdjustment && _provider.canOpenAdjustment
+                  ? () => _openAdjustment(record, event)
+                  : null,
               details: [
                 CardDetail('Date', erpDate(event.date)),
                 CardDetail(

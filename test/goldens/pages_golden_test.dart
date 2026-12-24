@@ -83,6 +83,8 @@ const _pages = [
   AppRoutes.procurementAccountingConfig,
   AppRoutes.vendorBills,
   AppRoutes.vendorBillDetails,
+  AppRoutes.vendorAdjustments,
+  AppRoutes.vendorAdjustmentDetails,
   AppRoutes.employeeEncashmentManagement,
   AppRoutes.settings,
 ];

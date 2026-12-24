@@ -12,6 +12,7 @@ import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/selection_mode_widgets.dart';
 import '../../../widgets/general/show_toast_message.dart';
 import '../modals/requisition_action_modals.dart';
+import '../../procurementManagement/raised_requisition_screen.dart';
 import '../modals/requisition_line_form_modal.dart';
 import '../requisition_item_history_screen.dart';
 import '../utils/requisition_line_card.dart';
@@ -121,7 +122,13 @@ class _RequisitionLinesTabState extends State<RequisitionLinesTab> {
           '${details.requisitionNo} for a purchase order.',
     );
     if (remarks == null || !mounted) return;
-    await _apply(() => provider.raiseSelectedForPo(remarks));
+    final raised = await _apply(() => provider.raiseSelectedForPo(remarks));
+    // The web goes on to the raised requisition, which is where the next
+    // step (an RFQ or a purchase order) is taken.
+    final raisedId = provider.lastRaisedId;
+    if (raised && raisedId != null && provider.hasOpenRaisedPermission) {
+      await openRaisedRequisition(raisedId);
+    }
   }
 
   void _openLineHistory(RequisitionLine line) {

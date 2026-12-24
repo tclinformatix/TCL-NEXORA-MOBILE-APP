@@ -115,9 +115,7 @@ void main() {
     await _pump(tester);
     await _signIn(tester);
 
-    NotificationLinkRouter.open(
-      _tap(link: 'procurement-management/vendor-adjustment/5'),
-    );
+    NotificationLinkRouter.open(_tap(link: 'sales-management/sales-order/5'));
     await tester.pumpAndSettle();
     expect(find.text('Not found {title: Page Not Found}'), findsOneWidget);
     expect(AppNavigation.history.current?.route, AppRoutes.notFound);

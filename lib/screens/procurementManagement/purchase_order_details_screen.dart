@@ -23,9 +23,11 @@ import '../../widgets/sections/signatory_details_section.dart';
 import 'modals/purchase_order_modals.dart';
 import 'modals/rfq_modals.dart';
 import 'rfq_screen.dart';
+import 'utils/procurement_links.dart';
 import 'utils/purchase_order_form_widgets.dart';
 import 'utils/purchase_order_panels.dart';
 import 'utils/purchase_order_widgets.dart';
+import 'vendor_bill_screen.dart';
 
 /// One purchase order: its overview and money, and the items ordered.
 class PurchaseOrderDetailsScreen extends StatelessWidget {
@@ -945,6 +947,10 @@ class _AnalyticsTabState extends State<_AnalyticsTab> {
             panel: provider.accounting,
             currency: record.purchaseCurrencyCode,
             onRetry: retry,
+            onOpenBill: provider.canOpenVendorBill
+                ? (id) => openVendorBill(id, companyId: provider.companyId)
+                : null,
+            onOpenVoucher: provider.canOpenVoucher ? openVoucher : null,
           ),
           if (record.isEmployeeSettled)
             PoSettlementPanel(

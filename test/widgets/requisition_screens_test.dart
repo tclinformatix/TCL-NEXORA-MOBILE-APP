@@ -461,6 +461,21 @@ void main() {
       await settleToasts(tester);
     });
 
+    testWidgets('goes on to the raised requisition', (tester) async {
+      final api = _approvedApi();
+      await openRequisitionPage(tester, api, _approved);
+
+      await _cardAction(tester, 'Raise for PO');
+      await tap(tester, find.text('Continue with 2'));
+      await tap(tester, find.text('Raise'));
+
+      expect(
+        find.textContaining('opened ${AppRoutes.raisedRequisitionDetails}'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('id: raised-9'), findsOneWidget);
+    });
+
     testWidgets('raises only the lines left ticked', (tester) async {
       final api = _approvedApi();
       await openRequisitionPage(tester, api, _approved);

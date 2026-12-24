@@ -46,6 +46,11 @@ class RequisitionListProvider extends SafeChangeNotifier
   bool _hasAuditViewPermission = false;
   bool _hasAuditViewModelPermission = false;
   bool _hasRaiseForPoPermission = false;
+  bool _hasOpenRaisedPermission = false;
+
+  /// The raised requisition the last successful raise made, if the server
+  /// said which.
+  String? lastRaisedId;
 
   DataUiStatus get permissionStatus => _permissionStatus;
   bool get hasViewPermission => _hasViewPermission;
@@ -54,6 +59,9 @@ class RequisitionListProvider extends SafeChangeNotifier
   bool get hasAuditViewPermission => _hasAuditViewPermission;
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
   bool get hasRaiseForPoPermission => _hasRaiseForPoPermission;
+
+  /// Whether the raised requisition's own page may be opened.
+  bool get hasOpenRaisedPermission => _hasOpenRaisedPermission;
 
   Future<void> checkActionPermissions({
     required BuildContext context,
@@ -81,9 +89,13 @@ class RequisitionListProvider extends SafeChangeNotifier
       PermissionFeature.raisedRequisitionsForPurchase,
       PermissionAction.create,
     );
+    final openRaised = PermissionCheckRequest(
+      PermissionFeature.raisedRequisitionsForPurchase,
+      PermissionAction.view,
+    );
 
     final results = await permissions.bulkCheckPermissions(
-      requests: [view, create, delete, audit, modelAudit, raise],
+      requests: [view, create, delete, audit, modelAudit, raise, openRaised],
       userId:
           permissions.loadedUserId ??
           context.read<AuthProvider>().currentUser!.username,
@@ -103,6 +115,7 @@ class RequisitionListProvider extends SafeChangeNotifier
     _hasAuditViewPermission = allowed(audit);
     _hasAuditViewModelPermission = allowed(modelAudit);
     _hasRaiseForPoPermission = allowed(raise);
+    _hasOpenRaisedPermission = allowed(openRaised);
     _permissionStatus = DataUiStatus.loaded;
     notifyListeners();
   }
@@ -438,8 +451,9 @@ class RequisitionListProvider extends SafeChangeNotifier
     String remarks, {
     List<String>? lineIds,
   }) async {
+    String? raisedId;
     final raised = await _run(
-      () => repository.raiseForPo(
+      () async => raisedId = await repository.raiseForPo(
         requisitionId: requisitionId,
         lineItemIds: lineIds,
         remarks: remarks,
@@ -447,6 +461,7 @@ class RequisitionListProvider extends SafeChangeNotifier
       success: 'Requisition raised for purchase order',
       failure: 'Failed to raise for purchase order',
     );
+    lastRaisedId = raised ? raisedId : null;
     if (raised) await refreshList();
     return raised;
   }
@@ -521,6 +536,8 @@ class RequisitionListProvider extends SafeChangeNotifier
     _hasAuditViewPermission = false;
     _hasAuditViewModelPermission = false;
     _hasRaiseForPoPermission = false;
+    _hasOpenRaisedPermission = false;
+    lastRaisedId = null;
     _utilsStatus = DataUiStatus.initial;
     _utilsError = null;
     _company = null;

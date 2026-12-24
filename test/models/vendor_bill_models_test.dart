@@ -161,9 +161,22 @@ void main() {
       expect(bill.openAmount, 1820);
       expect(bill.journalDocNo, 'JV-0088');
       expect(bill.journalStatus, 'POSTED');
-      expect(bill.events.map((e) => e.kind), ['BILL', 'PAYMENT']);
-      expect(bill.events.last.amount, -500);
-      expect(bill.events.last.balance, 1820);
+      expect(bill.events.map((e) => e.kind), [
+        'BILL',
+        'PAYMENT',
+        'ADJUSTMENT',
+        'REVERSAL',
+      ]);
+      expect(bill.events[1].amount, -500);
+      expect(bill.events[1].balance, 1820);
+      // Only an adjustment, or the reversal of one, leads to its page.
+      expect(bill.events.map((e) => e.isAdjustment), [
+        false,
+        false,
+        true,
+        true,
+      ]);
+      expect(bill.events[2].documentId, '33');
       expect(bill.pending.single.document, 'PAY-0010');
       expect(bill.pending.single.amount, 300);
     });

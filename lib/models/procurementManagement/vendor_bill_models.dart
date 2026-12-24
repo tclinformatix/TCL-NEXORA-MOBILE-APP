@@ -282,16 +282,28 @@ class VendorBillEvent {
   final String kind;
   final String? date;
   final String document;
+
+  /// The record behind [document]: a payment, a vendor adjustment, a debit
+  /// note. Empty for the bill's own row.
+  final String documentId;
   final String description;
 
   /// Negative when it reduced what is owed.
   final double amount;
   final double balance;
 
+  /// An advance adjusted against the bill, or its reversal: the web links
+  /// these to the vendor adjustment page.
+  bool get isAdjustment =>
+      documentId.isNotEmpty &&
+      (kind == 'ADJUSTMENT' ||
+          (kind == 'REVERSAL' && description.startsWith('Adjustment')));
+
   const VendorBillEvent({
     this.kind = '',
     this.date,
     this.document = '',
+    this.documentId = '',
     this.description = '',
     this.amount = 0,
     this.balance = 0,
@@ -302,6 +314,7 @@ class VendorBillEvent {
         kind: erpText(json['kind']),
         date: erpOptionalText(json['date']),
         document: erpText(json['document']),
+        documentId: erpText(json['document_id']),
         description: erpText(json['description']),
         amount: erpDouble(json['amount']) ?? 0,
         balance: erpDouble(json['balance']) ?? 0,

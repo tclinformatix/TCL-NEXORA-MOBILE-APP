@@ -709,17 +709,30 @@ class PoPriceIntelligencePanel extends StatelessWidget {
 class _VoucherChip extends StatelessWidget {
   final PoVoucherRef voucher;
 
-  const _VoucherChip(this.voucher);
+  /// Opens the voucher; the chip is not tappable without it.
+  final ValueChanged<String>? onOpen;
+
+  const _VoucherChip(this.voucher, {this.onOpen});
 
   @override
-  Widget build(BuildContext context) => voucher.exists
-      ? GenericChip(
-          label: voucher.status.isEmpty
-              ? voucher.label
-              : '${voucher.label} · ${_humanise(voucher.status)}',
-          color: _documentColor(voucher.status),
-        )
-      : const OutlinedChip(label: 'No voucher', color: Colors.blueGrey);
+  Widget build(BuildContext context) {
+    if (!voucher.exists) {
+      return const OutlinedChip(label: 'No voucher', color: Colors.blueGrey);
+    }
+    final chip = GenericChip(
+      label: voucher.status.isEmpty
+          ? voucher.label
+          : '${voucher.label} · ${_humanise(voucher.status)}',
+      color: _documentColor(voucher.status),
+    );
+    return onOpen == null
+        ? chip
+        : InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => onOpen!(voucher.id),
+            child: chip,
+          );
+  }
 }
 
 /// Receipts and bills made against the order, and how much is paid.
@@ -728,11 +741,18 @@ class PoAccountingPanel extends StatelessWidget {
   final String currency;
   final VoidCallback onRetry;
 
+  /// Open a vendor bill / a voucher by id. Null when the viewer may not, or
+  /// the page is not there: the number is then plain text.
+  final ValueChanged<String>? onOpenBill;
+  final ValueChanged<String>? onOpenVoucher;
+
   const PoAccountingPanel({
     super.key,
     required this.panel,
     required this.currency,
     required this.onRetry,
+    this.onOpenBill,
+    this.onOpenVoucher,
   });
 
   @override
@@ -791,6 +811,7 @@ class PoAccountingPanel extends StatelessWidget {
                     status: receipt.status,
                     amount: _money(currency, receipt.value),
                     voucher: receipt.voucher,
+                    onOpenVoucher: onOpenVoucher,
                   ),
               ],
               if (data.bills.isNotEmpty) ...[
@@ -809,6 +830,10 @@ class PoAccountingPanel extends StatelessWidget {
                         '${_money(currency, bill.settled)} of '
                         '${_money(currency, bill.payable)}',
                     voucher: bill.voucher,
+                    onOpen: onOpenBill == null || bill.id.isEmpty
+                        ? null
+                        : () => onOpenBill!(bill.id),
+                    onOpenVoucher: onOpenVoucher,
                   ),
               ],
             ];
@@ -825,9 +850,11 @@ Widget _documentRow(
   required String status,
   required String amount,
   PoVoucherRef? voucher,
+  VoidCallback? onOpen,
+  ValueChanged<String>? onOpenVoucher,
 }) {
   final theme = Theme.of(context);
-  return Container(
+  final row = Container(
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
       border: Border.all(color: theme.dividerColor),
@@ -859,12 +886,19 @@ Widget _documentRow(
                 label: _humanise(status),
                 color: _documentColor(status),
               ),
-            if (voucher != null) _VoucherChip(voucher),
+            if (voucher != null) _VoucherChip(voucher, onOpen: onOpenVoucher),
           ],
         ),
       ],
     ),
   );
+  return onOpen == null
+      ? row
+      : InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onOpen,
+          child: row,
+        );
 }
 
 // ── Employee settlement ─────────────────────────────────────────────────────

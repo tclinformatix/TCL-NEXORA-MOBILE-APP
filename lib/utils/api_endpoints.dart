@@ -2502,6 +2502,20 @@ class ApiEndpoints {
       '$requisitionLinesBaseUrl/add-multiple-to-today/';
 
   static const String procurementBaseUrl = '/procurement';
+
+  static const String procurementReportsBaseUrl = '$procurementBaseUrl/reports';
+  static const String procurementReportsCatalogue =
+      '$procurementReportsBaseUrl/catalogue/list/';
+  static const String procurementReportsUtils =
+      '$procurementReportsBaseUrl/catalogue/utils/';
+  static String procurementReportPreview(String slug) =>
+      '$procurementReportsBaseUrl/$slug/preview/';
+  static String procurementReportPdf(String slug) =>
+      '$procurementReportsBaseUrl/$slug/pdf/';
+  static String procurementReportExcel(String slug) =>
+      '$procurementReportsBaseUrl/$slug/excel/';
+  static String procurementReportLookup(String path) =>
+      '$procurementReportsBaseUrl/lookups/$path/';
   static const String requisitionRaiseForPo =
       '$procurementBaseUrl/purchase-order/raised-for-po/raise-for-po/';
 
@@ -2715,6 +2729,42 @@ class ApiEndpoints {
       '$vendorBillBaseUrl/$pk/get-history/';
   static const String vendorBillHistory =
       '$vendorBillBaseUrl/get-model-history/';
+
+  // Vendor Adjustment: a supplier's advances and credits used against their
+  // posted bills.
+  static const String vendorAdjustmentBaseUrl =
+      '$procurementBaseUrl/vendor-adjustment';
+  static const String vendorAdjustmentLookupCompanies =
+      '$vendorAdjustmentBaseUrl/lookups/companies/';
+  static const String vendorAdjustmentLookupSuppliers =
+      '$vendorAdjustmentBaseUrl/lookups/suppliers/';
+  static const String vendorAdjustmentLookupOpenBills =
+      '$vendorAdjustmentBaseUrl/lookups/open-bills/';
+  static const String vendorAdjustmentLookupOpenCredits =
+      '$vendorAdjustmentBaseUrl/lookups/open-credits/';
+  static const String vendorAdjustmentList = '$vendorAdjustmentBaseUrl/fetch/';
+  static const String vendorAdjustmentSuggest =
+      '$vendorAdjustmentBaseUrl/suggest/';
+  static const String vendorAdjustmentCreate =
+      '$vendorAdjustmentBaseUrl/create/';
+  static String vendorAdjustmentDetails(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/detail/';
+  static String vendorAdjustmentUpdate(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/update/';
+  static String vendorAdjustmentSubmit(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/submit/';
+  static String vendorAdjustmentApprove(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/approve/';
+  static String vendorAdjustmentReject(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/reject/';
+  static String vendorAdjustmentCancel(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/cancel/';
+  static String vendorAdjustmentPost(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/post/';
+  static String vendorAdjustmentReverse(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/reverse/';
+  static String vendorAdjustmentHistoryById(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/get-history/';
 
   // Inventory Management
   static const String inventoryManagementBaseUrl = '/inventory-management';

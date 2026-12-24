@@ -234,6 +234,9 @@ class FakeRequisitionApi extends Fake implements ApiService {
       ];
     }
     if (endpoint == ApiEndpoints.requisitionsCreate) return {'id': 'r-new'};
+    if (endpoint == ApiEndpoints.requisitionRaiseForPo) {
+      return {'id': 'raised-9', 'raise_no': 'RFP-0009'};
+    }
     return <String, dynamic>{};
   }
 

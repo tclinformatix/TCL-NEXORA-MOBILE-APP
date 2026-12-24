@@ -90,10 +90,12 @@ import '../screens/procurementManagement/comparative_statement_screen.dart';
 import '../screens/procurementManagement/purchase_order_screen.dart';
 import '../screens/procurementManagement/procurement_accounting_config_screen.dart';
 import '../screens/procurementManagement/terms_and_conditions_screen.dart';
+import '../screens/procurementManagement/vendor_adjustment_screen.dart';
 import '../screens/procurementManagement/vendor_bill_screen.dart';
 import '../screens/requisitionManagement/approved_requisition_list_screen.dart';
 import '../screens/requisitionManagement/daily_site_requisition_screen.dart';
 import '../screens/requisitionManagement/requisition_list_screen.dart';
+import '../screens/procurementManagement/procurement_reports_screen.dart';
 import '../screens/requisitionManagement/requisition_reports_screen.dart';
 import '../screens/requisitionManagement/requisition_summarizer_screen.dart';
 import '../screens/projectManagement/boq_header_line_items_screen.dart';
@@ -1019,6 +1021,17 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
         'Vendor Bill',
         screen: (context) => const VendorBillScreen(),
         record: RecordLink(AppRoutes.vendorBillDetails, stringId: true),
+      ),
+      FeatureSpec(
+        'vendor-adjustment',
+        'Vendor Adjustment',
+        screen: (context) => const VendorAdjustmentScreen(),
+        record: RecordLink(AppRoutes.vendorAdjustmentDetails, stringId: true),
+      ),
+      FeatureSpec(
+        'procurement-reports',
+        'Procurement Reports',
+        screen: (context) => const ProcurementReportsScreen(),
       ),
     ],
   ),

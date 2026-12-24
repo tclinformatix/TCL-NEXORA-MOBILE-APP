@@ -18,6 +18,7 @@ import '../../widgets/filters/company_filter_dropdown.dart';
 import '../../widgets/filters/debounced_search_controller.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
+import '../../widgets/filters/multi_select_searchable_dropdown.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/infinite_scroll.dart';
@@ -140,6 +141,9 @@ class _ReportViewState extends State<_ReportView> {
         _filterControllers[filter.key] = TextEditingController(
           text: filter.defaultDate,
         );
+      } else if (filter.type.toLowerCase() == 'multiselect') {
+        // Chosen from the utils' list, so it is searched here.
+        _selectSearchControllers[filter.key] = TextEditingController();
       } else if (filter.type.toLowerCase() == 'select') {
         _selectSearchControllers[filter.key] = filter.isRemote
             ? DebouncedSearchController((query) {
@@ -527,6 +531,39 @@ class _ReportViewState extends State<_ReportView> {
           onLoadMore: lookup == null
               ? null
               : () => provider.loadMoreLookup(filter),
+        );
+      case 'multiselect':
+        final search = _selectSearchControllers[filter.key]!;
+        final query = search.text.trim().toLowerCase();
+        final all = provider.optionsFor(filter.source);
+        return Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: MultiSelectSearchableDropdown<ReportFilterOption>(
+            isDense: true,
+            isRequired: filter.isRequired,
+            label: filter.label,
+            hint: filter.placeholder ?? 'All ${filter.label}',
+            searchHint: 'Search ${filter.label}',
+            options: query.isEmpty
+                ? all
+                : all
+                      .where(
+                        (option) =>
+                            option.displayName.toLowerCase().contains(query),
+                      )
+                      .toList(),
+            selectedItems: provider.selectedOptions(filter),
+            idOf: (option) => option.id,
+            chipLabel: (option) => option.displayName,
+            searchController: search,
+            onSearchChanged: (_) => setState(() {}),
+            isLoading: provider.utilsStatus == DataUiStatus.loading,
+            onChanged: (options) => provider.setMultiFilter(filter, options),
+            optionBuilder: (context, option, selected) => Text(
+              option.displayName,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
         );
       case 'boolean':
         return _BooleanFilterTile(

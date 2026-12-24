@@ -11,6 +11,7 @@ import '../../../widgets/erp/erp_widgets.dart';
 import '../../../widgets/filters/debounced_search_controller.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/show_toast_message.dart';
+import '../utils/procurement_form_widgets.dart';
 import '../utils/purchase_order_widgets.dart';
 
 // ── Shared pieces ───────────────────────────────────────────────────────────
@@ -47,86 +48,6 @@ String _supplierLabel(String name, String poNo, String type) => [
   if (poNo.isNotEmpty) 'PO $poNo',
   if (type.isNotEmpty) 'Type $type',
 ].join(' · ');
-
-/// The page's note over a group of figures.
-class _Note extends StatelessWidget {
-  final String text;
-
-  const _Note(this.text);
-
-  @override
-  Widget build(BuildContext context) =>
-      Text(text, style: Theme.of(context).textTheme.bodySmall);
-}
-
-/// One row of the form's lines: a title, a caption and the fields it holds.
-class _LineCard extends StatelessWidget {
-  final Widget? leading;
-  final String title;
-  final String caption;
-
-  /// The fields, a list to each row.
-  final List<List<Widget>> fields;
-  final bool highlighted;
-
-  const _LineCard({
-    this.leading,
-    required this.title,
-    required this.caption,
-    this.fields = const [],
-    this.highlighted = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: highlighted
-              ? theme.colorScheme.primary.withValues(alpha: 0.5)
-              : theme.dividerColor,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 8,
-          children: [
-            Row(
-              spacing: 8,
-              children: [
-                ?leading,
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(caption, style: theme.textTheme.bodySmall),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            for (final row in fields)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 8,
-                children: [for (final field in row) Expanded(child: field)],
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 /// The running figure under a form: how many lines, and what they come to
 /// before the taxes the server adds.
@@ -575,7 +496,7 @@ class _CreateVendorBillModalState extends State<CreateVendorBillModal>
   List<Widget> _linesTab() {
     if (_poId == null) {
       return [
-        _Note(
+        FormNote(
           _loadingRows
               ? 'Loading the received goods…'
               : 'Select a purchase order to list its received goods.',
@@ -584,12 +505,12 @@ class _CreateVendorBillModalState extends State<CreateVendorBillModal>
     }
     final rows = _poRows;
     if (rows.isEmpty) {
-      return const [_Note('No billable GRN lines for this PO.')];
+      return const [FormNote('No billable GRN lines for this PO.')];
     }
     return [
       Row(
         children: [
-          const Expanded(child: _Note('Billable GRN lines')),
+          const Expanded(child: FormNote('Billable GRN lines')),
           TextButton(
             onPressed: _chosen.isEmpty ? null : _unselectAll,
             child: const Text('Unselect All'),
@@ -607,7 +528,7 @@ class _CreateVendorBillModalState extends State<CreateVendorBillModal>
   Widget _row(BillableGrnLine row) {
     final line = _lines[row.grnLineId];
     final qty = line == null ? 0.0 : poNumber(line.qty) ?? 0;
-    return _LineCard(
+    return FormLineCard(
       highlighted: line != null,
       leading: Checkbox.adaptive(
         value: line != null,
@@ -666,19 +587,19 @@ class _CreateVendorBillModalState extends State<CreateVendorBillModal>
     final adjustments = _expectedAdjustments;
     if (adjustments.isEmpty) {
       return const [
-        _Note(
+        FormNote(
           'The PO has no charges or deductions for the lines being billed.',
         ),
       ];
     }
     return [
-      const _Note(
+      const FormNote(
         'PO charges and deductions for the billed quantity. Leave blank to '
         'follow the PO; type the invoiced amount if the supplier billed a '
         'different figure (the difference shows as a variance).',
       ),
       for (final a in adjustments)
-        _LineCard(
+        FormLineCard(
           title: '${a.isDeduction ? '−' : '+'} ${a.name}',
           caption:
               '${a.inItemCost ? 'In item cost (clears GR-IR)' : 'Not in item cost (expense account)'}'
@@ -722,7 +643,7 @@ class _CreateVendorBillModalState extends State<CreateVendorBillModal>
         ErpFormTab(
           label: 'Adjustments',
           icon: Icons.tune_rounded,
-          children: [..._adjustmentsTab(), const _Note(_estimateNote)],
+          children: [..._adjustmentsTab(), const FormNote(_estimateNote)],
         ),
       ],
     ),
@@ -959,7 +880,7 @@ class _EditFormState extends State<_EditForm>
   }
 
   List<Widget> _detailsTab() => [
-    _Note(
+    FormNote(
       '${_supplierLabel(_record.supplierName, _record.poNo, vendorBillLabelOf(_record))}'
       ' — fixed when the bill was created.',
     ),
@@ -997,13 +918,13 @@ class _EditFormState extends State<_EditForm>
   ];
 
   List<Widget> _linesTab() => [
-    const _Note(
+    const FormNote(
       'Billed lines: the GRN receipts this bill was raised against. To bill a '
       'different receipt, reject this draft and raise a new bill.',
     ),
-    if (_record.lines.isEmpty) const _Note('This bill has no line items.'),
+    if (_record.lines.isEmpty) const FormNote('This bill has no line items.'),
     for (final line in _record.lines)
-      _LineCard(
+      FormLineCard(
         title: '#${line.lineNo} ${line.itemName.isEmpty ? '—' : line.itemName}',
         caption:
             'GRN ${erpOrDash(line.grnNo)} · received '
@@ -1041,12 +962,12 @@ class _EditFormState extends State<_EditForm>
   ];
 
   List<Widget> _adjustmentsTab() => [
-    const _Note(
+    const FormNote(
       'Leave blank to follow the PO; type the invoiced amount if the supplier '
       'billed a different figure.',
     ),
     for (final a in _record.adjustments)
-      _LineCard(
+      FormLineCard(
         title: '${a.isDeduction ? '−' : '+'} ${a.name}',
         caption:
             '${a.inItemCost ? 'In item cost' : 'Not in item cost'} · per PO '
@@ -1083,7 +1004,7 @@ class _EditFormState extends State<_EditForm>
         label: 'Lines',
         icon: Icons.list_alt_rounded,
         badge: '${_record.lines.length}',
-        children: [..._linesTab(), const _Note(_estimateNote)],
+        children: [..._linesTab(), const FormNote(_estimateNote)],
       ),
       if (_record.adjustments.isNotEmpty)
         ErpFormTab(

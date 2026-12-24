@@ -518,6 +518,101 @@ void main() {
       expect(find.text('300 · PENDING_APPROVAL'), findsOneWidget);
     });
 
+    testWidgets('opens the vendor adjustment behind an adjusted advance', (
+      tester,
+    ) async {
+      final api = FakeBillApi()..bill = billJson(status: 'POSTED');
+      await openBillPage(tester, api, _details);
+      await openTab(tester, 'Settlement');
+
+      await tap(tester, find.text('Advance adjusted'));
+
+      expect(
+        find.textContaining('opened ${AppRoutes.vendorAdjustmentDetails}'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('id: 33'), findsOneWidget);
+    });
+
+    testWidgets('opens the adjustment from its reversal too', (tester) async {
+      final api = FakeBillApi()..bill = billJson(status: 'POSTED');
+      await openBillPage(tester, api, _details);
+      await openTab(tester, 'Settlement');
+
+      await tap(tester, find.text('Reversed'));
+
+      expect(
+        find.textContaining('opened ${AppRoutes.vendorAdjustmentDetails}'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a payment is not a link: the app has no payment pages', (
+      tester,
+    ) async {
+      final api = FakeBillApi()..bill = billJson(status: 'POSTED');
+      await openBillPage(tester, api, _details);
+      await openTab(tester, 'Settlement');
+
+      await tap(tester, find.text('Payment'));
+
+      expect(find.textContaining('opened '), findsNothing);
+    });
+
+    testWidgets('the adjustment is not a link without its permission', (
+      tester,
+    ) async {
+      final api = FakeBillApi()..bill = billJson(status: 'POSTED');
+      await openBillPage(
+        tester,
+        api,
+        _details,
+        denied: {'vendor-adjustment:view'},
+      );
+      await openTab(tester, 'Settlement');
+
+      await tap(tester, find.text('Advance adjusted'));
+
+      expect(find.textContaining('opened '), findsNothing);
+    });
+
+    testWidgets('opens the voucher a posted bill was booked in', (
+      tester,
+    ) async {
+      final api = FakeBillApi()..bill = billJson(status: 'POSTED');
+      await openBillPage(tester, api, _details);
+
+      await tap(tester, find.text('Open Voucher'));
+
+      expect(
+        find.textContaining('opened ${AppRoutes.accountingVoucherDetails}'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('88'), findsOneWidget);
+    });
+
+    testWidgets('has no voucher link before the bill is booked', (
+      tester,
+    ) async {
+      await openBillPage(tester, FakeBillApi(), _details);
+
+      expect(find.text('Open Voucher'), findsNothing);
+    });
+
+    testWidgets('has no voucher link without the voucher permission', (
+      tester,
+    ) async {
+      final api = FakeBillApi()..bill = billJson(status: 'POSTED');
+      await openBillPage(
+        tester,
+        api,
+        _details,
+        denied: {'voucher-management:view'},
+      );
+
+      expect(find.text('Open Voucher'), findsNothing);
+    });
+
     testWidgets('says the settlement starts once the bill is posted', (
       tester,
     ) async {
@@ -1091,7 +1186,9 @@ void main() {
       );
     });
 
-    testWidgets('does not take unplanned charges that are not a number', (tester) async {
+    testWidgets('does not take unplanned charges that are not a number', (
+      tester,
+    ) async {
       final api = FakeBillApi();
       await _openCreate(tester, api);
       await _fillHeader(tester);
@@ -1137,7 +1234,9 @@ void main() {
       );
     });
 
-    testWidgets('does not take an adjustment that is not a number', (tester) async {
+    testWidgets('does not take an adjustment that is not a number', (
+      tester,
+    ) async {
       final api = FakeBillApi();
       await _openCreate(tester, api);
       await _fillHeader(tester);

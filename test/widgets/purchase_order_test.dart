@@ -1787,6 +1787,53 @@ void main() {
       expect(find.textContaining('15,000'), findsWidgets);
     });
 
+    testWidgets('opens a vendor bill from the accounting panel', (
+      tester,
+    ) async {
+      await _open(tester, _details);
+      await openTab(tester, 'Analytics');
+
+      await tester.ensureVisible(find.textContaining('VB-0001'));
+      await tap(tester, find.textContaining('VB-0001'));
+
+      expect(
+        find.textContaining('opened ${AppRoutes.vendorBillDetails}'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('id: bill-1'), findsOneWidget);
+    });
+
+    testWidgets('opens the voucher of a receipt or bill', (tester) async {
+      await _open(tester, _details);
+      await openTab(tester, 'Analytics');
+
+      await tester.ensureVisible(find.textContaining('JV-0001'));
+      await tap(tester, find.textContaining('JV-0001'));
+
+      expect(
+        find.textContaining('opened ${AppRoutes.accountingVoucherDetails}'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('je-1'), findsOneWidget);
+    });
+
+    testWidgets('leaves bills and vouchers as text without permission', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        _details,
+        denied: {'vendor-bill:view', 'voucher-management:view'},
+      );
+      await openTab(tester, 'Analytics');
+
+      await tester.ensureVisible(find.textContaining('VB-0001'));
+      await tap(tester, find.textContaining('VB-0001'));
+      await tap(tester, find.textContaining('JV-0001'));
+
+      expect(find.textContaining('opened '), findsNothing);
+    });
+
     testWidgets('shows the stock issued and moved', (tester) async {
       await _open(tester, _details);
       await openTab(tester, 'Analytics');

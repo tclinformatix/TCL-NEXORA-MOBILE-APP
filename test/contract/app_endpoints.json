@@ -1491,6 +1491,46 @@
  },
  {
   "method": "GET",
+  "path": "/api/procurement/vendor-adjustment/fetch/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-adjustment/lookups/companies/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-adjustment/lookups/open-bills/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-adjustment/lookups/open-credits/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-adjustment/lookups/suppliers/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-adjustment/suggest/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-adjustment/61/detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-adjustment/61/get-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
   "path": "/api/procurement/vendor-bill/billable-grns/",
   "backend": "erp"
  },
@@ -4202,6 +4242,46 @@
  {
   "method": "POST",
   "path": "/api/procurement/terms-and-conditions/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-adjustment/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-adjustment/61/approve/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-adjustment/61/cancel/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-adjustment/61/post/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-adjustment/61/reject/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-adjustment/61/reverse/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-adjustment/61/submit/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-adjustment/61/update/",
   "backend": "erp"
  },
  {

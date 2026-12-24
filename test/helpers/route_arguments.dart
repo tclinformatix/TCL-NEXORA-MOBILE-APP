@@ -98,6 +98,7 @@ final Map<String, Object?> routeArguments = {
     AppRoutes.salaryAdvanceReport,
     AppRoutes.emergencyAdvancePayoutReport,
     AppRoutes.requisitionReport,
+    AppRoutes.procurementReport,
   ])
     r: _sampleReport,
 };

@@ -5520,5 +5520,179 @@
  "POST /api/procurement/vendor-bill/{id}/reject/": {},
  "POST /api/procurement/vendor-bill/{id}/reverse/": {},
  "POST /api/procurement/vendor-bill/{id}/submit-approval/": {},
- "PUT /api/procurement/vendor-bill/{id}/update/": {}
+ "PUT /api/procurement/vendor-bill/{id}/update/": {},
+ "GET /api/procurement/vendor-adjustment/fetch/": {
+  "count": 1,
+  "next": null,
+  "results": [
+   {
+    "id": "61",
+    "adjustment_no": "TCL-VADJ-261215-0001",
+    "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+    "supplier": 31,
+    "supplier_name": "Delta Traders",
+    "adjustment_date": "2026-12-15",
+    "status": "DRAFT",
+    "status_display": "Draft",
+    "total_amount": "1500.000",
+    "is_system_suggested": false,
+    "created_at": "2026-12-15T10:00:00+06:00"
+   }
+  ]
+ },
+ "GET /api/procurement/vendor-adjustment/lookups/companies/": {
+  "results": [
+   {
+    "id": "C1",
+    "label": "Tanvir Ltd"
+   }
+  ]
+ },
+ "GET /api/procurement/vendor-adjustment/lookups/open-bills/": {
+  "results": [
+   {
+    "id": 7,
+    "bill_no": "TCL-BILL-261210-0001",
+    "supplier_invoice_no": "SUP-INV-100",
+    "supplier_invoice_date": "2026-12-10",
+    "po_no": "PO-2026-0041",
+    "remaining": "1520.500",
+    "available": "1520.500",
+    "payment_hold": false
+   },
+   {
+    "id": 8,
+    "bill_no": "TCL-BILL-261211-0002",
+    "supplier_invoice_no": "SUP-INV-101",
+    "supplier_invoice_date": "2026-12-11",
+    "po_no": "",
+    "remaining": "800.000",
+    "available": "0.000",
+    "payment_hold": true
+   }
+  ]
+ },
+ "GET /api/procurement/vendor-adjustment/lookups/open-credits/": {
+  "results": [
+   {
+    "id": 71,
+    "advance_no": "ADV-0001",
+    "kind": "ADVANCE",
+    "po_no": "PO-2026-0041",
+    "advance_date": "2026-12-01",
+    "available": "1200.000"
+   },
+   {
+    "id": 72,
+    "advance_no": "CR-0007",
+    "kind": "AP_CREDIT",
+    "po_no": "",
+    "advance_date": "2026-12-05",
+    "available": "500.000"
+   }
+  ]
+ },
+ "GET /api/procurement/vendor-adjustment/lookups/suppliers/": {
+  "results": [
+   {
+    "id": "31",
+    "label": "Delta Traders"
+   }
+  ]
+ },
+ "GET /api/procurement/vendor-adjustment/suggest/": {
+  "results": [
+   {
+    "advance": 71,
+    "vendor_bill": 7,
+    "amount": "1000.000",
+    "ait_released": "50.000",
+    "ap_settled": "950.000"
+   }
+  ]
+ },
+ "GET /api/procurement/vendor-adjustment/{id}/detail/": {
+  "id": "61",
+  "adjustment_no": "TCL-VADJ-261215-0001",
+  "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "supplier": 31,
+  "supplier_name": "Delta Traders",
+  "adjustment_date": "2026-12-15",
+  "status": "DRAFT",
+  "status_display": "Draft",
+  "total_amount": "1500.000",
+  "is_system_suggested": false,
+  "created_at": "2026-12-15T10:00:00+06:00",
+  "narration": "Use the advance paid on the PO",
+  "suggested_for_bill": null,
+  "journal_entry": null,
+  "journal_entry_no": "",
+  "reversal_entry": null,
+  "created_by": 5,
+  "submitted_by": null,
+  "approved_by": null,
+  "rejection_reason": "",
+  "posted_at": null,
+  "reversed_at": null,
+  "lines": [
+   {
+    "id": 1,
+    "sequence": 1,
+    "advance": 71,
+    "advance_no": "ADV-0001",
+    "advance_kind": "ADVANCE",
+    "vendor_bill": 7,
+    "bill_no": "TCL-BILL-261210-0001",
+    "supplier_invoice_no": "SUP-INV-100",
+    "po_no": "PO-2026-0041",
+    "amount": "1000.000",
+    "ait_released": "50.000",
+    "ap_settled": "950.000",
+    "cost_center": null
+   },
+   {
+    "id": 2,
+    "sequence": 2,
+    "advance": 72,
+    "advance_no": "CR-0007",
+    "advance_kind": "AP_CREDIT",
+    "vendor_bill": 8,
+    "bill_no": "TCL-BILL-261211-0002",
+    "supplier_invoice_no": "SUP-INV-101",
+    "po_no": "",
+    "amount": "500.000",
+    "ait_released": "0.000",
+    "ap_settled": "500.000",
+    "cost_center": null
+   }
+  ],
+  "status_history": [
+   {
+    "from_status": "",
+    "to_status": "DRAFT",
+    "action_note": "Created",
+    "acted_at": "2026-12-15T10:00:00+06:00"
+   }
+  ],
+  "signatory_details": {},
+  "signatory_history": {
+   "count": 0,
+   "results": []
+  }
+ },
+ "GET /api/procurement/vendor-adjustment/{id}/get-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "POST /api/procurement/vendor-adjustment/create/": {
+  "id": "63",
+  "adjustment_no": "TCL-VADJ-261223-0003"
+ },
+ "POST /api/procurement/vendor-adjustment/{id}/approve/": {},
+ "POST /api/procurement/vendor-adjustment/{id}/cancel/": {},
+ "POST /api/procurement/vendor-adjustment/{id}/post/": {},
+ "POST /api/procurement/vendor-adjustment/{id}/reject/": {},
+ "POST /api/procurement/vendor-adjustment/{id}/reverse/": {},
+ "POST /api/procurement/vendor-adjustment/{id}/submit/": {},
+ "POST /api/procurement/vendor-adjustment/{id}/update/": {}
 }
