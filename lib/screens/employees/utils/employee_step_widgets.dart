@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/employee/add_employee_models.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/general/chips.dart';
@@ -83,13 +84,15 @@ class EmployeeStepChip extends StatelessWidget {
     final (IconData icon, Color color) = switch (state) {
       AddEmployeeStepState.complete => (
         Icons.check_circle_rounded,
-        Colors.green.shade600,
+        AppStatusColors.base(StatusTone.success),
       ),
       AddEmployeeStepState.incomplete => (
         step.isRequired
             ? Icons.radio_button_unchecked_rounded
             : Icons.error_outline_rounded,
-        step.isRequired ? Colors.orange : AppTheme.dangerColor,
+        step.isRequired
+            ? AppStatusColors.base(StatusTone.warning)
+            : AppTheme.dangerColor,
       ),
       AddEmployeeStepState.empty => (
         Icons.remove_circle_outline_rounded,
@@ -97,7 +100,7 @@ class EmployeeStepChip extends StatelessWidget {
       ),
       AddEmployeeStepState.modified => (
         Icons.edit_rounded,
-        Colors.blue.shade600,
+        AppStatusColors.base(StatusTone.info),
       ),
     };
     final primary = theme.colorScheme.primary;
@@ -120,7 +123,11 @@ class EmployeeStepChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: 6,
               children: [
-                Icon(icon, size: 16, color: color),
+                Icon(
+                  icon,
+                  size: 16,
+                  color: context.statusColors.readableGraphic(color),
+                ),
                 Text(
                   '${index + 1}. ${step.label}',
                   style: theme.textTheme.labelLarge?.copyWith(
@@ -182,7 +189,7 @@ class EmployeeStepHeader extends StatelessWidget {
         if (!step.isRequired)
           GenericChip(
             label: 'Optional',
-            color: Colors.blueGrey,
+            color: AppStatusColors.base(StatusTone.neutral),
             fontSize: textTheme.labelLarge?.fontSize,
           ),
       ],

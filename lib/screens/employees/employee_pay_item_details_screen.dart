@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
+import '../../theme/app_status_colors.dart';
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_pay_item_models.dart';
@@ -290,7 +291,7 @@ class _EmployeePayItemDetailsScreenState<
                 )
               : GenericChip(
                   label: type.code,
-                  color: Colors.blueGrey,
+                  color: AppStatusColors.base(StatusTone.neutral),
                   fontSize: chipFontSize,
                 ),
         ),
@@ -357,7 +358,11 @@ class _EmployeePayItemDetailsScreenState<
       icon: _config.isDeduction
           ? Icons.remove_circle_outline_rounded
           : Icons.payments_outlined,
-      color: _config.isDeduction ? Colors.orange : Colors.green,
+      color: context.statusColors.readableGraphic(
+        _config.isDeduction
+            ? AppStatusColors.base(StatusTone.warning)
+            : AppStatusColors.base(StatusTone.success),
+      ),
       title: '${_config.singular} Specifications',
       rows: [
         InfoRow(
@@ -416,7 +421,9 @@ class _EmployeePayItemDetailsScreenState<
             label: 'Taxable Status',
             valueWidget: SolidColorChip(
               label: type!.isTaxable! ? 'Taxable' : 'Tax Exempt',
-              color: type.isTaxable! ? Colors.orange : Colors.green,
+              color: type.isTaxable!
+                  ? AppStatusColors.base(StatusTone.warning)
+                  : AppStatusColors.base(StatusTone.success),
               fontSize: chipFontSize,
             ),
           ),
@@ -431,7 +438,7 @@ class _EmployeePayItemDetailsScreenState<
                 : (_config.isDeduction ? 'Optional / Voluntary' : 'Optional'),
             color: (type?.isMandatory ?? false)
                 ? AppTheme.primaryColor
-                : Colors.blueGrey,
+                : AppStatusColors.base(StatusTone.neutral),
             fontSize: chipFontSize,
           ),
         ),
@@ -442,7 +449,9 @@ class _EmployeePayItemDetailsScreenState<
   Widget _periodCard(EmployeePayItemDetail details) {
     return InfoCardDetailed(
       icon: Icons.date_range_rounded,
-      color: Colors.teal,
+      color: context.statusColors.readableGraphic(
+        AppStatusColors.hue(AccentHue.teal),
+      ),
       title: 'Validity & Timeline',
       rows: [
         InfoRow(
@@ -466,7 +475,9 @@ class _EmployeePayItemDetailsScreenState<
     final isEmpty = details.remarks.isEmpty;
     return InfoCardDetailed(
       icon: Icons.notes_rounded,
-      color: Colors.blueGrey,
+      color: context.statusColors.readableGraphic(
+        AppStatusColors.base(StatusTone.neutral),
+      ),
       title: 'Remarks',
       rows: [
         Padding(

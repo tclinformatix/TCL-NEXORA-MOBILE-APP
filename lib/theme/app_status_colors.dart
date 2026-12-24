@@ -16,6 +16,7 @@ enum AccentHue {
   pink,
   brown,
   deepOrange,
+  indigo,
 }
 
 /// WCAG contrast ratio between two opaque colours (1 to 21).
@@ -114,6 +115,7 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
     AccentHue.pink: Colors.pink,
     AccentHue.brown: Colors.brown,
     AccentHue.deepOrange: Colors.deepOrange,
+    AccentHue.indigo: Colors.indigo,
   };
 
   /// Background for white text in [tone] (buttons, solid badges, toasts).
@@ -139,14 +141,16 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
   /// [color] with its hue kept and its lightness moved until text in it can be
   /// read on every surface and on its own tint. Already-readable colours are
   /// returned unchanged. Transparency is ignored.
-  Color readable(Color color) =>
-      (_text[_key] ??= {})[color.toARGB32()] ??=
-          _adjust(color, textContrast, withTint: true);
+  Color readable(Color color) => (_text[_key] ??= {})[color.toARGB32()] ??=
+      _adjust(color, textContrast, withTint: true);
 
   /// Like [readable], to [graphicContrast]: for marks that are not text.
   Color readableGraphic(Color color) =>
-      (_graphic[_key] ??= {})[color.toARGB32()] ??=
-          _adjust(color, graphicContrast, withTint: false);
+      (_graphic[_key] ??= {})[color.toARGB32()] ??= _adjust(
+        color,
+        graphicContrast,
+        withTint: false,
+      );
 
   /// A background for white text: [color], darkened until white reads on it.
   Color solidBackground(Color color) =>
@@ -161,7 +165,8 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
     bool ok(Color c) {
       for (final s in surfaces) {
         if (contrastRatio(c, s) < target) return false;
-        if (withTint && contrastRatio(c, Color.alphaBlend(tint(c), s)) < target) {
+        if (withTint &&
+            contrastRatio(c, Color.alphaBlend(tint(c), s)) < target) {
           return false;
         }
       }
@@ -194,7 +199,10 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
 
   @override
   AppStatusColors copyWith({Brightness? brightness, List<Color>? surfaces}) =>
-      AppStatusColors._(brightness ?? this.brightness, surfaces ?? this.surfaces);
+      AppStatusColors._(
+        brightness ?? this.brightness,
+        surfaces ?? this.surfaces,
+      );
 
   @override
   AppStatusColors lerp(ThemeExtension<AppStatusColors>? other, double t) =>

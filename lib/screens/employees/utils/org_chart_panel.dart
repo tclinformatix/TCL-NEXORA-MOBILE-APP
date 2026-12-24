@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/employee/employee_hierarchy_models.dart';
 import '../../../providers/employeeProviders/hierarchy_provider_mixins.dart';
 import '../../../routes/app_routes.dart';
@@ -365,7 +366,7 @@ class _NodeSummary extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           decoration: ShapeDecoration(
-            color: Colors.blueGrey.withAlpha(40),
+            color: context.statusColors.fill(StatusTone.neutral),
             shape: RoundedSuperellipseBorder(
               borderRadius: BorderRadius.circular(8),
             ),

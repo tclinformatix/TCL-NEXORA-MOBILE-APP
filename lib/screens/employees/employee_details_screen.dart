@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
+import '../../theme/app_status_colors.dart';
 import '../../models/employee/add_employee_models.dart';
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_details_models.dart';
@@ -399,7 +400,9 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
         ActionButton(
           onPressed: _exportPayroll,
           icon: Icons.request_quote_rounded,
-          color: Colors.green.shade700,
+          color: context.statusColors.solidBackground(
+            AppStatusColors.base(StatusTone.success),
+          ),
           tooltip: 'Export Payroll',
         ),
       if (provider.hasDeletePermission)

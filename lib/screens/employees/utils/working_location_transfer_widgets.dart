@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/employee/employee_common_models.dart';
 import '../../../models/employee/working_location_transfer_models.dart';
 import '../../../theme/app_theme.dart';
@@ -21,12 +22,12 @@ String formatTransferDateTime(DateTime? date) => date == null
 /// The colour of a transfer status (the keys are capitalised); anything unknown
 /// is grey.
 Color transferStatusColor(String status) => switch (status) {
-  workingLocationTransferDraft => Colors.blueGrey,
-  workingLocationTransferPending => Colors.orange,
-  workingLocationTransferApproved => Colors.teal,
+  workingLocationTransferDraft => AppStatusColors.base(StatusTone.neutral),
+  workingLocationTransferPending => AppStatusColors.base(StatusTone.warning),
+  workingLocationTransferApproved => AppStatusColors.base(StatusTone.success),
   workingLocationTransferRejected => AppTheme.dangerColor,
-  workingLocationTransferCancelled => Colors.grey,
-  _ => Colors.grey,
+  workingLocationTransferCancelled => AppStatusColors.base(StatusTone.neutral),
+  _ => AppStatusColors.base(StatusTone.neutral),
 };
 
 /// The status chip every transfer card and details header shows. [display] is the
@@ -192,7 +193,7 @@ class WorkingLocationTransferListCard extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    color: Colors.blueGrey.withAlpha(40),
+                    color: context.statusColors.fill(StatusTone.neutral),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -300,18 +301,22 @@ class WorkingLocationTransferListCard extends StatelessWidget {
                           if (transfer.transferApplied)
                             GenericChip(
                               label: 'Applied',
-                              color: Colors.teal,
+                              color: AppStatusColors.hue(AccentHue.teal),
                               labelStyle: textTheme.labelMedium?.copyWith(
-                                color: Colors.teal,
+                                color: context.statusColors.readable(
+                                  AppStatusColors.hue(AccentHue.teal),
+                                ),
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                           if (transfer.filedByHr)
                             GenericChip(
                               label: 'Filed by HR',
-                              color: Colors.orange,
+                              color: AppStatusColors.base(StatusTone.warning),
                               labelStyle: textTheme.labelMedium?.copyWith(
-                                color: Colors.orange,
+                                color: context.statusColors.text(
+                                  StatusTone.warning,
+                                ),
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -369,7 +374,9 @@ Widget transferReasonCard(BuildContext context, String reason) {
   final hasText = reason.trim().isNotEmpty;
   return InfoCardDetailed(
     icon: Icons.notes_rounded,
-    color: Colors.teal,
+    color: context.statusColors.readableGraphic(
+      AppStatusColors.hue(AccentHue.teal),
+    ),
     title: 'Reason & Justification',
     rows: [
       SizedBox(

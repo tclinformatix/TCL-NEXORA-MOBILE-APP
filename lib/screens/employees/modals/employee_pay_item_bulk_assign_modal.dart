@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/general/app_pickers.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/employee/employee_common_models.dart';
 import '../../../models/employee/employee_pay_item_models.dart';
 import '../../../providers/employeeProviders/employee_pay_item_form_provider.dart';
@@ -431,12 +432,15 @@ class _BulkAssignFormState extends State<_BulkAssignForm> {
                 shape: RoundedSuperellipseBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                color: Colors.blue.withAlpha(30),
+                color: context.statusColors.fill(StatusTone.info),
               ),
               child: Row(
                 spacing: 8,
                 children: [
-                  const Icon(Icons.info_outline_rounded, color: Colors.blue),
+                  Icon(
+                    Icons.info_outline_rounded,
+                    color: context.statusColors.text(StatusTone.info),
+                  ),
                   Expanded(
                     child: Text(
                       'Ready to assign ${summary.count} '

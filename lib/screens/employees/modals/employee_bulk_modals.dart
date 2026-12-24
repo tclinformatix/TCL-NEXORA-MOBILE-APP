@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/employee/employee_bulk_models.dart';
 import '../../../providers/employeeProviders/employee_bulk_providers.dart';
 import '../../../repositories/employeeRepositories/employee_bulk_repository.dart';
@@ -45,12 +46,12 @@ String _fileSize(int? bytes) {
 }
 
 Color _jobColor(String status) => switch (status) {
-  EmployeeBulkStatus.completed => Colors.green,
-  EmployeeBulkStatus.partial => Colors.orange,
+  EmployeeBulkStatus.completed => AppStatusColors.base(StatusTone.success),
+  EmployeeBulkStatus.partial => AppStatusColors.base(StatusTone.warning),
   EmployeeBulkStatus.failed => AppTheme.dangerColor,
-  EmployeeBulkStatus.cancelled => Colors.grey,
-  EmployeeBulkStatus.validated => Colors.blue,
-  _ => Colors.blueGrey,
+  EmployeeBulkStatus.cancelled => AppStatusColors.base(StatusTone.neutral),
+  EmployeeBulkStatus.validated => AppStatusColors.base(StatusTone.info),
+  _ => AppStatusColors.base(StatusTone.neutral),
 };
 
 // ── Upload dialog ───────────────────────────────────────────────────────────
@@ -333,8 +334,16 @@ class _UploadBody extends StatelessWidget {
       const SizedBox(height: 16),
       _CountTiles(
         tiles: [
-          _Count('Rows found', job.totalRows, Colors.blueGrey),
-          _Count('Ready to import', job.validRows, Colors.green),
+          _Count(
+            'Rows found',
+            job.totalRows,
+            AppStatusColors.base(StatusTone.neutral),
+          ),
+          _Count(
+            'Ready to import',
+            job.validRows,
+            AppStatusColors.base(StatusTone.success),
+          ),
           _Count('Need attention', job.invalidRows, AppTheme.dangerColor),
         ],
       ),
@@ -360,9 +369,9 @@ class _UploadBody extends StatelessWidget {
           label: const Text('Download error report'),
         ),
       ] else
-        const _Banner(
+        _Banner(
           icon: Icons.check_circle_outline_rounded,
-          color: Colors.green,
+          color: AppStatusColors.base(StatusTone.success),
           text: 'Every row passed. Import when you are ready.',
         ),
       const SizedBox(height: 20),
@@ -417,9 +426,17 @@ class _UploadBody extends StatelessWidget {
       const SizedBox(height: 16),
       _CountTiles(
         tiles: [
-          _Count('Imported', job.committedRows, Colors.green),
+          _Count(
+            'Imported',
+            job.committedRows,
+            AppStatusColors.base(StatusTone.success),
+          ),
           _Count('Failed', job.failedRows, AppTheme.dangerColor),
-          _Count('Skipped', job.skippedRows, Colors.orange),
+          _Count(
+            'Skipped',
+            job.skippedRows,
+            AppStatusColors.base(StatusTone.warning),
+          ),
         ],
       ),
       const SizedBox(height: 16),
@@ -482,7 +499,7 @@ class _InstructionsCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: ShapeDecoration(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        color: Colors.blue.withAlpha(30),
+        color: context.statusColors.fill(StatusTone.info),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -541,17 +558,18 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.statusColors;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: ShapeDecoration(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        color: color.withAlpha(30),
+        color: palette.tint(color),
       ),
       child: Row(
         spacing: 8,
         children: [
-          Icon(icon, color: color, size: 20),
+          Icon(icon, color: palette.readableGraphic(color), size: 20),
           Expanded(
             child: Text(text, style: Theme.of(context).textTheme.labelLarge),
           ),
@@ -577,6 +595,7 @@ class _CountTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final palette = context.statusColors;
     return Row(
       spacing: 8,
       children: [
@@ -588,7 +607,7 @@ class _CountTiles extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                color: tile.color.withAlpha(30),
+                color: palette.tint(tile.color),
               ),
               child: Column(
                 children: [
@@ -596,7 +615,7 @@ class _CountTiles extends StatelessWidget {
                     '${tile.value}',
                     style: textTheme.bodyLarge?.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: tile.color,
+                      color: palette.readable(tile.color),
                     ),
                   ),
                   Text(
@@ -650,7 +669,7 @@ class _JobTimeline extends StatelessWidget {
           runSpacing: 6,
           children: [
             for (var i = 0; i < _steps.length; i++)
-              _step(theme, i, current, failed, status),
+              _step(context, theme, i, current, failed, status),
           ],
         ),
         const SizedBox(height: 10),
@@ -659,11 +678,15 @@ class _JobTimeline extends StatelessWidget {
           minHeight: 6,
           borderRadius: BorderRadius.circular(3),
           color: failed
-              ? AppTheme.dangerColor
+              ? context.statusColors.readableGraphic(AppTheme.dangerColor)
               : status == EmployeeBulkStatus.partial
-              ? Colors.orange
+              ? context.statusColors.readableGraphic(
+                  AppStatusColors.base(StatusTone.warning),
+                )
               : status == EmployeeBulkStatus.completed
-              ? Colors.green
+              ? context.statusColors.readableGraphic(
+                  AppStatusColors.base(StatusTone.success),
+                )
               : null,
         ),
         const SizedBox(height: 8),
@@ -682,7 +705,7 @@ class _JobTimeline extends StatelessWidget {
               'This job has not reported progress for a while. An '
               'administrator can recover it on the server.',
               style: theme.textTheme.labelMedium?.copyWith(
-                color: Colors.orange,
+                color: context.statusColors.text(StatusTone.warning),
               ),
             ),
           ),
@@ -691,6 +714,7 @@ class _JobTimeline extends StatelessWidget {
   }
 
   Widget _step(
+    BuildContext context,
     ThemeData theme,
     int index,
     int current,
@@ -713,10 +737,10 @@ class _JobTimeline extends StatelessWidget {
       color = AppTheme.dangerColor;
     } else if (isDone || isFinished) {
       icon = Icons.check_circle_rounded;
-      color = Colors.green;
+      color = AppStatusColors.base(StatusTone.success);
     } else if (waitsForUser) {
       icon = Icons.edit_note_rounded;
-      color = Colors.orange;
+      color = AppStatusColors.base(StatusTone.warning);
     } else if (isActive) {
       icon = Icons.autorenew_rounded;
       color = theme.colorScheme.primary;
@@ -725,7 +749,11 @@ class _JobTimeline extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: 4,
       children: [
-        Icon(icon, size: 16, color: color),
+        Icon(
+          icon,
+          size: 16,
+          color: context.statusColors.readableGraphic(color),
+        ),
         Text(
           label,
           style: theme.textTheme.labelMedium?.copyWith(

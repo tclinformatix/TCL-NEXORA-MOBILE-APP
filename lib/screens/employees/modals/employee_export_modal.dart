@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/general/app_pickers.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/employee/employee_common_models.dart';
 import '../../../models/employee/employee_export_models.dart';
 import '../../../models/employee/employee_list_models.dart';
@@ -383,7 +384,7 @@ class _ExportFormState extends State<_ExportForm> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
-              color: Colors.blueGrey.withAlpha(40),
+              color: context.statusColors.fill(StatusTone.neutral),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -566,7 +567,9 @@ class _CustomColumnPickerState extends State<_CustomColumnPicker> {
             Text(
               '${selected.length} / ${options.maxColumns} selected',
               style: theme.textTheme.labelMedium?.copyWith(
-                color: provider.limitReached ? Colors.orange : null,
+                color: provider.limitReached
+                    ? context.statusColors.text(StatusTone.warning)
+                    : null,
                 fontWeight: FontWeight.bold,
               ),
             ),

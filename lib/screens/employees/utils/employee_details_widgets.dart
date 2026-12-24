@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../modals/audit_history_by_id_modal.dart';
 import '../../../modals/audit_history_modal.dart';
 import '../../../models/employee/add_employee_models.dart';
@@ -137,7 +138,7 @@ class EmployeeProfileHeader extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               decoration: ShapeDecoration(
-                color: Colors.blueGrey.withAlpha(40),
+                color: context.statusColors.fill(StatusTone.neutral),
                 shape: RoundedSuperellipseBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),

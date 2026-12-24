@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../theme/app_status_colors.dart';
 import '../../models/employee/add_employee_models.dart';
 import '../../models/permission_models.dart';
 import '../../providers/employeeProviders/add_employee_provider.dart';
@@ -265,7 +266,7 @@ class _EditEmployeeScreenState extends State<EditEmployeeScreen> {
                   if (!provider.exists(provider.step))
                     EmployeeNote(
                       icon: Icons.info_outline_rounded,
-                      color: Colors.orange,
+                      color: AppStatusColors.base(StatusTone.warning),
                       text: provider.step.isRequired
                           ? 'This employee has no ${provider.step.label} '
                                 'record yet. Fill it in and save to add it.'
@@ -321,16 +322,16 @@ class _EditBottomBar extends StatelessWidget {
     final Color? statusColor;
     if (provider.unsavedStepCount == 0) {
       status = 'All changes saved';
-      statusColor = Colors.green.shade700;
+      statusColor = context.statusColors.text(StatusTone.success);
     } else if (modified) {
       status = 'Unsaved changes in ${step.label}';
-      statusColor = Colors.blue.shade700;
+      statusColor = context.statusColors.text(StatusTone.info);
     } else {
       final others = provider.unsavedStepCount;
       status =
           '$others other ${others == 1 ? 'step has' : 'steps have'} '
           'unsaved changes';
-      statusColor = Colors.blue.shade700;
+      statusColor = context.statusColors.text(StatusTone.info);
     }
 
     const compact = VisualDensity.compact;

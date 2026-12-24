@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/general/app_pickers.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/employee/employee_common_models.dart';
 import '../../../models/employee/working_location_transfer_models.dart';
 import '../../../providers/employeeProviders/working_location_transfer_form_provider.dart';
@@ -434,7 +435,7 @@ class _FixedSummary extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: ShapeDecoration(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        color: Colors.blueGrey.withAlpha(40),
+        color: context.statusColors.fill(StatusTone.neutral),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

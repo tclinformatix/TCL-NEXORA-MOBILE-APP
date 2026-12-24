@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/employee/employee_hierarchy_models.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/cards/sections.dart';
@@ -182,7 +183,9 @@ class HierarchyLineCard extends StatelessWidget {
                                           : 'Secondary',
                                       color: line.isPrimary
                                           ? AppTheme.primaryColor
-                                          : Colors.blueGrey,
+                                          : AppStatusColors.base(
+                                              StatusTone.neutral,
+                                            ),
                                       fontSize: chipFontSize,
                                     ),
                                     SolidColorChip(
@@ -254,7 +257,7 @@ class HierarchyLineCard extends StatelessWidget {
                 margin: const EdgeInsets.only(right: 8, top: 2),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: ShapeDecoration(
-                  color: Colors.blueGrey.withAlpha(40),
+                  color: context.statusColors.fill(StatusTone.neutral),
                   shape: RoundedSuperellipseBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -345,18 +348,18 @@ class OrgChartScopeBar extends StatelessWidget {
                 if (!graph.isEmpty) ...[
                   GenericChip(
                     label: '${graph.nodeCount} people',
-                    color: Colors.blueGrey,
+                    color: AppStatusColors.base(StatusTone.neutral),
                     fontSize: fontSize,
                   ),
                   GenericChip(
                     label: '${graph.edgeCount} lines',
-                    color: Colors.blueGrey,
+                    color: AppStatusColors.base(StatusTone.neutral),
                     fontSize: fontSize,
                   ),
                   if (graph.maxDepth > 0)
                     GenericChip(
                       label: 'depth ${graph.maxDepth}',
-                      color: Colors.blueGrey,
+                      color: AppStatusColors.base(StatusTone.neutral),
                       fontSize: fontSize,
                     ),
                 ],
@@ -401,7 +404,7 @@ class HierarchyAnalyticsView extends StatelessWidget {
         label: 'Managers',
         value: '${a.totalManagers}',
         detail: 'Avg span ${_number(a.averageSpan)}',
-        color: Colors.blue,
+        color: AppStatusColors.base(StatusTone.info),
         showBorder: true,
       ),
       AnalyticsKpiTile(
@@ -409,7 +412,7 @@ class HierarchyAnalyticsView extends StatelessWidget {
         label: 'Widest Span',
         value: '${a.maxSpan}',
         detail: 'Most direct reports',
-        color: Colors.green,
+        color: AppStatusColors.base(StatusTone.success),
         showBorder: true,
       ),
       AnalyticsKpiTile(
@@ -417,7 +420,7 @@ class HierarchyAnalyticsView extends StatelessWidget {
         label: 'Depth',
         value: '${a.maxLevel}',
         detail: 'Deepest reporting level',
-        color: Colors.purple,
+        color: AppStatusColors.hue(AccentHue.purple),
         showBorder: true,
       ),
       AnalyticsKpiTile(
@@ -425,7 +428,7 @@ class HierarchyAnalyticsView extends StatelessWidget {
         label: 'Primary Lines',
         value: '${a.primaryLines}',
         detail: '${a.secondaryLines} secondary',
-        color: Colors.orange,
+        color: AppStatusColors.base(StatusTone.warning),
         showBorder: true,
       ),
       AnalyticsKpiTile(
@@ -487,7 +490,9 @@ class HierarchyAnalyticsView extends StatelessWidget {
                       height: 40.0 * a.largestTeams.length + 40,
                       swapAxes: true,
                       dataOrder: ChartDataOrder.highestFirst,
-                      fallbackColor: Colors.blue,
+                      fallbackColor: context.statusColors.readableGraphic(
+                        AppStatusColors.base(StatusTone.info),
+                      ),
                       categoryAxisReservedSize: 110,
                       data: [
                         for (final team in a.largestTeams)
@@ -517,8 +522,10 @@ class HierarchyAnalyticsView extends StatelessWidget {
 
 Color hierarchyIssueColor(HierarchyIssueSeverity severity) =>
     switch (severity) {
-      HierarchyIssueSeverity.info => Colors.blue,
-      HierarchyIssueSeverity.warning => Colors.orange,
+      HierarchyIssueSeverity.info => AppStatusColors.base(StatusTone.info),
+      HierarchyIssueSeverity.warning => AppStatusColors.base(
+        StatusTone.warning,
+      ),
       HierarchyIssueSeverity.danger => AppTheme.dangerColor,
     };
 

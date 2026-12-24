@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/employee/add_employee_models.dart';
 import '../../../models/employee/employee_common_models.dart';
 import '../../../models/employee/employee_details_models.dart';
@@ -809,7 +810,7 @@ class SalaryStep extends StatelessWidget {
         if (structure != null)
           EmployeeNote(
             icon: Icons.account_balance_wallet_outlined,
-            color: Colors.teal,
+            color: AppStatusColors.hue(AccentHue.teal),
             text: structure.isHourlyRate && !structure.isBaseSalary
                 ? '${structure.name} pays ${structure.hourlyRateText} per hour. '
                       'Leave the override empty to use it.'
@@ -925,9 +926,9 @@ class ScheduleStep extends StatelessWidget {
                 'Open the page again to retry.',
           )
         else if (shifts.isEmpty)
-          const EmployeeNote(
+          EmployeeNote(
             icon: Icons.info_outline_rounded,
-            color: Colors.orange,
+            color: AppStatusColors.base(StatusTone.warning),
             text:
                 'No work shift is set up yet. Create one before adding an employee.',
           ),
@@ -940,13 +941,13 @@ class ScheduleStep extends StatelessWidget {
                 label: shift.flexibleHours
                     ? 'Flexible hours'
                     : '${shift.startTime} - ${shift.endTime}',
-                color: Colors.blueGrey,
+                color: AppStatusColors.base(StatusTone.neutral),
                 fontSize: textTheme.labelLarge?.fontSize,
               ),
               if (shift.isNightShift)
                 GenericChip(
                   label: 'Night shift',
-                  color: Colors.indigo,
+                  color: AppStatusColors.hue(AccentHue.indigo),
                   fontSize: textTheme.labelLarge?.fontSize,
                 ),
             ],

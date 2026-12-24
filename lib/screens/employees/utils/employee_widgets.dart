@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/employee/employee_common_models.dart';
 import '../../../models/employee/employee_list_models.dart';
 import '../../../theme/app_theme.dart';
@@ -17,13 +18,13 @@ import '../../../widgets/layout/master_detail_layout.dart';
 
 /// The colour of an employment status; anything unknown is grey.
 Color employeeStatusColor(String status) => switch (status) {
-  'Active' => Colors.green.shade600,
-  'Inactive' => Colors.blueGrey,
-  'On Leave' => Colors.orange,
-  'Resigned' => Colors.cyan.shade700,
+  'Active' => AppStatusColors.base(StatusTone.success),
+  'Inactive' => AppStatusColors.base(StatusTone.neutral),
+  'On Leave' => AppStatusColors.base(StatusTone.warning),
+  'Resigned' => AppStatusColors.hue(AccentHue.cyan),
   'Terminated' => AppTheme.dangerColor,
-  'Retired' => Colors.purple.shade400,
-  _ => Colors.grey,
+  'Retired' => AppStatusColors.hue(AccentHue.purple),
+  _ => AppStatusColors.base(StatusTone.neutral),
 };
 
 String employeeOrDash(String? value) =>
@@ -253,7 +254,7 @@ class EmployeeListCard extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: ShapeDecoration(
-                    color: Colors.blueGrey.withAlpha(40),
+                    color: context.statusColors.fill(StatusTone.neutral),
                     shape: RoundedSuperellipseBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),

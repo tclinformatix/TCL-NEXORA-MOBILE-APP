@@ -4,6 +4,7 @@ import 'dart:ui' show PointMode;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/employee/employee_hierarchy_models.dart';
 import '../../../theme/app_theme.dart';
 import 'employee_widgets.dart';
@@ -361,9 +362,9 @@ class _OrgChartCanvas extends StatelessWidget {
                   layout: layout,
                   surface: theme.scaffoldBackgroundColor,
                   primaryLine: AppTheme.primaryColor,
-                  secondaryLine: theme.brightness == Brightness.dark
-                      ? Colors.blueGrey.shade200
-                      : Colors.blueGrey.shade500,
+                  secondaryLine: context.statusColors.readableGraphic(
+                    AppStatusColors.base(StatusTone.neutral),
+                  ),
                 ),
               ),
             ),
@@ -863,7 +864,9 @@ class OrgChartLegend extends StatelessWidget {
             _LegendSample(
               label: 'Secondary line',
               dashed: true,
-              color: Colors.blueGrey.shade500,
+              color: context.statusColors.readableGraphic(
+                AppStatusColors.base(StatusTone.neutral),
+              ),
               style: style,
             ),
           ],

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../theme/app_status_colors.dart';
 import '../../models/employee/employee_hierarchy_models.dart';
 import '../../providers/employeeProviders/employee_reporting_provider.dart';
 import '../../repositories/employeeRepositories/employee_hierarchy_repository.dart';
@@ -131,7 +132,7 @@ class _ReportingBodyState extends State<_ReportingBody>
               if (!provider.graph.isEmpty)
                 GenericChip(
                   label: '${provider.graph.nodeCount} people',
-                  color: Colors.blueGrey,
+                  color: AppStatusColors.base(StatusTone.neutral),
                   fontSize: theme.textTheme.labelLarge?.fontSize,
                 ),
             ],
@@ -200,7 +201,7 @@ class _ReportingBodyState extends State<_ReportingBody>
             _PeopleCard(
               title: 'Direct Reports',
               icon: Icons.arrow_downward_rounded,
-              color: Colors.green,
+              color: AppStatusColors.base(StatusTone.success),
               people: provider.graph.directReportsOfFocus,
               emptyText: 'This employee does not manage anyone.',
               onOpen: widget.onOpenEmployee,
@@ -251,7 +252,11 @@ class _PeopleCard extends StatelessWidget {
             Row(
               spacing: 8,
               children: [
-                Icon(icon, size: 19, color: color),
+                Icon(
+                  icon,
+                  size: 19,
+                  color: context.statusColors.readableGraphic(color),
+                ),
                 Text(
                   title,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -310,7 +315,7 @@ class _PeopleCard extends StatelessWidget {
                         if (showBelow && person.totalReports > 0)
                           OutlinedChip(
                             label: '+${person.totalReports} below',
-                            color: Colors.blueGrey,
+                            color: AppStatusColors.base(StatusTone.neutral),
                             fontSize: theme.textTheme.labelLarge?.fontSize,
                           ),
                       ],

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
+import '../../theme/app_status_colors.dart';
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_salary_structure_models.dart';
@@ -244,7 +245,7 @@ class _EmployeeSalaryStructureDetailsScreenState
                 _linesCard(
                   title: 'Allowances',
                   icon: Icons.add_card_rounded,
-                  color: Colors.green,
+                  color: AppStatusColors.base(StatusTone.success),
                   lines: breakdown.allowances,
                 ),
               ],
@@ -253,7 +254,7 @@ class _EmployeeSalaryStructureDetailsScreenState
                 _linesCard(
                   title: 'Deductions',
                   icon: Icons.remove_circle_outline_rounded,
-                  color: Colors.orange,
+                  color: AppStatusColors.base(StatusTone.warning),
                   lines: breakdown.deductions,
                 ),
               ],
@@ -344,7 +345,9 @@ class _EmployeeSalaryStructureDetailsScreenState
     final structure = details.structure;
     return InfoCardDetailed(
       icon: Icons.payments_outlined,
-      color: Colors.green,
+      color: context.statusColors.readableGraphic(
+        AppStatusColors.base(StatusTone.success),
+      ),
       title: 'Structure & Pay',
       rows: [
         InfoRow(
@@ -399,7 +402,9 @@ class _EmployeeSalaryStructureDetailsScreenState
   Widget _periodCard(EmployeeSalaryStructureDetailModel details) {
     return InfoCardDetailed(
       icon: Icons.date_range_rounded,
-      color: Colors.teal,
+      color: context.statusColors.readableGraphic(
+        AppStatusColors.hue(AccentHue.teal),
+      ),
       title: 'Effective Period',
       rows: [
         InfoRow(
@@ -469,7 +474,7 @@ class _EmployeeSalaryStructureDetailsScreenState
     final chipFontSize = Theme.of(context).textTheme.labelLarge?.fontSize;
     return InfoCardDetailed(
       icon: icon,
-      color: color,
+      color: context.statusColors.readableGraphic(color),
       title: title,
       rows: [
         for (final line in lines)
@@ -495,7 +500,7 @@ class _EmployeeSalaryStructureDetailsScreenState
                         label: line.isOverridden
                             ? 'Employee · Custom'
                             : 'Employee',
-                        color: Colors.indigo,
+                        color: AppStatusColors.hue(AccentHue.indigo),
                         fontSize: chipFontSize,
                       ),
                     if (line.isPercentage)
@@ -524,7 +529,9 @@ class _EmployeeSalaryStructureDetailsScreenState
     final isEmpty = details.remarks.isEmpty;
     return InfoCardDetailed(
       icon: Icons.notes_rounded,
-      color: Colors.blueGrey,
+      color: context.statusColors.readableGraphic(
+        AppStatusColors.base(StatusTone.neutral),
+      ),
       title: 'Remarks',
       rows: [
         Padding(

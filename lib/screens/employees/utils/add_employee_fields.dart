@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/general/app_pickers.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/employee/employee_common_models.dart';
 import '../../../models/employee/employee_details_models.dart';
 import '../../../services/download_manager.dart';
@@ -513,7 +514,7 @@ class _EmployeeFileFieldState extends State<EmployeeFileField> {
             subtitle: 'Replaced when you choose another file',
             trailingBadge: GenericChip(
               label: 'On file',
-              color: Colors.blueGrey,
+              color: AppStatusColors.base(StatusTone.neutral),
               fontSize: textTheme.labelMedium?.fontSize,
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             ),
@@ -528,7 +529,7 @@ class _EmployeeFileFieldState extends State<EmployeeFileField> {
             subtitle: _fileSize(file.lengthSync()),
             trailingBadge: GenericChip(
               label: 'New',
-              color: Colors.green,
+              color: AppStatusColors.base(StatusTone.success),
               fontSize: textTheme.labelMedium?.fontSize,
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             ),
@@ -603,30 +604,34 @@ class EmployeeSectionHeading extends StatelessWidget {
 /// A tinted note inside a step.
 class EmployeeNote extends StatelessWidget {
   final IconData icon;
-  final Color color;
+
+  /// Defaults to the info tone.
+  final Color? color;
   final String text;
 
   const EmployeeNote({
     super.key,
     required this.icon,
     required this.text,
-    this.color = Colors.blue,
+    this.color,
   });
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.statusColors;
+    final color = this.color ?? AppStatusColors.base(StatusTone.info);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: ShapeDecoration(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        color: color.withAlpha(30),
+        color: palette.tint(color),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 8,
         children: [
-          Icon(icon, color: color, size: 20),
+          Icon(icon, color: palette.readableGraphic(color), size: 20),
           Expanded(
             child: Text(text, style: Theme.of(context).textTheme.labelLarge),
           ),

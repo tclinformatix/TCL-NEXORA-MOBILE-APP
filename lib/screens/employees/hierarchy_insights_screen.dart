@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
+import '../../theme/app_status_colors.dart';
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_hierarchy_models.dart';
 import '../../models/permission_models.dart';
@@ -515,7 +516,12 @@ class _Message extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: 12,
             children: [
-              if (icon != null) Icon(icon, size: 56, color: Colors.green),
+              if (icon != null)
+                Icon(
+                  icon,
+                  size: 56,
+                  color: context.statusColors.text(StatusTone.success),
+                ),
               Text(message, textAlign: TextAlign.center),
               if (onRetry != null)
                 OutlinedButton.icon(

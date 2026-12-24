@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
+import '../../theme/app_status_colors.dart';
 import '../../models/employee/add_employee_models.dart';
 import '../../models/permission_models.dart';
 import '../../providers/employeeProviders/add_employee_provider.dart';
@@ -265,7 +266,9 @@ class _BottomBar extends StatelessWidget {
       progress =
           '${provider.completedRequiredSteps}/'
           '${provider.requiredStepCount} required steps done';
-      progressColor = provider.canCreate ? Colors.green.shade700 : null;
+      progressColor = provider.canCreate
+          ? context.statusColors.text(StatusTone.success)
+          : null;
     }
 
     const compact = VisualDensity.compact;
@@ -397,7 +400,9 @@ class _EmployeeCreatedDialog extends StatelessWidget {
       icon: Icon(
         Icons.check_circle_rounded,
         size: 48,
-        color: Colors.green.shade600,
+        color: context.statusColors.readableGraphic(
+          AppStatusColors.base(StatusTone.success),
+        ),
       ),
       title: const Text('Employee Created'),
       content: SingleChildScrollView(
@@ -424,7 +429,9 @@ class _EmployeeCreatedDialog extends StatelessWidget {
               Text(
                 'These emergency contacts could not be added — add them from '
                 'the employee\'s record:',
-                style: textTheme.labelLarge?.copyWith(color: Colors.orange),
+                style: textTheme.labelLarge?.copyWith(
+                  color: context.statusColors.text(StatusTone.warning),
+                ),
               ),
               for (final failure in result.failedContacts)
                 Text('• $failure', style: textTheme.labelLarge),

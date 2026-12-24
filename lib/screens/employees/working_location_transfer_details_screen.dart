@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
+import '../../theme/app_status_colors.dart';
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/working_location_transfer_models.dart';
 import '../../models/permission_models.dart';
@@ -133,7 +134,7 @@ class _WorkingLocationTransferDetailsScreenState
       context,
       icon: Icons.send_rounded,
       confirmIcon: Icons.send_rounded,
-      color: Colors.teal,
+      color: AppStatusColors.hue(AccentHue.teal),
       title: 'Submit Working Location Transfer',
       message:
           'Submit this transfer for approval? You will not be able to edit it afterwards.',
@@ -306,7 +307,7 @@ class _DetailsBody extends StatelessWidget {
     final details = provider.details;
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      floatingActionButton: _buildFab(details),
+      floatingActionButton: _buildFab(context, details),
       body: RefreshIndicator(
         onRefresh: () => provider.fetchDetails(transferId, force: true),
         child: CustomScrollView(
@@ -350,7 +351,9 @@ class _DetailsBody extends StatelessWidget {
     BuildContext context,
     WorkingLocationTransferDetail details,
   ) {
-    final color = transferStatusColor(details.status);
+    final color = context.statusColors.readableGraphic(
+      transferStatusColor(details.status),
+    );
     return InfoCardDetailed(
       icon: Icons.swap_horiz_rounded,
       color: color,
@@ -411,7 +414,10 @@ class _DetailsBody extends StatelessWidget {
     );
   }
 
-  Widget? _buildFab(WorkingLocationTransferDetail? details) {
+  Widget? _buildFab(
+    BuildContext context,
+    WorkingLocationTransferDetail? details,
+  ) {
     if (details == null || provider.detailsStatus != DataUiStatus.loaded) {
       return null;
     }
@@ -428,7 +434,9 @@ class _DetailsBody extends StatelessWidget {
         ActionButton(
           onPressed: onSubmit,
           icon: Icons.send_rounded,
-          color: Colors.teal,
+          color: context.statusColors.solidBackground(
+            AppStatusColors.hue(AccentHue.teal),
+          ),
           tooltip: 'Submit for Approval',
         ),
       if (provider.hasUpdatePermission && details.canEdit)

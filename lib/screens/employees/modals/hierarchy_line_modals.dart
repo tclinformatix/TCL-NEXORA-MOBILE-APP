@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/general/app_pickers.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/employee/employee_common_models.dart';
 import '../../../models/employee/employee_hierarchy_models.dart';
 import '../../../providers/employeeProviders/hierarchy_form_provider.dart';
@@ -827,16 +828,18 @@ class _ReassignFormState extends State<_ReassignForm> {
           onChanged: (value) => setState(() => _leaveUnassigned = value),
         ),
 
-        if (_leaveUnassigned)...[
+        if (_leaveUnassigned) ...[
           const SizedBox(height: 8),
           Text(
             'Their leave and loan requests will have no line-manager approver '
-                'until a new manager is assigned.',
-            style: theme.textTheme.labelLarge?.copyWith(color: Colors.orange),
+            'until a new manager is assigned.',
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: context.statusColors.text(StatusTone.warning),
+            ),
           ),
         ],
 
-        if (provider.error != null)...[
+        if (provider.error != null) ...[
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(

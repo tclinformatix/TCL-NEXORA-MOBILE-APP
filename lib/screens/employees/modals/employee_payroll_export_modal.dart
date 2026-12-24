@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/employee/employee_details_models.dart';
 import '../../../providers/employeeProviders/employee_details_provider.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
@@ -84,7 +85,7 @@ class _EmployeePayrollExportModalState
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: ShapeDecoration(
-                      color: Colors.blueGrey.withAlpha(40),
+                      color: context.statusColors.fill(StatusTone.neutral),
                       shape: RoundedSuperellipseBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
