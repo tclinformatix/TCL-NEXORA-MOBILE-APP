@@ -227,10 +227,14 @@ void main() {
         'employee_designation': 'D',
         'location_id': 4,
         'location_name': 'HO',
+        'is_paid': true,
       },
+      'EMP-2': {'employee_full_name': 'B', 'location_id': 4},
     });
-    expect(rows.single.employeeId, 'EMP-1');
-    expect(rows.single.locationId, 4);
+    expect(rows.first.employeeId, 'EMP-1');
+    expect(rows.first.locationId, 4);
+    // Paid only when the server says fully paid; absent reads as unpaid.
+    expect(rows.map((r) => r.isPaid), [true, false]);
     expect(PayrollRunRosterEmployee.listOf(const []), isEmpty);
   });
 

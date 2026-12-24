@@ -6498,6 +6498,20 @@ Checked 2026-12-14 across `origin/production` of HRM-API, HRM-SITE and ERP-API (
 
 Heads after this sync: HRM-API `bbb14a34`, HRM-SITE `745295934`, ERP-API `03eef56e`. Not exercised against a live backend.
 
+### Web / backend sync of 2026-12-14 → 12-24
+
+Checked 2026-12-24 across `origin/production` of HRM-API and HRM-SITE (ERP-API had no new commits; TCL-AGENTIC-AI was not checked).
+
+| Change | In the app |
+|---|---|
+| Payroll export: a **Payment Status** filter (Paid / Unpaid, both by default, part-paid counts as unpaid) and, with several locations ticked, a question whether to print a table per location or everyone in one (`group_by=none`, with a Location column; web `e4f8a1010`, `26e1398e6`, API `e9d143a6`) | `PayrollRunExportModal`: payment-status checkboxes narrow the Employees list, and the export is sent against *everyone in the ticked locations* so hidden employees are left out; an `AlertDialog` (`_LayoutChoiceDialog`, sliding segmented control) asks the layout and `buildRunExportUrl(singleTable:)` sends `group_by=none` only for the single table. The roster's `is_paid` is read into `PayrollRunRosterEmployee.isPaid`. The app checks the blockers first, then asks the layout (the web asks first). |
+| Payment collection and early-payout application PDFs reworked, new placeholders `pay_period_month`, `pay_period_year`, `bank_details` (API `e7a1493e`, `35237277`) | Server-rendered; the template editor's placeholder list comes from the API, so nothing to change |
+| Attendance updates now re-sync payroll records (API `f7fef913`); payroll PDF signatories on one page (`890d91c6`); Bengali text handler loop (`25f77a2d`) | Server only |
+| Eligible leave policies carry `available_leave_days` (API `70652b60`) | Not used by the web yet; no app change made |
+| Company detail answers `can_edit` / `can_delete` (always true) and the group serializer takes `""` as a null `founded_date` (API `04a4cc62`, `c8fa5f7a`) | No app change made (permissions decide; the app already omits a blank date) |
+
+Heads after this sync: HRM-API `f7fef913`, HRM-SITE `26e1398e6`, ERP-API `03eef56e`. Tests: `payroll_run_screens_test.dart` (group *Export Payroll Data*), `payroll_run_export_url_test.dart`, roster model test. Not exercised against a live backend.
+
 ### Nexora AI (`lib/screens/nexoraAi/`, built 2026-12-03)
 
 A chat with the assistant. The backend is its own microservice, **TCL-AGENTIC-AI** (Django + Celery, beside HRM and ERP). The

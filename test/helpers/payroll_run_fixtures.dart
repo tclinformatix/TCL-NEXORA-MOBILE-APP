@@ -710,6 +710,7 @@ class FakePayrollRunRepository extends Fake implements PayrollRunRepository {
         designation: 'Officer',
         locationId: 1,
         locationName: 'Head Office',
+        isPaid: true,
       ),
       PayrollRunRosterEmployee(
         employeeId: 'EMP-002',
@@ -989,11 +990,13 @@ class FakePayrollRunRepository extends Fake implements PayrollRunRepository {
     List<String> excludeEmployeeIds = const [],
     bool includeZeroTax = false,
     List<int> compareRunIds = const [],
+    bool singleTable = false,
   }) =>
       '${type.name}?run=$runId&locations=${locationIds.join(',')}'
       '&employee_ids=${employeeIds.join(',')}'
       '&exclude=${excludeEmployeeIds.join(',')}'
-      '&compare=${compareRunIds.join(',')}&type=${format.param}';
+      '&compare=${compareRunIds.join(',')}&type=${format.param}'
+      '${singleTable ? '&group_by=none' : ''}';
 
   @override
   Future<DownloadResult> download({

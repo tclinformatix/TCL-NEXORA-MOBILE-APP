@@ -553,6 +553,7 @@ class PayrollRunDetailsProvider extends SafeChangeNotifier {
     List<String> excludeEmployeeIds = const [],
     bool includeZeroTax = false,
     List<int> compareRunIds = const [],
+    bool singleTable = false,
   }) async {
     final run = _details;
     if (run == null || run.companyId == null || _exporting) return null;
@@ -573,6 +574,7 @@ class PayrollRunDetailsProvider extends SafeChangeNotifier {
           excludeEmployeeIds: excludeEmployeeIds,
           includeZeroTax: includeZeroTax,
           compareRunIds: compareRunIds,
+          singleTable: singleTable,
         ),
         name: '${type.name}_${run.runName.replaceAll(RegExp(r'\W+'), '_')}',
         format: format,
