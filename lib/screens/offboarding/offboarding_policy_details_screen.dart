@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
+import '../../theme/app_status_colors.dart';
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/offboarding/offboarding_policy_models.dart';
 import '../../models/permission_models.dart';
@@ -226,7 +227,7 @@ class _OffboardingPolicyDetailsScreenState
                           offboardingTextCard(
                             context,
                             icon: Icons.notes_rounded,
-                            color: Colors.teal,
+                            color: AppStatusColors.hue(AccentHue.teal),
                             title: 'Description',
                             text: details.description,
                             emptyText: 'No description provided.',

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/offboarding/termination_models.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/general/chips.dart';
@@ -129,7 +130,7 @@ class TerminationListCard extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    color: Colors.blueGrey.withAlpha(40),
+                    color: context.statusColors.fill(StatusTone.neutral),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

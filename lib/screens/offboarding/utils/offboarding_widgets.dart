@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_dialog.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/offboarding/offboarding_common_models.dart';
 import '../../../services/download_manager.dart';
 import '../../../theme/app_theme.dart';
@@ -47,12 +48,12 @@ String offboardingOrDash(String? value) =>
     value == null || value.isEmpty ? '—' : value;
 
 Color offboardingStatusColor(String status) => switch (status) {
-  'draft' => Colors.blueGrey,
-  'pending' => Colors.orange,
-  'approved' => Colors.teal,
+  'draft' => AppStatusColors.base(StatusTone.neutral),
+  'pending' => AppStatusColors.base(StatusTone.warning),
+  'approved' => AppStatusColors.base(StatusTone.success),
   'rejected' => AppTheme.dangerColor,
-  'cancelled' => Colors.grey,
-  _ => Colors.grey,
+  'cancelled' => AppStatusColors.base(StatusTone.neutral),
+  _ => AppStatusColors.base(StatusTone.neutral),
 };
 
 /// The status chip every offboarding card and details header shows. [display] is
@@ -173,7 +174,7 @@ Widget offboardingTextCard(
   final hasText = text != null && text.isNotEmpty;
   return InfoCardDetailed(
     icon: icon,
-    color: color,
+    color: context.statusColors.readableGraphic(color),
     title: title,
     rows: [
       SizedBox(
@@ -407,7 +408,9 @@ class _OffboardingDocumentFieldState extends State<OffboardingDocumentField> {
             networkImageUrl: existingUrl,
             trailingBadge: GenericChip(
               label: replacing ? 'Will be replaced' : 'Existing',
-              color: replacing ? Colors.orange : Colors.blue,
+              color: replacing
+                  ? AppStatusColors.base(StatusTone.warning)
+                  : AppStatusColors.base(StatusTone.info),
               fontSize: textTheme.labelMedium?.fontSize,
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             ),
@@ -421,7 +424,7 @@ class _OffboardingDocumentFieldState extends State<OffboardingDocumentField> {
             subtitle: _formatFileSize(newFile.lengthSync()),
             trailingBadge: GenericChip(
               label: 'New',
-              color: Colors.green,
+              color: AppStatusColors.base(StatusTone.success),
               fontSize: textTheme.labelMedium?.fontSize,
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             ),

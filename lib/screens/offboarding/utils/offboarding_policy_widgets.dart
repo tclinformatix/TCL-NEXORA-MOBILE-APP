@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/offboarding/offboarding_policy_models.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/general/chips.dart';
@@ -90,8 +91,8 @@ class OffboardingPolicyCard extends StatelessWidget {
                                   recordName,
                                 ),
                                 color: policy.linkedCount > 0
-                                    ? Colors.teal
-                                    : Colors.blueGrey,
+                                    ? AppStatusColors.hue(AccentHue.teal)
+                                    : AppStatusColors.base(StatusTone.neutral),
                               ),
                             ],
                           ),

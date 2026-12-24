@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/offboarding/resignation_models.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/general/chips.dart';
@@ -136,7 +137,7 @@ class ResignationListCard extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    color: Colors.blueGrey.withAlpha(40),
+                    color: context.statusColors.fill(StatusTone.neutral),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,9 +180,9 @@ class ResignationListCard extends StatelessWidget {
                       padding: const EdgeInsets.only(right: 10),
                       child: GenericChip(
                         label: 'Filed by HR',
-                        color: Colors.orange,
+                        color: AppStatusColors.base(StatusTone.warning),
                         labelStyle: textTheme.labelMedium?.copyWith(
-                          color: Colors.orange,
+                          color: context.statusColors.text(StatusTone.warning),
                           fontWeight: FontWeight.bold,
                         ),
                       ),

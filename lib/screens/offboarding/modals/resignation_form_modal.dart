@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/general/app_pickers.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/offboarding/offboarding_common_models.dart';
 import '../../../models/offboarding/resignation_models.dart';
 import '../../../providers/offboardingProviders/offboarding_form_provider.dart';
@@ -597,7 +598,7 @@ class _FixedEmployeeSummary extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: ShapeDecoration(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        color: Colors.blueGrey.withAlpha(40),
+        color: context.statusColors.fill(StatusTone.neutral),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

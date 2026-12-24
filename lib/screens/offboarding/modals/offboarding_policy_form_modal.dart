@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../theme/app_status_colors.dart';
 import '../../../models/offboarding/offboarding_common_models.dart';
 import '../../../models/offboarding/offboarding_policy_models.dart';
 import '../../../utils/input_formatting.dart';
@@ -217,7 +218,7 @@ class _ReadOnlyCompany extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: ShapeDecoration(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        color: Colors.blueGrey.withAlpha(40),
+        color: context.statusColors.fill(StatusTone.neutral),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

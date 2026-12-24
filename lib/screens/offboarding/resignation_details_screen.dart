@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
+import '../../theme/app_status_colors.dart';
 import '../../models/offboarding/offboarding_common_models.dart';
 import '../../models/offboarding/resignation_models.dart';
 import '../../models/permission_models.dart';
@@ -116,7 +117,7 @@ class _ResignationDetailsScreenState extends State<ResignationDetailsScreen> {
     final confirmed = await confirmOffboardingAction(
       context,
       icon: Icons.send_rounded,
-      color: Colors.teal,
+      color: AppStatusColors.hue(AccentHue.teal),
       title: 'Submit Resignation Request',
       message:
           'Submit this resignation request for approval? You will not be able to edit it afterwards.',
@@ -291,7 +292,7 @@ class _DetailsBody extends StatelessWidget {
     final details = provider.details;
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      floatingActionButton: _buildFab(details),
+      floatingActionButton: _buildFab(context, details),
       body: RefreshIndicator(
         onRefresh: () => provider.fetchDetails(resignationId, force: true),
         child: CustomScrollView(
@@ -323,7 +324,7 @@ class _DetailsBody extends StatelessWidget {
                     offboardingTextCard(
                       context,
                       icon: Icons.notes_rounded,
-                      color: Colors.teal,
+                      color: AppStatusColors.hue(AccentHue.teal),
                       title: 'Reason Details',
                       text: details.reasonDetails,
                       emptyText: 'No detailed reason statement provided.',
@@ -332,7 +333,7 @@ class _DetailsBody extends StatelessWidget {
                     offboardingTextCard(
                       context,
                       icon: Icons.chat_bubble_outline_rounded,
-                      color: Colors.indigo,
+                      color: AppStatusColors.hue(AccentHue.indigo),
                       title: 'Employee Comments',
                       text: details.employeeComments,
                       emptyText: 'No remarks provided.',
@@ -352,7 +353,9 @@ class _DetailsBody extends StatelessWidget {
     BuildContext context,
     ResignationDetailModel details,
   ) {
-    final color = offboardingStatusColor(details.status);
+    final color = context.statusColors.readableGraphic(
+      offboardingStatusColor(details.status),
+    );
     final textTheme = Theme.of(context).textTheme;
     final agreedDays = details.actualNoticePeriodDays;
     return InfoCardDetailed(
@@ -444,7 +447,9 @@ class _DetailsBody extends StatelessWidget {
     final url = details.letterUrl;
     return InfoCardDetailed(
       icon: Icons.attach_file_rounded,
-      color: Colors.deepOrange,
+      color: context.statusColors.readableGraphic(
+        AppStatusColors.hue(AccentHue.deepOrange),
+      ),
       title: 'Resignation Letter',
       rows: [
         if (url == null)
@@ -466,7 +471,7 @@ class _DetailsBody extends StatelessWidget {
     );
   }
 
-  Widget? _buildFab(ResignationDetailModel? details) {
+  Widget? _buildFab(BuildContext context, ResignationDetailModel? details) {
     if (details == null || provider.detailsStatus != DataUiStatus.loaded) {
       return null;
     }
@@ -483,7 +488,9 @@ class _DetailsBody extends StatelessWidget {
         ActionButton(
           onPressed: onSubmit,
           icon: Icons.send_rounded,
-          color: Colors.teal,
+          color: context.statusColors.solidBackground(
+            AppStatusColors.hue(AccentHue.teal),
+          ),
           tooltip: 'Submit for Approval',
         ),
       if (provider.hasUpdatePermission && details.canEdit)

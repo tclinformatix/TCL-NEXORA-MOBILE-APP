@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
 
+import '../../theme/app_status_colors.dart';
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/offboarding/offboarding_common_models.dart';
 import '../../models/offboarding/termination_models.dart';
@@ -112,7 +113,7 @@ class _EmployeeTerminationDetailsScreenState
     final confirmed = await confirmOffboardingAction(
       context,
       icon: Icons.send_rounded,
-      color: Colors.teal,
+      color: AppStatusColors.hue(AccentHue.teal),
       title: 'Submit Termination',
       message:
           'Submit this termination for approval? It cannot be edited afterwards.',
@@ -294,7 +295,7 @@ class _EmployeeTerminationDetailsScreenState
                           offboardingTextCard(
                             context,
                             icon: Icons.notes_rounded,
-                            color: Colors.teal,
+                            color: AppStatusColors.hue(AccentHue.teal),
                             title: 'Reason Details',
                             text: details.reasonDetails,
                             emptyText: 'No detailed statement provided.',
@@ -303,7 +304,7 @@ class _EmployeeTerminationDetailsScreenState
                           offboardingTextCard(
                             context,
                             icon: Icons.chat_bubble_outline_rounded,
-                            color: Colors.indigo,
+                            color: AppStatusColors.hue(AccentHue.indigo),
                             title: 'Employee Comments',
                             text: details.employeeComments,
                             emptyText: 'No employee remarks provided.',
@@ -326,7 +327,9 @@ class _EmployeeTerminationDetailsScreenState
     BuildContext context,
     TerminationDetailModel details,
   ) {
-    final color = offboardingStatusColor(details.status);
+    final color = context.statusColors.readableGraphic(
+      offboardingStatusColor(details.status),
+    );
     final textTheme = Theme.of(context).textTheme;
     final agreedDays = details.actualNoticePeriodDays;
     return InfoCardDetailed(
@@ -431,7 +434,9 @@ class _EmployeeTerminationDetailsScreenState
     final agreed = details.employeeAgreement;
     return InfoCardDetailed(
       icon: Icons.account_balance_wallet_outlined,
-      color: Colors.deepPurple,
+      color: context.statusColors.readableGraphic(
+        AppStatusColors.hue(AccentHue.deepPurple),
+      ),
       title: 'Financial & Agreement',
       rows: [
         InfoRow(
@@ -449,10 +454,14 @@ class _EmployeeTerminationDetailsScreenState
           label: 'Mutual Agreement',
           valueWidget: GenericChip(
             label: agreed ? 'Acknowledged' : 'Pending Acknowledgment',
-            color: agreed ? Colors.green : Colors.blueGrey,
+            color: agreed
+                ? AppStatusColors.base(StatusTone.success)
+                : AppStatusColors.base(StatusTone.neutral),
             labelStyle: textTheme.labelLarge?.copyWith(
               fontWeight: FontWeight.bold,
-              color: agreed ? Colors.green : Colors.blueGrey,
+              color: context.statusColors.text(
+                agreed ? StatusTone.success : StatusTone.neutral,
+              ),
             ),
           ),
         ),
@@ -491,7 +500,9 @@ class _EmployeeTerminationDetailsScreenState
 
     return InfoCardDetailed(
       icon: Icons.attach_file_rounded,
-      color: Colors.deepOrange,
+      color: context.statusColors.readableGraphic(
+        AppStatusColors.hue(AccentHue.deepOrange),
+      ),
       title: 'Documents',
       rows: [
         SizedBox(
@@ -540,7 +551,9 @@ class _EmployeeTerminationDetailsScreenState
         ActionButton(
           onPressed: _confirmSubmit,
           icon: Icons.send_rounded,
-          color: Colors.teal,
+          color: context.statusColors.solidBackground(
+            AppStatusColors.hue(AccentHue.teal),
+          ),
           tooltip: 'Submit for Approval',
         ),
       if (provider.hasUpdatePermission && details.canEdit)

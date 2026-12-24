@@ -4,7 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Folders already moved to `AppStatusColors` (lib/theme/app_status_colors.dart).
 /// Each Phase 3 module pass adds its own folder here.
-const _migrated = <String>['lib/widgets/', 'lib/screens/dashboards/'];
+const _migrated = <String>[
+  'lib/widgets/',
+  'lib/screens/dashboards/',
+  'lib/screens/employees/',
+  'lib/screens/offboarding/',
+];
 
 /// Inside a migrated folder, these may still name fixed colours, with the
 /// reason why.
