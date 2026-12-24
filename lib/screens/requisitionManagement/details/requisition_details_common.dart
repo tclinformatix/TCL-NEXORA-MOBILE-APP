@@ -15,8 +15,8 @@ Future<bool> applyToRequisition(
   final approved = context.read<ApprovedRequisitionListProvider>();
   final done = await action();
   if (done) {
-    list.refreshList();
-    approved.refreshList();
+    await list.refreshList();
+    await approved.refreshList();
   }
   return done;
 }

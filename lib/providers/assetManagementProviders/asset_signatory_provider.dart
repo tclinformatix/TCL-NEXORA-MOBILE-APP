@@ -145,7 +145,7 @@ class AssetSignatoryProvider extends ErpCompanyProvider
       subCategoryOptions.setPage(await _subCategories(null, null));
     }
     // Only the form needs them, so the page does not wait.
-    searchEmployees('');
+    await searchEmployees('');
   }
 
   Future<void> selectCompany(String? id) async {

@@ -393,7 +393,7 @@ class NexoraAiReferenceChips extends StatelessWidget {
       children: [
         for (final reference in references)
           ActionChip(
-            avatar: Icon(
+            avatar: const Icon(
               Icons.north_east_rounded,
               size: 16,
               color: AppTheme.primaryColor,
@@ -465,7 +465,7 @@ class NexoraAiBoqNote extends StatelessWidget {
     return NexoraAiPanel(
       child: Row(
         children: [
-          Icon(Icons.description_outlined, color: AppTheme.primaryColor),
+          const Icon(Icons.description_outlined, color: AppTheme.primaryColor),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

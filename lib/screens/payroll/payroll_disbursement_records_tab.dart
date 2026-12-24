@@ -127,8 +127,9 @@ class _PayrollToPayTabState extends State<PayrollToPayTab>
   }
 
   Widget? _buildFab(PayrollDisbursementDetailsProvider provider) {
-    if (provider.run == null || provider.toPay.status == DataUiStatus.loading)
+    if (provider.run == null || provider.toPay.status == DataUiStatus.loading) {
       return null;
+    }
 
     if (provider.isSelectionMode) {
       final none = !provider.hasSelection;

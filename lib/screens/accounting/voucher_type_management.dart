@@ -127,7 +127,7 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
   @override
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      _refresh();
+      await _refresh();
     });
     super.initState();
   }

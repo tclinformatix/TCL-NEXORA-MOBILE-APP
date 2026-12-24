@@ -313,7 +313,7 @@ class _DocumentCard extends StatelessWidget {
                     color: _statusColor(status),
                   ),
                   if (reversed)
-                    GenericChip(label: 'Reversed', color: AppTheme.dangerColor)
+                    const GenericChip(label: 'Reversed', color: AppTheme.dangerColor)
                   else if (!counts)
                     const OutlinedChip(
                       label: 'Not Counted Yet',

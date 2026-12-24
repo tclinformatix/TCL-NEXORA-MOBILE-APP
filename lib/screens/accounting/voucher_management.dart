@@ -586,7 +586,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
     _searchController.text =
         context.read<AccountingVoucherManagementProvider>().searchQuery ?? '';
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      _refresh();
+      await _refresh();
     });
     super.initState();
   }

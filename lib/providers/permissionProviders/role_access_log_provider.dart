@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../../models/audit_history_models.dart';
 import '../../models/permission_models.dart';
 import '../../repositories/permissionRepositories/role_management_repository.dart';
-import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
@@ -20,9 +19,6 @@ class RoleAccessLogProvider extends SafeChangeNotifier {
 
   RoleAccessLogProvider({required RoleManagementRepository repository})
     : _repository = repository;
-
-  static const String _networkError =
-      'Network error. Please check your connection and try again.';
 
   /// The actions the log records.
   static const Map<String, String> actionLabels = {

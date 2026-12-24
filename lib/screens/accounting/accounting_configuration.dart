@@ -36,7 +36,7 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await context.read<AccountingConfigurationProvider>().fetchUtils(force: true);
-      _refresh();
+      await _refresh();
     });
     super.initState();
   }

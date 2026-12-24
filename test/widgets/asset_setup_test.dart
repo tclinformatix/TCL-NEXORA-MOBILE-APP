@@ -19,12 +19,12 @@ import '../helpers/requisition_test_app.dart'
 const _categoryPage = AssetCategoryScreen();
 const _subCategoryPage = AssetSubCategoryScreen();
 const _signatoryPage = AssetSignatoryScreen();
-final _categoryDetails = AssetClassDetailsScreen(
+final _categoryDetails = const AssetClassDetailsScreen(
   kind: AssetClassKind.category,
   id: '1',
   companyId: ownCompanyId,
 );
-final _subCategoryDetails = AssetClassDetailsScreen(
+final _subCategoryDetails = const AssetClassDetailsScreen(
   kind: AssetClassKind.subCategory,
   id: '11',
   companyId: ownCompanyId,
