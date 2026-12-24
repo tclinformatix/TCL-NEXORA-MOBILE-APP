@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -182,6 +183,11 @@ mixin FakeTransferApi {
     transferItem(id: 1),
   ];
   WorkingLocationTransferDetail detail = transferDetail();
+
+  /// Per-id records, and gates that hold an id's reply until completed (a
+  /// slow reply for a row picked before the current one).
+  final Map<int, WorkingLocationTransferDetail> detailsById = {};
+  final Map<int, Completer<void>> detailGates = {};
   List<EmployeeCompanyOption> companies = defaultTransferCompanies;
   Map<String, String> statuses = workingLocationTransferDefaultStatuses;
   List<WorkingLocationTransferLocation> locations = defaultTransferLocations;
@@ -249,9 +255,10 @@ mixin FakeTransferApi {
 
   Future<WorkingLocationTransferDetail> fetchDetail(int id) async {
     detailRequests.add(id);
+    await detailGates[id]?.future;
     final error = detailError;
     if (error != null) throw error;
-    return detail;
+    return detailsById[id] ?? detail;
   }
 
   Future<WorkingLocationTransferDetail> createTransfer(

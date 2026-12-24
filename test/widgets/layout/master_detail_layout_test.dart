@@ -5,6 +5,7 @@ import 'package:nexora/app/app_shortcuts.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/details_selection_area.dart';
+import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/layout/master_detail_layout.dart';
 
 import '../../helpers/form_factors.dart';
@@ -230,4 +231,134 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
     expect(find.byType(CloseButton), findsNothing);
   });
+
+  group('list FAB', () {
+    for (final size in FormFactor.values) {
+      testWidgets('${size.name}: ${_splits(size) ? 'in the list pane' : 'on the Scaffold'}', (tester) async {
+        size.apply(tester);
+        await tester.pumpWidget(MaterialApp(
+          navigatorKey: AppRoutes.navigatorKey,
+          theme: ThemeData(platform: TargetPlatform.linux),
+          home: const _FabListScreen(),
+        ));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('row1')));
+        await tester.pumpAndSettle();
+        final add = find.byKey(const ValueKey('addFab'));
+        if (!_splits(size)) {
+          // The details page was pushed over the list and its Scaffold FAB.
+          expect(add, findsNothing);
+          expect(find.byKey(const ValueKey('detailsFab')), findsOneWidget);
+          return;
+        }
+        expect(add, findsOneWidget);
+        final addRect = tester.getRect(add);
+        final listWidth = MasterDetailLayout.listWidth(size.size.width);
+        expect(addRect.right, lessThanOrEqualTo(listWidth));
+        expect(addRect.right, closeTo(listWidth - 16, 0.5));
+        final detailsRect = tester.getRect(find.byKey(const ValueKey('detailsFab')));
+        expect(addRect.overlaps(detailsRect), isFalse);
+        // Both FABs carry the default hero tag; a push from the pane must
+        // not assert on duplicate heroes.
+        AppRoutes.navigatorKey.currentState!
+            .push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('edit'))));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('edit'), findsOneWidget);
+      });
+    }
+  });
+
+  testWidgets('an ExpandableFab fits the list pane and the rows stay tappable', (tester) async {
+    FormFactor.desktop.apply(tester);
+    var tapped = 0;
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData(platform: TargetPlatform.linux),
+      home: Scaffold(
+        body: MasterDetailLayout<int>(
+          selectedId: 1,
+          onClosed: (_) {},
+          listFloatingActionButton: ExpandableFab(children: [
+            ActionButton(onPressed: () {}, icon: Icons.add, tooltip: 'Add'),
+            ActionButton(onPressed: () {}, icon: Icons.download, tooltip: 'Export'),
+          ]),
+          detailBuilder: (context, id) => const Text('Details'),
+          list: ListView(children: [ListTile(title: const Text('Row'), onTap: () => tapped++)]),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final fab = tester.getRect(find.byType(FloatingActionButton));
+    expect(fab.right, closeTo(MasterDetailLayout.listWidth(FormFactor.desktop.size.width) - 16, 0.5));
+    await tester.tap(find.text('Row'));
+    expect(tapped, 1);
+  });
+
+  testWidgets('selectedCardShape outlines the selected row only', (tester) async {
+    late BuildContext ctx;
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData(cardTheme: CardThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)))),
+      home: Builder(builder: (context) {
+        ctx = context;
+        return const SizedBox();
+      }),
+    ));
+    expect(MasterDetailLayout.selectedCardShape(ctx, false), isNull);
+    final shape = MasterDetailLayout.selectedCardShape(ctx, true)! as RoundedRectangleBorder;
+    expect(shape.side.color, Theme.of(ctx).colorScheme.primary);
+    expect(shape.side.width, 2);
+    expect(shape.borderRadius, BorderRadius.circular(8));
+  });
+}
+
+class _FabListScreen extends StatefulWidget {
+  const _FabListScreen();
+  @override
+  State<_FabListScreen> createState() => _FabListScreenState();
+}
+
+class _FabListScreenState extends State<_FabListScreen> {
+  int? selected;
+
+  void _open(int id) {
+    if (MasterDetailLayout.isSplit(context)) {
+      setState(() => selected = id);
+      return;
+    }
+    AppRoutes.navigatorKey.currentState!.push(MaterialPageRoute<void>(builder: (_) => _fabDetails(id)));
+  }
+
+  static Widget _fabDetails(int id) => Scaffold(
+        floatingActionButton: FloatingActionButton(
+          key: const ValueKey('detailsFab'),
+          onPressed: () {},
+          child: const Icon(Icons.more_vert),
+        ),
+        body: Text('Details $id'),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final fab = FloatingActionButton.extended(
+      key: const ValueKey('addFab'),
+      onPressed: () {},
+      label: const Text('Add'),
+    );
+    return Scaffold(
+      floatingActionButton: MasterDetailLayout.shellFab(context, fab),
+      body: MasterDetailLayout<int>(
+        selectedId: selected,
+        onClosed: (_) => setState(() => selected = null),
+        listFloatingActionButton: fab,
+        detailBuilder: (context, id) => _fabDetails(id),
+        list: ListView(
+          children: [
+            for (var id = 1; id <= 2; id++)
+              ListTile(key: ValueKey('row$id'), title: Text('Row $id'), onTap: () => _open(id)),
+          ],
+        ),
+      ),
+    );
+  }
 }

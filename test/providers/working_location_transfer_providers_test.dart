@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/employee/working_location_transfer_models.dart';
@@ -270,6 +272,33 @@ void main() {
   });
 
   group('details', () {
+
+    test('transfer: a slow reply for an earlier row does not replace the current one', () async {
+      final repo = FakeEmployeeTransferRepository();
+      final provider = EmployeeWorkingLocationTransferDetailsProvider(repository: repo);
+      repo.detailsById[1] = transferDetail(id: 1);
+      repo.detailsById[2] = transferDetail(id: 2);
+      final slow = repo.detailGates[1] = Completer<void>();
+      final first = provider.fetchDetails(1);
+      await provider.fetchDetails(2, force: true);
+      expect(provider.details?.id, 2);
+      slow.complete();
+      await first;
+      expect(provider.details?.id, 2);
+      expect(provider.detailsStatus, DataUiStatus.loaded);
+    });
+
+    test('transfer: a reset drops the reply still on its way', () async {
+      final repo = FakeEmployeeTransferRepository();
+      final provider = EmployeeWorkingLocationTransferDetailsProvider(repository: repo);
+      final slow = repo.detailGates[1] = Completer<void>();
+      final first = provider.fetchDetails(1);
+      provider.resetState();
+      slow.complete();
+      await first;
+      expect(provider.details, isNull);
+      expect(provider.detailsStatus, DataUiStatus.initial);
+    });
     testWidgets('a mutation re-reads the record, a refusal too', (
       tester,
     ) async {

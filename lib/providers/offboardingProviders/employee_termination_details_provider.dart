@@ -48,6 +48,10 @@ class EmployeeTerminationDetailsProvider extends ChangeNotifier
   // ── Details ───────────────────────────────────────────────────────────────
 
   DataUiStatus _detailsStatus = DataUiStatus.initial;
+
+  /// Bumped by every load and by [resetState]: a reply for an older one (a
+  /// row picked before the current one in a master-detail pane) is dropped.
+  int _serial = 0;
   String? _detailsError;
   TerminationDetailModel? _details;
 
@@ -64,6 +68,7 @@ class EmployeeTerminationDetailsProvider extends ChangeNotifier
     bool quiet = false,
   }) async {
     if (!force && _detailsStatus == DataUiStatus.loading) return;
+    final serial = ++_serial;
 
     if (!quiet) {
       _detailsStatus = DataUiStatus.loading;
@@ -72,15 +77,19 @@ class EmployeeTerminationDetailsProvider extends ChangeNotifier
     }
 
     try {
-      _details = await _repository.fetchDetail(id);
+      final details = await _repository.fetchDetail(id);
+      if (serial != _serial) return;
+      _details = details;
       _detailsStatus = DataUiStatus.loaded;
       _detailsError = null;
     } on ApiException catch (e) {
+      if (serial != _serial) return;
       if (!quiet) {
         _detailsStatus = DataUiStatus.error;
         _detailsError = e.message ?? 'Failed to load termination details';
       }
     } catch (_) {
+      if (serial != _serial) return;
       if (!quiet) {
         _detailsStatus = DataUiStatus.error;
         _detailsError = offboardingNetworkError;
@@ -176,6 +185,7 @@ class EmployeeTerminationDetailsProvider extends ChangeNotifier
 
   void resetState() {
     resetPermissions();
+    _serial++;
     resetHistory();
 
     _detailsStatus = DataUiStatus.initial;

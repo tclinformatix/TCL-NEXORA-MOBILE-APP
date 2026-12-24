@@ -34,6 +34,13 @@ class MasterDetailLayout<K extends Object> extends StatelessWidget {
   /// The pane closed: its close button, Esc, or [closeDetails] in the page.
   final void Function(Object? result) onClosed;
 
+  /// The list's own button (Add …). Split, it sits at the bottom right of the
+  /// list pane, so it never covers the details page's own button, with heroes
+  /// off (both would carry the default FAB hero tag). Not split,
+  /// the layout draws nothing: the screen hands it to its Scaffold, through
+  /// [shellFab].
+  final Widget? listFloatingActionButton;
+
   const MasterDetailLayout({
     super.key,
     required this.list,
@@ -41,12 +48,29 @@ class MasterDetailLayout<K extends Object> extends StatelessWidget {
     required this.detailBuilder,
     required this.onClosed,
     this.emptyDetail,
+    this.listFloatingActionButton,
   });
 
   /// Whether the window is wide enough for the list and its details side by
   /// side.
   static bool isSplit(BuildContext context) =>
       context.windowClass >= WindowClass.expanded;
+
+  /// [fab] for the screen's Scaffold: itself when the list is alone, null
+  /// when split, where the layout draws it in the list pane instead.
+  static Widget? shellFab(BuildContext context, Widget? fab) =>
+      isSplit(context) ? null : fab;
+
+  /// The shape of a list card for the row shown in the pane: the card theme's
+  /// shape with a primary outline. Null (the theme's shape) for other rows.
+  static ShapeBorder? selectedCardShape(BuildContext context, bool selected) {
+    if (!selected) return null;
+    final theme = Theme.of(context);
+    final side = BorderSide(color: theme.colorScheme.primary, width: 2);
+    final shape = theme.cardTheme.shape;
+    if (shape is OutlinedBorder) return shape.copyWith(side: side);
+    return RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: side);
+  }
 
   /// The list pane's width in a body [width] wide.
   static double listWidth(double width) =>
@@ -60,7 +84,34 @@ class MasterDetailLayout<K extends Object> extends StatelessWidget {
       builder: (context, constraints) => Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(width: listWidth(constraints.maxWidth), child: list),
+          SizedBox(
+            width: listWidth(constraints.maxWidth),
+            child: listFloatingActionButton == null
+                ? list
+                : Stack(
+                    children: [
+                      Positioned.fill(child: list),
+                      // Loose constraints the size of the pane, as a
+                      // Scaffold gives its FAB: ExpandableFab fills them.
+                      Positioned.fill(
+                        child: SafeArea(
+                          top: false,
+                          left: false,
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Align(
+                              alignment: Alignment.bottomRight,
+                              // The details page has its own FAB, with the
+                              // same default hero tag: two in one route
+                              // assert on the next push.
+                              child: HeroMode(enabled: false, child: listFloatingActionButton!),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
           const VerticalDivider(width: 1, thickness: 1),
           Expanded(
             child: id == null

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/offboarding/offboarding_common_models.dart';
@@ -676,6 +678,60 @@ void main() {
   });
 
   group('termination details', () {
+
+    test('termination: a slow reply for an earlier row does not replace the current one', () async {
+      final repo = FakeEmployeeTerminationRepository();
+      final provider = EmployeeTerminationDetailsProvider(repository: repo);
+      repo.detailsById[1] = terminationDetail(id: 1);
+      repo.detailsById[2] = terminationDetail(id: 2);
+      final slow = repo.detailGates[1] = Completer<void>();
+      final first = provider.fetchDetails(1);
+      await provider.fetchDetails(2, force: true);
+      expect(provider.details?.id, 2);
+      slow.complete();
+      await first;
+      expect(provider.details?.id, 2);
+      expect(provider.detailsStatus, DataUiStatus.loaded);
+    });
+
+    test('termination: a reset drops the reply still on its way', () async {
+      final repo = FakeEmployeeTerminationRepository();
+      final provider = EmployeeTerminationDetailsProvider(repository: repo);
+      final slow = repo.detailGates[1] = Completer<void>();
+      final first = provider.fetchDetails(1);
+      provider.resetState();
+      slow.complete();
+      await first;
+      expect(provider.details, isNull);
+      expect(provider.detailsStatus, DataUiStatus.initial);
+    });
+
+    test('resignation: a slow reply for an earlier row does not replace the current one', () async {
+      final repo = FakeEmployeeResignationRepository();
+      final provider = EmployeeResignationDetailsProvider(repository: repo);
+      repo.detailsById[1] = resignationDetail(id: 1);
+      repo.detailsById[2] = resignationDetail(id: 2);
+      final slow = repo.detailGates[1] = Completer<void>();
+      final first = provider.fetchDetails(1);
+      await provider.fetchDetails(2, force: true);
+      expect(provider.details?.id, 2);
+      slow.complete();
+      await first;
+      expect(provider.details?.id, 2);
+      expect(provider.detailsStatus, DataUiStatus.loaded);
+    });
+
+    test('resignation: a reset drops the reply still on its way', () async {
+      final repo = FakeEmployeeResignationRepository();
+      final provider = EmployeeResignationDetailsProvider(repository: repo);
+      final slow = repo.detailGates[1] = Completer<void>();
+      final first = provider.fetchDetails(1);
+      provider.resetState();
+      slow.complete();
+      await first;
+      expect(provider.details, isNull);
+      expect(provider.detailsStatus, DataUiStatus.initial);
+    });
     test('loads the record', () async {
       final repo = FakeEmployeeTerminationRepository();
       final provider = EmployeeTerminationDetailsProvider(repository: repo);

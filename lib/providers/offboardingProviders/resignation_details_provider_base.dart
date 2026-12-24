@@ -50,6 +50,10 @@ abstract class ResignationDetailsProviderBase extends ChangeNotifier
   // ── Details ───────────────────────────────────────────────────────────────
 
   DataUiStatus _detailsStatus = DataUiStatus.initial;
+
+  /// Bumped by every load and by [resetState]: a reply for an older one (a
+  /// row picked before the current one in a master-detail pane) is dropped.
+  int _serial = 0;
   String? _detailsError;
   ResignationDetailModel? _details;
 
@@ -66,6 +70,7 @@ abstract class ResignationDetailsProviderBase extends ChangeNotifier
     bool quiet = false,
   }) async {
     if (!force && _detailsStatus == DataUiStatus.loading) return;
+    final serial = ++_serial;
 
     if (!quiet) {
       _detailsStatus = DataUiStatus.loading;
@@ -74,15 +79,19 @@ abstract class ResignationDetailsProviderBase extends ChangeNotifier
     }
 
     try {
-      _details = await _repository.fetchDetail(id);
+      final details = await _repository.fetchDetail(id);
+      if (serial != _serial) return;
+      _details = details;
       _detailsStatus = DataUiStatus.loaded;
       _detailsError = null;
     } on ApiException catch (e) {
+      if (serial != _serial) return;
       if (!quiet) {
         _detailsStatus = DataUiStatus.error;
         _detailsError = e.message ?? 'Failed to load resignation details';
       }
     } catch (_) {
+      if (serial != _serial) return;
       if (!quiet) {
         _detailsStatus = DataUiStatus.error;
         _detailsError = offboardingNetworkError;
@@ -176,6 +185,7 @@ abstract class ResignationDetailsProviderBase extends ChangeNotifier
   /// so listeners are notified once.
   void resetState() {
     resetPermissions();
+    _serial++;
 
     _detailsStatus = DataUiStatus.initial;
     _detailsError = null;

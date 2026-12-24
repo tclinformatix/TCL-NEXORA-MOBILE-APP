@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/audit_history_models.dart';
@@ -391,6 +392,11 @@ mixin FakeResignationApi {
     resignationItem(id: 1),
   ];
   ResignationDetailModel detail = resignationDetail();
+
+  /// Per-id records, and gates that hold an id's reply until completed (a
+  /// slow reply for a row picked before the current one).
+  final Map<int, ResignationDetailModel> detailsById = {};
+  final Map<int, Completer<void>> detailGates = {};
   List<OffboardingCompanyModel> companies = defaultOffboardingCompanies;
   Map<String, String> reasons = defaultResignationReasons;
   Map<String, String> statuses = offboardingDefaultStatuses;
@@ -463,9 +469,10 @@ mixin FakeResignationApi {
 
   Future<ResignationDetailModel> fetchDetail(int id) async {
     detailRequests.add(id);
+    await detailGates[id]?.future;
     final error = detailError;
     if (error != null) throw error;
-    return detail;
+    return detailsById[id] ?? detail;
   }
 
   Future<ResignationDetailModel> createResignation(
@@ -558,6 +565,11 @@ class FakeEmployeeTerminationRepository extends Fake
     terminationItem(id: 1),
   ];
   TerminationDetailModel detail = terminationDetail();
+
+  /// Per-id records, and gates that hold an id's reply until completed (a
+  /// slow reply for a row picked before the current one).
+  final Map<int, TerminationDetailModel> detailsById = {};
+  final Map<int, Completer<void>> detailGates = {};
   List<OffboardingCompanyModel> companies = defaultOffboardingCompanies;
   TerminationChoices choices = defaultTerminationChoices;
   Map<String, String> statuses = offboardingDefaultStatuses;
@@ -655,9 +667,10 @@ class FakeEmployeeTerminationRepository extends Fake
 
   @override
   Future<TerminationDetailModel> fetchDetail(int id) async {
+    await detailGates[id]?.future;
     final error = detailError;
     if (error != null) throw error;
-    return detail;
+    return detailsById[id] ?? detail;
   }
 
   @override
