@@ -97,6 +97,8 @@
  "DELETE /api/service_payroll/employee-deductions/{id}/delete/": {},
  "DELETE /api/service_payroll/employee-salary-structures/{id}/delete/": {},
  "DELETE /api/service_payroll/loan-types/{id}/delete/": {},
+ "DELETE /api/service_payroll/loan/employee/settlements/{id}/attachments/{id}/": {},
+ "DELETE /api/service_payroll/loan/employee/settlements/{id}/delete/": {},
  "DELETE /api/service_payroll/loan/employee/{id}/delete/": "",
  "DELETE /api/service_payroll/loan/settings/{id}/delete/": {},
  "DELETE /api/service_payroll/loan/{id}/delete/": "",
@@ -114,6 +116,49 @@
  "DELETE /api/service_payroll/salary-grades/{id}/delete/": {},
  "DELETE /api/service_payroll/salary-structures/{id}/delete/": {},
  "DELETE /api/service_permission/role/{id}/delete/": {},
+ "GET /api/accounting/account/get-accounts/": {
+  "mother_coa": [
+   {
+    "id": "A1",
+    "code": "1000",
+    "name": "Assets",
+    "account_type": "ASSET",
+    "reference_id": "",
+    "has_children": true
+   }
+  ],
+  "entity_coa": {
+   "R1": [
+    {
+     "id": "A9",
+     "code": "1000",
+     "name": "Assets",
+     "account_type": "ASSET",
+     "reference_id": "R1",
+     "has_children": true
+    }
+   ]
+  }
+ },
+ "GET /api/accounting/account/search-accounts/": [
+  {
+   "id": "A1",
+   "code": "1000",
+   "name": "Assets",
+   "account_type": "ASSET",
+   "reference_id": "",
+   "has_children": true,
+   "is_match": true
+  }
+ ],
+ "GET /api/accounting/accounting-utils/account/utils/": {
+  "companies": [
+   {
+    "id": "C1",
+    "company_name": "TCL"
+   }
+  ]
+ },
  "GET /api/accounting/accounting-utils/accounting-configuration/utils/": {
   "companies": [
    {
@@ -1985,7 +2030,24 @@
   "history": [],
   "total_changes": 0
  },
- "GET /api/service_payroll/loan-repayments/fetch-all/": [],
+ "GET /api/service_payroll/loan-repayments/browse/": {
+  "count": 31,
+  "total_pages": 2,
+  "results": [
+   {
+    "id": 4,
+    "loan_id": 9,
+    "settlement_id": 5
+   }
+  ]
+ },
+ "GET /api/service_payroll/loan-repayments/summary/": {
+  "repayments": {
+   "count": 2,
+   "amount": "6500.50"
+  }
+ },
+ "GET /api/service_payroll/loan-settlements/{id}/details/": {},
  "GET /api/service_payroll/loan-types/fetch-all/": {
   "count": 0,
   "next": null,
@@ -2002,6 +2064,14 @@
  "GET /api/service_payroll/loan/dashboard/company-summary/": {},
  "GET /api/service_payroll/loan/employee-statistics/": {},
  "GET /api/service_payroll/loan/employee/my-portfolio/": {},
+ "GET /api/service_payroll/loan/employee/settlements/fetch-all/": {
+  "count": 0,
+  "next": null,
+  "previous": null,
+  "results": []
+ },
+ "GET /api/service_payroll/loan/employee/settlements/quote/": {},
+ "GET /api/service_payroll/loan/employee/settlements/{id}/details/": {},
  "GET /api/service_payroll/loan/employee/suggestive-recovery/": {},
  "GET /api/service_payroll/loan/employee/utils/": {},
  "GET /api/service_payroll/loan/employee/{id}/application/templates/": {},
@@ -2448,6 +2518,7 @@
  "PATCH /api/service_payroll/employee-deductions/{id}/update/": {},
  "PATCH /api/service_payroll/employee-salary-structures/{id}/update/": {},
  "PATCH /api/service_payroll/loan-types/{id}/update/": {},
+ "PATCH /api/service_payroll/loan/employee/settlements/{id}/update/": {},
  "PATCH /api/service_payroll/loan/employee/{id}/update/": {},
  "PATCH /api/service_payroll/loan/settings/{id}/update/": {},
  "PATCH /api/service_payroll/loan/{id}/update/": {},
@@ -3190,6 +3261,10 @@
  "POST /api/service_payroll/loan/create/": {},
  "POST /api/service_payroll/loan/disburse-batch/": {},
  "POST /api/service_payroll/loan/employee/create/": {},
+ "POST /api/service_payroll/loan/employee/settlements/create/": {},
+ "POST /api/service_payroll/loan/employee/settlements/{id}/attachments/": {},
+ "POST /api/service_payroll/loan/employee/settlements/{id}/cancel/": {},
+ "POST /api/service_payroll/loan/employee/settlements/{id}/submit/": {},
  "POST /api/service_payroll/loan/employee/{id}/submit/": {},
  "POST /api/service_payroll/loan/settings/create/": {},
  "POST /api/service_payroll/loan/{id}/disburse/": {},

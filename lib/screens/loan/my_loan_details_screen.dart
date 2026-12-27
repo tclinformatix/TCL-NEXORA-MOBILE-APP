@@ -22,13 +22,15 @@ import '../../widgets/sections/signatory_details_section.dart';
 import 'modals/my_loan_form_modal.dart';
 import 'utils/loan_details_cards.dart';
 import 'utils/loan_details_tabs.dart';
+import 'utils/loan_settlement_widgets.dart';
 import 'utils/loan_utils.dart';
 import 'utils/my_loan_widgets.dart';
 
 /// Details page for one of the signed-in employee's own loans.
 ///
-/// Two tabs — the details and the repayment schedule — plus an interest
-/// breakdown when the loan has an amortization schedule, and, once the loan has
+/// Two tabs — the details and the repayment schedule — plus the settlements of
+/// a loan that has been paid out (where the borrower can pay it off early), an
+/// interest breakdown when the loan has an amortization schedule, and, once the loan has
 /// approval layers, a view-only Signatories action: the requester can see who
 /// still has to sign it, which is the question that sends people to this page.
 /// Edit, submit and delete are only offered for a Draft, each gated on the
@@ -170,9 +172,11 @@ class _MyLoanDetailsViewState extends State<_MyLoanDetailsView> {
     final signatories = details?.signatoryDetails;
     final hasSignatories = signatories?.layers.isNotEmpty == true;
     final hasAmortization = provider.amortization?.hasSchedule == true;
+    final hasSettlements =
+        details != null && loanTakesSettlements(details.status);
 
     return DefaultTabController(
-      length: hasAmortization ? 3 : 2,
+      length: 2 + (hasSettlements ? 1 : 0) + (hasAmortization ? 1 : 0),
       child: Scaffold(
         body: NestedScrollView(
           headerSliverBuilder: (context, innerBoxIsScrolled) => [
@@ -219,6 +223,11 @@ class _MyLoanDetailsViewState extends State<_MyLoanDetailsView> {
                       title: 'Repayment',
                       icon: Icons.event_repeat_rounded,
                     ),
+                    if (hasSettlements)
+                      const TabHeader(
+                        title: 'Settlements',
+                        icon: Icons.price_check_rounded,
+                      ),
                     if (hasAmortization)
                       const TabHeader(
                         title: 'Interest Breakdown',
@@ -239,6 +248,14 @@ class _MyLoanDetailsViewState extends State<_MyLoanDetailsView> {
                 onDelete: _confirmDelete,
               ),
               _buildRepaymentTab(provider),
+              if (hasSettlements)
+                MyLoanSettlementsTab(
+                  loanId: _id,
+                  canSettle:
+                      provider.hasCreatePermission &&
+                      details.status.toUpperCase() != 'COMPLETED',
+                  onChanged: () => provider.loadAll(_id),
+                ),
               if (hasAmortization)
                 LoanAmortizationTab(
                   status: provider.amortizationStatus,

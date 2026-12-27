@@ -129,6 +129,7 @@ import 'package:nexora/repositories/loanRepositories/loan_management_repository.
 import 'package:nexora/repositories/loanRepositories/loan_type_repository.dart';
 import 'package:nexora/repositories/loanRepositories/my_loan_repository.dart';
 import 'package:nexora/repositories/loanRepositories/loan_repayment_repository.dart';
+import 'package:nexora/repositories/loanRepositories/loan_settlement_repository.dart';
 import 'package:nexora/repositories/payrollRepositories/payroll_record_repository.dart';
 import 'package:nexora/providers/loanProviders/loan_repayments_provider.dart';
 import 'package:nexora/providers/payrollProviders/payroll_records_provider.dart';
@@ -714,6 +715,12 @@ List<SingleChildWidget> appProviders({
   Provider(
     create: (context) =>
         LoanRepaymentRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) => LoanSettlementRepository(
+      apiService: context.read<ApiService>(),
+      downloadManager: context.read<DownloadManager>(),
+    ),
   ),
   Provider(
     create: (context) =>

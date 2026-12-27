@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/loan/loan_calculator_models.dart';
+import 'package:nexora/models/loan/loan_repayment_models.dart';
 import 'package:nexora/repositories/loanRepositories/loan_calculator_repository.dart';
 import 'package:nexora/repositories/loanRepositories/loan_management_repository.dart';
 import 'package:nexora/repositories/loanRepositories/loan_repayment_repository.dart';
+import 'package:nexora/repositories/loanRepositories/loan_settlement_repository.dart';
 import 'package:nexora/repositories/loanRepositories/loan_type_repository.dart';
 import 'package:nexora/repositories/loanRepositories/my_loan_repository.dart';
 import 'package:nexora/services/api_service.dart';
@@ -24,12 +26,130 @@ void main() {
       (api) => LoanRepaymentRepository(apiService: api),
       [
         ApiCase(
-          'fetchAll',
-          (r) => r.fetchAll(),
+          'fetchPage',
+          (r) => r.fetchPage(page: 2, pageSize: 30, search: 'ra'),
           method: 'GET',
-          path: ApiEndpoints.loanRepaymentsFetchAll,
+          path: ApiEndpoints.loanRepaymentsBrowse,
+          query: {'page': '2', 'page_size': '30', 'search': 'ra'},
           backend: BackendSource.hrm,
-          ok: const <dynamic>[],
+          ok: const {
+            'count': 31,
+            'total_pages': 2,
+            'results': [
+              {'id': 4, 'loan_id': 9, 'settlement_id': 5},
+            ],
+          },
+          expect: (result) {
+            final page =
+                result
+                    as ({List<LoanRepayment> items, int count, int totalPages});
+            expect((page.count, page.totalPages), (31, 2));
+            expect(page.items.single.loanId, 9);
+            expect(page.items.single.settlementId, 5);
+          },
+        ),
+        ApiCase(
+          'fetchTotal',
+          (r) => r.fetchTotal(search: 'ra'),
+          method: 'GET',
+          path: ApiEndpoints.loanRepaymentsSummary,
+          query: {'search': 'ra'},
+          ok: const {
+            'repayments': {'count': 2, 'amount': '6500.50'},
+          },
+          expect: (result) => expect(result, 6500.5),
+        ),
+      ],
+    );
+  });
+
+  group('LoanSettlementRepository', () {
+    testRepository<LoanSettlementRepository>(
+      (api) => LoanSettlementRepository(
+        apiService: api,
+        downloadManager: _downloads(api),
+      ),
+      [
+        ApiCase(
+          'fetchMine',
+          (r) => r.fetchMine(9),
+          method: 'GET',
+          path: ApiEndpoints.myLoanSettlementsFetchAll,
+          query: {'loan_id': '9'},
+          backend: BackendSource.hrm,
+          ok: emptyPage,
+        ),
+        ApiCase(
+          'fetchQuote',
+          (r) => r.fetchQuote(
+            loanId: 9,
+            date: '2026-12-27',
+            settlementType: 'FULL',
+          ),
+          method: 'GET',
+          path: ApiEndpoints.myLoanSettlementQuote,
+          query: {
+            'loan_id': '9',
+            'date': '2026-12-27',
+            'settlement_type': 'FULL',
+          },
+        ),
+        ApiCase(
+          "fetchDetails of one's own",
+          (r) => r.fetchDetails(5, own: true),
+          method: 'GET',
+          path: ApiEndpoints.myLoanSettlementDetails('5'),
+        ),
+        ApiCase(
+          'fetchDetails for an approver',
+          (r) => r.fetchDetails(5, own: false),
+          method: 'GET',
+          path: ApiEndpoints.loanSettlementDetails('5'),
+        ),
+        ApiCase(
+          'create',
+          (r) => r.create({'loan': 9}),
+          method: 'POST',
+          path: ApiEndpoints.myLoanSettlementCreate,
+          body: {'loan': 9},
+          okStatus: 201,
+        ),
+        ApiCase(
+          'update',
+          (r) => r.update(5, {'amount': '100'}),
+          method: 'PATCH',
+          path: ApiEndpoints.myLoanSettlementUpdate('5'),
+          body: {'amount': '100'},
+        ),
+        ApiCase(
+          'submit',
+          (r) => r.submit(5),
+          method: 'POST',
+          path: ApiEndpoints.myLoanSettlementSubmit('5'),
+        ),
+        ApiCase(
+          'cancel',
+          (r) => r.cancel(5),
+          method: 'POST',
+          path: ApiEndpoints.myLoanSettlementCancel('5'),
+        ),
+        ApiCase(
+          'delete',
+          (r) => r.delete(5),
+          method: 'DELETE',
+          path: ApiEndpoints.myLoanSettlementDelete('5'),
+        ),
+        ApiCase(
+          'addAttachments',
+          (r) => r.addAttachments(5, [tempUpload('slip.pdf')]),
+          method: 'POST',
+          path: ApiEndpoints.myLoanSettlementAttachments('5'),
+        ),
+        ApiCase(
+          'deleteAttachment',
+          (r) => r.deleteAttachment(5, 3),
+          method: 'DELETE',
+          path: ApiEndpoints.myLoanSettlementAttachment('5', '3'),
         ),
       ],
     );

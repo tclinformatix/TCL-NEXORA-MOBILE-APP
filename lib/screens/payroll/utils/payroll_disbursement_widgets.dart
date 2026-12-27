@@ -308,7 +308,15 @@ class PayrollFactSheet extends StatelessWidget {
   final String title;
   final Map<String, String> facts;
 
-  const PayrollFactSheet({super.key, required this.title, required this.facts});
+  /// Shown under the facts, such as a way to the record's own page.
+  final Widget? action;
+
+  const PayrollFactSheet({
+    super.key,
+    required this.title,
+    required this.facts,
+    this.action,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -336,6 +344,7 @@ class PayrollFactSheet extends StatelessWidget {
                 ),
               ],
             ),
+          ?action,
         ],
       ),
     );

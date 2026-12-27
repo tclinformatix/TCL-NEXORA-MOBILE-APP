@@ -11,13 +11,15 @@ import '../helpers/fake_server.dart';
 const _repayments = [
   {
     'id': 1,
-    'loan': 9,
+    'loan_id': 9,
+    'source': 'PAYROLL',
+    'source_label': 'Payroll',
+    'balance_after': '45000.00',
     'employee_id': 'TCL-0001',
     'employee_full_name': 'Rahim Uddin',
     'employee_department': 'Engineering',
     'employee_designation': 'Site Engineer',
     'loan_type_name': 'House Loan',
-    'pay_period': 3,
     'pay_period_name': 'November 2026',
     'repayment_date': '2026-11-30',
     'amount_paid': '5000.00',
@@ -32,6 +34,9 @@ const _repayments = [
     'loan_type_name': 'Car Loan',
     'repayment_date': '2026-10-31',
     'amount_paid': '1500.50',
+    'source': 'SETTLEMENT',
+    'source_label': 'Settlement',
+    'settlement_id': 5,
   },
 ];
 
@@ -89,6 +94,37 @@ const _records = [
   },
 ];
 
+/// Pages, searches and adds up [_repayments] as the server does.
+void _ledger(FakeServer s, [List<Map<String, Object>> rows = _repayments]) {
+  List<Map<String, Object>> matching(RecordedRequest r) {
+    final search = (r.uri.queryParameters['search'] ?? '').toLowerCase();
+    return [
+      for (final row in rows)
+        if ('${row['employee_full_name']} ${row['loan_type_name']}'
+            .toLowerCase()
+            .contains(search))
+          row,
+    ];
+  }
+
+  s
+    ..on(
+      'GET',
+      ApiEndpoints.loanRepaymentsBrowse,
+      (r) => FakeResponse(200, _pageOf(matching(r), r)),
+    )
+    ..on(
+      'GET',
+      ApiEndpoints.loanRepaymentsSummary,
+      (r) => FakeResponse(200, {
+        'repayments': {
+          'amount':
+              '${matching(r).fold<double>(0, (sum, row) => sum + double.parse(row['amount_paid']! as String))}',
+        },
+      }),
+    );
+}
+
 void _deny(FakeServer s) => s.on(
   'POST',
   ApiEndpoints.checkBulkPermissions,
@@ -137,15 +173,7 @@ void main() {
     testWidgets('lists, totals, searches and shows a repayment', (
       tester,
     ) async {
-      await startApp(
-        tester,
-        signedIn: true,
-        configure: (s) => s.on(
-          'GET',
-          ApiEndpoints.loanRepaymentsFetchAll,
-          (_) => const FakeResponse(200, _repayments),
-        ),
-      );
+      await startApp(tester, signedIn: true, configure: _ledger);
       await _open(tester, AppRoutes.loanRepayments);
       expect(find.text('2 repayments  •  6,500.50 collected'), findsOneWidget);
 
@@ -157,6 +185,8 @@ void main() {
       await settle(tester);
       expect(find.text('4,500.00'), findsOneWidget);
       expect(find.text('500.00'), findsOneWidget);
+      expect(find.text('45,000.00'), findsOneWidget);
+      expect(find.text('Open Settlement'), findsNothing);
       Navigator.of(tester.element(find.text('Principal'))).pop();
       await settle(tester);
 
@@ -164,15 +194,27 @@ void main() {
       expect(find.text('No Results Found'), findsOneWidget);
     });
 
+    testWidgets('a repayment from a settlement leads to it', (tester) async {
+      final s = await startApp(tester, signedIn: true, configure: _ledger);
+      await _open(tester, AppRoutes.loanRepayments);
+      expect(find.textContaining('Settlement'), findsOneWidget);
+      await tester.tap(find.text('Karim Ahmed (TCL-0002)'));
+      await settle(tester);
+      await tester.tap(find.text('Open Settlement'));
+      await settle(tester);
+      expect(
+        s.requests.any(
+          (r) => r.path.endsWith(ApiEndpoints.loanSettlementDetails('5')),
+        ),
+        isTrue,
+      );
+    });
+
     testWidgets('says so when there are none', (tester) async {
       await startApp(
         tester,
         signedIn: true,
-        configure: (s) => s.on(
-          'GET',
-          ApiEndpoints.loanRepaymentsFetchAll,
-          (_) => const FakeResponse(200, <dynamic>[]),
-        ),
+        configure: (s) => _ledger(s, const []),
       );
       await _open(tester, AppRoutes.loanRepayments);
       expect(find.text('No Repayments Yet'), findsOneWidget);
@@ -185,13 +227,14 @@ void main() {
       await startApp(
         tester,
         signedIn: true,
-        configure: (s) => s.on(
-          'GET',
-          ApiEndpoints.loanRepaymentsFetchAll,
-          (_) => refuse
-              ? const FakeResponse(400, {'message': 'Ledger closed'})
-              : const FakeResponse(200, _repayments),
-        ),
+        configure: (s) {
+          _ledger(s);
+          s.handle(
+            (r) => refuse && r.path.endsWith(ApiEndpoints.loanRepaymentsBrowse)
+                ? const FakeResponse(400, {'message': 'Ledger closed'})
+                : null,
+          );
+        },
       );
       await _open(tester, AppRoutes.loanRepayments);
       expect(find.text('Ledger closed'), findsOneWidget);
@@ -206,7 +249,7 @@ void main() {
       await _open(tester, AppRoutes.loanRepayments);
       expect(
         s.requests.where(
-          (r) => r.path.endsWith(ApiEndpoints.loanRepaymentsFetchAll),
+          (r) => r.path.endsWith(ApiEndpoints.loanRepaymentsBrowse),
         ),
         isEmpty,
       );

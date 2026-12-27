@@ -185,6 +185,10 @@ Color ageColor(int days) => days >= 15
     icon: Icons.account_balance_rounded,
     color: AppTheme.primaryColor,
   ),
+  'loan_settlement' => (
+    icon: Icons.price_check_rounded,
+    color: AppStatusColors.hue(AccentHue.teal),
+  ),
   'salary_advance' => (
     icon: Icons.payments_rounded,
     color: AppStatusColors.base(StatusTone.neutral),

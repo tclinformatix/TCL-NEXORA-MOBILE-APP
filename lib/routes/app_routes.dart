@@ -144,6 +144,7 @@ import '../screens/loan/loan_type_details_screen.dart';
 import '../screens/loan/loan_types_screen.dart';
 import '../screens/loan/loan_repayments_screen.dart';
 import '../screens/loan/loan_reports_screen.dart';
+import '../screens/loan/loan_settlement_details_screen.dart';
 import '../screens/loan/my_loan_details_screen.dart';
 import '../screens/loan/my_loans_screen.dart';
 import '../screens/loan/utils/loan_utils.dart'
@@ -448,6 +449,9 @@ class AppRoutes {
   static const String loanManagementDetails = '/loan/loan-management-details';
   static const String myLoans = '/loan/my-loans';
   static const String myLoanDetails = '/loan/my-loan-details';
+  static const String loanSettlementDetails = '/loan/loan-settlement-details';
+  static const String myLoanSettlementDetails =
+      '/loan/my-loan-settlement-details';
 
   // Application Templates (shared by Loan, Salary Advance and Early Payout
   // settings). Pushed from their template lists, never from the sidebar.
@@ -1174,6 +1178,14 @@ class AppRoutes {
           ModalRoute.of(context)?.settings.arguments as MyLoanDetailsArgs;
       return MyLoanDetailsScreen(args: args);
     },
+    loanSettlementDetails: (context) => LoanSettlementDetailsScreen(
+      settlementId: ModalRoute.of(context)?.settings.arguments as int,
+      own: false,
+    ),
+    myLoanSettlementDetails: (context) => LoanSettlementDetailsScreen(
+      settlementId: ModalRoute.of(context)?.settings.arguments as int,
+      own: true,
+    ),
     applicationTemplateEditor: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments

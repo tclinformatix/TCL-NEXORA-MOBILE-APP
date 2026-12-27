@@ -321,6 +321,16 @@
  },
  {
   "method": "DELETE",
+  "path": "/api/service_payroll/loan/employee/settlements/5/attachments/3/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/service_payroll/loan/employee/settlements/5/delete/",
+  "backend": "hrm"
+ },
+ {
+  "method": "DELETE",
   "path": "/api/service_payroll/loan/employee/7/delete/",
   "backend": "hrm"
  },
@@ -403,6 +413,21 @@
   "method": "DELETE",
   "path": "/api/service_permission/role/2/delete/",
   "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/account/get-accounts/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/account/search-accounts/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/accounting/accounting-utils/account/utils/",
+  "backend": "erp"
  },
  {
   "method": "GET",
@@ -2146,7 +2171,17 @@
  },
  {
   "method": "GET",
-  "path": "/api/service_payroll/loan-repayments/fetch-all/",
+  "path": "/api/service_payroll/loan-repayments/browse/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan-repayments/summary/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan-settlements/5/details/",
   "backend": "hrm"
  },
  {
@@ -2187,6 +2222,21 @@
  {
   "method": "GET",
   "path": "/api/service_payroll/loan/employee/my-portfolio/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/employee/settlements/fetch-all/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/employee/settlements/quote/",
+  "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/service_payroll/loan/employee/settlements/5/details/",
   "backend": "hrm"
  },
  {
@@ -3251,6 +3301,11 @@
  },
  {
   "method": "PATCH",
+  "path": "/api/service_payroll/loan/employee/settlements/5/update/",
+  "backend": "hrm"
+ },
+ {
+  "method": "PATCH",
   "path": "/api/service_payroll/loan/employee/7/update/",
   "backend": "hrm"
  },
@@ -4167,6 +4222,26 @@
  {
   "method": "POST",
   "path": "/api/service_payroll/loan/employee/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/loan/employee/settlements/create/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/loan/employee/settlements/5/attachments/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/loan/employee/settlements/5/cancel/",
+  "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/service_payroll/loan/employee/settlements/5/submit/",
   "backend": "hrm"
  },
  {

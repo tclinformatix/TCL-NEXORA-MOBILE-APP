@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../models/leaveManagement/employee_leave_management_models.dart';
 import '../../../services/download_manager.dart';
 import '../../../theme/app_theme.dart';
+import '../../../utils/pick_documents.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/show_toast_message.dart';
@@ -19,7 +20,7 @@ import 'employee_leave_document_tile.dart';
 // these widgets the data to show.
 
 const leaveDocumentExtensions = ['pdf', 'png', 'jpg', 'jpeg', 'doc', 'docx'];
-const leaveDocumentMaxBytes = 5 * 1024 * 1024;
+const leaveDocumentMaxMegabytes = 5;
 
 String formatLeaveFileSize(int? bytes) {
   if (bytes == null) return 'Error reading size';
@@ -30,35 +31,10 @@ String formatLeaveFileSize(int? bytes) {
 
 /// Lets the user pick supporting documents and returns the ones within the
 /// size limit; oversized files are skipped with a warning toast.
-Future<List<PlatformFile>> pickLeaveDocuments() async {
-  final files = await FilePicker.pickFiles(
-    type: FileType.custom,
-    allowedExtensions: leaveDocumentExtensions,
-  );
-  if (files.isEmpty) return const [];
-
-  final oversized = <String>[];
-  final accepted = <PlatformFile>[];
-  for (final file in files) {
-    final pickedFileSize = await file.length();
-    if (pickedFileSize == null) {
-      CustomToast.showToast('Failed to get file size', type: ToastType.error);
-      return const [];
-    }
-    if (pickedFileSize > leaveDocumentMaxBytes) {
-      oversized.add(file.name);
-    } else {
-      accepted.add(file);
-    }
-  }
-  if (oversized.isNotEmpty) {
-    CustomToast.showToast(
-      '${oversized.join(', ')} exceed${oversized.length == 1 ? 's' : ''} the 5MB limit and was not added',
-      type: ToastType.warning,
-    );
-  }
-  return accepted;
-}
+Future<List<PlatformFile>> pickLeaveDocuments() => pickDocuments(
+  extensions: leaveDocumentExtensions,
+  maxMegabytes: leaveDocumentMaxMegabytes,
+);
 
 ShapeDecoration _panelDecoration(BuildContext context, {double radius = 12}) {
   return ShapeDecoration(

@@ -5906,24 +5906,6 @@
   "created_at": "2026-12-01T09:00:00Z",
   "updated_at": "2026-12-01T09:00:00Z"
  },
- "GET /api/service_payroll/loan-repayments/fetch-all/": [
-  {
-   "id": 1,
-   "loan": 5,
-   "employee_id": "TCL-0001",
-   "employee_full_name": "Rahim Uddin",
-   "employee_department": "Sample",
-   "employee_designation": "Sample",
-   "loan_type_name": "Sample loan type name",
-   "pay_period": 5,
-   "pay_period_name": "1000.00",
-   "repayment_date": "2026-12-01",
-   "amount_paid": 1000.5,
-   "principal_amount": 1000.5,
-   "interest_amount": 1000.5,
-   "remarks": "Sample"
-  }
- ],
  "GET /api/service_payroll/loan-types/fetch-all/": {
   "count": 1,
   "next": null,
@@ -6138,6 +6120,24 @@
    "pay_period_name": 5,
    "total_due": "1000.00"
   }
+ },
+ "GET /api/service_payroll/loan/employee/settlements/quote/": {
+  "date": "2026-12-01",
+  "settlement_type": "Sample",
+  "interest_enabled": true,
+  "interest_method_label": "Sample",
+  "interest_waived": true,
+  "principal_outstanding": 1000.5,
+  "overdue_interest": 1000.5,
+  "interest_due": 1000.5,
+  "payoff": 1000.5,
+  "receivable": 1000.5,
+  "full_payoff": 1000.5,
+  "arrears": 1000.5,
+  "installment_amount": 1000.5,
+  "can_settle": true,
+  "undisbursed": 1000.5,
+  "open_settlement_id": 1
  },
  "GET /api/service_payroll/loan/employee/suggestive-recovery/": {
   "suggestive_recovery_start_date": "2026-12-01",
@@ -6476,6 +6476,7 @@
     "status": "pending",
     "auto_closed_from": "2026-12-01",
     "auto_closed_at": "2026-12-01T09:00:00Z",
+    "closed_by_emergency_record": 5,
     "reason": "Sample",
     "can_edit": true,
     "can_delete": true,
@@ -6529,6 +6530,7 @@
   "status": "pending",
   "auto_closed_from": "2026-12-01",
   "auto_closed_at": "2026-12-01T09:00:00Z",
+  "closed_by_emergency_record": 5,
   "payroll_breakdown": {
    "sections": [
     {
@@ -6844,6 +6846,7 @@
     "status": "pending",
     "auto_closed_from": "2026-12-01",
     "auto_closed_at": "2026-12-01T09:00:00Z",
+    "closed_by_emergency_record": 5,
     "reason": "Sample",
     "can_edit": true,
     "can_delete": true,
@@ -6899,6 +6902,7 @@
   "status": "pending",
   "auto_closed_from": "2026-12-01",
   "auto_closed_at": "2026-12-01T09:00:00Z",
+  "closed_by_emergency_record": 5,
   "payroll_breakdown": {
    "sections": [
     {
@@ -7955,6 +7959,10 @@
     },
     "share_column": "Sample",
     "totals": {
+     "KEY_ONE": "Label one",
+     "KEY_TWO": "Label two"
+    },
+    "resolved_totals": {
      "KEY_ONE": "Label one",
      "KEY_TWO": "Label two"
     },

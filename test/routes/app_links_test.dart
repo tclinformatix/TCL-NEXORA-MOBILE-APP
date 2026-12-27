@@ -75,6 +75,10 @@ void main() {
         'employees/employee-loan-request/4?company_id=1':
             AppRoutes.loanManagementDetails,
         'loan/my-loans/4': AppRoutes.myLoanDetails,
+        'loan/my-loans/settlements/4?company=1':
+            AppRoutes.myLoanSettlementDetails,
+        'loan/loan-repayments/settlements/4?company=1':
+            AppRoutes.loanSettlementDetails,
       };
       for (final entry in cases.entries) {
         final link = page(entry.key);

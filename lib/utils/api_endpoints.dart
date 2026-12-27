@@ -1721,6 +1721,37 @@ class ApiEndpoints {
   static String myLoanApplicationTemplates(String pk) =>
       '$myLoanBaseUrl/$pk/application/templates/';
 
+  // Loan settlements: a loan paid back outside payroll. The employee's own
+  // answer to `my-loans`; the management routes to `loan-repayments`.
+  static const String myLoanSettlementsBaseUrl = '$myLoanBaseUrl/settlements';
+  static const String myLoanSettlementsFetchAll =
+      '$myLoanSettlementsBaseUrl/fetch-all/';
+  static const String myLoanSettlementQuote =
+      '$myLoanSettlementsBaseUrl/quote/';
+  static const String myLoanSettlementCreate =
+      '$myLoanSettlementsBaseUrl/create/';
+  static String myLoanSettlementDetails(String pk) =>
+      '$myLoanSettlementsBaseUrl/$pk/details/';
+  static String myLoanSettlementUpdate(String pk) =>
+      '$myLoanSettlementsBaseUrl/$pk/update/';
+  static String myLoanSettlementDelete(String pk) =>
+      '$myLoanSettlementsBaseUrl/$pk/delete/';
+  static String myLoanSettlementSubmit(String pk) =>
+      '$myLoanSettlementsBaseUrl/$pk/submit/';
+  static String myLoanSettlementCancel(String pk) =>
+      '$myLoanSettlementsBaseUrl/$pk/cancel/';
+  static String myLoanSettlementAttachments(String pk) =>
+      '$myLoanSettlementsBaseUrl/$pk/attachments/';
+  static String myLoanSettlementAttachment(String pk, String attachmentId) =>
+      '$myLoanSettlementsBaseUrl/$pk/attachments/$attachmentId/';
+
+  static const String loanSettlementsBaseUrl =
+      '/service_payroll/loan-settlements';
+  static String loanSettlementDetails(String pk) =>
+      '$loanSettlementsBaseUrl/$pk/details/';
+  static String loanSettlementAttachment(String pk, String attachmentId) =>
+      '$loanSettlementsBaseUrl/$pk/attachments/$attachmentId/';
+
   // Loan Reports
   static const String loanReportsBaseUrl = '$loanBaseUrl/reports';
   static const String loanReportsCatalogue =
@@ -2680,9 +2711,11 @@ class ApiEndpoints {
   // Every run the user may see, whatever the company (Payroll Records page).
   static const String payrollRunFetchAll = '$payrollRunBaseUrl/fetch-all/';
 
-  // The ledger of amounts taken off loans
-  static const String loanRepaymentsFetchAll =
-      '/service_payroll/loan-repayments/fetch-all/';
+  // The ledger of amounts taken off loans, a page at a time, and its totals
+  static const String loanRepaymentsBrowse =
+      '/service_payroll/loan-repayments/browse/';
+  static const String loanRepaymentsSummary =
+      '/service_payroll/loan-repayments/summary/';
 
   static const String payrollRunStatusSummary =
       '$payrollRunBaseUrl/status-summary/';

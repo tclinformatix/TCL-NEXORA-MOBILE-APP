@@ -5,13 +5,13 @@ import '../../models/loan/loan_repayment_models.dart';
 import '../../models/permission_models.dart';
 import '../../repositories/loanRepositories/loan_repayment_repository.dart';
 import '../../utils/common_primitives.dart';
-import '../../utils/error_message.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
+import '../common/paged_list.dart';
 import '../permissions_provider.dart';
 
-/// State of the Loan Repayments page. The server sends the whole ledger, so
-/// the search runs here.
+/// State of the Loan Repayments page. The server pages and searches the
+/// ledger, and adds up what the search matches.
 class LoanRepaymentsProvider extends ChangeNotifier {
   final LoanRepaymentRepository _repository;
 
@@ -21,28 +21,32 @@ class LoanRepaymentsProvider extends ChangeNotifier {
   DataUiStatus permissionStatus = DataUiStatus.initial;
   bool hasViewPermission = false;
 
-  DataUiStatus status = DataUiStatus.initial;
-  String? error;
   String searchQuery = '';
-  List<LoanRepayment> _all = const [];
 
-  List<LoanRepayment> get repayments => [
-    for (final r in _all)
-      if (r.matches(searchQuery)) r,
-  ];
+  late final PagedList<LoanRepayment> list = PagedList(
+    fetch: (page, pageSize, cancel) => _repository.fetchPage(
+      page: page,
+      pageSize: pageSize,
+      search: searchQuery,
+      cancelToken: cancel,
+    ),
+    idOf: (repayment) => repayment.id,
+    notify: notifyListeners,
+    failure: 'Failed to load the loan repayments',
+  );
 
-  bool get isEmptyLedger => _all.isEmpty;
-
-  /// Across the rows on show.
-  double get totalPaid =>
-      repayments.fold(0, (sum, repayment) => sum + repayment.amountPaid);
+  /// What every matching repayment adds up to, loaded here or not. Null until
+  /// it is known, or when the server could not say: the list still stands.
+  double? total;
+  int _totalToken = 0;
 
   void reset() {
-    permissionStatus = status = DataUiStatus.initial;
+    permissionStatus = DataUiStatus.initial;
     hasViewPermission = false;
-    error = null;
     searchQuery = '';
-    _all = const [];
+    total = null;
+    _totalToken++;
+    list.reset();
     notifyListeners();
   }
 
@@ -67,23 +71,25 @@ class LoanRepaymentsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> fetch() async {
-    status = DataUiStatus.loading;
-    error = null;
-    notifyListeners();
+  Future<void> fetch() => Future.wait([list.refresh(), _fetchTotal()]);
+
+  Future<void> _fetchTotal() async {
+    final token = ++_totalToken;
+    total = null;
+    double? answer;
     try {
-      _all = await _repository.fetchAll();
-      status = DataUiStatus.loaded;
-    } catch (e) {
-      _all = const [];
-      error = describeError(e, fallback: 'Failed to load the loan repayments');
-      status = DataUiStatus.error;
+      answer = await _repository.fetchTotal(search: searchQuery);
+    } catch (_) {
+      return;
     }
+    // Only the answer for the search in force counts.
+    if (token != _totalToken) return;
+    total = answer;
     notifyListeners();
   }
 
   void search(String value) {
-    searchQuery = value;
-    notifyListeners();
+    searchQuery = value.trim();
+    fetch();
   }
 }

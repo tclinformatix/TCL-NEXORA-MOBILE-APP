@@ -89,6 +89,20 @@ class AppLinks {
       );
     }
 
+    // A settlement sits under the page of whoever is to read it: the employee's
+    // loans, or the repayments its approvers work from.
+    if (segments.length >= 3 && segments[segments.length - 2] == 'settlements') {
+      final id = int.tryParse(segments.last);
+      final route = switch (segments[segments.length - 3]) {
+        'my-loans' => AppRoutes.myLoanSettlementDetails,
+        'loan-repayments' => AppRoutes.loanSettlementDetails,
+        _ => null,
+      };
+      return id == null || route == null
+          ? null
+          : PageLink(route, arguments: id);
+    }
+
     if (segments.length >= 2) {
       final record = _record(
         page: segments[segments.length - 2],

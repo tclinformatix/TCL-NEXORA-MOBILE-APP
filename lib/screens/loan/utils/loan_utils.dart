@@ -65,6 +65,10 @@ String loanStatusLabel(String status) => switch (status.toUpperCase()) {
   _ => status,
 };
 
+/// The loan has been paid out, so money can be (or was) paid towards it.
+bool loanTakesSettlements(String status) =>
+    const {'DISBURSED', 'ACTIVE', 'COMPLETED'}.contains(status.toUpperCase());
+
 Color loanStatusColor(String status) => switch (status.toUpperCase()) {
   'DRAFT' => Colors.blueGrey,
   'PENDING' => Colors.orange,
