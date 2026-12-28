@@ -16,8 +16,9 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class ProjectsProvider extends ChangeNotifier {
+class ProjectsProvider extends SafeChangeNotifier {
   final ProjectTypesAndWorksRepository _repository;
 
   ProjectsProvider({required ProjectTypesAndWorksRepository repository})
@@ -353,7 +354,7 @@ class ProjectsProvider extends ChangeNotifier {
   }
 
   // Select project type filter
-  setSelectedProjectTypeId(String? id) {
+  void setSelectedProjectTypeId(String? id) {
     _selectedProjectTypeId = id;
     notifyListeners();
   }

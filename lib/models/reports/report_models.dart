@@ -3,20 +3,30 @@ class ReportFilterOption {
   final String name;
   final String? code;
 
+  /// On an ERP company, the HRM company it mirrors.
+  final String? referenceId;
+
   const ReportFilterOption({
     required this.id,
     required this.name,
     required this.code,
+    this.referenceId,
   });
 
+  /// HR's employee names already end in their code, as `Name (CODE)`.
   String get displayName =>
-      code == null || code!.isEmpty ? name : '$code — $name';
+      code == null || code!.isEmpty || name.contains('($code)')
+      ? name
+      : '$code — $name';
 
+  /// Utils options are `{id, name}`, lookup results `{id, label}` and ERP
+  /// companies `{id, reference_id, company_name}`.
   factory ReportFilterOption.fromJson(Map<String, dynamic> json) {
     return ReportFilterOption(
       id: json['id'] ?? '',
-      name: _asString(json['name']),
+      name: _asString(json['label'] ?? json['name'] ?? json['company_name']),
       code: _asNullableString(json['code']),
+      referenceId: _asNullableString(json['reference_id']),
     );
   }
 }

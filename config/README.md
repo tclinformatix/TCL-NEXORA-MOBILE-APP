@@ -20,7 +20,8 @@ for updates; CI fills them in, and an empty origin turns the check off.
 
 Without a file the app behaves as before: release builds use production, debug
 builds use `10.0.2.2` (Android emulator), `192.168.11.68` (physical Android
-device) or `127.0.0.1` (everything else), ports 8000 (HRM) and 4000 (ERP).
+device) or `127.0.0.1` (everything else), ports 8000 (HRM), 4000 (ERP) and
+8100 (AI).
 
 To point a physical device at your own machine, copy `dev.example.json` to
 `dev.json`, set `DEV_LAN_HOST`, and run with `--dart-define-from-file=config/dev.json`.

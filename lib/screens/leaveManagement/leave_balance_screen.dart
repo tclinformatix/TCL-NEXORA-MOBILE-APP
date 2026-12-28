@@ -190,7 +190,7 @@ class _LeaveBalanceScreenState extends State<LeaveBalanceScreen> {
       isScrollControlled: true,
       requestFocus: false,
       builder: (_) => Consumer<LeaveBalanceProvider>(
-        builder: (context, provider, __) => AuditHistoryByIdModal(
+        builder: (context, provider, _) => AuditHistoryByIdModal(
           fetchAuditHistory: () =>
               provider.fetchHistoryById(balance.id, force: true),
           title: 'Leave Balance History',
@@ -342,7 +342,7 @@ class _LeaveBalanceScreenState extends State<LeaveBalanceScreen> {
                               subtitle:
                                   'Carry ${balance.employee.fullName}’s unused '
                                   '${balance.leavePolicy.leaveType} balance from ${balance.year} '
-                                  'to ${balance.year}?',
+                                  'to ${balance.year + 1}?',
                               isIrreversible: false,
                               confirmLabel: 'Carry Forward',
                               confirmIcon: Icons.forward_rounded,

@@ -15,6 +15,7 @@ import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The Pay Periods list: a company's periods, newest first, filtered by status
 /// and searched by name, with create / edit / delete / history, "generate
@@ -24,7 +25,7 @@ import '../common/paged_list.dart';
 /// server decides which status changes it will accept), but the selection is
 /// per page: a period that is no longer on screen cannot be reviewed in the
 /// confirmation, so it must not stay selected.
-class PayPeriodProvider extends ChangeNotifier
+class PayPeriodProvider extends SafeChangeNotifier
     with SelectionModeMixin<int>
     implements NavigationRestorable {
   final PayPeriodRepository _repository;

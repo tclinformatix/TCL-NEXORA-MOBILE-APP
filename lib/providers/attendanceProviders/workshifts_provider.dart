@@ -15,8 +15,9 @@ import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class WorkshiftsProvider extends ChangeNotifier
+class WorkshiftsProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final WorkshiftsRepository _repository;
 
@@ -222,8 +223,9 @@ class WorkshiftsProvider extends ChangeNotifier
   Future<void> fetchUtils({bool force = false}) async {
     if (!force &&
         (_utilsStatus == DataUiStatus.loading ||
-            _utilsStatus == DataUiStatus.loaded))
+            _utilsStatus == DataUiStatus.loaded)) {
       return;
+    }
 
     _utilsStatus = DataUiStatus.loading;
     _utilsError = null;
@@ -372,8 +374,9 @@ class WorkshiftsProvider extends ChangeNotifier
     if (companyId == null) return;
 
     if (loadMore) {
-      if (_filterDepartmentsLoadingMore || !_filterDepartmentsPage.hasMore)
+      if (_filterDepartmentsLoadingMore || !_filterDepartmentsPage.hasMore) {
         return;
+      }
       _filterDepartmentsLoadingMore = true;
       notifyListeners();
     } else if (reset) {

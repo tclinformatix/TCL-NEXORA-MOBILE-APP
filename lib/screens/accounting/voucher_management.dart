@@ -540,7 +540,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
     await context.read<AccountingVoucherManagementProvider>().updateVoucherEntry(voucherUuid: existing.uuid, data: result);
   }
 
-  _refresh() async {
+  Future<void> _refresh() async {
     final provider = context.read<AccountingVoucherManagementProvider>();
     await provider.checkActionPermissions(context: context, forceRefresh: true);
     if (!mounted) return;
@@ -588,7 +588,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
     _searchController.text =
         context.read<AccountingVoucherManagementProvider>().searchQuery ?? '';
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      _refresh();
+      await _refresh();
     });
     super.initState();
   }

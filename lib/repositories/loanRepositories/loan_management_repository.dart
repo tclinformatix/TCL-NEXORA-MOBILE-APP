@@ -2,6 +2,8 @@ import 'package:dio/dio.dart' show CancelToken;
 import '../../models/audit_history_models.dart';
 import '../../models/loan/loan_details_models.dart';
 import '../../models/loan/loan_management_models.dart';
+import '../../models/payroll/payroll_disbursement_models.dart'
+    show PayrollChequeLeaf;
 import '../../models/salaryAdvance/salary_advance_details_models.dart';
 import '../../models/salaryAdvance/salary_advance_management_models.dart';
 import '../../providers/salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart';
@@ -45,7 +47,7 @@ class LoanManagementRepository extends SalaryAdvanceRepositoryBase
       ApiEndpoints.loanManagementUtils,
       queryParams: {
         if (static_) 'static': true,
-        if (companyId != null) 'company_id': companyId,
+        'company_id': ?companyId,
         if (employee) 'employee': true,
         if (employeeSearch != null && employeeSearch.isNotEmpty)
           'employee_search': employeeSearch,
@@ -79,16 +81,16 @@ class LoanManagementRepository extends SalaryAdvanceRepositoryBase
     final json = await getJson(
       ApiEndpoints.loanManagementFetch,
       queryParams: {
-        if (companyId != null) 'company_id': companyId,
+        'company_id': ?companyId,
         if (employeeId != null && employeeId.isNotEmpty)
           'employee_id': employeeId,
         if (status != null && status.isNotEmpty) 'status': status,
-        if (loanTypeId != null) 'loan_type_id': loanTypeId,
-        if (payPeriodId != null) 'pay_period_id': payPeriodId,
+        'loan_type_id': ?loanTypeId,
+        'pay_period_id': ?payPeriodId,
         if (startDate != null && startDate.isNotEmpty) 'start_date': startDate,
         if (endDate != null && endDate.isNotEmpty) 'end_date': endDate,
         if (search != null && search.isNotEmpty) 'search': search,
-        if (page != null) 'page': page,
+        'page': ?page,
         'page_size': pageSize,
       },
       failureMessage: 'Failed to fetch loans',
@@ -322,6 +324,24 @@ class LoanManagementRepository extends SalaryAdvanceRepositoryBase
     );
   }
 
+  @override
+  Future<List<PayrollChequeLeaf>> fetchErpChequeLeaves({
+    required int companyId,
+    required String chequeBookId,
+  }) async {
+    final json = await getJson(
+      ApiEndpoints.loanManagementErpChequeLeaves,
+      queryParams: {'company_id': companyId, 'cheque_book_id': chequeBookId},
+      failureMessage: 'Failed to load the cheque pages',
+    );
+    final leaves = json['leaves'];
+    if (leaves is! List) return const [];
+    return leaves
+        .whereType<Map<String, dynamic>>()
+        .map(PayrollChequeLeaf.fromJson)
+        .toList(growable: false);
+  }
+
   static List<T> _list<T>(dynamic raw, T Function(Map<String, dynamic>) parse) {
     if (raw is! List) return const [];
     return raw.whereType<Map<String, dynamic>>().map(parse).toList();
@@ -354,7 +374,7 @@ class LoanManagementRepository extends SalaryAdvanceRepositoryBase
       ApiEndpoints.loanManagementCompanyStatistics,
       queryParams: {
         'company_id': companyId,
-        if (payPeriodId != null) 'pay_period_id': payPeriodId,
+        'pay_period_id': ?payPeriodId,
         if (startDate != null && startDate.isNotEmpty) 'start_date': startDate,
         if (endDate != null && endDate.isNotEmpty) 'end_date': endDate,
       },

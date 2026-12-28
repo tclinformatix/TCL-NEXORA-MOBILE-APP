@@ -82,7 +82,7 @@ Map<String, dynamic> _detailsJson({
   'can_mark_as_paid': canMarkAsPaid,
   'disbursed_total': _paid(status),
   'outstanding_to_disburse': _left(status),
-  if (conversion != null) 'conversion': conversion,
+  'conversion': ?conversion,
 };
 
 class _FakeRepository implements SalaryAdvanceManagementRepository {

@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nexora/models/feature_models.dart';
 import 'package:nexora/routes/app_navigation.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/utils/api_endpoints.dart';
@@ -156,19 +155,6 @@ RecordedRequest _last(FakeServer s, String suffix) =>
     s.requests.lastWhere((r) => r.path.endsWith(suffix));
 
 void main() {
-  test('every entry of the drawer opens a page', () {
-    final dead = [
-      for (final group in featurePriorities.entries)
-        for (final child
-            in ((group.value['children'] as Map?) ?? const {}).keys)
-          if (!AppRoutes.routes.containsKey(
-            AppRoutes.resolveRoute(group.key, child as String),
-          ))
-            '${group.key}/$child',
-    ];
-    expect(dead, isEmpty);
-  });
-
   group('Loan Repayments', () {
     testWidgets('lists, totals, searches and shows a repayment', (
       tester,

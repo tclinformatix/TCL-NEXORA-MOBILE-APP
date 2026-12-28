@@ -777,7 +777,8 @@ class PayrollRunRepository {
   /// One of the run's reports. [locationIds] narrows the three that take
   /// locations; [employeeIds] *or* [excludeEmployeeIds] (whichever is shorter)
   /// narrows the payroll report; [compareRunIds] is the comparison's other
-  /// side.
+  /// side; [singleTable] puts every employee of the payroll report in one table
+  /// (`group_by=none`) instead of one per location.
   String buildRunExportUrl({
     required PayrollRunExportType type,
     required TaxExportFormat format,
@@ -789,6 +790,7 @@ class PayrollRunRepository {
     List<String> excludeEmployeeIds = const [],
     bool includeZeroTax = false,
     List<int> compareRunIds = const [],
+    bool singleTable = false,
   }) {
     if (type == PayrollRunExportType.compare) {
       return _exportUrl(ApiEndpoints.payrollRunExportCompare, {
@@ -817,6 +819,10 @@ class PayrollRunRepository {
         'employee_ids': employeeIds.join(','),
       if (type == PayrollRunExportType.payroll && excludeEmployeeIds.isNotEmpty)
         'exclude_employee_ids': excludeEmployeeIds.join(','),
+      // One table for everyone instead of one per location; the server's
+      // default is per location, so only this choice is sent.
+      if (type == PayrollRunExportType.payroll && singleTable)
+        'group_by': 'none',
       if (type == PayrollRunExportType.tax) ...{
         'include_zero_tax': includeZeroTax,
         'export_format': format.param,

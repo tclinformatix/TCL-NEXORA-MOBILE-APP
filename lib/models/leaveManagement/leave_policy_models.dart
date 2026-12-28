@@ -145,7 +145,10 @@ class LeavePolicyDetailModel {
   final String companyName;
   final String leaveType;
   final int leaveDaysPerYear;
-  final int maxCarryForwardDays;
+
+  /// Share of the unused days (available less pending) that carries into next
+  /// year, 0-100. 0 carries nothing.
+  final int maxCarryForwardPercentage;
   final bool isPaid;
   final String termsAndConditions;
   final bool includeHolidays;
@@ -173,7 +176,7 @@ class LeavePolicyDetailModel {
     required this.companyName,
     required this.leaveType,
     required this.leaveDaysPerYear,
-    required this.maxCarryForwardDays,
+    required this.maxCarryForwardPercentage,
     required this.isPaid,
     required this.termsAndConditions,
     required this.includeHolidays,
@@ -206,7 +209,7 @@ class LeavePolicyDetailModel {
       companyName: json['company_name']?.toString() ?? '',
       leaveType: json['leave_type']?.toString() ?? '',
       leaveDaysPerYear: _asInt(json['leave_days_per_year']),
-      maxCarryForwardDays: _asInt(json['max_carry_forward_days']),
+      maxCarryForwardPercentage: _asInt(json['max_carry_forward_percentage']),
       isPaid: json['is_paid'] as bool? ?? false,
       termsAndConditions: json['terms_and_conditions']?.toString() ?? '',
       includeHolidays: json['include_holidays'] as bool? ?? false,

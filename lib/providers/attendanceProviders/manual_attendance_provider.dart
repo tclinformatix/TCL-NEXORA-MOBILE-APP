@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart' show CancelToken;
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -19,8 +18,9 @@ import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class ManualAttendanceProvider extends ChangeNotifier
+class ManualAttendanceProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final ManualAttendanceRepository _repository;
 

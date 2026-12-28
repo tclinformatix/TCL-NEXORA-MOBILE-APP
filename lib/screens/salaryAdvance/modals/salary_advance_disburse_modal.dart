@@ -1,10 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/cards/info_cards.dart';
-import 'package:provider/provider.dart';
 
-import '../../../models/salaryAdvance/salary_advance_management_models.dart';
 import '../../../providers/salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart';
-import '../../../providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
 import '../../../utils/input_formatting.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
@@ -12,28 +9,46 @@ import '../../../widgets/general/show_toast_message.dart';
 import '../utils/salary_advance_payment_section.dart';
 import '../utils/salary_advance_utils.dart';
 
+/// One advance of a bulk disbursement.
+typedef SalaryAdvanceDisburseRow = ({
+  int id,
+  String employeeName,
+  String employeeId,
+
+  /// The period it is recovered from; blank when unknown.
+  String periodName,
+  String outstanding,
+});
+
 /// Bulk-disburses the salary advances a list screen selected in selection
-/// mode — `POST /salary-advances/disburse-batch/`. See
-/// `SalaryAdvanceManagementProvider.disburseSelected` for the request side.
+/// mode (Salary Advance Management, and Emergency Advances whose next step is
+/// to disburse) — `POST /salary-advances/disburse-batch/`. [onSubmit] runs the
+/// request and answers whether it succeeded; the sheet closes only then.
 ///
 /// Each row is paid its own `disbursed_amount` (everything that is left unless
 /// lowered, to pay part now and the rest later). Everything else is
-/// batch-wide, except a CHEQUE batch's per-item payee (derived from
-/// `item.employeeName`, never user-entered) — `cheque_number` is left
-/// empty so the backend consumes the next available leaf, and every item
-/// carries the batch's user-chosen `cheque_date`. The batch posts one voucher.
+/// batch-wide, except a CHEQUE batch's per-item cheque: its payee (derived from
+/// `row.employeeName`, never user-entered), the page chosen for it (one each,
+/// the lowest to the first row) and the batch's user-chosen `cheque_date`. The
+/// batch posts one voucher.
 ///
 /// The payment form itself (method, ERP accounts, cheque book) is
 /// [SalaryAdvancePaymentSection], shared with the details screen's single
 /// disburse.
 class SalaryAdvanceBulkDisburseModal extends StatefulWidget {
   final int companyId;
-  final List<SalaryAdvanceListItemModel> items;
+  final List<SalaryAdvanceDisburseRow> items;
+  final SalaryAdvanceErpPickersMixin pickers;
+  final Future<bool> Function(Map<String, dynamic> payload) onSubmit;
+  final String title;
 
   const SalaryAdvanceBulkDisburseModal({
     super.key,
     required this.companyId,
     required this.items,
+    required this.pickers,
+    required this.onSubmit,
+    this.title = 'Disburse Selected',
   });
 
   @override
@@ -58,7 +73,7 @@ class _SalaryAdvanceBulkDisburseModalState
     super.initState();
     _amounts = {
       for (final item in widget.items)
-        item.id: TextEditingController(text: item.outstandingToDisburse)
+        item.id: TextEditingController(text: item.outstanding)
           ..addListener(_rebuild),
     };
   }
@@ -76,20 +91,20 @@ class _SalaryAdvanceBulkDisburseModalState
     super.dispose();
   }
 
-  double _leftOf(SalaryAdvanceListItemModel item) =>
-      double.tryParse(item.outstandingToDisburse) ?? 0;
+  double _leftOf(SalaryAdvanceDisburseRow item) =>
+      double.tryParse(item.outstanding) ?? 0;
 
-  String? _errorOf(SalaryAdvanceListItemModel item) =>
+  String? _errorOf(SalaryAdvanceDisburseRow item) =>
       disbursementAmountError(_amounts[item.id]!.text, _leftOf(item));
 
-  double _payNow(SalaryAdvanceListItemModel item) =>
+  double _payNow(SalaryAdvanceDisburseRow item) =>
       _errorOf(item) == null ? double.parse(_amounts[item.id]!.text.trim()) : 0;
 
   Map<String, dynamic> _buildPayload() {
     final isCheque = _payment.isCheque;
     return {
       'items': [
-        for (final item in widget.items)
+        for (final (index, item) in widget.items.indexed)
           {
             'id': item.id,
             // Per row: one figure for everyone would overpay the small
@@ -97,7 +112,7 @@ class _SalaryAdvanceBulkDisburseModalState
             'disbursed_amount': _amounts[item.id]!.text.trim(),
             if (isCheque)
               'cheque': {
-                'cheque_number': '',
+                ..._payment.chequePageFields(index),
                 'cheque_date': _payment.chequeDateController.text.trim(),
                 'payee_name': item.employeeName,
               },
@@ -125,16 +140,14 @@ class _SalaryAdvanceBulkDisburseModalState
         return;
       }
     }
-    final problem = _payment.validate();
+    final problem = _payment.validate(cheques: widget.items.length);
     if (problem != null) {
       CustomToast.showToast(problem, type: ToastType.warning);
       return;
     }
 
     setState(() => _submitting = true);
-    final success = await context
-        .read<SalaryAdvanceManagementProvider>()
-        .disburseSelected(_buildPayload());
+    final success = await widget.onSubmit(_buildPayload());
     if (!mounted) return;
     setState(() => _submitting = false);
     if (success) Navigator.pop(context);
@@ -154,7 +167,7 @@ class _SalaryAdvanceBulkDisburseModalState
           slivers: [
             ModalHeaderSliverAppBar(
               icon: Icons.payments_outlined,
-              title: 'Disburse Selected',
+              title: widget.title,
               onClose: () => Navigator.pop(context),
             ),
             _buildBody(context),
@@ -165,7 +178,6 @@ class _SalaryAdvanceBulkDisburseModalState
   }
 
   Widget _buildBody(BuildContext context) {
-    final provider = context.read<SalaryAdvanceManagementProvider>();
     final totalNow = widget.items.fold<double>(
       0,
       (sum, item) => sum + _payNow(item),
@@ -205,9 +217,13 @@ class _SalaryAdvanceBulkDisburseModalState
 
           SalaryAdvancePaymentSection(
             controller: _payment,
-            pickers: provider,
+            pickers: widget.pickers,
             companyId: widget.companyId,
-            chequeExtras: _ChequeRecipients(items: widget.items),
+            chequeCount: widget.items.length,
+            chequeExtras: SalaryAdvanceChequeRecipients(
+              controller: _payment,
+              names: [for (final item in widget.items) item.employeeName],
+            ),
           ),
           const SizedBox(height: 16),
 
@@ -216,7 +232,7 @@ class _SalaryAdvanceBulkDisburseModalState
             builder: (context, _) => _payment.isCheque
                 ? InfoCard(
                     info:
-                        "One cheque per employee, each on the next free leaf of the chosen book — ${widget.items.length} leaves in all. The payee is the employee's own name.",
+                        "One cheque per advance, each on its own page — ${widget.items.length} in all. The payee is the employee's own name.",
                     color: Colors.teal,
                     fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
                   )
@@ -251,7 +267,7 @@ class _SalaryAdvanceBulkDisburseModalState
 /// One selected advance in the bulk sheet: what is left, what to pay now and
 /// what will be left after.
 class _AmountRow extends StatelessWidget {
-  final SalaryAdvanceListItemModel item;
+  final SalaryAdvanceDisburseRow item;
   final TextEditingController controller;
   final String? error;
   final double payNow;
@@ -266,7 +282,7 @@ class _AmountRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final left = double.tryParse(item.outstandingToDisburse) ?? 0;
+    final left = double.tryParse(item.outstanding) ?? 0;
     final after = (left - payNow).clamp(0, double.infinity).toDouble();
     return Container(
       padding: const EdgeInsets.all(12),
@@ -288,15 +304,15 @@ class _AmountRow extends StatelessWidget {
             // One employee can have an advance in several periods, often for
             // the same amount: the period tells the rows apart.
             '${item.employeeId}'
-            '${item.recoveryPeriodName.isEmpty ? '' : '  •  ${item.recoveryPeriodName}'}'
-            '  •  Left to disburse: ${formatAmount(item.outstandingToDisburse)}',
+            '${item.periodName.isEmpty ? '' : '  •  ${item.periodName}'}'
+            '  •  Left to disburse: ${formatAmount(item.outstanding)}',
             style: textTheme.labelLarge,
           ),
           CustomTextFormField(
             isDense: true,
             controller: controller,
             label: 'Pay now',
-            hint: 'e.g. ${item.outstandingToDisburse}',
+            hint: 'e.g. ${item.outstanding}',
             errorText: error,
             textInputType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
@@ -306,52 +322,6 @@ class _AmountRow extends StatelessWidget {
           Text(
             'Left after: ${formatAmount(after.toString())}',
             style: textTheme.labelMedium,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A CHEQUE batch writes one cheque per employee, payee-named automatically —
-/// shown as a read-only chip list so there's nothing per-item to edit.
-class _ChequeRecipients extends StatelessWidget {
-  final List<SalaryAdvanceListItemModel> items;
-
-  const _ChequeRecipients({required this.items});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: ShapeDecoration(
-        color: Colors.blueGrey.withAlpha(30),
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 6,
-        children: [
-          Text(
-            'Each employee below will receive their own cheque (next available leaf), payee-named automatically:',
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final item in items)
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  backgroundColor: Colors.teal.withAlpha(80),
-                  shape: RoundedSuperellipseBorder(
-                    side: BorderSide.none,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  label: Text(item.employeeName),
-                ),
-            ],
           ),
         ],
       ),
@@ -439,8 +409,7 @@ class _SalaryAdvanceDisburseModalState
       if (_payment.isCheque)
         'cheque': {
           'cheque_book_id': _payment.chequeBookId,
-          // Left empty so the backend consumes the book's next free leaf.
-          'cheque_number': '',
+          ..._payment.chequePageFields(0),
           'cheque_date': _payment.chequeDateController.text.trim(),
           'payee_name': _payment.payeeNameController.text.trim().isEmpty
               ? widget.employeeName

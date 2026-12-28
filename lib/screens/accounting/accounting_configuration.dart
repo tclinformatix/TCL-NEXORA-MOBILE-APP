@@ -36,7 +36,7 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await context.read<AccountingConfigurationProvider>().fetchUtils(force: true);
-      _refresh();
+      await _refresh();
     });
     super.initState();
   }
@@ -101,7 +101,7 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
     log(auditViewPermission.toString(), name: "_checkActionPermissions.auditViewPermission");
   }
 
-  _refresh({int? tabIndex}) async {
+  Future<void> _refresh({int? tabIndex}) async {
     await _checkActionPermissions(forceRefresh: true);
     if (!mounted) return;
     final provider = context.read<AccountingConfigurationProvider>();

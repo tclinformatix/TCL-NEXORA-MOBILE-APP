@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../models/offboarding/offboarding_common_models.dart';
@@ -11,6 +10,7 @@ import '../../widgets/general/show_toast_message.dart';
 import 'offboarding_history_mixin.dart';
 import 'offboarding_messages.dart';
 import 'offboarding_permissions_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State of a notice-policy details page — Resignation Policy and Termination
 /// Policy are the same feature under two names. Its own permission check, the
@@ -18,7 +18,7 @@ import 'offboarding_permissions_mixin.dart';
 ///
 /// A subclass names the repository, the permission feature and what it calls a
 /// policy in messages ([policyName]).
-abstract class OffboardingPolicyDetailsProviderBase extends ChangeNotifier
+abstract class OffboardingPolicyDetailsProviderBase extends SafeChangeNotifier
     with OffboardingPermissionsMixin, OffboardingHistoryMixin {
   final OffboardingPolicyRepositoryBase _repository;
   @override

@@ -57,7 +57,7 @@ class SearchableDropdown extends FormField<String> {
     this.selectedValue,
     this.searchController,
     this.searchHint,
-    bool enabled = true,
+    super.enabled,
     this.disabledHint,
     this.isLoading = false,
     this.isDense = false,
@@ -75,7 +75,6 @@ class SearchableDropdown extends FormField<String> {
     this.onOpen,
   }) : super(
          initialValue: selectedValue ?? defaultValue,
-         enabled: enabled,
          // An explicit `errorText` overrides/disables the validator entirely
          // (kept from the previous implementation's behavior).
          validator: errorText != null ? null : validator,

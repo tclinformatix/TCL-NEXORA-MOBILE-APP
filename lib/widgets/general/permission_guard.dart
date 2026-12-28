@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:nexora/models/feature_models.dart';
+import 'package:nexora/routes/feature_registry.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/permission_models.dart';
@@ -142,7 +142,7 @@ class _PermissionGuardState extends State<PermissionGuard> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(featurePriorities.containsKey(widget.feature) ? featurePriorities[widget.feature]['label'] as String : widget.feature),
+        title: Text(FeatureRegistry.listedGroup(widget.feature)?.label ?? widget.feature),
       ),
       body: Center(
         child: _loading

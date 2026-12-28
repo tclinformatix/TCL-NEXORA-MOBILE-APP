@@ -14,6 +14,7 @@ import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State shared by the two early-payout list screens (My Early Payouts and
 /// Employee Early Payouts): permissions, the Company / Payroll Run / Status
@@ -26,7 +27,7 @@ import '../common/paged_list.dart';
 /// the payroll run through [clearRunScopedFilters] / [loadRunScopedFilterOptions]
 /// and [employeeFilterId]. Update / submit / delete / PDF belong to the details
 /// provider ([EarlyPayoutDetailsProviderBase]).
-abstract class EarlyPayoutsProviderBase extends ChangeNotifier
+abstract class EarlyPayoutsProviderBase extends SafeChangeNotifier
     implements NavigationRestorable {
   @protected
   final EarlyPayoutRepositoryBase repository;

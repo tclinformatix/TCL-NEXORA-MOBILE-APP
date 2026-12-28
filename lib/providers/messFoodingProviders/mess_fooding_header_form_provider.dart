@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/messFooding/mess_fooding_header_models.dart';
 import '../../models/messFooding/mess_fooding_common_models.dart';
@@ -8,12 +7,13 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import 'mess_fooding_messages.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The option lists of the header form: the company's mess foodings and pay
 /// periods, paged and server-searched, loaded in one utils call. Owned by the
 /// form modal (created with it, disposed with it), so the same form works from
 /// the list and from the details page.
-class MessFoodingHeaderFormProvider extends ChangeNotifier {
+class MessFoodingHeaderFormProvider extends SafeChangeNotifier {
   final MessFoodingHeaderRepository _repository;
   final int companyId;
 

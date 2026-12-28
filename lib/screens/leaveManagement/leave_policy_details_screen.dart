@@ -107,7 +107,7 @@ class _LeavePolicyDetailsScreenState extends State<LeavePolicyDetailsScreen> {
       isScrollControlled: true,
       requestFocus: false,
       builder: (_) => Consumer<LeavePolicyDetailsProvider>(
-        builder: (context, provider, __) => AuditHistoryByIdModal(
+        builder: (context, provider, _) => AuditHistoryByIdModal(
           fetchAuditHistory: () =>
               provider.fetchHistoryById(widget.leavePolicyId, force: true),
           title: 'Leave Policy History',
@@ -257,8 +257,8 @@ class _LeavePolicyDetailsScreenState extends State<LeavePolicyDetailsScreen> {
         ),
         InfoRow(
           icon: Icons.forward_rounded,
-          label: 'Max Carry Forward',
-          value: details.maxCarryForwardDays.toString(),
+          label: 'Carry Forward',
+          value: '${details.maxCarryForwardPercentage}% of unused days',
         ),
         InfoRow(
           icon: Icons.payments_outlined,

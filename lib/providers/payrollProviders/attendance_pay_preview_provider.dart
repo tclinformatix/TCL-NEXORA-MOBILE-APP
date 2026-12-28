@@ -1,10 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/payroll/attendance_pay_rule_models.dart';
 import '../../repositories/payrollRepositories/attendance_pay_rule_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The "Preview Deductions" dry run: one employee, one pay period, the
 /// deductions the rules in force for that period would produce. Nothing is
@@ -12,7 +12,7 @@ import '../leaveManagementProviders/paged_option_list.dart';
 ///
 /// Owned by the sheet that shows it (created from the app-wide repository, not
 /// registered in `main.dart`), so each opening starts clean.
-class AttendancePayPreviewProvider extends ChangeNotifier {
+class AttendancePayPreviewProvider extends SafeChangeNotifier {
   final AttendancePayRuleRepository _repository;
   final int companyId;
 

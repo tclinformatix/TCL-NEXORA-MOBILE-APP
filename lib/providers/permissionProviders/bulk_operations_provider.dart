@@ -12,6 +12,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// How an undo ended.
 class UndoOutcome {
@@ -25,7 +26,7 @@ class UndoOutcome {
 
 /// The restore points of bulk changes to roles or to employees, newest first.
 /// The endpoint has no search or filters.
-abstract class BulkOperationsProvider extends ChangeNotifier {
+abstract class BulkOperationsProvider extends SafeChangeNotifier {
   final PermissionRepository _repository;
 
   /// The access feature whose grant-all / revoke-all an undo here needs.

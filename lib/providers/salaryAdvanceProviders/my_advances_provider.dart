@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/salaryAdvance/my_advance_models.dart';
 import '../../models/salaryAdvance/salary_advance_details_models.dart';
@@ -7,12 +6,13 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'my_advance_actions_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for the My Advances screen: the employee's whole portfolio (one call —
 /// lifetime totals, next deduction and their advances split into active /
 /// awaiting approval / history) and creating, submitting and deleting requests
 /// from it. Editing is the form modal's and the details provider's business.
-class MyAdvancesProvider extends ChangeNotifier with MyAdvanceActionsMixin {
+class MyAdvancesProvider extends SafeChangeNotifier with MyAdvanceActionsMixin {
   final MyAdvanceRepository _repository;
 
   MyAdvancesProvider({required MyAdvanceRepository repository})

@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/salaryAdvance/emergency_advance_payout_models.dart';
 import '../../models/salaryAdvance/salary_advance_management_models.dart';
@@ -7,6 +6,7 @@ import '../../repositories/salaryAdvanceRepositories/my_advance_repository.dart'
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The recovery-start-period options of the advance request form, and how much
 /// the chosen period lets the employee request. Owned by the
@@ -18,7 +18,7 @@ import '../leaveManagementProviders/paged_option_list.dart';
 /// a period whose payroll is already approved still comes back, carrying
 /// `approved_payroll_run_id`, so the form can say an advance can't be raised
 /// against it instead of letting the API refuse.
-class MyAdvanceFormProvider extends ChangeNotifier {
+class MyAdvanceFormProvider extends SafeChangeNotifier {
   final MyAdvanceRepository _repository;
   final int companyId;
 

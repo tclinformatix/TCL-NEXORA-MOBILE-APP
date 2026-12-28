@@ -12,6 +12,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State shared by the two salary appraisal details pages (Employee Salary
 /// Appraisal Management and Automated Salary Appraisals): its own permission
@@ -20,7 +21,7 @@ import '../permissions_provider.dart';
 /// need (read them with [hasPermission]) and adds those changes.
 ///
 /// Every action is gated on its permission *and* the response's `can_*` flag.
-abstract class SalaryAppraisalDetailsProviderBase extends ChangeNotifier {
+abstract class SalaryAppraisalDetailsProviderBase extends SafeChangeNotifier {
   final SalaryAppraisalRecordRepositoryBase _repository;
   final String _permissionFeature;
   final List<String> _permissionActions;
@@ -225,7 +226,7 @@ abstract class SalaryAppraisalDetailsProviderBase extends ChangeNotifier {
 }
 
 /// The details page of Employee Promotion and Appraisals (HR): the shared
-/// actions plus editing the appraisal until it is applied.
+/// actions plus editing a draft and submitting it for approval.
 class HrSalaryAppraisalDetailsProvider
     extends SalaryAppraisalDetailsProviderBase {
   final HrSalaryAppraisalRepository _hrRepository;
@@ -236,10 +237,23 @@ class HrSalaryAppraisalDetailsProvider
        super(
          repository: repository,
          permissionFeature: PermissionFeature.hrSalaryAppraisal,
-         extraPermissionActions: const [PermissionAction.update],
+         extraPermissionActions: const [
+           PermissionAction.update,
+           PermissionAction.submit,
+         ],
        );
 
   bool get hasUpdatePermission => hasPermission(PermissionAction.update);
+  bool get hasSubmitPermission => hasPermission(PermissionAction.submit);
+
+  Future<bool> submitRecord(int id) {
+    return runMutation(
+      id,
+      () => _hrRepository.submitRecord(id),
+      successMessage: 'Promotion/Appraisal submitted for approval',
+      failureMessage: 'Failed to submit Promotion/Appraisal',
+    );
+  }
 
   Future<bool> updateRecord(int id, Map<String, dynamic> data) {
     return runMutation(

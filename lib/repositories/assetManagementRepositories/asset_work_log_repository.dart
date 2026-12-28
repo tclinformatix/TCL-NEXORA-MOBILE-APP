@@ -1,151 +1,84 @@
-import 'package:dio/dio.dart' show CancelToken;
-import 'package:nexora/models/assetManagement/asset_work_log_models.dart';
-import 'package:nexora/models/audit_history_models.dart';
-import 'package:nexora/services/api_service.dart';
-import 'package:nexora/utils/api_endpoints.dart';
-import 'package:nexora/utils/api_exception.dart';
-import 'package:nexora/utils/pagination_utils.dart';
+import '../../models/assetManagement/asset_work_log_models.dart';
+import '../../models/assetManagement/asset_fuel_log_models.dart';
+import '../../models/common/erp_json.dart';
+import '../../models/assetManagement/asset_meter_reading_models.dart';
+import '../../utils/api_endpoints.dart';
+import '../common/erp_api_repository.dart';
 
-class AssetWorkLogRepository {
-  final ApiService _apiService;
-  final BackendSource backend;
+export '../common/erp_api_repository.dart';
 
-  AssetWorkLogRepository({
-    required ApiService apiService,
-    this.backend = BackendSource.erp,
-  }) : _apiService = apiService;
+/// The day of an ISO date or date time.
+String _day(dynamic value) => erpText(value).split('T').first;
 
-  Future<AssetWorkLogUtils> fetchUtils({String? companyId, int? assetId}) async {
-    final params = <String, dynamic>{};
-    if (companyId != null) params['company_id'] = companyId;
-    if (assetId != null) params['asset_id'] = assetId;
+class AssetWorkLogRepository extends ErpApiRepository {
+  AssetWorkLogRepository({required super.apiService, super.backend});
 
-    final response = await _apiService.get(
-      ApiEndpoints.assetWorkLogUtils,
-      queryParams: params.isEmpty ? null : params,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetWorkLogUtils.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<AssetWorkLogListResponse> fetchList({
-    String? companyId,
-    int? assetId,
-    String? projectId,
-    String? operatorId,
-    String? dateFrom,
-    String? dateTo,
+  /// [filters] are the API's own query parameters, such as `asset_id`.
+  Future<ErpPage<WorkLogRow>> fetchWorkLogs({
+    required String companyId,
+    Map<String, String> filters = const {},
     String? search,
     int? page,
-    int pageSize = PaginationUtils.defaultPageSize,
+    int? pageSize,
     CancelToken? cancelToken,
-  }) async {
-    final params = <String, dynamic>{
-      'page_size': pageSize,
-    };
-    if (companyId != null) params['company_id'] = companyId;
-    if (assetId != null) params['asset_id'] = assetId;
-    if (projectId != null) params['project_id'] = projectId;
-    if (operatorId != null) params['operator_id'] = operatorId;
-    if (dateFrom != null) params['date_from'] = dateFrom;
-    if (dateTo != null) params['date_to'] = dateTo;
-    if (search != null) params['search'] = search;
-    if (page != null) params['page'] = page;
+  }) async => ErpPage.fromJson(
+    await getJson(ApiEndpoints.assetWorkLogFetch, {
+      'company_id': companyId,
+      ...filters,
+      'search': ?search,
+      'page': ?page,
+      'page_size': ?pageSize,
+    }, cancelToken),
+    WorkLogRow.fromJson,
+  );
 
-    final response = await _apiService.get(
-      ApiEndpoints.assetWorkLogFetch,
-      queryParams: params.isEmpty ? null : params,
-      requiresAuth: true,
-      backend: backend,
-      cancelToken: cancelToken,
+  Future<WorkLogRecord> fetchWorkLog(String id) async => WorkLogRecord.fromJson(
+    await getJson(ApiEndpoints.assetWorkLogFetchById(id)),
+  );
+
+  /// Returns the new work log's id.
+  Future<String> createWorkLog(Map<String, dynamic> data) async =>
+      (await postJson(
+        ApiEndpoints.assetWorkLogCreate,
+        data,
+      ))['id']?.toString() ??
+      '';
+
+  Future<void> updateWorkLog(String id, Map<String, dynamic> data) =>
+      patchJson(ApiEndpoints.assetWorkLogUpdate(id), data);
+
+  Future<void> deleteWorkLog(String id) =>
+      deleteAt(ApiEndpoints.assetWorkLogDelete(id));
+
+  /// The meter readings and fuel logs [assetId] already has, which a work log
+  /// is booked against. The server sends them whole, not in pages.
+  Future<({List<WorkLogReading> meters, List<WorkLogReading> fuels})>
+  fetchReadings({required String companyId, required String assetId}) async {
+    final json = await getJson(ApiEndpoints.assetWorkLogUtils, {
+      'company_id': companyId,
+      'asset_id': assetId,
+      'asset_meter_reading': 'true',
+      'asset_fuel_log': 'true',
+    });
+    return (
+      meters: [
+        for (final row in erpRowsOf(json['asset_meter_reading']))
+          WorkLogReading(
+            id: erpText(row['id']),
+            label:
+                '${assetMeterTypeNames[erpText(row['meter_type'])] ?? erpText(row['meter_type'])} · ${erpText(row['reading_value'])}'
+                ' · ${_day(row['reading_at'])}',
+          ),
+      ],
+      fuels: [
+        for (final row in erpRowsOf(json['asset_fuel_log']))
+          WorkLogReading(
+            id: erpText(row['id']),
+            label:
+                '${assetFuelTypeNames[erpText(row['fuel_type'])] ?? erpText(row['fuel_type'])} · ${erpText(row['quantity'])} '
+                '${assetFuelUnitNames[erpText(row['unit'])] ?? erpText(row['unit'])} · ${_day(row['fuel_date'])}',
+          ),
+      ],
     );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetWorkLogListResponse.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
   }
-
-  Future<AssetWorkLogDetail> fetchById(String pk) async {
-    final response = await _apiService.get(
-      ApiEndpoints.assetWorkLogFetchById(pk),
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetWorkLogDetail.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<AssetWorkLogDetail> create(Map<String, dynamic> data) async {
-    final response = await _apiService.post(
-      ApiEndpoints.assetWorkLogCreate,
-      data: data,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetWorkLogDetail.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<AssetWorkLogDetail> update(String pk, Map<String, dynamic> data) async {
-    final response = await _apiService.patch(
-      ApiEndpoints.assetWorkLogUpdate(pk),
-      data: data,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetWorkLogDetail.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<String> delete(String pk) async {
-    final response = await _apiService.delete(
-      ApiEndpoints.assetWorkLogDelete(pk),
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return _apiService.extractMessage(decoded) ?? 'Deleted successfully';
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<AuditHistoryByIdResponse<AssetWorkLogHistoryData>> fetchHistoryById(String pk) async {
-    final response = await _apiService.get(
-      ApiEndpoints.assetWorkLogHistoryById(pk),
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AuditHistoryByIdResponse.fromJson(
-        json: decoded,
-        moduleDataParser: AssetWorkLogHistoryData.fromJson,
-      );
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
 }

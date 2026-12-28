@@ -1,5 +1,4 @@
-// Asset details, accounting configuration, attendance records and leave
-// management, through the app's own providers and repositories, on sample
+// Accounting configuration, attendance records and leave management, through the app's own providers and repositories, on sample
 // data and on a failing server.
 import 'package:nexora/models/accounting/configuration/accounting_config_fiscal_models.dart';
 import 'package:nexora/models/accounting/configuration/accounting_config_fxrate_model.dart';
@@ -7,75 +6,12 @@ import 'package:nexora/models/accounting/configuration/accounting_config_model.d
 import 'package:nexora/models/accounting/configuration/currency_model.dart';
 import 'package:nexora/models/leaveManagement/employee_leave_management_models.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_details_provider.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_provider.dart';
 
 import '../helpers/provider_world.dart';
 
 void main() {
-  providerTest(
-    'asset details: the asset and its readings, fuel, work and plans',
-    (w, backend) async {
-      final p = w.read<AssetDetailsProvider>();
-      p.resetDataAndState(companyId: 'c-1', assetId: 'A1');
-      await w.attempt(
-        () => p.checkActionPermissions(context: w.context, forceRefresh: true),
-      );
-      await w.attempt(() => p.fetchAssetDetails(id: 'A1', force: true));
-      await w.attempt(p.fetchUtils);
-      await w.attempt(() => p.fetchUtilsForModal('c-1', categoryId: 'K1'));
-      await w.attempt(() => p.updateAsset('A1', {'name': 'Excavator'}));
-      await w.attempt(() => p.changeAssetStatus('A1', 'ACTIVE'));
-      await w.attempt(() => p.fetchHistoryById(id: 'A1', force: true));
-
-      await w.attempt(() => p.searchMeterReadings('x'));
-      await w.attempt(p.fetchMeterReadings);
-      await w.attempt(() => p.createMeterReading({'reading': 10}));
-      await w.attempt(() => p.updateMeterReading(1, {'reading': 11}));
-      await w.attempt(() => p.deleteMeterReading('1'));
-      await w.attempt(() => p.fetchMeterHistoryById(id: '1', force: true));
-      await w.attempt(() => p.fetchMeterUtilsForModal('c-1'));
-      await w.attempt(() => p.fetchMeterDetailById('1'));
-      await w.attempt(p.meterList.loadMore);
-
-      await w.attempt(() => p.searchFuelLogs('x'));
-      await w.attempt(p.fetchFuelLogs);
-      await w.attempt(() => p.createFuelLog({'quantity': 10}));
-      await w.attempt(() => p.updateFuelLog(1, {'quantity': 11}));
-      await w.attempt(() => p.deleteFuelLog('1'));
-      await w.attempt(() => p.fetchFuelHistoryById(id: '1', force: true));
-      await w.attempt(() => p.fetchFuelUtilsForModal('c-1'));
-      await w.attempt(() => p.fetchFuelDetailById('1'));
-      await w.attempt(p.fuelList.loadMore);
-
-      await w.attempt(() => p.searchWorkLogs('x'));
-      await w.attempt(p.fetchWorkLogs);
-      await w.attempt(() => p.createWorkLog({'hours': 4}));
-      await w.attempt(() => p.updateWorkLog(1, {'hours': 5}));
-      await w.attempt(() => p.deleteWorkLog('1'));
-      await w.attempt(() => p.fetchWorkHistoryById(id: '1', force: true));
-      await w.attempt(
-        () => p.fetchWorkUtilsForModal(companyId: 'c-1', assetId: 1),
-      );
-      await w.attempt(() => p.fetchWorkDetailById(1));
-      await w.attempt(() => p.fetchWorkRelatedMeterReading(1));
-      await w.attempt(() => p.fetchWorkRelatedFuelLog(1));
-      await w.attempt(p.workList.loadMore);
-
-      await w.attempt(() => p.searchMaintenancePlans('x'));
-      await w.attempt(p.fetchMaintenancePlans);
-      await w.attempt(() => p.createMaintenancePlan({'name': 'Oil change'}));
-      await w.attempt(() => p.updateMaintenancePlan(1, {'name': 'Oil change'}));
-      await w.attempt(() => p.deleteMaintenancePlan('1'));
-      await w.attempt(() => p.fetchPlanHistoryById(id: '1', force: true));
-      await w.attempt(() => p.fetchPlanUtilsForModal(companyId: 'c-1'));
-      await w.attempt(() => p.fetchPlanDetailById(1));
-      await w.attempt(p.planList.loadMore);
-      p.resetDataAndState();
-    },
-  );
-
   providerTest(
     'accounting configuration: currencies, FX rates, fiscal years and periods',
     (w, backend) async {

@@ -100,6 +100,12 @@ void main() {
       expect(approver.route, AppRoutes.salaryIncrementManagementDetails);
     });
 
+    test('an appraisal waiting for approval opens its details page', () {
+      final link = page('salary-appraisal/hr-salary-appraisal/9?company=1');
+      expect(link.route, AppRoutes.hrSalaryAppraisalDetails);
+      expect(link.arguments, 9);
+    });
+
     test('an ERP record is keyed by its UUID', () {
       expect(
         page('requisition-management/requisition-details/ab-1').arguments,
@@ -146,7 +152,7 @@ void main() {
 
     test('a page the app does not have is not guessed at', () {
       expect(
-        AppLinks.resolve('procurement-management/purchase-order/5'),
+        AppLinks.resolve('sales-management/sales-order/5'),
         isNull,
       );
       expect(AppLinks.resolve('payroll/payroll-approval?id=3'), isNull);

@@ -11,11 +11,12 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// One company relationship's details page: record, the corporate network around
 /// both companies, update, delete and history. Separate from the list provider
 /// so opening a page never changes what the list is filtered to.
-class CompanyRelationshipDetailsProvider extends ChangeNotifier {
+class CompanyRelationshipDetailsProvider extends SafeChangeNotifier {
   final CompanyRelationshipRepository _repository;
 
   CompanyRelationshipDetailsProvider({

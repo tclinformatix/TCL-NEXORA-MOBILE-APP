@@ -68,9 +68,7 @@ void main() {
   });
 
   group('an expired access token, when the refresh', () {
-    setUp(
-      () => server.on('GET', '/things/', (_) => const FakeResponse(401)),
-    );
+    setUp(() => server.on('GET', '/things/', (_) => const FakeResponse(401)));
 
     Future<void> expectSession({required bool kept}) async {
       final res = await api.get('/things/');

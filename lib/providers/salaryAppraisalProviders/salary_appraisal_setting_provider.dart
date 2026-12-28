@@ -15,6 +15,7 @@ import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The Company Salary Appraisal Settings list screen's state.
 ///
@@ -22,7 +23,7 @@ import '../common/paged_list.dart';
 /// company only (the backend has no search). Edit, delete and the exempted
 /// employees live on the details page; the list offers create and the audit
 /// trails.
-class SalaryAppraisalSettingProvider extends ChangeNotifier
+class SalaryAppraisalSettingProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final SalaryAppraisalSettingRepository _repository;
 

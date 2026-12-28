@@ -1,0 +1,254 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../models/assetManagement/asset_assignment_models.dart';
+import '../../models/permission_models.dart';
+import '../../providers/assetManagementProviders/asset_assignment_list_provider.dart';
+import '../../repositories/assetManagementRepositories/asset_assignment_repository.dart';
+import '../../routes/app_routes.dart';
+import '../../theme/app_theme.dart';
+import '../../utils/api_endpoints.dart';
+import '../../utils/permission_registry.dart';
+import '../../widgets/filters/debounced_search_controller.dart';
+import '../../widgets/general/expandable_fab.dart';
+import 'modals/asset_assignment_modals.dart';
+import '../../widgets/erp/erp_paged_list_view.dart';
+import '../../widgets/erp/erp_widgets.dart';
+import 'utils/asset_status_colors.dart';
+import '../../widgets/erp/erp_date_field.dart';
+
+/// Opens an assignment's own page.
+Future<Object?> openAssetAssignment(String id) async => AppRoutes
+    .navigatorKey
+    .currentState
+    ?.pushNamed(AppRoutes.assetAssignmentDetails, arguments: id);
+
+/// Who has which asset.
+class AssetAssignmentScreen extends StatelessWidget {
+  const AssetAssignmentScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => ChangeNotifierProvider(
+    create: (context) =>
+        AssetAssignmentListProvider(context.read<AssetAssignmentRepository>()),
+    child: const _ListPage(),
+  );
+}
+
+class _ListPage extends StatefulWidget {
+  const _ListPage();
+
+  @override
+  State<_ListPage> createState() => _ListPageState();
+}
+
+class _ListPageState extends State<_ListPage> {
+  late final AssetAssignmentListProvider _provider = context
+      .read<AssetAssignmentListProvider>();
+
+  late final _operatorSearch = DebouncedSearchController(
+    (q) => _provider.options.employees.search(q),
+  );
+  late final _locationSearch = DebouncedSearchController(
+    (q) => _provider.options.locations.search(q),
+  );
+  late final _projectSearch = DebouncedSearchController(
+    (q) => _provider.options.projects.search(q),
+  );
+
+  @override
+  void dispose() {
+    _operatorSearch.dispose();
+    _locationSearch.dispose();
+    _projectSearch.dispose();
+    super.dispose();
+  }
+
+  // ── Actions ───────────────────────────────────────────────────────────────
+
+  Future<void> _open(String id) async {
+    await openAssetAssignment(id);
+    // It may have been changed or removed there.
+    if (mounted) await _provider.fetch(silent: true);
+  }
+
+  Future<void> _create() async {
+    final id = await showAssetAssignmentCreate(
+      context,
+      companyId: _provider.companyId!,
+    );
+    if (id == null || !mounted) return;
+    await _provider.fetch();
+  }
+
+  Future<void> _remove(AssetAssignmentRow row) async {
+    final confirmed = await confirmErpAction(
+      context,
+      title: 'Remove Assignment',
+      subtitle:
+          'Take ${row.assetName} back from '
+          '${row.operatorName ?? 'its operator'}?',
+      confirmLabel: 'Remove',
+      icon: Icons.link_off_rounded,
+      color: AppTheme.dangerColor,
+      irreversible: true,
+    );
+    if (confirmed && mounted) await _provider.remove(row.id);
+  }
+
+  void _history(AssetAssignmentRow row) => showErpHistory(
+    context,
+    repository: _provider.repository,
+    endpoint: ApiEndpoints.assetAssignmentHistoryById(row.id),
+    title: 'Assignment History',
+    name: row.assetName,
+  );
+
+  // ── Build ─────────────────────────────────────────────────────────────────
+
+  @override
+  Widget build(BuildContext context) =>
+      ErpPagedListView<AssetAssignmentRow, AssetAssignmentListProvider>(
+        route: AppRoutes.assetAssignments,
+        title: 'Asset Assignments',
+        searchHint: 'Search by asset or person...',
+        emptyIcon: Icons.assignment_ind_outlined,
+        emptyText: 'No assets have been assigned yet.',
+        filteredEmptyText: 'No assignments match these filters.',
+        canView: (p) => p.canView,
+        viewPermission: PermissionCheckRequest(
+          PermissionFeature.assetAssignment,
+          PermissionAction.view,
+        ),
+        pickers: {
+          'operator': _operatorSearch,
+          'location': _locationSearch,
+          'project': _projectSearch,
+        },
+        filters: _filters,
+        actions: (p) => [
+          if (p.canViewAllHistory)
+            ActionButton(
+              icon: Icons.history_rounded,
+              color: AppTheme.secondaryColor,
+              tooltip: 'View All History',
+              onPressed: () => showAllErpHistory(
+                context,
+                endpoint: ApiEndpoints.assetAssignmentHistory,
+                model: 'AssetAssignment',
+              ),
+            ),
+          if (p.canCreate)
+            ActionButton(
+              icon: Icons.add_rounded,
+              color: AppTheme.primaryColor,
+              tooltip: 'New Assignment',
+              onPressed: _create,
+            ),
+        ],
+        card: _card,
+      );
+
+  List<Widget> _filters(AssetAssignmentListProvider provider, double width) {
+    final options = provider.options;
+    return [
+      ErpChoiceField(
+        label: 'Status',
+        hint: 'All Statuses',
+        icon: Icons.flag_outlined,
+        isDense: true,
+        width: width,
+        choices: provider.choices.statuses,
+        value: provider.filter(AssetAssignmentListProvider.statusFilter),
+        onChanged: (v) =>
+            provider.setFilter(AssetAssignmentListProvider.statusFilter, v),
+      ),
+      ErpPickerField(
+        picker: options.employees,
+        search: _operatorSearch,
+        label: 'Operator',
+        hint: 'All Operators',
+        icon: Icons.person_outline_rounded,
+        isDense: true,
+        width: width,
+        selectedId: provider.filter(AssetAssignmentListProvider.operatorFilter),
+        onChanged: (id) =>
+            provider.setFilter(AssetAssignmentListProvider.operatorFilter, id),
+      ),
+      ErpPickerField(
+        picker: options.locations,
+        search: _locationSearch,
+        label: 'Location',
+        hint: 'All Locations',
+        icon: Icons.place_outlined,
+        isDense: true,
+        width: width,
+        selectedId: provider.filter(AssetAssignmentListProvider.locationFilter),
+        onChanged: (id) =>
+            provider.setFilter(AssetAssignmentListProvider.locationFilter, id),
+      ),
+      ErpPickerField(
+        picker: options.projects,
+        search: _projectSearch,
+        label: 'Project',
+        hint: 'All Projects',
+        icon: Icons.work_outline_rounded,
+        isDense: true,
+        width: width,
+        selectedId: provider.filter(AssetAssignmentListProvider.projectFilter),
+        onChanged: (id) =>
+            provider.setFilter(AssetAssignmentListProvider.projectFilter, id),
+      ),
+      ErpDateField(
+        label: 'Assigned From',
+        isDense: true,
+        value: provider.filter(AssetAssignmentListProvider.fromFilter),
+        onChanged: (v) =>
+            provider.setFilter(AssetAssignmentListProvider.fromFilter, v),
+      ),
+      ErpDateField(
+        label: 'Assigned Until',
+        isDense: true,
+        value: provider.filter(AssetAssignmentListProvider.toFilter),
+        onChanged: (v) =>
+            provider.setFilter(AssetAssignmentListProvider.toFilter, v),
+      ),
+    ];
+  }
+
+  Widget _card(AssetAssignmentListProvider provider, AssetAssignmentRow row) {
+    final operator = row.operatorName;
+    final from = row.assignedFrom;
+    final until = row.assignedTo;
+    return ErpCard(
+      tag: row.assetCode,
+      title: row.assetName,
+      onTap: () => _open(row.id),
+      status: row.status.isEmpty
+          ? null
+          : (label: row.status, color: assetAllocationColor(row.status)),
+      details: [
+        if (operator != null)
+          CardDetail('Operator', '$operator (${row.operatorId ?? '—'})'),
+        if (row.requesterName != null)
+          CardDetail('For Request By', row.requesterName!),
+        if (from != null) CardDetail('Assigned From', erpDate(from)),
+        if (until != null) CardDetail('Assigned To', erpDate(until)),
+      ],
+      actions: [
+        if (provider.canViewHistory)
+          (
+            icon: Icons.history_rounded,
+            label: 'View History',
+            onTap: () => _history(row),
+          ),
+        if (provider.canRemove && row.canRemove)
+          (
+            icon: Icons.link_off_rounded,
+            label: 'Remove',
+            onTap: () => _remove(row),
+          ),
+      ],
+    );
+  }
+}

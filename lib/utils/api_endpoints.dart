@@ -1053,6 +1053,8 @@ class ApiEndpoints {
       '$messFoodingHeaderBaseUrl/bulk-finalize/';
   static const String messFoodingHeaderExportPdf =
       '$messFoodingHeaderBaseUrl/export-pdf/';
+  static const String messFoodingHeaderExportSummaryPdf =
+      '$messFoodingHeaderBaseUrl/export-summary-pdf/';
   static const String messFoodingHeaderModelHistory =
       '$messFoodingHeaderBaseUrl/model-history/';
   static String messFoodingHeaderHistoryById(String pk) =>
@@ -1378,6 +1380,8 @@ class ApiEndpoints {
       '$hrSalaryAppraisalBaseUrl/$pk/update/';
   static String hrSalaryAppraisalDelete(String pk) =>
       '$hrSalaryAppraisalBaseUrl/$pk/delete/';
+  static String hrSalaryAppraisalSubmit(String pk) =>
+      '$hrSalaryAppraisalBaseUrl/$pk/submit/';
   static const String hrSalaryAppraisalModelHistory =
       '$hrSalaryAppraisalBaseUrl/model-history/';
   static String hrSalaryAppraisalHistoryById(String pk) =>
@@ -1433,6 +1437,8 @@ class ApiEndpoints {
       '$salaryAdvanceManagementBaseUrl/erp-cash-accounts/';
   static const String salaryAdvanceManagementErpChequeBooks =
       '$salaryAdvanceManagementBaseUrl/erp-cheque-books/';
+  static const String salaryAdvanceManagementErpChequeLeaves =
+      '$salaryAdvanceManagementBaseUrl/erp-cheque-leaves/';
   static const String salaryAdvanceManagementDisburseBatch =
       '$salaryAdvanceManagementBaseUrl/disburse-batch/';
   // The basic-salary / projected-net-pay caps for an employee against a pay
@@ -1576,6 +1582,14 @@ class ApiEndpoints {
       '$emergencyAdvancePayoutBaseUrl/$pk/resolve/payroll/';
   static String emergencyAdvancePayoutResolveAdvance(String pk) =>
       '$emergencyAdvancePayoutBaseUrl/$pk/resolve/advance/';
+  // Resolving several records from the list: their live state, then one of the
+  // two bulk steps (disbursing goes through the advances' own batch route).
+  static const String emergencyAdvancePayoutBulkResolution =
+      '$emergencyAdvancePayoutBaseUrl/bulk-resolution/';
+  static const String emergencyAdvancePayoutBulkResolvePayroll =
+      '$emergencyAdvancePayoutBaseUrl/bulk-resolve/payroll/';
+  static const String emergencyAdvancePayoutBulkResolveAdvance =
+      '$emergencyAdvancePayoutBaseUrl/bulk-resolve/advance/';
   // PATCH and PUT are routed to the same partial update.
   static String emergencyAdvancePayoutUpdate(String pk) =>
       '$emergencyAdvancePayoutBaseUrl/$pk/update/';
@@ -1648,6 +1662,8 @@ class ApiEndpoints {
       '$loanBaseUrl/erp-cash-accounts/';
   static const String loanManagementErpChequeBooks =
       '$loanBaseUrl/erp-cheque-books/';
+  static const String loanManagementErpChequeLeaves =
+      '$loanBaseUrl/erp-cheque-leaves/';
   static String loanManagementDetails(String pk) => '$loanBaseUrl/$pk/detail/';
   static String loanManagementInstallmentSchedule(String pk) =>
       '$loanBaseUrl/$pk/installment-schedule/';
@@ -1867,11 +1883,11 @@ class ApiEndpoints {
   static const String accountingFiscalYearFetchAll =
       accountingFiscalYearBaseUrl;
   static const String accountingFiscalYearCreate =
-      '${accountingFiscalYearBaseUrl}/create-fiscal-year/';
+      '$accountingFiscalYearBaseUrl/create-fiscal-year/';
   static String accountingFiscalYearUpdate(String pk) =>
-      '${accountingFiscalYearBaseUrl}/update-fiscal-year/$pk/';
+      '$accountingFiscalYearBaseUrl/update-fiscal-year/$pk/';
   static String accountingFiscalYearDelete(String pk) =>
-      '${accountingFiscalYearBaseUrl}/delete-fiscal-year/$pk/';
+      '$accountingFiscalYearBaseUrl/delete-fiscal-year/$pk/';
   static const String accountingFiscalYearHistory =
       '$accountingFiscalYearBaseUrl/get-fiscal-year-model-history/';
   static String accountingFiscalYearHistoryById(String pk) =>
@@ -1883,11 +1899,11 @@ class ApiEndpoints {
   static const String accountingFiscalPeriodFetchAll =
       accountingFiscalPeriodBaseUrl;
   static const String accountingFiscalPeriodCreate =
-      '${accountingFiscalPeriodBaseUrl}/create-fiscal-period/';
+      '$accountingFiscalPeriodBaseUrl/create-fiscal-period/';
   static String accountingFiscalPeriodUpdate(String pk) =>
-      '${accountingFiscalPeriodBaseUrl}/update-fiscal-period/$pk/';
+      '$accountingFiscalPeriodBaseUrl/update-fiscal-period/$pk/';
   static String accountingFiscalPeriodDelete(String pk) =>
-      '${accountingFiscalPeriodBaseUrl}/delete-fiscal-period/$pk/';
+      '$accountingFiscalPeriodBaseUrl/delete-fiscal-period/$pk/';
   static const String accountingFiscalPeriodHistory =
       '$accountingFiscalPeriodBaseUrl/get-fiscal-period-model-history/';
   static String accountingFiscalPeriodHistoryById(String pk) =>
@@ -2185,6 +2201,28 @@ class ApiEndpoints {
       '$assetManagementUtilsBaseUrl/sub-category/utils/';
   static String assetSubCategoryAssetFetch(String pk) =>
       '$assetSubCategoryBaseUrl/$pk/list-asset/';
+  static String assetSubCategoryRuleHistory(
+    String subCategoryPk,
+    String fieldPk,
+  ) =>
+      '$assetSubCategoryBaseUrl/$subCategoryPk/field-requirement/$fieldPk/get-asset-field-requirement-history/';
+
+  // Asset sub category approval levels (the signatory chain)
+  static const String assetApprovalLevelBaseUrl =
+      '$assetManagementBaseUrl/asset-sub-category-approval-level';
+  static const String assetApprovalLevels = '$assetApprovalLevelBaseUrl/list/';
+  static const String assetApprovalLevelCreate =
+      '$assetApprovalLevelBaseUrl/create/';
+  static String assetApprovalLevelUpdate(String pk) =>
+      '$assetApprovalLevelBaseUrl/$pk/update/';
+  static String assetApprovalLevelDelete(String pk) =>
+      '$assetApprovalLevelBaseUrl/$pk/delete/';
+  static String assetApprovalLevelHistory(String pk) =>
+      '$assetApprovalLevelBaseUrl/$pk/get-approval-level-history/';
+  static const String assetApprovalLevelModelHistory =
+      '$assetApprovalLevelBaseUrl/get-approval-level-model-history/';
+  static const String assetApprovalLevelUtils =
+      '$assetManagementUtilsBaseUrl/asset-sub-category-approval-level/utils/';
 
   // Assets
   static const String assetBaseUrl = '$assetManagementBaseUrl/asset';
@@ -2200,6 +2238,80 @@ class ApiEndpoints {
   static String assetHistoryById(String pk) =>
       '$assetBaseUrl/$pk/get-asset-history/';
   static const String assetUtils = '$assetManagementUtilsBaseUrl/asset/utils/';
+
+  // Asset Requests. The requester's own and everyone's are two routes with the
+  // same read paths; [base] is one of these two.
+  static const String myAssetRequestBaseUrl =
+      '$assetManagementBaseUrl/my-asset-request';
+  static const String allAssetRequestBaseUrl =
+      '$assetManagementBaseUrl/asset-request';
+  static String assetRequestList(String base) => '$base/list/';
+  static String assetRequestDetails(String base, String pk) =>
+      '$base/$pk/details/';
+  static String assetRequestHistoryById(String base, String pk) =>
+      '$base/$pk/get-asset-request-history/';
+  static String assetRequestHistory(String base) =>
+      '$base/get-asset-request-model-history/';
+  static const String assetRequestCreate = '$myAssetRequestBaseUrl/create/';
+  static String assetRequestUpdate(String pk) =>
+      '$myAssetRequestBaseUrl/$pk/update/';
+  static String assetRequestDelete(String pk) =>
+      '$myAssetRequestBaseUrl/$pk/delete/';
+  static String assetRequestSubmit(String pk) =>
+      '$myAssetRequestBaseUrl/$pk/submit/';
+  static String assetRequestResubmit(String pk) =>
+      '$myAssetRequestBaseUrl/$pk/resubmit/';
+  static String assetRequestAssign(String pk) =>
+      '$allAssetRequestBaseUrl/$pk/assign/';
+
+  /// Takes the assignment's id, not the request's.
+  static String assetRequestRemoveAssignment(String assignmentId) =>
+      '$allAssetRequestBaseUrl/$assignmentId/remove/';
+  static const String myAssetRequestUtils =
+      '$assetManagementUtilsBaseUrl/my-asset-request/utils/';
+  static const String allAssetRequestUtils =
+      '$assetManagementUtilsBaseUrl/asset-request/utils/';
+
+  // Asset Assignments
+  static const String assetAssignmentBaseUrl =
+      '$assetManagementBaseUrl/asset-assignment';
+  static const String assetAssignmentList = '$assetAssignmentBaseUrl/list/';
+  static String assetAssignmentDetails(String pk) =>
+      '$assetAssignmentBaseUrl/$pk/details/';
+  static const String assetAssignmentCreate = '$assetAssignmentBaseUrl/create/';
+  static String assetAssignmentUpdate(String pk) =>
+      '$assetAssignmentBaseUrl/$pk/update/';
+  static String assetAssignmentRemove(String pk) =>
+      '$assetAssignmentBaseUrl/$pk/remove/';
+  static String assetAssignmentHistoryById(String pk) =>
+      '$assetAssignmentBaseUrl/$pk/get-asset-assignment-history/';
+  static const String assetAssignmentHistory =
+      '$assetAssignmentBaseUrl/get-asset-assignment-model-history/';
+  static const String assetAssignmentUtils =
+      '$assetManagementUtilsBaseUrl/asset-assignment/utils/';
+
+  // Asset Return Requests. Like the requests, two routes with the same read
+  // paths; only the requester's can be written to.
+  static const String myAssetReturnBaseUrl =
+      '$assetManagementBaseUrl/my-asset-return-request';
+  static const String allAssetReturnBaseUrl =
+      '$assetManagementBaseUrl/asset-return-request';
+  static String assetReturnList(String base) => '$base/list/';
+  static String assetReturnDetails(String base, String pk) =>
+      '$base/$pk/details/';
+  static String assetReturnHistoryById(String base, String pk) =>
+      '$base/$pk/get-asset-return-request-history/';
+  static String assetReturnHistory(String base) =>
+      '$base/get-asset-return-request-model-history/';
+  static const String assetReturnCreate = '$myAssetReturnBaseUrl/create/';
+  static String assetReturnUpdate(String pk) =>
+      '$myAssetReturnBaseUrl/$pk/update/';
+  static String assetReturnDelete(String pk) =>
+      '$myAssetReturnBaseUrl/$pk/delete/';
+  static const String myAssetReturnUtils =
+      '$assetManagementUtilsBaseUrl/my-asset-return-request/utils/';
+  static const String allAssetReturnUtils =
+      '$assetManagementUtilsBaseUrl/asset-return-request/utils/';
 
   // Asset Fuel Log
   static const String assetFuelLogBaseUrl =
@@ -2317,10 +2429,88 @@ class ApiEndpoints {
 
   static String requisitionSubmit(String pk) =>
       '$requisitionsListBaseUrl/$pk/submit-requisition/';
+  static String requisitionReopen(String pk) =>
+      '$requisitionsListBaseUrl/$pk/reopen-requisition/';
+  static String requisitionAdjustQuantities(String pk) =>
+      '$requisitionsListBaseUrl/$pk/adjust-line-quantities/';
+  static String requisitionQuantityAdjustments(String pk) =>
+      '$requisitionsListBaseUrl/$pk/quantity-adjustments/';
+  static const String requisitionBudgetStatsForItem =
+      '$requisitionUtilsBaseUrl/budget-stats-for-item/';
+  static String requisitionPurchaseOrders(String pk) =>
+      '$requisitionsListBaseUrl/$pk/purchase-orders/';
+  static String requisitionMaterialIssues(String pk) =>
+      '$requisitionsListBaseUrl/$pk/material-issues/';
+  static String requisitionStockTransfers(String pk) =>
+      '$requisitionsListBaseUrl/$pk/stock-transfers/';
+  static String requisitionRefreshBudget(String pk) =>
+      '$requisitionsListBaseUrl/$pk/refresh-budget-snapshot/';
+  static const String requisitionItemHistory =
+      '$requisitionUtilsBaseUrl/fetch-by-params/';
+  static const String requisitionItemHistorySummary =
+      '$requisitionUtilsBaseUrl/item-history-summary/';
+  static const String requisitionItemHistoryExportPdf =
+      '$requisitionManagementBaseUrl/item-requisition-history-export/pdf/';
+  static const String requisitionItemHistoryExportExcel =
+      '$requisitionManagementBaseUrl/item-requisition-history-export/excel/';
   static const String requisitionExportPdf =
       '$requisitionManagementBaseUrl/requisitions-export/pdf/';
   static const String requisitionExportExcel =
       '$requisitionManagementBaseUrl/requisitions-export/excel/';
+
+  // Daily site requisitions: the lines on one day's sheet.
+  static const String dailySiteUtils =
+      '$requisitionUtilsBaseUrl/summary-lines/informations/utils/';
+  static const String dailySiteBaseUrl =
+      '$requisitionManagementBaseUrl/daily-requisition-summary-line-item';
+  static const String dailySiteLines = '$dailySiteBaseUrl/list/';
+  static const String dailySiteLineCreate = '$dailySiteBaseUrl/create/';
+  static String dailySiteLineUpdate(String pk) =>
+      '$dailySiteBaseUrl/$pk/update/';
+  static String dailySiteLineDelete(String pk) =>
+      '$dailySiteBaseUrl/$pk/delete/';
+  static const String dailySiteBulkDelete = '$dailySiteBaseUrl/bulk-delete/';
+  static String dailySiteLineHistory(String pk) =>
+      '$dailySiteBaseUrl/$pk/history/';
+  static const String dailySiteModelHistory =
+      '$dailySiteBaseUrl/model-history/';
+
+  /// [format] is `pdf`, `excel` or `image`.
+  static String dailySiteExport(String format) =>
+      '$requisitionManagementBaseUrl/daily-site-requisition-export/$format/';
+
+  static const String summarizerUtils =
+      '$requisitionUtilsBaseUrl/summary-header/informations/utils/';
+  static const String topSheetBaseUrl =
+      '$requisitionManagementBaseUrl/daily-requisition-summary-header';
+  static const String topSheetList = '$topSheetBaseUrl/list/';
+  static String topSheetRowUpdate(String pk) => '$topSheetBaseUrl/$pk/update/';
+  static String topSheetRowHistory(String pk) =>
+      '$topSheetBaseUrl/$pk/history/';
+  static const String topSheetModelHistory = '$topSheetBaseUrl/model-history/';
+  static const String topSheetSummarize = '$topSheetBaseUrl/summarize/';
+  static const String topSheetSummarizeStatus =
+      '$topSheetBaseUrl/summarize-status/';
+  static const String summarizerAnalytics = '$topSheetBaseUrl/analytics/';
+
+  /// [format] is `pdf`, `excel` or `image`.
+  static String topSheetExport(String format) =>
+      '$requisitionManagementBaseUrl/daily-site-requisition-top-sheet-export/$format/';
+
+  static const String requisitionReportsBaseUrl =
+      '$requisitionManagementBaseUrl/reports';
+  static const String requisitionReportsCatalogue =
+      '$requisitionReportsBaseUrl/catalogue/list/';
+  static const String requisitionReportsUtils =
+      '$requisitionReportsBaseUrl/catalogue/utils/';
+  static String requisitionReportPreview(String slug) =>
+      '$requisitionReportsBaseUrl/$slug/preview/';
+  static String requisitionReportPdf(String slug) =>
+      '$requisitionReportsBaseUrl/$slug/pdf/';
+  static String requisitionReportExcel(String slug) =>
+      '$requisitionReportsBaseUrl/$slug/excel/';
+  static String requisitionReportLookup(String path) =>
+      '$requisitionReportsBaseUrl/lookups/$path/';
 
   static const String requisitionLinesUtils =
       '$requisitionUtilsBaseUrl/lines/informations/utils/';
@@ -2339,10 +2529,273 @@ class ApiEndpoints {
       '$requisitionLinesBaseUrl/$pk/delete-line-item/';
   static String requisitionLineItemHistoryById(String pk) =>
       '$requisitionLinesBaseUrl/$pk/get-line-item-history/';
+  static const String requisitionLinesAddToToday =
+      '$requisitionLinesBaseUrl/add-multiple-to-today/';
 
   static const String procurementBaseUrl = '/procurement';
+
+  static const String procurementReportsBaseUrl = '$procurementBaseUrl/reports';
+  static const String procurementReportsCatalogue =
+      '$procurementReportsBaseUrl/catalogue/list/';
+  static const String procurementReportsUtils =
+      '$procurementReportsBaseUrl/catalogue/utils/';
+  static String procurementReportPreview(String slug) =>
+      '$procurementReportsBaseUrl/$slug/preview/';
+  static String procurementReportPdf(String slug) =>
+      '$procurementReportsBaseUrl/$slug/pdf/';
+  static String procurementReportExcel(String slug) =>
+      '$procurementReportsBaseUrl/$slug/excel/';
+  static String procurementReportLookup(String path) =>
+      '$procurementReportsBaseUrl/lookups/$path/';
   static const String requisitionRaiseForPo =
       '$procurementBaseUrl/purchase-order/raised-for-po/raise-for-po/';
+
+  // Procurement Management: Raised Requisitions For Purchase
+  static const String raisedForPoBaseUrl =
+      '$procurementBaseUrl/purchase-order/raised-for-po';
+  static const String raisedForPoList = '$raisedForPoBaseUrl/fetch/';
+  static String raisedForPoDetails(String pk) =>
+      '$raisedForPoBaseUrl/$pk/detail/';
+  static const String raisedForPoRaise = requisitionRaiseForPo;
+  static String raisedForPoUpdate(String pk) =>
+      '$raisedForPoBaseUrl/$pk/update/';
+  static String raisedForPoDelete(String pk) =>
+      '$raisedForPoBaseUrl/$pk/delete/';
+  static String raisedForPoHistoryById(String pk) =>
+      '$raisedForPoBaseUrl/$pk/status-history/';
+  static const String raisedForPoHistory =
+      '$raisedForPoBaseUrl/get-requisition-raised-for-po-model-history/';
+  static const String raisedForPoUtils =
+      '$procurementBaseUrl/utils/requisition-raised-for-po/utils/';
+
+  // Procurement Management: Request For Quotation
+  static const String rfqBaseUrl = '$procurementBaseUrl/rfq/rfqs';
+  static const String rfqList = '$rfqBaseUrl/fetch/';
+  static String rfqDetails(String pk) => '$rfqBaseUrl/$pk/detail/';
+  static const String rfqRaiseFromRequisition =
+      '$rfqBaseUrl/raise-from-requisition/';
+  static const String rfqRaiseFromPo =
+      '$rfqBaseUrl/raise-from-po/';
+  static String rfqUpdate(String pk) => '$rfqBaseUrl/$pk/update/';
+  static String rfqPublish(String pk) => '$rfqBaseUrl/$pk/publish/';
+  static String rfqCancel(String pk) => '$rfqBaseUrl/$pk/cancel/';
+  static String rfqHistoryById(String pk) => '$rfqBaseUrl/$pk/get-rfq-history/';
+  static const String rfqHistory = '$rfqBaseUrl/get-rfq-model-history/';
+  static const String rfqLineBaseUrl = '$procurementBaseUrl/rfq/rfq-line-items';
+  static String rfqLineUpdate(String pk) => '$rfqLineBaseUrl/$pk/update/';
+  static String rfqLineHistoryById(String pk) =>
+      '$rfqLineBaseUrl/$pk/get-rfq-line-item-history/';
+  static const String rfqLineHistory =
+      '$rfqLineBaseUrl/get-rfq-line-item-model-history/';
+  static const String rfqUtils = '$procurementBaseUrl/utils/rfq/utils/';
+  static const String rfqCapableVendors =
+      '$procurementBaseUrl/utils/rfq/capable-vendors/';
+
+  // Procurement Management: Supplier Quotation
+  static const String supplierQuotationBaseUrl =
+      '$procurementBaseUrl/rfq/supplier-quotations';
+  static const String supplierQuotationList = '$supplierQuotationBaseUrl/fetch/';
+  static String supplierQuotationDetails(String pk) =>
+      '$supplierQuotationBaseUrl/$pk/detail/';
+  static String supplierQuotationUpdate(String pk) =>
+      '$supplierQuotationBaseUrl/$pk/update/';
+  static String supplierQuotationSubmit(String pk) =>
+      '$supplierQuotationBaseUrl/$pk/submit/';
+  static String supplierQuotationCancel(String pk) =>
+      '$supplierQuotationBaseUrl/$pk/cancel/';
+  static String supplierQuotationHistoryById(String pk) =>
+      '$supplierQuotationBaseUrl/$pk/get-supplier-quotation-history/';
+  static const String supplierQuotationHistory =
+      '$supplierQuotationBaseUrl/get-supplier-quotation-model-history/';
+  static const String supplierQuotationLineBaseUrl =
+      '$procurementBaseUrl/rfq/supplier-quotation-line-items';
+  static const String supplierQuotationLineCreate =
+      '$supplierQuotationLineBaseUrl/create/';
+  static String supplierQuotationLineUpdate(String pk) =>
+      '$supplierQuotationLineBaseUrl/$pk/update/';
+  static String supplierQuotationLineDelete(String pk) =>
+      '$supplierQuotationLineBaseUrl/$pk/delete/';
+  static String supplierQuotationLineHistoryById(String pk) =>
+      '$supplierQuotationLineBaseUrl/$pk/get-supplier-quotation-line-item-history/';
+  static const String supplierQuotationLineHistory =
+      '$supplierQuotationLineBaseUrl/get-supplier-quotation-line-item-model-history/';
+  static const String supplierQuotationUtils =
+      '$procurementBaseUrl/utils/supplier-quotation/utils/';
+  static const String supplierQuotationLineUtils =
+      '$procurementBaseUrl/utils/supplier-quotation-line-item/utils/';
+
+  // Procurement: Comparative Statement (the server calls it a "comparison")
+  static const String comparisonBaseUrl = '$procurementBaseUrl/rfq/comparisons';
+  static const String comparisonList = '$comparisonBaseUrl/fetch/';
+  static String comparisonDetails(String pk) => '$comparisonBaseUrl/$pk/detail/';
+  static const String comparisonCreate = '$comparisonBaseUrl/create/';
+  static String comparisonAwardLine(String pk) =>
+      '$comparisonBaseUrl/$pk/award-line/';
+  static String comparisonAwardAll(String pk) =>
+      '$comparisonBaseUrl/$pk/award-all-to-supplier/';
+  static String comparisonSubmit(String pk) => '$comparisonBaseUrl/$pk/submit/';
+  static String comparisonRedraft(String pk) =>
+      '$comparisonBaseUrl/$pk/re-draft/';
+  static String comparisonCancel(String pk) => '$comparisonBaseUrl/$pk/cancel/';
+  static String comparisonHistoryById(String pk) =>
+      '$comparisonBaseUrl/$pk/get-comparision-history/';
+  static const String comparisonHistory =
+      '$comparisonBaseUrl/get-comparision-model-history/';
+  static const String comparisonUtils =
+      '$procurementBaseUrl/utils/comparision-cs/utils/';
+  static const String comparisonExportPdf =
+      '$procurementBaseUrl/reports/comparative-statement-export/pdf/';
+
+  // Procurement: Purchase Order
+  static const String purchaseOrderBaseUrl =
+      '$procurementBaseUrl/purchase-order/purchase-orders';
+  static const String purchaseOrderList = '$purchaseOrderBaseUrl/fetch/';
+  static String purchaseOrderDetails(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/detail/';
+  static const String purchaseOrderCreate = '$purchaseOrderBaseUrl/create/';
+  static String purchaseOrderUpdate(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/update/';
+  static String purchaseOrderSubmit(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/submit/';
+  static String purchaseOrderAssignSupplier(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/assign-supplier/';
+  static String purchaseOrderCancel(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/cancel/';
+  static String purchaseOrderStatusHistory(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/status-history/';
+  static String purchaseOrderHistoryById(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/get-po-history/';
+  static String purchaseOrderBudgetComparison(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/budget-comparison/';
+  static String purchaseOrderAccountingSummary(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/accounting-summary/';
+  static String purchaseOrderEmployeeSettlement(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/employee-settlement/';
+  static String purchaseOrderMaterialIssues(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/material-issues/';
+  static String purchaseOrderStockTransfers(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/stock-transfers/';
+  static String purchaseOrderShopBillAdd(String pk) =>
+      '$purchaseOrderBaseUrl/$pk/shop-bills/add/';
+  static String purchaseOrderShopBillUpdate(String pk, String billId) =>
+      '$purchaseOrderBaseUrl/$pk/shop-bills/$billId/update/';
+  static String purchaseOrderShopBillDelete(String pk, String billId) =>
+      '$purchaseOrderBaseUrl/$pk/shop-bills/$billId/delete/';
+  static const String purchaseOrderItemPriceHistory =
+      '$procurementBaseUrl/utils/item/price-history/';
+  static const String vendorQuickCreateLocalShop =
+      '/vendor-management/vendors/quick-create-local-shop/';
+  static const String purchaseOrderHistory =
+      '$purchaseOrderBaseUrl/get-po-model-history/';
+  static const String purchaseOrderLineBaseUrl =
+      '$procurementBaseUrl/purchase-order/line-items';
+  static const String purchaseOrderLineCreate =
+      '$purchaseOrderLineBaseUrl/create/';
+  static const String purchaseOrderLineBulkCreate =
+      '$purchaseOrderLineBaseUrl/bulk-create/';
+  static String purchaseOrderLineUpdate(String pk) =>
+      '$purchaseOrderLineBaseUrl/$pk/update/';
+  static String purchaseOrderLineDelete(String pk) =>
+      '$purchaseOrderLineBaseUrl/$pk/delete/';
+  static String purchaseOrderLineHistoryById(String pk) =>
+      '$purchaseOrderLineBaseUrl/$pk/get-po-line-item-history/';
+  static const String purchaseOrderLineHistory =
+      '$purchaseOrderLineBaseUrl/get-po-line-item-model-history/';
+  static const String purchaseOrderUtils = '$procurementBaseUrl/utils/po/utils/';
+  static const String purchaseOrderExportPdf =
+      '$procurementBaseUrl/reports/purchase-order-export/pdf/';
+  static const String purchaseOrderExportExcel =
+      '$procurementBaseUrl/reports/purchase-order-export/excel/';
+
+  // Terms & Conditions
+  static const String termsBaseUrl = '$procurementBaseUrl/terms-and-conditions';
+  static const String termsUtils = '$termsBaseUrl/utility-informations/';
+  static const String termsList = '$termsBaseUrl/list/';
+  static String termsDetails(String pk) => '$termsBaseUrl/$pk/details/';
+  static const String termsCreate = '$termsBaseUrl/create/';
+  static String termsUpdate(String pk) => '$termsBaseUrl/$pk/update/';
+  static String termsDelete(String pk) => '$termsBaseUrl/$pk/delete/';
+  static String termsHistoryById(String pk) => '$termsBaseUrl/$pk/history/';
+  static const String termsHistory = '$termsBaseUrl/model-history/';
+
+  // Procurement Accounting Config: one record per company.
+  static const String procurementConfigBaseUrl =
+      '$procurementBaseUrl/procurement-accounting-config';
+  static const String procurementConfigUtils =
+      '$procurementConfigBaseUrl/utils/';
+  static const String procurementConfigGet =
+      '$procurementConfigBaseUrl/get-config/';
+  static const String procurementConfigSet =
+      '$procurementConfigBaseUrl/set-config/';
+  static String procurementConfigHistoryById(String pk) =>
+      '$procurementConfigBaseUrl/$pk/get-procurement-accounting-config-history/';
+  static const String procurementConfigHistory =
+      '$procurementConfigBaseUrl/get-procurement-accounting-config-model-history/';
+
+  // Vendor Bill: the supplier's invoice matched against the PO and the goods
+  // received, then posted to the real Accounts Payable.
+  static const String vendorBillBaseUrl = '$procurementBaseUrl/vendor-bill';
+  static const String vendorBillLookupCompanies =
+      '$vendorBillBaseUrl/lookups/companies/';
+  static const String vendorBillLookupSuppliers =
+      '$vendorBillBaseUrl/lookups/suppliers/';
+  static const String vendorBillList = '$vendorBillBaseUrl/fetch/';
+  static const String vendorBillBillableGrns =
+      '$vendorBillBaseUrl/billable-grns/';
+  static const String vendorBillCreate = '$vendorBillBaseUrl/create/';
+  static String vendorBillDetails(String pk) =>
+      '$vendorBillBaseUrl/$pk/detail/';
+  static String vendorBillUpdate(String pk) =>
+      '$vendorBillBaseUrl/$pk/update/';
+  static String vendorBillMatch(String pk) => '$vendorBillBaseUrl/$pk/match/';
+  static String vendorBillSubmit(String pk) =>
+      '$vendorBillBaseUrl/$pk/submit-approval/';
+  static String vendorBillReject(String pk) =>
+      '$vendorBillBaseUrl/$pk/reject/';
+  static String vendorBillReverse(String pk) =>
+      '$vendorBillBaseUrl/$pk/reverse/';
+  static String vendorBillPaymentHold(String pk) =>
+      '$vendorBillBaseUrl/$pk/payment-hold/';
+  static String vendorBillHistoryById(String pk) =>
+      '$vendorBillBaseUrl/$pk/get-history/';
+  static const String vendorBillHistory =
+      '$vendorBillBaseUrl/get-model-history/';
+
+  // Vendor Adjustment: a supplier's advances and credits used against their
+  // posted bills.
+  static const String vendorAdjustmentBaseUrl =
+      '$procurementBaseUrl/vendor-adjustment';
+  static const String vendorAdjustmentLookupCompanies =
+      '$vendorAdjustmentBaseUrl/lookups/companies/';
+  static const String vendorAdjustmentLookupSuppliers =
+      '$vendorAdjustmentBaseUrl/lookups/suppliers/';
+  static const String vendorAdjustmentLookupOpenBills =
+      '$vendorAdjustmentBaseUrl/lookups/open-bills/';
+  static const String vendorAdjustmentLookupOpenCredits =
+      '$vendorAdjustmentBaseUrl/lookups/open-credits/';
+  static const String vendorAdjustmentList = '$vendorAdjustmentBaseUrl/fetch/';
+  static const String vendorAdjustmentSuggest =
+      '$vendorAdjustmentBaseUrl/suggest/';
+  static const String vendorAdjustmentCreate =
+      '$vendorAdjustmentBaseUrl/create/';
+  static String vendorAdjustmentDetails(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/detail/';
+  static String vendorAdjustmentUpdate(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/update/';
+  static String vendorAdjustmentSubmit(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/submit/';
+  static String vendorAdjustmentApprove(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/approve/';
+  static String vendorAdjustmentReject(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/reject/';
+  static String vendorAdjustmentCancel(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/cancel/';
+  static String vendorAdjustmentPost(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/post/';
+  static String vendorAdjustmentReverse(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/reverse/';
+  static String vendorAdjustmentHistoryById(String pk) =>
+      '$vendorAdjustmentBaseUrl/$pk/get-history/';
 
   // Inventory Management
   static const String inventoryManagementBaseUrl = '/inventory-management';
@@ -2879,4 +3332,19 @@ class ApiEndpoints {
       '$payPeriodBaseUrl/$pk/dashboard/';
   static String payPeriodHistoryById(String pk) =>
       '$payPeriodBaseUrl/$pk/history/';
+
+  // ── Nexora AI (BackendSource.ai) ──────────────────────────────────────────
+  // The AI service (TCL-AGENTIC-AI `conversations/urls.py`). Replies stream as
+  // Server-Sent Events from `stream/` and `respond/`.
+  static const String nexoraAiBaseUrl = '/nexora-ai';
+  static const String nexoraAiConversations = '$nexoraAiBaseUrl/conversations/';
+  static String nexoraAiConversation(String id) =>
+      '$nexoraAiBaseUrl/conversations/$id/';
+  static String nexoraAiStream(String id) =>
+      '$nexoraAiBaseUrl/conversations/$id/stream/';
+  static String nexoraAiRespond(String id, String interactionId) =>
+      '$nexoraAiBaseUrl/conversations/$id/interactions/$interactionId/respond/';
+  static const String nexoraAiAttachments = '$nexoraAiBaseUrl/attachments/';
+  static String nexoraAiAttachmentFile(String id) =>
+      '$nexoraAiBaseUrl/attachments/$id/file/';
 }

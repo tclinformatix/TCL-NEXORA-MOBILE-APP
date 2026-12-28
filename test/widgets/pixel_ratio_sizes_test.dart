@@ -1,4 +1,4 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSlidingSegmentedControl;
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/screens/employees/hierarchy_insights_screen.dart';
@@ -48,7 +48,10 @@ void main() {
         double slack() {
           final preferred = tester
               .widgetList<PreferredSize>(
-                find.ancestor(of: control, matching: find.byType(PreferredSize)),
+                find.ancestor(
+                  of: control,
+                  matching: find.byType(PreferredSize),
+                ),
               )
               .first
               .preferredSize

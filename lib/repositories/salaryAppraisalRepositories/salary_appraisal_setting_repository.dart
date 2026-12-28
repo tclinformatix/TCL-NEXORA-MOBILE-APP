@@ -98,7 +98,7 @@ class SalaryAppraisalSettingRepository {
         ApiEndpoints.salaryAppraisalSettingFetch,
         queryParams: {
           'company_id': companyId,
-          if (page != null) 'page': page,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch salary appraisal settings',
@@ -166,7 +166,7 @@ class SalaryAppraisalSettingRepository {
     );
   }
 
-  /// `DELETE {pk}/delete/`. Refused once increment requests belong to it.
+  /// `DELETE {pk}/delete/`.
   Future<void> deleteSetting(int pk) async {
     final response = await _apiService.delete(
       ApiEndpoints.salaryAppraisalSettingDelete(pk.toString()),

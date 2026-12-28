@@ -19,9 +19,10 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 import '../common/paged_list.dart';
 
-class BudgetManagementProvider extends ChangeNotifier {
+class BudgetManagementProvider extends SafeChangeNotifier {
   final BudgetRepository _repository;
 
   BudgetManagementProvider({required BudgetRepository repository})
@@ -81,8 +82,7 @@ class BudgetManagementProvider extends ChangeNotifier {
       return null;
     }
   }
-
-  selectCompany(String? id) async {
+  Future<void> selectCompany(String? id) async {
     if (id != _selectedCompanyId) {
       _selectedCompanyId = id;
       _selectedProjectId = null;
@@ -121,8 +121,7 @@ class BudgetManagementProvider extends ChangeNotifier {
       return null;
     }
   }
-
-  selectProject(String? id) async {
+  Future<void> selectProject(String? id) async {
     if (id != _selectedProjectId) {
       _selectedProjectId = id;
       _selectedBoqHeaderCode = null;
@@ -145,8 +144,7 @@ class BudgetManagementProvider extends ChangeNotifier {
       return null;
     }
   }
-
-  selectBoqHeader(String? code) async {
+  Future<void> selectBoqHeader(String? code) async {
     if (code != _selectedBoqHeaderCode) {
       _selectedBoqHeaderCode = code;
 
@@ -156,7 +154,7 @@ class BudgetManagementProvider extends ChangeNotifier {
     }
   }
 
-  _clearFilters() async {
+  Future<void> _clearFilters() async {
     _selectedProjectId = null;
     _selectedBoqHeaderCode = null;
     _selectedStatus = null;
@@ -166,8 +164,7 @@ class BudgetManagementProvider extends ChangeNotifier {
 
     notifyListeners();
   }
-
-  clearFilters() async {
+  Future<void> clearFilters() async {
     await _clearFilters();
     unawaited(fetchBudgetHeaders());
   }
@@ -185,8 +182,7 @@ class BudgetManagementProvider extends ChangeNotifier {
       return null;
     }
   }
-
-  selectProjectForModal(String? id) async {
+  Future<void> selectProjectForModal(String? id) async {
     if (id != _selectedProjectIdForModal) {
       _selectedProjectIdForModal = id;
       _filterBoqHeadersForModal = null;
@@ -211,8 +207,7 @@ class BudgetManagementProvider extends ChangeNotifier {
       return null;
     }
   }
-
-  selectBoqHeaderForModal(int? id) async {
+  Future<void> selectBoqHeaderForModal(int? id) async {
     if (id != _selectedBoqHeaderIdForModal) {
       _selectedBoqHeaderIdForModal = id;
       _selectedBoqItemForModalId = null;
@@ -236,8 +231,7 @@ class BudgetManagementProvider extends ChangeNotifier {
       return null;
     }
   }
-
-  selectBoqItemForModal(int? id) async {
+  Future<void> selectBoqItemForModal(int? id) async {
     if (id != _selectedBoqItemForModalId) {
       _selectedBoqItemForModalId = id;
 
@@ -245,7 +239,7 @@ class BudgetManagementProvider extends ChangeNotifier {
     }
   }
 
-  setModalValues(String? projectId, int? boqHeaderId) {
+  void setModalValues(String? projectId, int? boqHeaderId) {
     _selectedProjectIdForModal = projectId;
     _selectedBoqHeaderIdForModal = boqHeaderId;
 
@@ -253,7 +247,7 @@ class BudgetManagementProvider extends ChangeNotifier {
     fetchUtilsForModal();
   }
 
-  clearFiltersForModal() {
+  void clearFiltersForModal() {
     _selectedProjectIdForModal = null;
     _selectedBoqHeaderIdForModal = null;
     _selectedBoqItemForModalId = null;
@@ -264,7 +258,7 @@ class BudgetManagementProvider extends ChangeNotifier {
 
   String? _selectedStatus;
   String? get selectedStatus => _selectedStatus;
-  selectStatus(String? status) async {
+  Future<void> selectStatus(String? status) async {
     if (status != _selectedStatus) {
       _selectedStatus = status?.toLowerCase();
 

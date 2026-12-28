@@ -18,7 +18,7 @@ class AssetCategoryListItem {
   final bool defaultIsDepreciable;
   final String defaultDepreciationMethod;
   final int subCategoryCount;
-  final int assetCount;
+  final int erpCount;
 
   AssetCategoryListItem({
     required this.id,
@@ -27,7 +27,7 @@ class AssetCategoryListItem {
     required this.defaultIsDepreciable,
     required this.defaultDepreciationMethod,
     required this.subCategoryCount,
-    required this.assetCount,
+    required this.erpCount,
   });
 
   factory AssetCategoryListItem.fromJson(Map<String, dynamic> json) {
@@ -38,7 +38,7 @@ class AssetCategoryListItem {
       defaultIsDepreciable: jsonBool(json['default_is_depreciable']),
       defaultDepreciationMethod: jsonString(json['default_depreciation_method']),
       subCategoryCount: jsonInt(json['sub_category_counts']),
-      assetCount: jsonInt(json['asset_count']),
+      erpCount: jsonInt(json['asset_count']),
     );
   }
 }

@@ -90,7 +90,7 @@ class EmployeeDetailsRepository extends EmployeeDownloadingRepositoryBase {
     return EmployeePage.fromJson(
       await getJson(
         ApiEndpoints.employeeStatusChangeHistory(employeeId),
-        queryParams: {if (page != null) 'page': page, 'page_size': pageSize},
+        queryParams: {'page': ?page, 'page_size': pageSize},
         failureMessage: 'Failed to fetch the status changes',
       ),
       EmployeeStatusChange.fromJson,

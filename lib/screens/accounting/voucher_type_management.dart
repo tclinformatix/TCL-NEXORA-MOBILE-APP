@@ -127,12 +127,12 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
   @override
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      _refresh();
+      await _refresh();
     });
     super.initState();
   }
 
-  _refresh() async {
+  Future<void> _refresh() async {
     final provider = context.read<AccountingVoucherTypeProvider>();
     await provider.checkActionPermissions(context: context,forceRefresh: true);
     if (!mounted) return;

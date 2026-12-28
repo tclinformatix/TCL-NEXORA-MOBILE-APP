@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/employee/employee_hierarchy_models.dart';
 import '../../models/utils_paginated_list_model.dart';
@@ -7,6 +6,7 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import 'employee_provider_mixins.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The employee picker behind the reporting-line sheets (add / edit, bulk
 /// assign, reassign): the company's employees, paged and server-searched.
@@ -16,7 +16,7 @@ import 'employee_provider_mixins.dart';
 ///
 /// A line's employee and its manager both come from the company, so one list
 /// serves every picker of a sheet.
-class HierarchyFormProvider extends ChangeNotifier {
+class HierarchyFormProvider extends SafeChangeNotifier {
   final EmployeeHierarchyRepository _repository;
   final int companyId;
 

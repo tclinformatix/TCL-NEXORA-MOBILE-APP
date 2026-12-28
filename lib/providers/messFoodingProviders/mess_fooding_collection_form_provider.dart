@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/messFooding/mess_fooding_common_models.dart';
 import '../../models/utils_paginated_list_model.dart';
@@ -7,11 +6,12 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import 'mess_fooding_messages.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The employee options of the collection form: the company's active
 /// employees and whoever left during the header's pay period, paged and
 /// server-searched. Owned by the form modal (created with it, disposed with it).
-class MessFoodingCollectionFormProvider extends ChangeNotifier {
+class MessFoodingCollectionFormProvider extends SafeChangeNotifier {
   final MessFoodingCollectionRepository _repository;
   final int companyId;
   final int? payPeriodId;

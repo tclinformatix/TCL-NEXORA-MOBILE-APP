@@ -357,7 +357,7 @@ class _LeavePolicyApprovalWorkflowState
                 Align(alignment: Alignment.centerRight, child: trailing),
               ],
 
-              if (content != null) content,
+              ?content,
             ],
           );
         },

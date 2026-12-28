@@ -15,11 +15,12 @@ import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The company list: search, two filters (company type, status), paging,
 /// create and per-record history. Editing lives on the details page
 /// ([CompanyDetailsProvider]); there is no delete (the API has none).
-class CompanyProvider extends ChangeNotifier implements NavigationRestorable {
+class CompanyProvider extends SafeChangeNotifier implements NavigationRestorable {
   final CompanyRepository _repository;
   final GeoData _geo;
 

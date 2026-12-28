@@ -12,6 +12,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// One company's details page: record, update and history.
 ///
@@ -20,7 +21,7 @@ import '../permissions_provider.dart';
 /// every pushed page needs its own record and its own permission state — a
 /// back-press then finds the previous company exactly as it was. The screen
 /// (`CompanyDetailsScreen`) creates it; nothing in `main.dart` does.
-class CompanyDetailsProvider extends ChangeNotifier {
+class CompanyDetailsProvider extends SafeChangeNotifier {
   final CompanyRepository _repository;
   final GeoData _geo;
 

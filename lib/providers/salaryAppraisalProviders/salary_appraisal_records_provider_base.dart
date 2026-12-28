@@ -16,6 +16,7 @@ import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 import '../common/paged_list.dart';
 
 /// State shared by the two salary appraisal list screens (Employee Salary
@@ -26,7 +27,7 @@ import '../common/paged_list.dart';
 /// `company_id` is always sent, and the first company is selected on load. A
 /// subclass names the permission feature, the status filter's choices and adds
 /// what only its feature does (HR creates and exports).
-abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier
+abstract class SalaryAppraisalRecordsProviderBase extends SafeChangeNotifier
     implements NavigationRestorable {
   final SalaryAppraisalRecordRepositoryBase _repository;
   final String _permissionFeature;
@@ -129,7 +130,7 @@ abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier
   List<SalaryTypeCompanyModel> get companies => _companies;
   List<SalaryTypeChoice> get appraisalTypes => _appraisalTypes;
 
-  /// The status filter's choices: Applied / Scheduled for HR's appraisals,
+  /// The status filter's choices: the approval and workflow states for HR's,
   /// the approval statuses for the automated ones.
   List<SalaryTypeChoice> get statuses => _statuses;
   int? get selectedCompanyId => _selectedCompanyId;

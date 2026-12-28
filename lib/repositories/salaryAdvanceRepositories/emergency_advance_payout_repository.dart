@@ -124,13 +124,15 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
     );
   }
 
-  /// `creation-state/` — what the create form may record for this employee and
-  /// pay period: which flow will resolve it, how much that flow can pay, and why
-  /// nothing can be recorded when that is so.
+  /// `creation-state/` — what may be recorded for this employee and pay period:
+  /// which flow will resolve it, how much that flow can pay, and why nothing can
+  /// be recorded when that is so. [recordId] is the record being edited, so that
+  /// it does not block the period itself.
   Future<EmergencyAdvanceCreationState> fetchCreationState({
     required int companyId,
     required String employeeId,
     required int payPeriodId,
+    int? recordId,
   }) async {
     return EmergencyAdvanceCreationState.fromJson(
       await getJson(
@@ -139,6 +141,7 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
           'company_id': companyId,
           'employee_id': employeeId,
           'pay_period_id': payPeriodId,
+          'record_id': ?recordId,
         },
         failureMessage: 'Failed to read the payroll for this period',
       ),
@@ -166,13 +169,13 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
           'company_id': companyId,
           if (employeeId != null && employeeId.isNotEmpty)
             'employee_id': employeeId,
-          if (payPeriodId != null) 'pay_period_id': payPeriodId,
+          'pay_period_id': ?payPeriodId,
           if (status != null && status.isNotEmpty) 'status': status,
           if (route != null && route.isNotEmpty) 'route': route,
           if (nextAction != null && nextAction.isNotEmpty)
             'next_action': nextAction,
           if (search != null && search.isNotEmpty) 'search': search,
-          if (page != null) 'page': page,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch emergency advances',
@@ -197,7 +200,7 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
           'company_id': companyId,
           if (employeeId != null && employeeId.isNotEmpty)
             'employee_id': employeeId,
-          if (payPeriodId != null) 'pay_period_id': payPeriodId,
+          'pay_period_id': ?payPeriodId,
           if (route != null && route.isNotEmpty) 'route': route,
           if (search != null && search.isNotEmpty) 'search': search,
         },
@@ -347,11 +350,79 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
     );
   }
 
+  /// `bulk-resolution/` — each record's live state, brought up to date: what a
+  /// bulk action on the list acts on, so it never works from a stale row.
+  Future<EmergencyAdvanceBulkResolution> fetchBulkResolution({
+    required int companyId,
+    required List<int> ids,
+  }) async {
+    return EmergencyAdvanceBulkResolution.fromJson(
+      await getJson(
+        ApiEndpoints.emergencyAdvancePayoutBulkResolution,
+        queryParams: {'company_id': companyId, 'ids': ids.join(',')},
+        failureMessage: 'Could not load the selected requests.',
+      ),
+    );
+  }
+
+  /// `bulk-resolve/payroll/` — pays several records of **one** payroll run on
+  /// one voucher. [payment] is the pay window's `{payment_date, amounts,
+  /// disbursement}`. All or nothing: a refusal pays nobody, and names the
+  /// records at fault in its `details['rows']` (`[{id, error}]`).
+  Future<EmergencyAdvanceBulkPayment> bulkResolveViaPayroll({
+    required List<int> ids,
+    required Map<String, dynamic> payment,
+  }) async {
+    final response = await apiService.post(
+      ApiEndpoints.emergencyAdvancePayoutBulkResolvePayroll,
+      data: {...payment, 'ids': ids},
+      requiresAuth: true,
+      backend: backend,
+    );
+    return EmergencyAdvanceBulkPayment.fromJson(
+      decodeOrThrow(
+        response,
+        'The payment did not go through. Nothing was paid.',
+      ),
+    );
+  }
+
+  /// `bulk-resolve/advance/` — raises (and approves) the advances of several
+  /// records. Each is raised or refused on its own.
+  Future<EmergencyAdvanceBulkRaiseResult> bulkStartAdvance({
+    required List<({int id, double amount})> items,
+    String remarks = '',
+  }) async {
+    final response = await apiService.post(
+      ApiEndpoints.emergencyAdvancePayoutBulkResolveAdvance,
+      data: {
+        'items': [
+          for (final item in items)
+            {'id': item.id, 'amount': _amountParam(item.amount)},
+        ],
+        'remarks': remarks,
+      },
+      requiresAuth: true,
+      backend: backend,
+    );
+    return EmergencyAdvanceBulkRaiseResult.fromJson(
+      decodeOrThrow(
+        response,
+        'Could not raise the advances. Nothing was raised.',
+      ),
+    );
+  }
+
   /// `{id}/update/` — only an unresolved record with no advance in progress can
   /// be edited. Fields left out are untouched, so send only what changed: a sent
   /// amount is re-checked against what the record's flow can pay today.
+  ///
+  /// [payPeriodId] moves the record to another period, where it is checked as a
+  /// new one would be. Send [amount] with it: without one the server takes that
+  /// period's suggested amount.
   Future<EmergencyAdvancePayoutDetail> update(
     int id, {
+    int? payPeriodId,
     double? amount,
     String? reason,
     String? remarks,
@@ -360,11 +431,12 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
     final response = await apiService.patch(
       ApiEndpoints.emergencyAdvancePayoutUpdate(id.toString()),
       data: {
+        'pay_period': ?payPeriodId,
         if (amount != null) 'amount': _amountParam(amount),
         // Needed for an amount above the predicted maximum.
         if (amount != null && acknowledgeOverCap) 'acknowledge_over_cap': true,
-        if (reason != null) 'reason': reason,
-        if (remarks != null) 'remarks': remarks,
+        'reason': ?reason,
+        'remarks': ?remarks,
       },
       requiresAuth: true,
       backend: backend,

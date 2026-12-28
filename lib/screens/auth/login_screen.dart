@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart' show TextInput;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/utils/form_validators.dart';
 import 'package:provider/provider.dart';
@@ -54,12 +54,10 @@ class _LoginScreenState extends State<LoginScreen> {
       _passwordController.text,
     );
 
-    if (success) {
-      // Offers to save the sign-in (password managers); only a real sign-in,
-      // so a refused or must-change password is never stored.
-      TextInput.finishAutofillContext();
-    }
     if (success && mounted) {
+      // The credentials were accepted: let the platform offer to save them.
+      // Must run while the fields are still mounted, i.e. before navigating.
+      TextInput.finishAutofillContext();
       await context.read<CommonPropertiesProvider>().fetch(force: true);
       if (!mounted) return;
       CustomToast.showToast(
@@ -108,12 +106,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Container(
                   width: constraints.maxWidth > 600 ? 600 : constraints.maxWidth,
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 60),
-                  child: Form(
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    key: _formKey,
-                    child: AutofillGroup(
-                      // Leaving the screen any other way discards what was typed.
-                      onDisposeAction: AutofillContextAction.cancel,
+                  child: AutofillGroup(
+                    // Saved only by an explicit TextInput.finishAutofillContext() on
+                    // success; leaving the screen any other way must not offer to save.
+                    onDisposeAction: AutofillContextAction.cancel,
+                    child: Form(
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
+                      key: _formKey,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
@@ -163,8 +162,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             label: 'Employee ID or Email',
                             hint: 'Enter Employee ID or Email',
                             controller: _emailController,
-                            autoFocus: false,
+                            // Not `email`: an Employee ID is accepted too.
                             autofillHints: const [AutofillHints.username],
+                            autoFocus: false,
                             validator: EmailAndIdValidation.validate,
                             onFieldSubmitted: (value) {
                               _handleSignIn();
@@ -181,8 +181,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             label: 'Password',
                             hint: 'Enter your password',
                             controller: _passwordController,
-                            isPassword: true,
                             autofillHints: const [AutofillHints.password],
+                            isPassword: true,
                             obscureText: _obscurePassword,
                             onToggleVisibility: () {
                               setState(() => _obscurePassword = !_obscurePassword);

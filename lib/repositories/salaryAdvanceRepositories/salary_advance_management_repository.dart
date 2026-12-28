@@ -2,6 +2,8 @@ import 'package:dio/dio.dart' show CancelToken;
 import 'dart:convert';
 
 import '../../models/audit_history_models.dart';
+import '../../models/payroll/payroll_disbursement_models.dart'
+    show PayrollChequeLeaf;
 import '../../models/salaryAdvance/emergency_advance_payout_models.dart';
 import '../../models/salaryAdvance/salary_advance_details_models.dart';
 import '../../models/salaryAdvance/salary_advance_management_models.dart';
@@ -48,7 +50,7 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
   }) async {
     final params = <String, dynamic>{
       if (static_) 'static': true,
-      if (companyId != null) 'company_id': companyId,
+      'company_id': ?companyId,
       if (employee) 'employee': true,
       if (employeeSearch != null && employeeSearch.isNotEmpty)
         'employee_search': employeeSearch,
@@ -101,15 +103,15 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
     CancelToken? cancelToken,
   }) async {
     final params = <String, dynamic>{
-      if (companyId != null) 'company_id': companyId,
+      'company_id': ?companyId,
       if (employeeId != null && employeeId.isNotEmpty)
         'employee_id': employeeId,
       if (status != null && status.isNotEmpty) 'status': status,
-      if (payPeriodId != null) 'pay_period_id': payPeriodId,
+      'pay_period_id': ?payPeriodId,
       if (startDate != null && startDate.isNotEmpty) 'start_date': startDate,
       if (endDate != null && endDate.isNotEmpty) 'end_date': endDate,
       if (search != null && search.isNotEmpty) 'search': search,
-      if (page != null) 'page': page,
+      'page': ?page,
       'page_size': pageSize,
     };
 
@@ -287,6 +289,24 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
   }
 
   @override
+  Future<List<PayrollChequeLeaf>> fetchErpChequeLeaves({
+    required int companyId,
+    required String chequeBookId,
+  }) async {
+    final json = await getJson(
+      ApiEndpoints.salaryAdvanceManagementErpChequeLeaves,
+      queryParams: {'company_id': companyId, 'cheque_book_id': chequeBookId},
+      failureMessage: 'Failed to load the cheque pages',
+    );
+    final leaves = json['leaves'];
+    if (leaves is! List) return const [];
+    return leaves
+        .whereType<Map<String, dynamic>>()
+        .map(PayrollChequeLeaf.fromJson)
+        .toList(growable: false);
+  }
+
+  @override
   Future<List<SalaryAdvanceErpChequeBookModel>> fetchErpChequeBooks({
     required int companyId,
     String? bankAccountId,
@@ -409,7 +429,7 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
       queryParams: {
         'employee': employeeId,
         'recovery_start_period': payPeriodId,
-        if (excludeAdvanceId != null) 'exclude_advance': excludeAdvanceId,
+        'exclude_advance': ?excludeAdvanceId,
         if (loanAdjustments != null)
           'loan_adjustments': jsonEncode(loanAdjustments),
         if (outstandingSkips != null)
@@ -438,7 +458,7 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
       ApiEndpoints.salaryAdvanceManagementCompanyStatistics,
       queryParams: {
         'company_id': companyId,
-        if (payPeriodId != null) 'pay_period_id': payPeriodId,
+        'pay_period_id': ?payPeriodId,
         if (startDate != null && startDate.isNotEmpty) 'start_date': startDate,
         if (endDate != null && endDate.isNotEmpty) 'end_date': endDate,
       },

@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/loan/loan_details_models.dart';
 import '../../models/loan/my_loan_models.dart';
@@ -7,12 +6,13 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'my_loan_actions_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for the My Loans screen: the employee's whole portfolio (one call —
 /// lifetime totals, next deduction and their loans split into active / awaiting
 /// approval / history) and creating, submitting and deleting requests from it.
 /// Editing is the form modal's and the details provider's business.
-class MyLoansProvider extends ChangeNotifier with MyLoanActionsMixin {
+class MyLoansProvider extends SafeChangeNotifier with MyLoanActionsMixin {
   final MyLoanRepository _repository;
 
   MyLoansProvider({required MyLoanRepository repository})

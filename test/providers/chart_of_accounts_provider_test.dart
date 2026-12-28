@@ -72,8 +72,9 @@ class FakeCoaRepository extends Fake implements ChartOfAccountsRepository {
   }) async {
     childCalls.add(parentId);
     if (failChildren != null) throw failChildren!;
-    if (cycleTo != null)
+    if (cycleTo != null) {
       return [node(cycleTo!, parent: parentId, children: true)];
+    }
     return [node('${parentId}1', parent: parentId)];
   }
 

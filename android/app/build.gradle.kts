@@ -108,5 +108,7 @@ flutter {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     androidTestUtil("androidx.test:orchestrator:1.5.1")
+    // Google Play in-app updates (AppUpdateChannel.kt).
+    implementation("com.google.android.play:app-update:2.1.0")
 }
 

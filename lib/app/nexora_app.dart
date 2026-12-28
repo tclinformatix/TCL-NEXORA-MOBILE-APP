@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/app/app_scroll_behavior.dart';
 import 'package:nexora/app/app_shortcuts.dart';
+import 'package:nexora/widgets/general/force_update_gate.dart';
 import 'package:nexora/widgets/general/live_sync.dart';
 import 'package:nexora/widgets/general/push_sync.dart';
 import 'package:nexora/widgets/general/update_notice.dart';
@@ -41,8 +42,13 @@ class MyApp extends StatelessWidget {
               value: AppTheme.statusBarStyle(Theme.of(context).brightness),
               child: _TextScaleOverride(
                 child: _KeyboardAvoider(
-                  child: AppShortcuts(
-                    child: UpdateNotice(child: child ?? const SizedBox.shrink()),
+                  // Above the navigator, so an outdated app shows no screen of it.
+                  child: ForceUpdateGate(
+                    child: AppShortcuts(
+                      child: UpdateNotice(
+                        child: child ?? const SizedBox.shrink(),
+                      ),
+                    ),
                   ),
                 ),
               ),

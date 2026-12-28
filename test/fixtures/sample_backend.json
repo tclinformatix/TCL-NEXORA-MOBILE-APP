@@ -45,6 +45,15 @@
  "DELETE /api/mess-fooding/mess-fooding-debited/{id}/delete/": {},
  "DELETE /api/mess-fooding/mess-fooding-header/{id}/delete/": {},
  "DELETE /api/mess-fooding/mess-fooding/{id}/delete/": {},
+ "DELETE /api/procurement/purchase-order/line-items/pol-1/delete/": {
+  "message": "Done"
+ },
+ "DELETE /api/procurement/purchase-order/raised-for-po/{id}/delete/": {
+  "message": "Done"
+ },
+ "DELETE /api/procurement/rfq/supplier-quotation-line-items/{id}/delete/": {
+  "message": "Done"
+ },
  "DELETE /api/project-management/boq-management/boq-header-line-items/{id}/delete-boq-header-line-item/": {
   "message": "Done"
  },
@@ -1042,6 +1051,1015 @@
   "history": [],
   "total_changes": 0
  },
+ "GET /api/procurement/purchase-order/line-items/get-po-line-item-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/purchase-order/line-items/pol-1/get-po-line-item-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/purchase-order/purchase-orders/fetch/": {
+  "count": 2,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": [
+   {
+    "id": "4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46",
+    "po_no": "PO-0007",
+    "status": "DRAFT",
+    "status_display": "Draft",
+    "requisition_no": "REQ-0042",
+    "source_rfq_no": "PRJ-1-RFQ-261210-1",
+    "supplier_name": "Acme Traders",
+    "supplier_code": "SUP-1",
+    "settlement_mode": "SUPPLIER",
+    "settlement_employee_name": "",
+    "line_items_count": 2,
+    "subtotal": "26050.000",
+    "grand_total": "26697.000",
+    "purchase_currency_code": "BDT",
+    "expected_delivery_date": "2099-12-30",
+    "created_at": "2026-12-18T09:30:00Z"
+   },
+   {
+    "id": "po-3",
+    "po_no": "PO-0009",
+    "status": "DRAFT",
+    "status_display": "Draft",
+    "requisition_no": "REQ-0042",
+    "source_rfq_no": "PRJ-1-RFQ-261210-1",
+    "supplier_name": "",
+    "supplier_code": "",
+    "settlement_mode": "EMPLOYEE",
+    "settlement_employee_name": "Salma Akter",
+    "line_items_count": 2,
+    "subtotal": "26050.000",
+    "grand_total": "26697.000",
+    "purchase_currency_code": "BDT",
+    "expected_delivery_date": "2099-12-30",
+    "created_at": "2026-12-18T09:30:00Z"
+   }
+  ]
+ },
+ "GET /api/procurement/purchase-order/purchase-orders/get-po-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/purchase-order/purchase-orders/{id}/detail/": {
+  "data": {
+   "id": "4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46",
+   "po_no": "PO-0007",
+   "status": "DRAFT",
+   "status_display": "Draft",
+   "requisition_no": "REQ-0042",
+   "source_rfq_no": "PRJ-1-RFQ-261210-1",
+   "supplier_name": "Acme Traders",
+   "supplier_code": "SUP-1",
+   "settlement_mode": "SUPPLIER",
+   "settlement_employee_name": "",
+   "line_items_count": 2,
+   "subtotal": "26050.000",
+   "grand_total": "26897.000",
+   "purchase_currency_code": "BDT",
+   "expected_delivery_date": "2099-12-30",
+   "created_at": "2026-12-18T09:30:00Z",
+   "po_creation_mode": "from_requisition",
+   "requisition_detail": {
+    "requisition_id": "c3a8e5b0-21d4-47fa-8e6b-9d0f7a1c3e52",
+    "requisition_no": "REQ-0042"
+   },
+   "source_rfq": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+   "shop_bills": [],
+   "supplier": "sup-acme",
+   "purchaser_name": "Rahim Uddin",
+   "created_by_name": "Rahim Uddin",
+   "approved_by_name": "",
+   "approved_at": null,
+   "last_updated_by_name": "Rahim Uddin",
+   "last_updated_at": "2026-12-18T09:45:00Z",
+   "purchase_currency": 1,
+   "exchange_currency": 1,
+   "exchange_currency_code": "BDT",
+   "exchange_rate": "1.000",
+   "default_value_added_tax_percentage": "5.000",
+   "default_advance_income_tax_percentage": "2.000",
+   "advance_recovery_percent": null,
+   "value_added_tax_amount": "1295.000",
+   "advance_income_tax_amount": "518.000",
+   "discount_amount": "100.000",
+   "lines_total": "26697.000",
+   "subtotal_after_vat": "27345.000",
+   "adjustments": [
+    {
+     "id": "adj-1",
+     "name": "Freight",
+     "direction": "ADD",
+     "amount": "200.000",
+     "in_item_cost": true
+    }
+   ],
+   "delivery_address": "Site Office, Dhaka",
+   "delivery_contact_person": "101",
+   "delivery_contact_person_name": "Rahim Uddin",
+   "delivery_contact_person_contact_no": "01711234567",
+   "remarks": "Deliver in the morning",
+   "terms_and_conditions_id": 5,
+   "terms_and_conditions_title": "Standard supply terms",
+   "terms_and_conditions_text": "<p>Pay within 30 days.</p><ul><li>Goods at site</li><li>Prices fixed</li></ul>",
+   "terms_and_conditions_template_text": "<p>Pay within 30 days.</p><ul><li>Goods at site</li><li>Prices fixed</li></ul>",
+   "line_items": [
+    {
+     "id": "pol-1",
+     "line_no": 1,
+     "item": "item-1",
+     "item_name": "Cement",
+     "item_sku": "SKU-1",
+     "order_unit": "uom-1",
+     "unit_name": "Bag",
+     "unit_symbol": "bag",
+     "description": "Grade 43",
+     "ordered_quantity": "50.000",
+     "unit_price": "500.000",
+     "value_added_tax_percentage": "5.000",
+     "value_added_tax_amount": "1245.000",
+     "vat_code": "",
+     "advance_income_tax_percentage": "2.000",
+     "advance_income_tax_amount": "498.000",
+     "ait_code": "",
+     "discount_amount": "100.000",
+     "line_total": "25647.000",
+     "received_quantity": "0.000",
+     "billed_quantity": "0.000",
+     "tagged_requisition_line": "line-1",
+     "source_comparison_award": null,
+     "shop_name": null
+    },
+    {
+     "id": "pol-2",
+     "line_no": 2,
+     "item": "item-2",
+     "item_name": "Sand",
+     "item_sku": "SKU-2",
+     "order_unit": "uom-1",
+     "unit_name": "Bag",
+     "unit_symbol": "bag",
+     "description": "Grade 43",
+     "ordered_quantity": "10.500",
+     "unit_price": "100.000",
+     "value_added_tax_percentage": "5.000",
+     "value_added_tax_amount": "52.500",
+     "vat_code": "",
+     "advance_income_tax_percentage": "2.000",
+     "advance_income_tax_amount": "21.000",
+     "ait_code": "",
+     "discount_amount": "0.000",
+     "line_total": "1081.500",
+     "received_quantity": "0.000",
+     "billed_quantity": "0.000",
+     "tagged_requisition_line": "line-2",
+     "source_comparison_award": null,
+     "shop_name": null
+    }
+   ],
+   "excluded_lines": [
+    {
+     "id": "line-3",
+     "item_id": "item-3",
+     "item_name": "Gravel",
+     "item_sku": "SKU-3",
+     "uom_id": "uom-1",
+     "unit_name": "Bag",
+     "unit_symbol": "bag",
+     "requisition_quantity": "20.000",
+     "ordered_quantity": "5.000",
+     "unit_price": "80.000",
+     "specification": "Washed"
+    }
+   ],
+   "cost_allocation": {
+    "pol-1": {
+     "item_cost": "25847.000"
+    },
+    "pol-2": {
+     "item_cost": "1081.500"
+    }
+   },
+   "can_submit": true,
+   "can_resubmit": false,
+   "can_cancel": true,
+   "can_raise_for_rfq": false,
+   "signatory_details": {},
+   "signatory_history": {
+    "count": 0,
+    "results": []
+   }
+  }
+ },
+ "GET /api/procurement/purchase-order/purchase-orders/{id}/get-po-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/purchase-order/purchase-orders/{id}/status-history/": {
+  "po_no": "PO-0007",
+  "current_status": "Draft",
+  "history": [],
+  "transaction_log": [
+   {
+    "transaction_type_display": "Created",
+    "description": "Purchase order created",
+    "performed_by_name": "Rahim Uddin",
+    "performed_at": "2026-12-18T09:30:00Z",
+    "ip_address": "10.0.0.1"
+   }
+  ]
+ },
+ "GET /api/procurement/purchase-order/raised-for-po/fetch/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": [
+   {
+    "id": "5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11",
+    "raise_no": "RFP-0001",
+    "requisition_no": "c3a8e5b0-21d4-47fa-8e6b-9d0f7a1c3e52",
+    "requisition_no_display": "REQ-0042",
+    "requisition_id": "c3a8e5b0-21d4-47fa-8e6b-9d0f7a1c3e52",
+    "project_code": "PRJ-1",
+    "project_name": "Bridge Works",
+    "status": "PENDING",
+    "status_display": "Pending",
+    "remarks": "Urgent for site",
+    "line_items_count": 2,
+    "created_by": "101",
+    "created_by_name": "Rahim Uddin",
+    "created_at": "2026-12-10T09:30:00Z",
+    "last_updated_at": "2026-12-10T09:30:00Z"
+   }
+  ],
+  "statistics": {
+   "total_count": 1,
+   "status_breakdown": {
+    "PENDING": {
+     "label": "Pending",
+     "count": 1
+    }
+   }
+  }
+ },
+ "GET /api/procurement/purchase-order/raised-for-po/get-requisition-raised-for-po-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/purchase-order/raised-for-po/{id}/detail/": {
+  "id": "5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11",
+  "raise_no": "RFP-0001",
+  "requisition_no": "c3a8e5b0-21d4-47fa-8e6b-9d0f7a1c3e52",
+  "requisition_no_display": "REQ-0042",
+  "requisition_id": "c3a8e5b0-21d4-47fa-8e6b-9d0f7a1c3e52",
+  "project_code": "PRJ-1",
+  "project_name": "Bridge Works",
+  "status": "PENDING",
+  "status_display": "Pending",
+  "remarks": "Urgent for site",
+  "line_items_count": 2,
+  "created_by": "101",
+  "created_by_name": "Rahim Uddin",
+  "created_at": "2026-12-10T09:30:00Z",
+  "last_updated_at": "2026-12-10T09:30:00Z",
+  "requisition_info": {
+   "id": "c3a8e5b0-21d4-47fa-8e6b-9d0f7a1c3e52",
+   "requisition_no": "REQ-0042",
+   "project_code": "PRJ-1",
+   "project_name": "Bridge Works",
+   "requisition_status": "APPROVED",
+   "status_display": "Approved",
+   "total_amount": "36000.00",
+   "required_by_date": "2026-12-30",
+   "raised_for_purchase_order": true,
+   "requested_by_name": "Salma Akter"
+  },
+  "line_items": [
+   {
+    "id": "line-1",
+    "line_no": 1,
+    "requisition_item": "item-1",
+    "item_name": "Cement",
+    "item_sku": "SKU-1",
+    "requisition_item_type": "GENERAL_ITEMS",
+    "item_type_display": "General Item",
+    "requisition_quantity": "50",
+    "unit": "unit-1",
+    "unit_name": "Bag",
+    "unit_symbol": "bag",
+    "unit_price": "600",
+    "line_total": "30000",
+    "ordered_quantity": "0.000",
+    "received_quantity": "0.000",
+    "order_status": "NOT_ORDERED",
+    "order_status_display": "Not Ordered",
+    "receive_status": "NOT_RECEIVED",
+    "receive_status_display": "Not Received",
+    "requisition_remarks": "",
+    "specification": "Grade 43"
+   },
+   {
+    "id": "line-2",
+    "line_no": 2,
+    "requisition_item": "item-2",
+    "item_name": "Sand",
+    "item_sku": "SKU-2",
+    "requisition_item_type": "GENERAL_ITEMS",
+    "item_type_display": "General Item",
+    "requisition_quantity": "10",
+    "unit": "unit-1",
+    "unit_name": "Bag",
+    "unit_symbol": "bag",
+    "unit_price": "600",
+    "line_total": "6000",
+    "ordered_quantity": "0.000",
+    "received_quantity": "0.000",
+    "order_status": "NOT_ORDERED",
+    "order_status_display": "Not Ordered",
+    "receive_status": "NOT_RECEIVED",
+    "receive_status_display": "Not Received",
+    "requisition_remarks": "",
+    "specification": ""
+   }
+  ],
+  "created_by_employee_id": "101",
+  "last_updated_by_name": "Karim Mia",
+  "can_edit": true,
+  "can_delete": true,
+  "can_raise_for_rfq": true,
+  "can_create_po": true
+ },
+ "GET /api/procurement/purchase-order/raised-for-po/{id}/status-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/reports/abc-analysis/preview/": {},
+ "GET /api/procurement/reports/catalogue/list/": {},
+ "GET /api/procurement/reports/catalogue/utils/": {},
+ "GET /api/procurement/reports/lookups/employees/": {},
+ "GET /api/procurement/rfq/comparisons/fetch/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": [
+   {
+    "id": "9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85",
+    "comparison_no": "PRJ-1-CS-261215-1",
+    "rfq": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+    "rfq_no": "PRJ-1-RFQ-261210-1",
+    "comparison_status": "DRAFT",
+    "status_display": "Draft",
+    "awards_count": 1,
+    "unawarded_count": 1,
+    "compared_quotations_count": 2,
+    "recommendation_notes": "Zenith is cheaper",
+    "created_by": "101",
+    "created_by_name": "Rahim Uddin",
+    "created_at": "2026-12-15T09:30:00Z",
+    "last_updated_at": "2026-12-15T09:30:00Z"
+   }
+  ]
+ },
+ "GET /api/procurement/rfq/comparisons/get-comparision-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/rfq/comparisons/{id}/detail/": {
+  "data": {
+   "id": "9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85",
+   "comparison_no": "PRJ-1-CS-261215-1",
+   "rfq": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+   "rfq_no": "PRJ-1-RFQ-261210-1",
+   "comparison_status": "DRAFT",
+   "status_display": "Draft",
+   "awards_count": 1,
+   "unawarded_count": 1,
+   "compared_quotations_count": 2,
+   "recommendation_notes": "Zenith is cheaper",
+   "created_by": "101",
+   "created_by_name": "Rahim Uddin",
+   "created_at": "2026-12-15T09:30:00Z",
+   "last_updated_at": "2026-12-15T09:30:00Z",
+   "requisition": "c3a8e5b0-21d4-47fa-8e6b-9d0f7a1c3e52",
+   "requisition_no": "REQ-0042",
+   "rejection_reason": null,
+   "approved_at": null,
+   "approved_by": null,
+   "approved_by_name": null,
+   "rejected_at": null,
+   "rejected_by": null,
+   "rejected_by_name": null,
+   "last_updated_by": null,
+   "last_updated_by_name": "Rahim Uddin",
+   "can_submit": true,
+   "can_re_draft": false,
+   "can_re_submit": true,
+   "po": [
+    {
+     "po": "po-1",
+     "po_no": "PO-0007"
+    }
+   ],
+   "compared_quotations_info": [
+    {
+     "id": "6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6",
+     "quotation_no": "PRJ-1-SQ-261212-1",
+     "supplier_id": "sup-acme",
+     "supplier_name": "Acme Traders",
+     "grand_total": "26700.000",
+     "status": "SUBMITTED"
+    },
+    {
+     "id": "sq-2",
+     "quotation_no": "PRJ-1-SQ-261212-2",
+     "supplier_id": "sup-zenith",
+     "supplier_name": "Zenith Supply",
+     "grand_total": "24900.000",
+     "status": "SUBMITTED"
+    }
+   ],
+   "comparison_grid": [
+    {
+     "rfq_line_item_id": "1",
+     "line_no": 1,
+     "item_id": "item-1",
+     "item_name": "Cement",
+     "quantity": "50.000",
+     "supplier_prices": {
+      "sup-acme": {
+       "quotation_line_id": "11",
+       "quotation_no": "PRJ-1-SQ-261212-1",
+       "unit_price": "500.000",
+       "line_total": "25650.000",
+       "vat_pct": "5.000",
+       "ait_pct": "2.000",
+       "discount": "0.000"
+      },
+      "sup-zenith": {
+       "quotation_line_id": "21",
+       "quotation_no": "PRJ-1-SQ-261212-2",
+       "unit_price": "480.000",
+       "line_total": "24900.000",
+       "vat_pct": "5.000",
+       "ait_pct": "2.000",
+       "discount": "0.000"
+      }
+     },
+     "current_award": {
+      "award_id": "award-1",
+      "awarded_to_supplier_id": "sup-acme",
+      "awarded_to_supplier_name": "Acme Traders",
+      "awarded_quotation_line_id": "11"
+     }
+    },
+    {
+     "rfq_line_item_id": "2",
+     "line_no": 2,
+     "item_id": "item-2",
+     "item_name": "Sand",
+     "quantity": "10.500",
+     "supplier_prices": {
+      "sup-acme": {
+       "quotation_line_id": "12",
+       "quotation_no": "PRJ-1-SQ-261212-1",
+       "unit_price": "100.000",
+       "line_total": "1050.000",
+       "vat_pct": "5.000",
+       "ait_pct": "2.000",
+       "discount": "0.000"
+      }
+     },
+     "current_award": null
+    }
+   ],
+   "supplier_summary": [
+    {
+     "supplier_id": "sup-acme",
+     "supplier_name": "Acme Traders",
+     "total_awarded_lines": 1,
+     "awarded_grand_total": "1050.000"
+    }
+   ],
+   "line_awards": [],
+   "signatory_details": {},
+   "signatory_history": {
+    "count": 0,
+    "results": []
+   }
+  }
+ },
+ "GET /api/procurement/rfq/comparisons/{id}/get-comparision-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/rfq/rfq-line-items/get-rfq-line-item-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/rfq/rfq-line-items/{id}/get-rfq-line-item-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/rfq/rfqs/fetch/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": [
+   {
+    "id": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+    "rfq_no": "PRJ-1-RFQ-261210-1",
+    "status": "DRAFT",
+    "status_display": "Draft",
+    "deadline": "2099-12-30",
+    "delivery_location": "Site Office",
+    "item_required_delivery_date": null,
+    "notes": "Quote delivered prices",
+    "terms_and_conditions_id": null,
+    "raised_requisition_for_po_id": "5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11",
+    "po_id": null,
+    "supplier_count": 2,
+    "line_items_count": 2,
+    "quotation_count": 2,
+    "created_by": "101",
+    "created_by_name": "Rahim Uddin",
+    "created_at": "2026-12-10T09:30:00Z",
+    "last_updated_by": null,
+    "last_updated_by_name": null,
+    "last_updated_at": "2026-12-10T09:30:00Z"
+   }
+  ]
+ },
+ "GET /api/procurement/rfq/rfqs/get-rfq-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/rfq/rfqs/{id}/detail/": {
+  "data": {
+   "id": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+   "rfq_no": "PRJ-1-RFQ-261210-1",
+   "status": "DRAFT",
+   "status_display": "Draft",
+   "deadline": "2099-12-30",
+   "delivery_location": "Site Office",
+   "item_required_delivery_date": null,
+   "notes": "Quote delivered prices",
+   "terms_and_conditions_id": null,
+   "raised_requisition_for_po_id": "5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11",
+   "po_id": null,
+   "supplier_count": 2,
+   "line_items_count": 2,
+   "quotation_count": 2,
+   "created_by": "101",
+   "created_by_name": "Rahim Uddin",
+   "created_at": "2026-12-10T09:30:00Z",
+   "last_updated_by": null,
+   "last_updated_by_name": null,
+   "last_updated_at": "2026-12-10T09:30:00Z",
+   "line_items": [
+    {
+     "id": "1e9c4b7a-52d8-4f36-b1a9-7c0d3e8f2a64",
+     "rfq": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+     "line_no": 1,
+     "tagged_requisition_line": "line-1",
+     "tagged_po_line": null,
+     "source_type": "REQUISITION",
+     "item_id": "item-1",
+     "item_name": "Cement",
+     "item_sku": "SKU-1",
+     "quantity": "50.000",
+     "source_quantity": "50.000",
+     "description": "Grade 43"
+    },
+    {
+     "id": "rfq-line-2",
+     "rfq": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+     "line_no": 2,
+     "tagged_requisition_line": "line-2",
+     "tagged_po_line": null,
+     "source_type": "REQUISITION",
+     "item_id": "item-2",
+     "item_name": "Sand",
+     "item_sku": "SKU-2",
+     "quantity": "10.500",
+     "source_quantity": "10.500",
+     "description": ""
+    }
+   ],
+   "selected_suppliers_info": [
+    {
+     "id": "sup-acme",
+     "supplier_name": "Acme Traders",
+     "supplier_quotation_pk": "sq-1"
+    },
+    {
+     "id": "sup-zenith",
+     "supplier_name": "Zenith Supply",
+     "supplier_quotation_pk": "sq-2"
+    }
+   ],
+   "active_comparison_id": null,
+   "submitted_quotation_count": 1,
+   "can_publish": true,
+   "can_cancel": true,
+   "raised_requisition_for_po_code": "RFP-0001",
+   "raised_requisition_for_po_pk": "5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11",
+   "requisition_no": "REQ-0042",
+   "requisition_pk": "c3a8e5b0-21d4-47fa-8e6b-9d0f7a1c3e52"
+  }
+ },
+ "GET /api/procurement/rfq/rfqs/{id}/get-rfq-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/rfq/supplier-quotation-line-items/get-supplier-quotation-line-item-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/rfq/supplier-quotation-line-items/{id}/get-supplier-quotation-line-item-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/rfq/supplier-quotations/fetch/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": [
+   {
+    "id": "6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6",
+    "quotation_no": "PRJ-1-SQ-261212-1",
+    "rfq": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+    "rfq_no": "PRJ-1-RFQ-261210-1",
+    "supplier": "sup-acme",
+    "supplier_name": "Acme Traders",
+    "supplier_code": "SUP-1",
+    "quotation_status": "VIEWED",
+    "status_display": "Viewed",
+    "subtotal": "26050.000",
+    "value_added_tax_amount": "1250.000",
+    "advance_income_tax_amount": "500.000",
+    "discount_amount": "100.000",
+    "grand_total": "26700.000",
+    "quotation_date": null,
+    "validity_date": null,
+    "proposed_delivery_date": null,
+    "line_items_count": 2,
+    "submitted_at": null,
+    "submitted_by": null,
+    "submitted_by_name": null,
+    "created_by": "101",
+    "created_by_name": "Rahim Uddin",
+    "created_at": "2026-12-12T09:30:00Z",
+    "last_updated_at": "2026-12-12T09:30:00Z"
+   }
+  ]
+ },
+ "GET /api/procurement/rfq/supplier-quotations/get-supplier-quotation-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/rfq/supplier-quotations/{id}/detail/": {
+  "data": {
+   "id": "6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6",
+   "quotation_no": "PRJ-1-SQ-261212-1",
+   "rfq": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+   "rfq_no": "PRJ-1-RFQ-261210-1",
+   "supplier": "sup-acme",
+   "supplier_name": "Acme Traders",
+   "supplier_code": "SUP-1",
+   "quotation_status": "VIEWED",
+   "status_display": "Viewed",
+   "subtotal": "26050.000",
+   "value_added_tax_amount": "1250.000",
+   "advance_income_tax_amount": "500.000",
+   "discount_amount": "100.000",
+   "grand_total": "26700.000",
+   "quotation_date": "2026-12-11",
+   "validity_date": "2099-01-31",
+   "proposed_delivery_date": "2099-01-15",
+   "line_items_count": 2,
+   "submitted_at": null,
+   "submitted_by": null,
+   "submitted_by_name": null,
+   "created_by": "101",
+   "created_by_name": "Rahim Uddin",
+   "created_at": "2026-12-12T09:30:00Z",
+   "last_updated_at": "2026-12-12T09:30:00Z",
+   "exchange_rate": "1.0000",
+   "quotation_currency": 1,
+   "quotation_currency_code": "BDT",
+   "delivery_terms": "Delivered to site",
+   "payment_terms": "30 days",
+   "value_added_tax_percentage": "0.000",
+   "advance_income_tax_percentage": "0.000",
+   "terms_and_conditions_id": null,
+   "notes": "Prices hold for a month",
+   "last_updated_by": null,
+   "last_updated_by_name": null,
+   "line_items": [
+    {
+     "id": 11,
+     "supplier_quotation": "6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6",
+     "line_no": 1,
+     "rfq_line_item": 1,
+     "rfq_line_item_line_no": 1,
+     "tagged_requisition_line": "line-1",
+     "tagged_po_line": null,
+     "item_id": "item-1",
+     "item_name": "Cement",
+     "item_sku": "SKU-1",
+     "quoted_quantity": "50.000",
+     "quoted_unit": "bag",
+     "unit_price": "500.000",
+     "line_sub_total": 25000.0,
+     "value_added_tax_percentage": "5.000",
+     "value_added_tax_amount": "1250.000",
+     "advance_income_tax_percentage": "2.000",
+     "advance_income_tax_amount": "500.000",
+     "discount_amount": "100.000",
+     "line_total": "25650.000",
+     "notes": "Delivered price"
+    },
+    {
+     "id": 12,
+     "supplier_quotation": "6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6",
+     "line_no": 2,
+     "rfq_line_item": 2,
+     "rfq_line_item_line_no": 2,
+     "tagged_requisition_line": "line-2",
+     "tagged_po_line": null,
+     "item_id": "item-2",
+     "item_name": "Sand",
+     "item_sku": "SKU-2",
+     "quoted_quantity": "10.500",
+     "quoted_unit": "bag",
+     "unit_price": "100.000",
+     "line_sub_total": 1050.0,
+     "value_added_tax_percentage": "0.000",
+     "value_added_tax_amount": "0.000",
+     "advance_income_tax_percentage": "0.000",
+     "advance_income_tax_amount": "0.000",
+     "discount_amount": "0.000",
+     "line_total": "1050.000",
+     "notes": ""
+    }
+   ],
+   "can_submit": true,
+   "can_cancel": false,
+   "can_edit": true
+  }
+ },
+ "GET /api/procurement/rfq/supplier-quotations/{id}/get-supplier-quotation-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/utils/comparision-cs/utils/": {
+  "companies": [
+   {
+    "id": "C1",
+    "reference_id": 7,
+    "company_name": "Tanvir Ltd"
+   }
+  ],
+  "status": {
+   "DRAFT": "Draft",
+   "APPROVED": "Approved"
+  }
+ },
+ "GET /api/procurement/utils/po/utils/": {
+  "requisition_lines": [
+   {
+    "id": "line-3",
+    "item_id": "item-3",
+    "item_name": "Gravel",
+    "item_sku": "SKU-3",
+    "uom_id": "uom-1",
+    "unit_name": "Bag",
+    "unit_symbol": "bag",
+    "requisition_quantity": "20.000",
+    "ordered_quantity": "5.000",
+    "unit_price": "80.000",
+    "specification": "Washed"
+   }
+  ]
+ },
+ "GET /api/procurement/utils/requisition-raised-for-po/utils/": {
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": 1,
+    "company_name": "TCL"
+   }
+  ],
+  "raised_for_po_status": {
+   "PENDING": "Pending",
+   "RFQ": "RFQ In Progress",
+   "PO_CREATED": "PO Created",
+   "PO_APPROVED": "PO Approved",
+   "CANCELLED": "Cancelled"
+  },
+  "requisitions": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "c3a8e5b0-21d4-47fa-8e6b-9d0f7a1c3e52",
+     "requisition_no": "REQ-0042"
+    }
+   ]
+  },
+  "requisition_lines": [
+   {
+    "id": "line-1",
+    "line_no": 1,
+    "requisition_item": "item-1",
+    "item_name": "Cement",
+    "item_sku": "SKU-1",
+    "requisition_item_type": "GENERAL_ITEMS",
+    "item_type_display": "General Item",
+    "requisition_quantity": "50",
+    "unit": "unit-1",
+    "unit_name": "Bag",
+    "unit_symbol": "bag",
+    "unit_price": "600",
+    "line_total": "30000",
+    "ordered_quantity": "0.000",
+    "received_quantity": "0.000",
+    "order_status": "NOT_ORDERED",
+    "order_status_display": "Not Ordered",
+    "receive_status": "NOT_RECEIVED",
+    "receive_status_display": "Not Received",
+    "requisition_remarks": "",
+    "specification": "Grade 43"
+   }
+  ]
+ },
+ "GET /api/procurement/utils/rfq/capable-vendors/": {
+  "items": [
+   {
+    "id": "item-1",
+    "label": "Cement",
+    "sku": "SKU-1"
+   },
+   {
+    "id": "item-2",
+    "label": "Sand",
+    "sku": "SKU-2"
+   }
+  ],
+  "suppliers": [
+   {
+    "id": "sup-acme",
+    "vendor_name": "Acme Traders",
+    "supplier_name": "Acme Traders",
+    "matched_count": 2,
+    "total_items": 2,
+    "matched_items": [
+     {
+      "label": "Cement",
+      "via": "ITEM"
+     },
+     {
+      "label": "Sand",
+      "via": "ITEM"
+     }
+    ]
+   },
+   {
+    "id": "sup-zenith",
+    "vendor_name": "Zenith Supply",
+    "supplier_name": "Zenith Supply",
+    "matched_count": 1,
+    "total_items": 2,
+    "matched_items": [
+     {
+      "label": "Sand",
+      "via": "ITEM"
+     }
+    ]
+   },
+   {
+    "id": "sup-nova",
+    "vendor_name": "Nova Stationers",
+    "supplier_name": "Nova Stationers",
+    "matched_count": 0,
+    "total_items": 2,
+    "matched_items": []
+   }
+  ]
+ },
+ "GET /api/procurement/utils/rfq/utils/": {
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": 1,
+    "company_name": "TCL"
+   }
+  ],
+  "status": {
+   "DRAFT": "Draft",
+   "PUBLISHED": "Published",
+   "CANCELLED": "Cancelled"
+  },
+  "suppliers": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "sup-acme",
+     "supplier_name": "Acme Traders"
+    }
+   ]
+  },
+  "raised_requisitions_for_po": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11",
+     "raised_no": "RFP-0001",
+     "requisition_no": "REQ-0042"
+    }
+   ]
+  },
+  "purchase_orders": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46",
+     "po_no": "PO-0007"
+    }
+   ]
+  },
+  "terms_and_conditions": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": 5,
+     "title": "Standard supply terms"
+    }
+   ]
+  }
+ },
+ "GET /api/procurement/utils/supplier-quotation-line-item/utils/": {
+  "rfq_lines": [
+   {
+    "id": "3",
+    "rfq": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+    "line_no": 1,
+    "tagged_requisition_line": "line-1",
+    "tagged_po_line": null,
+    "source_type": "REQUISITION",
+    "item_id": "item-1",
+    "item_name": "Rod",
+    "item_sku": "SKU-1",
+    "quantity": "50.000",
+    "source_quantity": "50.000",
+    "description": "Grade 43"
+   }
+  ]
+ },
+ "GET /api/procurement/utils/supplier-quotation/utils/": {
+  "companies": [
+   {
+    "id": "c-1",
+    "reference_id": 1,
+    "company_name": "TCL"
+   }
+  ],
+  "status": {
+   "PENDING": "Pending",
+   "VIEWED": "Viewed",
+   "SUBMITTED": "Submitted",
+   "CANCELLED": "Cancelled"
+  },
+  "suppliers": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "sup-acme",
+     "supplier_name": "Acme Traders"
+    }
+   ]
+  },
+  "rfqs": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+     "rfq_no": "PRJ-1-RFQ-261210-1"
+    }
+   ]
+  }
+ },
  "GET /api/project-management/boq-management/boq-header-line-items/fetch-boq-header-line-items/": {
   "count": 1,
   "total_pages": 1,
@@ -1512,6 +2530,10 @@
   "total_items": 1,
   "total_amount": 1.0
  },
+ "GET /api/requisition-management/reports/approval-status/preview/": {},
+ "GET /api/requisition-management/reports/catalogue/list/": {},
+ "GET /api/requisition-management/reports/catalogue/utils/": {},
+ "GET /api/requisition-management/reports/lookups/employees/": {},
  "GET /api/requisition-management/requisition-management-utils/boq-header-line-items/": [],
  "GET /api/requisition-management/requisition-management-utils/boq-headers/": [],
  "GET /api/requisition-management/requisition-management-utils/informations/utils/": {
@@ -2470,6 +3492,24 @@
  "PATCH /api/mess-fooding/mess-fooding-credited/{id}/update/": {},
  "PATCH /api/mess-fooding/mess-fooding-debited/{id}/update/": {},
  "PATCH /api/mess-fooding/mess-fooding-header/{id}/update/": {},
+ "PATCH /api/procurement/purchase-order/line-items/pol-1/update/": {
+  "message": "Done"
+ },
+ "PATCH /api/procurement/purchase-order/purchase-orders/{id}/update/": {
+  "message": "Done"
+ },
+ "PATCH /api/procurement/rfq/rfq-line-items/{id}/update/": {
+  "message": "Done"
+ },
+ "PATCH /api/procurement/rfq/rfqs/{id}/update/": {
+  "message": "Done"
+ },
+ "PATCH /api/procurement/rfq/supplier-quotation-line-items/{id}/update/": {
+  "message": "Done"
+ },
+ "PATCH /api/procurement/rfq/supplier-quotations/{id}/update/": {
+  "message": "Done"
+ },
  "PATCH /api/salary_appraisal/company-salary-appraisal-settings/{id}/update/": {},
  "PATCH /api/salary_appraisal/company-salary-appraisal/{id}/approve/": {},
  "PATCH /api/salary_appraisal/company-salary-appraisal/{id}/reject/": {},
@@ -2855,6 +3895,28 @@
  "POST /api/mess-fooding/mess-fooding-header/{id}/finalize/": {},
  "POST /api/mess-fooding/mess-fooding-header/{id}/submit/": {},
  "POST /api/mess-fooding/mess-fooding/create/": {},
+ "POST /api/procurement/purchase-order/line-items/bulk-create/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/purchase-order/line-items/create/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/purchase-order/purchase-orders/create/": {
+  "message": "Created.",
+  "data": {
+   "id": "4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46",
+   "po_no": "PO-0010"
+  }
+ },
+ "POST /api/procurement/purchase-order/purchase-orders/{id}/assign-supplier/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/purchase-order/purchase-orders/{id}/cancel/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/purchase-order/purchase-orders/{id}/submit/": {
+  "message": "Done"
+ },
  "POST /api/procurement/purchase-order/raised-for-po/raise-for-po/": {
   "id": "x",
   "requisition_no": "x",
@@ -2888,6 +3950,57 @@
   "can_edit": false,
   "can_delete": false,
   "can_raise_for_rfq": false
+ },
+ "POST /api/procurement/rfq/comparisons/create/": {
+  "message": "Created.",
+  "data": {
+   "id": "9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85",
+   "comparison_no": "PRJ-1-CS-261217-1"
+  }
+ },
+ "POST /api/procurement/rfq/comparisons/{id}/award-all-to-supplier/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/rfq/comparisons/{id}/award-line/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/rfq/comparisons/{id}/cancel/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/rfq/comparisons/{id}/re-draft/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/rfq/comparisons/{id}/submit/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/rfq/rfqs/raise-from-po/": {
+  "message": "RFQ raised.",
+  "data": {
+   "id": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+   "rfq_no": "PRJ-1-RFQ-261210-1"
+  }
+ },
+ "POST /api/procurement/rfq/rfqs/raise-from-requisition/": {
+  "message": "RFQ raised successfully.",
+  "data": {
+   "id": "8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815",
+   "rfq_no": "PRJ-1-RFQ-261210-1"
+  }
+ },
+ "POST /api/procurement/rfq/rfqs/{id}/cancel/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/rfq/rfqs/{id}/publish/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/rfq/supplier-quotation-line-items/create/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/rfq/supplier-quotations/{id}/cancel/": {
+  "message": "Done"
+ },
+ "POST /api/procurement/rfq/supplier-quotations/{id}/submit/": {
+  "message": "Done"
  },
  "POST /api/project-management/boq-management/boq-header-line-items/create-boq-header-line-item/": {
   "id": 1,
@@ -3458,6 +4571,9 @@
   "inherited_field_requirements": [],
   "asset_sub_category_field_requirements": []
  },
+ "PUT /api/procurement/purchase-order/raised-for-po/{id}/update/": {
+  "message": "Done"
+ },
  "PUT /api/project-management/boq-management/boq-header-line-items/{id}/update-boq-header-line-item/": {
   "id": 1,
   "boq_header_pk": "x",
@@ -3691,5 +4807,975 @@
  "PUT /api/service_payroll/pay-periods/{id}/update/": {},
  "PUT /api/service_payroll/salary-advances/employee/{id}/update/": {},
  "PUT /api/service_payroll/salary-advances/{id}/update/": {},
- "PUT /api/service_permission/role/{id}/update/": {}
+ "PUT /api/service_permission/role/{id}/update/": {},
+ "GET /api/procurement/purchase-order/purchase-orders/{id}/accounting-summary/": {
+  "data": {
+   "payment_progress": {
+    "total_payable_base": "26897.000",
+    "billed_amount": "20000.000",
+    "settled_amount": "5000.000",
+    "outstanding": "15000.000"
+   },
+   "grns": [
+    {
+     "grn_id": "grn-1",
+     "grn_no": "GRN-0001",
+     "status": "POSTED",
+     "grn_value_base": "12000.000",
+     "journal_entry_id": "je-1",
+     "journal_doc_no": "JV-0001",
+     "journal_status": "POSTED"
+    }
+   ],
+   "vendor_bills": [
+    {
+     "bill_id": "bill-1",
+     "bill_no": "VB-0001",
+     "supplier_invoice_no": "INV-77",
+     "payment_status": "PARTIAL",
+     "total_payable_base": "20000.000",
+     "settled_amount": "5000.000",
+     "journal_entry_id": "je-2",
+     "journal_doc_no": "JV-0002"
+    }
+   ]
+  }
+ },
+ "GET /api/procurement/purchase-order/purchase-orders/{id}/budget-comparison/": {
+  "data": {
+   "has_any_budget": true,
+   "currency_code": "BDT",
+   "summary": {
+    "planned_value": "24000.000",
+    "actual_value": "26050.000",
+    "variance": "2050.000",
+    "variance_pct": "8.54",
+    "budgeted_line_count": 1,
+    "over_budget_line_count": 1,
+    "unbudgeted_line_count": 1
+   },
+   "lines": [
+    {
+     "line_id": "pol-1",
+     "item_name": "Cement",
+     "order_uom": "bag",
+     "has_budget": true,
+     "planned_rate": "450.000",
+     "unit_price_base": "500.000",
+     "variance": "50.000",
+     "variance_pct": "11.11",
+     "uom_mismatch": false,
+     "budget_uom": "bag"
+    },
+    {
+     "line_id": "pol-2",
+     "item_name": "Sand",
+     "order_uom": "bag",
+     "has_budget": false,
+     "planned_rate": "0.000",
+     "unit_price_base": "100.000",
+     "variance": "0.000",
+     "variance_pct": null,
+     "uom_mismatch": false,
+     "budget_uom": ""
+    }
+   ]
+  }
+ },
+ "GET /api/procurement/purchase-order/purchase-orders/{id}/employee-settlement/": {
+  "data": {
+   "settlement_employee": {
+    "employee_full_name": "Salma Akter"
+   },
+   "grand_total": "26897.000",
+   "employee_balance": {
+    "amount_to_settle": "26897.000",
+    "company_owes_employee": true,
+    "employee_holds_advance": false,
+    "total_debit": "0.000",
+    "total_credit": "26897.000"
+   },
+   "shop_bills": [
+    {
+     "shop": "Rahman Hardware",
+     "is_local_shop": true,
+     "challan_no": "114",
+     "invoice_no": "",
+     "challan_date": "2026-12-17",
+     "line_count": 1,
+     "ordered_total": "25647.000",
+     "value_added_tax_amount": "1245.000",
+     "received_total": "0.000",
+     "fully_received": false
+    }
+   ],
+   "vouchers": [
+    {
+     "grn_no": "GRN-0001",
+     "grn_status": "POSTED",
+     "voucher_date": "2026-12-20",
+     "journal_entry_id": "je-5",
+     "voucher_no": "JV-0005",
+     "voucher_status": "POSTED"
+    }
+   ],
+   "payments": [
+    {
+     "payment_no": "PAY-0001",
+     "payment_date": "2026-12-22",
+     "payment_method": "Cash",
+     "status": "PAID",
+     "amount": "10000.000"
+    }
+   ]
+  }
+ },
+ "GET /api/procurement/purchase-order/purchase-orders/{id}/material-issues/": {
+  "data": {
+   "rows": [
+    {
+     "material_issue_id": "mi-1",
+     "issue_no": "MI-0001",
+     "issue_date": "2026-12-20",
+     "status": "POSTED",
+     "warehouse_name": "Main Store",
+     "cost_center_name": "Site A",
+     "item_sku": "SKU-1",
+     "item_name": "Cement",
+     "grn_no": "GRN-0001",
+     "quantity": "10.000",
+     "unit_cost": "516.940",
+     "total_cost": "5169.400",
+     "journal_entry": "je-3",
+     "journal_doc_no": "JV-0003",
+     "journal_entry_status": "POSTED"
+    }
+   ],
+   "totals": {
+    "total_quantity": "10.000",
+    "total_value": "5169.400"
+   }
+  }
+ },
+ "GET /api/procurement/purchase-order/purchase-orders/{id}/stock-transfers/": {
+  "data": {
+   "rows": [
+    {
+     "stock_transfer_id": "st-1",
+     "transfer_no": "ST-0001",
+     "transfer_date": "2026-12-21",
+     "status": "COMPLETED",
+     "status_display": "Completed",
+     "source_warehouse_name": "Main Store",
+     "destination_warehouse_name": "Site Store",
+     "item_sku": "SKU-2",
+     "item_name": "Sand",
+     "grn_no": "GRN-0001",
+     "quantity": "4.000",
+     "total_cost": "412.000",
+     "is_reversed": false,
+     "journal_entry": "je-4",
+     "journal_doc_no": "JV-0004",
+     "journal_entry_status": "POSTED"
+    }
+   ],
+   "totals": {
+    "total_quantity": "4.000",
+    "total_value": "412.000"
+   }
+  }
+ },
+ "GET /api/procurement/utils/item/price-history/": {
+  "data": {
+   "summary": {
+    "best_price_base": "450.000",
+    "avg_price_base": "480.000",
+    "worst_price_base": "520.000",
+    "purchase_count": 3,
+    "supplier_count": 2
+   },
+   "by_supplier": [
+    {
+     "supplier_name": "Acme Traders",
+     "last_price_base": "450.000"
+    },
+    {
+     "supplier_name": "Zenith Supply",
+     "last_price_base": "520.000"
+    }
+   ],
+   "points": [
+    {
+     "po_id": "po-old-1",
+     "po_no": "PO-0001",
+     "supplier_name": "Zenith Supply",
+     "purchased_at": "2026-10-01",
+     "quantity": "10.000",
+     "uom": "bag",
+     "currency_code": "BDT",
+     "unit_price": "520.000",
+     "unit_price_base": "520.000"
+    },
+    {
+     "po_id": "po-old-2",
+     "po_no": "PO-0002",
+     "supplier_name": "Acme Traders",
+     "purchased_at": "2026-11-15",
+     "quantity": "20.000",
+     "uom": "bag",
+     "currency_code": "BDT",
+     "unit_price": "470.000",
+     "unit_price_base": "470.000"
+    },
+    {
+     "po_id": "po-old-3",
+     "po_no": "PO-0003",
+     "supplier_name": "Acme Traders",
+     "purchased_at": "2026-12-01",
+     "quantity": "5.000",
+     "uom": "bag",
+     "currency_code": "BDT",
+     "unit_price": "450.000",
+     "unit_price_base": "450.000"
+    }
+   ]
+  }
+ },
+ "POST /api/vendor-management/vendors/quick-create-local-shop/": {
+  "id": "shop-9",
+  "vendor_name": "Nur Cement Depot",
+  "reused": false
+ },
+ "DELETE /api/procurement/terms-and-conditions/{id}/delete/": {
+  "success": "Deleted"
+ },
+ "GET /api/procurement/terms-and-conditions/list/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": [
+   {
+    "id": "7b1e4c52-93a0-4d6f-8c1d-2e5f9a0b3c64",
+    "company_name": "Tanvir Ltd",
+    "title": "Standard Purchase Terms",
+    "is_active": true,
+    "created_at": "2026-12-01T09:30:00+06:00"
+   }
+  ]
+ },
+ "GET /api/procurement/terms-and-conditions/model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/terms-and-conditions/utility-informations/": {
+  "companies": [
+   {
+    "id": "C1",
+    "reference_id": 7,
+    "company_name": "Tanvir Ltd"
+   }
+  ],
+  "suppliers": {
+   "count": 2,
+   "next": null,
+   "results": [
+    {
+     "id": "sup-1",
+     "supplier_name": "Acme Traders"
+    },
+    {
+     "id": "sup-2",
+     "supplier_name": "Bright Supplies"
+    }
+   ]
+  }
+ },
+ "GET /api/procurement/terms-and-conditions/{id}/details/": {
+  "id": "7b1e4c52-93a0-4d6f-8c1d-2e5f9a0b3c64",
+  "company_name": "Tanvir Ltd",
+  "company_id": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "title": "Standard Purchase Terms",
+  "terms_and_conditions": "<p><strong>Payment</strong> within 30 days.</p><ul><li>Goods must match the sample</li><li>Delivery to site</li></ul>",
+  "for_supplier": [
+   {
+    "id": "sup-1",
+    "supplier_name": "Acme Traders"
+   }
+  ],
+  "is_active": true,
+  "created_at": "2026-12-01T09:30:00+06:00",
+  "created_by_name": "Rahim Uddin",
+  "updated_at": "2026-12-05T14:00:00+06:00",
+  "updated_by_name": "Salma Akter"
+ },
+ "GET /api/procurement/terms-and-conditions/{id}/history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "PATCH /api/procurement/terms-and-conditions/{id}/update/": {
+  "id": "7b1e4c52-93a0-4d6f-8c1d-2e5f9a0b3c64",
+  "company_name": "Tanvir Ltd",
+  "company_id": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "title": "Standard Purchase Terms",
+  "terms_and_conditions": "<p><strong>Payment</strong> within 30 days.</p><ul><li>Goods must match the sample</li><li>Delivery to site</li></ul>",
+  "for_supplier": [
+   {
+    "id": "sup-1",
+    "supplier_name": "Acme Traders"
+   }
+  ],
+  "is_active": true,
+  "created_at": "2026-12-01T09:30:00+06:00",
+  "created_by_name": "Rahim Uddin",
+  "updated_at": "2026-12-05T14:00:00+06:00",
+  "updated_by_name": "Salma Akter"
+ },
+ "POST /api/procurement/terms-and-conditions/create/": {
+  "id": "terms-9",
+  "company_name": "Tanvir Ltd",
+  "company_id": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "title": "Created Terms",
+  "terms_and_conditions": "<p><strong>Payment</strong> within 30 days.</p><ul><li>Goods must match the sample</li><li>Delivery to site</li></ul>",
+  "for_supplier": [
+   {
+    "id": "sup-1",
+    "supplier_name": "Acme Traders"
+   }
+  ],
+  "is_active": true,
+  "created_at": "2026-12-01T09:30:00+06:00",
+  "created_by_name": "Rahim Uddin",
+  "updated_at": "2026-12-05T14:00:00+06:00",
+  "updated_by_name": "Salma Akter"
+ },
+ "GET /api/procurement/procurement-accounting-config/get-config/": {
+  "id": "5",
+  "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "company_name": "Tanvir Ltd",
+  "default_ap_account": 11,
+  "default_ap_account_code": "1.01.001",
+  "default_ap_account_name": "GR-IR Clearing",
+  "grni_ap_account": 12,
+  "grni_ap_account_code": "2.01.001",
+  "grni_ap_account_name": "Accounts Payable",
+  "rejected_goods_loss_account": 13,
+  "rejected_goods_loss_account_code": "5.02.001",
+  "rejected_goods_loss_account_name": "Rejected Goods Loss",
+  "purchase_price_variance_account": 14,
+  "purchase_price_variance_account_code": "5.02.002",
+  "purchase_price_variance_account_name": "Purchase Price Variance",
+  "landed_cost_clearing_account": 15,
+  "landed_cost_clearing_account_code": "2.01.002",
+  "landed_cost_clearing_account_name": "Landed Cost Clearing",
+  "input_vat_account": 16,
+  "input_vat_account_code": "1.02.001",
+  "input_vat_account_name": "Input VAT",
+  "ait_payable_account": 17,
+  "ait_payable_account_code": "2.02.001",
+  "ait_payable_account_name": "AIT Payable",
+  "employee_purchase_account": 18,
+  "employee_purchase_account_code": "1.03.001",
+  "employee_purchase_account_name": "Employee Purchase Advance",
+  "employee_purchase_account_subledger_ready": true,
+  "employee_purchase_account_subledger_strictness": "REQUIRED",
+  "other_po_charges_account": null,
+  "purchase_returns_account": null,
+  "default_grn_journal": 21,
+  "default_grn_journal_name": "GRN Journal",
+  "default_grn_journal_category": "PURCHASE",
+  "debit_note_journal": 22,
+  "debit_note_journal_name": "Debit Note Journal",
+  "debit_note_journal_category": "PURCHASE",
+  "vendor_bill_journal": 23,
+  "vendor_bill_journal_name": "Vendor Bill Journal",
+  "vendor_bill_journal_category": "PURCHASE",
+  "price_tolerance_percentage": "5.000",
+  "created_at": "2026-12-01T09:30:00+06:00",
+  "updated_at": "2026-12-05T14:00:00+06:00"
+ },
+ "GET /api/procurement/procurement-accounting-config/get-procurement-accounting-config-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/procurement-accounting-config/utils/": {
+  "companies": [
+   {
+    "id": "C1",
+    "reference_id": 7,
+    "company_name": "Tanvir Ltd"
+   }
+  ],
+  "accounts": {
+   "count": 2,
+   "next": null,
+   "results": [
+    {
+     "id": 11,
+     "code": "1.01.001",
+     "name": "GR-IR Clearing"
+    },
+    {
+     "id": 12,
+     "code": "2.01.001",
+     "name": "Accounts Payable"
+    }
+   ]
+  },
+  "journal": {
+   "count": 2,
+   "next": null,
+   "results": [
+    {
+     "id": 21,
+     "code": "GRN",
+     "name": "GRN Journal"
+    },
+    {
+     "id": 22,
+     "code": "VB",
+     "name": "Vendor Bill Journal"
+    }
+   ]
+  }
+ },
+ "GET /api/procurement/procurement-accounting-config/{id}/get-procurement-accounting-config-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "POST /api/procurement/procurement-accounting-config/set-config/": {
+  "id": "5",
+  "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "company_name": "Tanvir Ltd",
+  "default_ap_account": 11,
+  "default_ap_account_code": "1.01.001",
+  "default_ap_account_name": "GR-IR Clearing",
+  "grni_ap_account": 12,
+  "grni_ap_account_code": "2.01.001",
+  "grni_ap_account_name": "Accounts Payable",
+  "rejected_goods_loss_account": 13,
+  "rejected_goods_loss_account_code": "5.02.001",
+  "rejected_goods_loss_account_name": "Rejected Goods Loss",
+  "purchase_price_variance_account": 14,
+  "purchase_price_variance_account_code": "5.02.002",
+  "purchase_price_variance_account_name": "Purchase Price Variance",
+  "landed_cost_clearing_account": 15,
+  "landed_cost_clearing_account_code": "2.01.002",
+  "landed_cost_clearing_account_name": "Landed Cost Clearing",
+  "input_vat_account": 16,
+  "input_vat_account_code": "1.02.001",
+  "input_vat_account_name": "Input VAT",
+  "ait_payable_account": 17,
+  "ait_payable_account_code": "2.02.001",
+  "ait_payable_account_name": "AIT Payable",
+  "employee_purchase_account": 18,
+  "employee_purchase_account_code": "1.03.001",
+  "employee_purchase_account_name": "Employee Purchase Advance",
+  "employee_purchase_account_subledger_ready": true,
+  "employee_purchase_account_subledger_strictness": "REQUIRED",
+  "other_po_charges_account": null,
+  "purchase_returns_account": null,
+  "default_grn_journal": 21,
+  "default_grn_journal_name": "GRN Journal",
+  "default_grn_journal_category": "PURCHASE",
+  "debit_note_journal": 22,
+  "debit_note_journal_name": "Debit Note Journal",
+  "debit_note_journal_category": "PURCHASE",
+  "vendor_bill_journal": 23,
+  "vendor_bill_journal_name": "Vendor Bill Journal",
+  "vendor_bill_journal_category": "PURCHASE",
+  "price_tolerance_percentage": "5.000",
+  "created_at": "2026-12-01T09:30:00+06:00",
+  "updated_at": "2026-12-05T14:00:00+06:00"
+ },
+ "GET /api/procurement/vendor-bill/billable-grns/": {
+  "data": [
+   {
+    "grn_line": "gl1",
+    "grn": "grn1",
+    "grn_no": "GRN-0001",
+    "purchase_order": "po41",
+    "po_no": "PO-2026-0041",
+    "po_line": "pl1",
+    "item": 5,
+    "item_name": "Steel Rod 12mm",
+    "po_unit_price": "100.000",
+    "received_quantity": "10.000",
+    "available_to_bill": "10.000",
+    "po_discount_amount": "0.000",
+    "expected_discount": "50.000",
+    "expected_adjustments": [
+     {
+      "po_adjustment": "adj9",
+      "name": "Freight",
+      "direction": "ADD",
+      "in_item_cost": false,
+      "amount": "100.000"
+     }
+    ],
+    "vat_percentage": "15.000",
+    "ait_percentage": "5.000"
+   },
+   {
+    "grn_line": "gl2",
+    "grn": "grn2",
+    "grn_no": "GRN-0002",
+    "purchase_order": "po41",
+    "po_no": "PO-2026-0041",
+    "po_line": "pl2",
+    "item": 6,
+    "item_name": "Cement 50kg",
+    "po_unit_price": "200.000",
+    "received_quantity": "4.000",
+    "available_to_bill": "4.000",
+    "po_discount_amount": "0.000",
+    "expected_discount": "0.000",
+    "expected_adjustments": [],
+    "vat_percentage": "15.000",
+    "ait_percentage": "0.000"
+   },
+   {
+    "grn_line": "gl3",
+    "grn": "grn3",
+    "grn_no": "GRN-0003",
+    "purchase_order": "po42",
+    "po_no": "PO-2026-0042",
+    "po_line": "pl3",
+    "item": 7,
+    "item_name": "Paint 5L",
+    "po_unit_price": "30.000",
+    "received_quantity": "6.000",
+    "available_to_bill": "6.000",
+    "po_discount_amount": "0.000",
+    "expected_discount": "0.000",
+    "expected_adjustments": [],
+    "vat_percentage": "15.000",
+    "ait_percentage": "0.000"
+   }
+  ]
+ },
+ "GET /api/procurement/vendor-bill/fetch/": {
+  "count": 1,
+  "next": null,
+  "results": [
+   {
+    "id": "7",
+    "bill_no": "TCL-BILL-261210-0001",
+    "bill_type": "GOODS",
+    "bill_type_display": "Goods",
+    "supplier_invoice_no": "SUP-INV-100",
+    "supplier_invoice_date": "2026-12-10",
+    "status": "DRAFT",
+    "status_display": "Draft",
+    "match_status": "VARIANCE",
+    "match_status_display": "Variance",
+    "supplier": 31,
+    "supplier_name": "Delta Traders",
+    "purchase_order": 41,
+    "po_no": "PO-2026-0041",
+    "total_payable": "1520.500",
+    "total_payable_base": "1520.500",
+    "currency": 1,
+    "created_at": "2026-12-10T10:00:00+06:00"
+   }
+  ]
+ },
+ "GET /api/procurement/vendor-bill/get-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/vendor-bill/lookups/companies/": {
+  "results": [
+   {
+    "id": "C1",
+    "label": "Tanvir Ltd"
+   }
+  ]
+ },
+ "GET /api/procurement/vendor-bill/lookups/suppliers/": {
+  "results": [
+   {
+    "id": "31",
+    "label": "Delta Traders"
+   }
+  ]
+ },
+ "GET /api/procurement/vendor-bill/{id}/detail/": {
+  "data": {
+   "id": "7",
+   "bill_no": "TCL-BILL-261210-0001",
+   "bill_type": "GOODS",
+   "bill_type_display": "Goods (clears GR-IR / supplier AP)",
+   "supplier_invoice_no": "SUP-INV-100",
+   "supplier_invoice_date": "2026-12-10",
+   "supplier_invoice_received_date": "2026-12-11",
+   "status": "DRAFT",
+   "status_display": "Draft",
+   "match_status": "VARIANCE",
+   "match_status_display": "Variance",
+   "payment_status": "UNPAID",
+   "payment_status_display": "Unpaid",
+   "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+   "purchase_order": 41,
+   "po_no": "PO-2026-0041",
+   "supplier": 31,
+   "supplier_name": "Delta Traders",
+   "gross_amount": "2000.000",
+   "discount_amount": "0.000",
+   "vat_amount": "300.000",
+   "ait_amount": "100.000",
+   "adjustment_added_amount": "120.000",
+   "adjustment_deducted_amount": "0.000",
+   "other_charges": "0.000",
+   "total_payable": "2320.000",
+   "price_variance_amount": "20.000",
+   "exchange_rate": "1.000000",
+   "settled_amount": "0.000",
+   "credited_amount": "0.000",
+   "advance_adjusted_amount": "0.000",
+   "open_amount": "2320.000",
+   "payment_hold": false,
+   "hold_reason": "",
+   "journal_entry": null,
+   "journal_doc_no": null,
+   "journal_entry_status": null,
+   "remarks": "December delivery",
+   "rejection_reason": "",
+   "rejected_at": null,
+   "created_at": "2026-12-10T10:00:00+06:00",
+   "last_updated_at": "2026-12-11T10:00:00+06:00",
+   "tax_summary": {
+    "lines": [
+     {
+      "tax_code": "VAT15",
+      "tax_type": "VAT_INPUT",
+      "is_withholding": false,
+      "rate": "15.000",
+      "base": "2000.000",
+      "amount": "300.000"
+     },
+     {
+      "tax_code": "AIT5",
+      "tax_type": "WITHHOLDING_AIT",
+      "is_withholding": true,
+      "rate": "5.000",
+      "base": "2000.000",
+      "amount": "100.000"
+     }
+    ],
+    "total_tax_added": "300.000",
+    "total_tax_withheld": "100.000"
+   },
+   "line_items": [
+    {
+     "id": "101",
+     "line_no": 1,
+     "charge_type": "GOODS",
+     "charge_type_display": "Goods",
+     "grn_line": "g101",
+     "grn_no": "GRN-0001",
+     "po_line": "p101",
+     "item": 5,
+     "item_name": "Steel Rod 12mm",
+     "item_sku": "SR-12",
+     "po_unit_price": "100.000",
+     "received_quantity": "10.000",
+     "billed_quantity": "10.000",
+     "invoice_unit_price": "100.000",
+     "vat_percentage": "15.000",
+     "vat_amount": "150.000",
+     "ait_percentage": "5.000",
+     "ait_amount": "50.000",
+     "discount_amount": "0.000",
+     "line_total": "1000.000",
+     "expected_discount_amount": "0.000",
+     "line_match_status": "MATCHED",
+     "match_status_display": "Matched",
+     "net_amount": "1120.000",
+     "adjustment_shares": {
+      "61": "120.000"
+     }
+    },
+    {
+     "id": "102",
+     "line_no": 2,
+     "charge_type": "GOODS",
+     "charge_type_display": "Goods",
+     "grn_line": "g102",
+     "grn_no": "GRN-0002",
+     "po_line": "p102",
+     "item": 5,
+     "item_name": "Cement 50kg",
+     "item_sku": "SR-12",
+     "po_unit_price": "100.000",
+     "received_quantity": "10.000",
+     "billed_quantity": "10.000",
+     "invoice_unit_price": "105.000",
+     "vat_percentage": "15.000",
+     "vat_amount": "150.000",
+     "ait_percentage": "5.000",
+     "ait_amount": "50.000",
+     "discount_amount": "0.000",
+     "line_total": "1000.000",
+     "expected_discount_amount": "0.000",
+     "line_match_status": "VARIANCE",
+     "match_status_display": "Variance",
+     "net_amount": "1120.000",
+     "adjustment_shares": {
+      "61": "120.000"
+     }
+    }
+   ],
+   "adjustments": [
+    {
+     "id": 61,
+     "po_adjustment": 9,
+     "sequence": 1,
+     "name": "Freight",
+     "direction": "ADD",
+     "in_item_cost": false,
+     "expected_amount": "100.000",
+     "amount": "120.000",
+     "amount_overridden": true
+    }
+   ],
+   "settlement_history": {
+    "events": [
+     {
+      "date": "2026-12-10",
+      "kind": "BILL",
+      "document": "TCL-BILL-261210-0001",
+      "document_id": "7",
+      "description": "Supplier invoice SUP-INV-100",
+      "amount": "2320.000",
+      "balance": "2320.000"
+     }
+    ],
+    "pending": [],
+    "closing_balance": "1820.000"
+   },
+   "signatory_details": {},
+   "signatory_history": {
+    "count": 0,
+    "results": []
+   }
+  }
+ },
+ "GET /api/procurement/vendor-bill/{id}/get-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/procurement/vendor-bill/{id}/match/": {
+  "data": {
+   "bill_id": "7",
+   "match_status": "VARIANCE",
+   "tolerance_percentage": "5.000",
+   "summary": {
+    "po_value": "2000.000",
+    "received_value": "2000.000",
+    "invoice_value": "2050.000",
+    "price_variance_amount": "50.000",
+    "variance_breakdown": {
+     "unit_price": "50.000",
+     "discount": "0.000",
+     "adjustments": "20.000",
+     "other_charges": "0.000",
+     "total": "70.000",
+     "fx_and_rounding_base": "0.000",
+     "ppv_base": "70.000"
+    },
+    "po_expected_payable": "2300.000",
+    "difference_from_po": "20.000",
+    "matched_lines": 1,
+    "variance_lines": 1,
+    "exception_lines": 0,
+    "total_lines": 2
+   }
+  }
+ },
+ "POST /api/procurement/vendor-bill/create/": {
+  "message": "created",
+  "data": {
+   "id": "9",
+   "bill_no": "TCL-BILL-261223-0002"
+  }
+ },
+ "POST /api/procurement/vendor-bill/{id}/payment-hold/": {},
+ "POST /api/procurement/vendor-bill/{id}/reject/": {},
+ "POST /api/procurement/vendor-bill/{id}/reverse/": {},
+ "POST /api/procurement/vendor-bill/{id}/submit-approval/": {},
+ "PUT /api/procurement/vendor-bill/{id}/update/": {},
+ "GET /api/procurement/vendor-adjustment/fetch/": {
+  "count": 1,
+  "next": null,
+  "results": [
+   {
+    "id": "61",
+    "adjustment_no": "TCL-VADJ-261215-0001",
+    "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+    "supplier": 31,
+    "supplier_name": "Delta Traders",
+    "adjustment_date": "2026-12-15",
+    "status": "DRAFT",
+    "status_display": "Draft",
+    "total_amount": "1500.000",
+    "is_system_suggested": false,
+    "created_at": "2026-12-15T10:00:00+06:00"
+   }
+  ]
+ },
+ "GET /api/procurement/vendor-adjustment/lookups/companies/": {
+  "results": [
+   {
+    "id": "C1",
+    "label": "Tanvir Ltd"
+   }
+  ]
+ },
+ "GET /api/procurement/vendor-adjustment/lookups/open-bills/": {
+  "results": [
+   {
+    "id": 7,
+    "bill_no": "TCL-BILL-261210-0001",
+    "supplier_invoice_no": "SUP-INV-100",
+    "supplier_invoice_date": "2026-12-10",
+    "po_no": "PO-2026-0041",
+    "remaining": "1520.500",
+    "available": "1520.500",
+    "payment_hold": false
+   },
+   {
+    "id": 8,
+    "bill_no": "TCL-BILL-261211-0002",
+    "supplier_invoice_no": "SUP-INV-101",
+    "supplier_invoice_date": "2026-12-11",
+    "po_no": "",
+    "remaining": "800.000",
+    "available": "0.000",
+    "payment_hold": true
+   }
+  ]
+ },
+ "GET /api/procurement/vendor-adjustment/lookups/open-credits/": {
+  "results": [
+   {
+    "id": 71,
+    "advance_no": "ADV-0001",
+    "kind": "ADVANCE",
+    "po_no": "PO-2026-0041",
+    "advance_date": "2026-12-01",
+    "available": "1200.000"
+   },
+   {
+    "id": 72,
+    "advance_no": "CR-0007",
+    "kind": "AP_CREDIT",
+    "po_no": "",
+    "advance_date": "2026-12-05",
+    "available": "500.000"
+   }
+  ]
+ },
+ "GET /api/procurement/vendor-adjustment/lookups/suppliers/": {
+  "results": [
+   {
+    "id": "31",
+    "label": "Delta Traders"
+   }
+  ]
+ },
+ "GET /api/procurement/vendor-adjustment/suggest/": {
+  "results": [
+   {
+    "advance": 71,
+    "vendor_bill": 7,
+    "amount": "1000.000",
+    "ait_released": "50.000",
+    "ap_settled": "950.000"
+   }
+  ]
+ },
+ "GET /api/procurement/vendor-adjustment/{id}/detail/": {
+  "id": "61",
+  "adjustment_no": "TCL-VADJ-261215-0001",
+  "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "supplier": 31,
+  "supplier_name": "Delta Traders",
+  "adjustment_date": "2026-12-15",
+  "status": "DRAFT",
+  "status_display": "Draft",
+  "total_amount": "1500.000",
+  "is_system_suggested": false,
+  "created_at": "2026-12-15T10:00:00+06:00",
+  "narration": "Use the advance paid on the PO",
+  "suggested_for_bill": null,
+  "journal_entry": null,
+  "journal_entry_no": "",
+  "reversal_entry": null,
+  "created_by": 5,
+  "submitted_by": null,
+  "approved_by": null,
+  "rejection_reason": "",
+  "posted_at": null,
+  "reversed_at": null,
+  "lines": [
+   {
+    "id": 1,
+    "sequence": 1,
+    "advance": 71,
+    "advance_no": "ADV-0001",
+    "advance_kind": "ADVANCE",
+    "vendor_bill": 7,
+    "bill_no": "TCL-BILL-261210-0001",
+    "supplier_invoice_no": "SUP-INV-100",
+    "po_no": "PO-2026-0041",
+    "amount": "1000.000",
+    "ait_released": "50.000",
+    "ap_settled": "950.000",
+    "cost_center": null
+   },
+   {
+    "id": 2,
+    "sequence": 2,
+    "advance": 72,
+    "advance_no": "CR-0007",
+    "advance_kind": "AP_CREDIT",
+    "vendor_bill": 8,
+    "bill_no": "TCL-BILL-261211-0002",
+    "supplier_invoice_no": "SUP-INV-101",
+    "po_no": "",
+    "amount": "500.000",
+    "ait_released": "0.000",
+    "ap_settled": "500.000",
+    "cost_center": null
+   }
+  ],
+  "status_history": [
+   {
+    "from_status": "",
+    "to_status": "DRAFT",
+    "action_note": "Created",
+    "acted_at": "2026-12-15T10:00:00+06:00"
+   }
+  ],
+  "signatory_details": {},
+  "signatory_history": {
+   "count": 0,
+   "results": []
+  }
+ },
+ "GET /api/procurement/vendor-adjustment/{id}/get-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "POST /api/procurement/vendor-adjustment/create/": {
+  "id": "63",
+  "adjustment_no": "TCL-VADJ-261223-0003"
+ },
+ "POST /api/procurement/vendor-adjustment/{id}/approve/": {},
+ "POST /api/procurement/vendor-adjustment/{id}/cancel/": {},
+ "POST /api/procurement/vendor-adjustment/{id}/post/": {},
+ "POST /api/procurement/vendor-adjustment/{id}/reject/": {},
+ "POST /api/procurement/vendor-adjustment/{id}/reverse/": {},
+ "POST /api/procurement/vendor-adjustment/{id}/submit/": {},
+ "POST /api/procurement/vendor-adjustment/{id}/update/": {}
 }

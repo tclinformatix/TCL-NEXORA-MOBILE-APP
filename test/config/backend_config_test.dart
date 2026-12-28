@@ -11,6 +11,7 @@ void main() {
   group('no environment file', skip: withFile, () {
     test('the flavor is dev in a debug build', () {
       expect(AppConfig.erpApiOrigin, isEmpty);
+      expect(AppConfig.aiApiOrigin, isEmpty);
       expect(AppConfig.flavor, 'dev');
       expect(AppConfig.isProd, isFalse);
     });
@@ -46,9 +47,13 @@ void main() {
   });
 
   group('an environment file', skip: !withFile, () {
-    test('names a known flavor and both backends over https', () {
+    test('names a known flavor and every backend over https', () {
       expect(AppConfig.flavor, isIn(['prod', 'staging']));
-      for (final origin in [AppConfig.hrmApiOrigin, AppConfig.erpApiOrigin]) {
+      for (final origin in [
+        AppConfig.hrmApiOrigin,
+        AppConfig.erpApiOrigin,
+        AppConfig.aiApiOrigin,
+      ]) {
         expect(origin, startsWith('https://'));
         expect(origin, isNot(endsWith('/')));
       }

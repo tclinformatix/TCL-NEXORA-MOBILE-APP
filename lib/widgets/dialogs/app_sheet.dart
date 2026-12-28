@@ -8,15 +8,21 @@ import 'package:nexora/theme/breakpoints.dart';
 class AppSheetScope extends InheritedWidget {
   final bool isDialog;
 
-  const AppSheetScope({super.key, required this.isDialog, required super.child});
+  const AppSheetScope({
+    super.key,
+    required this.isDialog,
+    required super.child,
+  });
 
   /// True when the nearest [showAppSheet] modal is a dialog; false for a
   /// sheet, or outside any [showAppSheet] modal.
   static bool isDialogOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AppSheetScope>()?.isDialog ?? false;
+      context.dependOnInheritedWidgetOfExactType<AppSheetScope>()?.isDialog ??
+      false;
 
   @override
-  bool updateShouldNotify(AppSheetScope oldWidget) => isDialog != oldWidget.isDialog;
+  bool updateShouldNotify(AppSheetScope oldWidget) =>
+      isDialog != oldWidget.isDialog;
 }
 
 /// The share of the window's height a sheet shown as a dialog may take.
@@ -94,12 +100,16 @@ Future<T?> showAppSheet<T>({
           clipBehavior: clipBehavior ?? Clip.antiAlias,
           // The sheet's colour, so content and its headers look the same in
           // both modes.
-          backgroundColor: backgroundColor ??
+          backgroundColor:
+              backgroundColor ??
               sheetTheme.modalBackgroundColor ??
               sheetTheme.backgroundColor,
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: math.min(maxWidth, constraints?.maxWidth ?? double.infinity),
+              maxWidth: math.min(
+                maxWidth,
+                constraints?.maxWidth ?? double.infinity,
+              ),
               maxHeight: math.min(
                 windowHeight * kAppSheetDialogMaxHeightFactor,
                 constraints?.maxHeight ?? double.infinity,

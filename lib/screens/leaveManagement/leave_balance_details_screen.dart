@@ -108,7 +108,7 @@ class _LeaveBalanceDetailsScreenState extends State<LeaveBalanceDetailsScreen> {
       isScrollControlled: true,
       requestFocus: false,
       builder: (_) => Consumer<LeaveBalanceDetailsProvider>(
-        builder: (context, provider, __) => AuditHistoryByIdModal(
+        builder: (context, provider, _) => AuditHistoryByIdModal(
           fetchAuditHistory: () =>
               provider.fetchHistoryById(widget.leaveBalanceId, force: true),
           title: 'Leave Balance History',
@@ -302,8 +302,8 @@ class _LeaveBalanceDetailsScreenState extends State<LeaveBalanceDetailsScreen> {
         ),
         InfoRow(
           icon: Icons.forward_rounded,
-          label: 'Max Carry Forward',
-          value: _formatBalanceValue(policy.maxCarryForwardDays),
+          label: 'Carry Forward',
+          value: '${policy.maxCarryForwardPercentage}% of unused days',
         ),
         InfoRow(
           icon: Icons.savings_outlined,
@@ -376,7 +376,7 @@ class _LeaveBalanceDetailsScreenState extends State<LeaveBalanceDetailsScreen> {
                 subtitle:
                     'Carry ${details.employee.fullName}’s unused '
                     '${details.leavePolicy.leaveType} balance from ${details.year} '
-                    'to ${details.year}?',
+                    'to ${details.year + 1}?',
                 isIrreversible: false,
                 confirmLabel: 'Carry Forward',
                 confirmIcon: Icons.forward_rounded,

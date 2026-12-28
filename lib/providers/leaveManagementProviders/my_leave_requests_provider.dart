@@ -16,6 +16,7 @@ import '../permissions_provider.dart';
 import 'paged_option_list.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for the "My Requests" list tab of My Leave Requests: permissions,
 /// company-scoped filter options, the paginated list and request creation.
@@ -29,7 +30,7 @@ import '../common/paged_list.dart';
 /// The create/edit form's own option state lives in
 /// `MyLeaveRequestFormProvider` so both modals behave identically wherever
 /// they are opened from.
-class MyLeaveRequestsProvider extends ChangeNotifier
+class MyLeaveRequestsProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final MyLeaveRequestRepository _repository;
 

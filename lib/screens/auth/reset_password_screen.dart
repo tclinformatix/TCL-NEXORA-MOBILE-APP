@@ -98,6 +98,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                               label: 'Employee ID or Email',
                               hint: 'Enter Employee ID or Email',
                               controller: _emailController,
+                              autofillHints: const [AutofillHints.username],
                               autoFocus: true,
                               validator: EmailAndIdValidation.validate
                           ),

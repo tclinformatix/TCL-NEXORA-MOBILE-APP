@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../providers/safe_change_notifier.dart';
+
 /// What the permanent sidebar remembers while [AppNavigation] swaps one
 /// [AppShell] for the next on every switch: whether it is collapsed to a rail
 /// (kept across launches), how far it was scrolled and which groups are open.
-class ShellNavState extends ChangeNotifier {
+class ShellNavState extends SafeChangeNotifier {
   ShellNavState._();
 
   static final ShellNavState instance = ShellNavState._();
@@ -47,11 +49,17 @@ class ShellNavState extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Forgets where the last account was in the menu. Whether the sidebar is
+  /// folded is the device's choice and stays.
+  void clearSession() {
+    sidebarOffset = 0;
+    expandedGroups.clear();
+  }
+
   @visibleForTesting
   void resetForTest() {
     _collapsed = false;
     _loaded = false;
-    sidebarOffset = 0;
-    expandedGroups.clear();
+    clearSession();
   }
 }

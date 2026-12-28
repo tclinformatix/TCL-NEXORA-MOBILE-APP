@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/general/bullet_list.dart';
 import 'package:provider/provider.dart';
@@ -95,6 +96,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     if (!mounted) return;
 
     if (success) {
+      // Offer to save the new password before this screen is replaced.
+      TextInput.finishAutofillContext();
       await context.read<CommonPropertiesProvider>().fetch(force: true);
       if (!mounted) return;
       CustomToast.showToast(
@@ -169,6 +172,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     if (!mounted) return;
 
     if (success) {
+      // Before the form is cleared, so the platform sees the new password.
+      TextInput.finishAutofillContext();
       CustomToast.showToast(
         authProvider.infoMessage ?? 'Password changed successfully',
         type: ToastType.success,
@@ -203,22 +208,27 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
           sliver: SliverToBoxAdapter(
-            child: Form(
-              key: _formKey,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _headerCard(context),
-                  const SizedBox(height: 12),
-                  _fieldsCard(context, isSubmitting),
-                  const SizedBox(height: 12),
-                  _passwordCriteriaCard(context),
-                  const SizedBox(height: 12),
-                  _securityRecommendationsCard(context),
-                  const SizedBox(height: 16),
-                  _actionButtons(context, isSubmitting),
-                ],
+            child: AutofillGroup(
+              // Saved only by an explicit TextInput.finishAutofillContext() on
+              // success; leaving the screen any other way must not offer to save.
+              onDisposeAction: AutofillContextAction.cancel,
+              child: Form(
+                key: _formKey,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _headerCard(context),
+                    const SizedBox(height: 12),
+                    _fieldsCard(context, isSubmitting),
+                    const SizedBox(height: 12),
+                    _passwordCriteriaCard(context),
+                    const SizedBox(height: 12),
+                    _securityRecommendationsCard(context),
+                    const SizedBox(height: 16),
+                    _actionButtons(context, isSubmitting),
+                  ],
+                ),
               ),
             ),
           ),
@@ -301,6 +311,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               label: 'Current Password',
               hint: 'Enter Your Existing Account Password',
               controller: _currentPasswordController,
+              autofillHints: const [AutofillHints.password],
               isRequired: true,
               isPassword: true,
               obscureText: _obscureCurrent,
@@ -323,6 +334,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               label: 'New Password',
               hint: 'Create A New Strong Password',
               controller: _newPasswordController,
+              autofillHints: const [AutofillHints.newPassword],
               isRequired: true,
               isPassword: true,
               obscureText: _obscureNew,
@@ -335,6 +347,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               label: 'Confirm New Password',
               hint: 'Re-Enter Your New Password To Confirm',
               controller: _confirmPasswordController,
+              autofillHints: const [AutofillHints.newPassword],
               isRequired: true,
               isPassword: true,
               obscureText: _obscureConfirm,

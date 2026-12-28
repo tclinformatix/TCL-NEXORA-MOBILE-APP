@@ -54,8 +54,8 @@ void main() {
   test('a slower earlier search cannot overwrite a newer one', () async {
     final first = Completer<UtilsPaginatedList<String>?>();
 
-    final firstSearch = list.search('a', (_, __) => first.future, notify);
-    await list.search('ab', (_, __) async => _page(['newer']), notify);
+    final firstSearch = list.search('a', (_, _) => first.future, notify);
+    await list.search('ab', (_, _) async => _page(['newer']), notify);
     first.complete(_page(['older']));
     await firstSearch;
 
@@ -81,7 +81,7 @@ void main() {
     list.setPage(_page(['a']));
     var called = false;
 
-    await list.loadMore((_, __) async {
+    await list.loadMore((_, _) async {
       called = true;
       return _page(['b']);
     }, notify);
@@ -95,11 +95,11 @@ void main() {
     final gate = Completer<UtilsPaginatedList<String>?>();
     var calls = 0;
 
-    final first = list.loadMore((_, __) {
+    final first = list.loadMore((_, _) {
       calls++;
       return gate.future;
     }, notify);
-    await list.loadMore((_, __) async {
+    await list.loadMore((_, _) async {
       calls++;
       return _page(['dup']);
     }, notify);
@@ -114,7 +114,7 @@ void main() {
     list.setPage(_page(['a'], next: 'https://x.test/u/?page=2'));
     final gate = Completer<UtilsPaginatedList<String>?>();
 
-    final pending = list.loadMore((_, __) => gate.future, notify);
+    final pending = list.loadMore((_, _) => gate.future, notify);
     list.reset();
     gate.complete(_page(['stale']));
     await pending;
@@ -126,7 +126,7 @@ void main() {
   test('a failed load more leaves the list and clears the flag', () async {
     list.setPage(_page(['a'], next: 'https://x.test/u/?page=2'));
 
-    await list.loadMore((_, __) async => null, notify);
+    await list.loadMore((_, _) async => null, notify);
 
     expect(list.items, ['a']);
     expect(list.isLoadingMore, isFalse);

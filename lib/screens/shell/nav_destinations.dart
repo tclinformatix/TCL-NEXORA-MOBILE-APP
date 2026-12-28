@@ -2,24 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/feature_models.dart';
 import '../../routes/app_routes.dart';
-
-const _erpSectionKeys = {
-  'accounting',
-  'project-management',
-  'requisition-management',
-  'asset-management',
-  'erp-signatory',
-};
-
-const _systemSectionKeys = {'permissions'};
-
-/// The menu section a feature group is listed under; anything not ERP or
-/// System is HRM.
-String navSectionOf(String key) {
-  if (_erpSectionKeys.contains(key)) return 'ERP';
-  if (_systemSectionKeys.contains(key)) return 'System';
-  return 'HRM';
-}
+import '../../routes/feature_registry.dart';
 
 /// One screen in a menu group.
 class NavChild {
@@ -80,7 +63,7 @@ List<NavPrimary> buildNavDestinations(List<PrimaryFeatureModel> features) {
         key: key,
         label: primary.label ?? key,
         icon: primary.icon,
-        section: navSectionOf(key),
+        section: FeatureRegistry.sectionOf(key).label,
         children: children,
       ),
     );

@@ -11,13 +11,14 @@ import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for the "Leave Balance" tab of My Leave Requests: permission, the
 /// company + year filters and the signed-in employee's per-policy balances.
 ///
 /// The tab is a dashboard, not a list — no search, no pagination — so the
 /// KPI totals are derived here from the fetched balances.
-class MyLeaveBalanceProvider extends ChangeNotifier
+class MyLeaveBalanceProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final MyLeaveRequestRepository _repository;
 

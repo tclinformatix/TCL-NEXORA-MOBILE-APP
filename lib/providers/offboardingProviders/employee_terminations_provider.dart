@@ -15,6 +15,7 @@ import 'offboarding_messages.dart';
 import 'offboarding_permissions_mixin.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for the Employee Termination Management list screen: permissions, the
 /// static utils (companies, types, reasons, initiators, statuses), the Company →
@@ -22,7 +23,7 @@ import '../common/paged_list.dart';
 /// Type / Reason / Initiated By / Status filters, search, the paginated list,
 /// creating a termination and the audit history. Update / cancel / submit belong
 /// to the details provider ([EmployeeTerminationDetailsProvider]).
-class EmployeeTerminationsProvider extends ChangeNotifier
+class EmployeeTerminationsProvider extends SafeChangeNotifier
     with OffboardingPermissionsMixin, OffboardingHistoryMixin
     implements NavigationRestorable {
   final EmployeeTerminationRepository _repository;

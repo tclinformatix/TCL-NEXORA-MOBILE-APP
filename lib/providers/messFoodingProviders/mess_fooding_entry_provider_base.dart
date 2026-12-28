@@ -10,6 +10,7 @@ import '../common/paged_list.dart';
 import 'mess_fooding_history_mixin.dart';
 import 'mess_fooding_messages.dart';
 import 'mess_fooding_permissions_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// What a header's two entry lists have in common — the disbursements and the
 /// collections are the same shape of tab: a paginated list scoped to one header,
@@ -19,7 +20,7 @@ import 'mess_fooding_permissions_mixin.dart';
 /// A subclass names its permission feature and wraps the repository calls; the
 /// provider is app-wide, so the tab resets it and calls [attach] when it opens
 /// to say which header it shows.
-abstract class MessFoodingEntryProviderBase<T> extends ChangeNotifier
+abstract class MessFoodingEntryProviderBase<T> extends SafeChangeNotifier
     with MessFoodingPermissionsMixin, MessFoodingHistoryMixin {
   /// The permission feature of the entries (`mess-fooding-disbursement` …).
   String get feature;

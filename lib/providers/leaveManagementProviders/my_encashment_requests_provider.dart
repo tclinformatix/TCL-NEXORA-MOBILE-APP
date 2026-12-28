@@ -13,6 +13,7 @@ import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for the My Encashment Requests list screen: permissions, the status
 /// filter choices, the year-scoped encashment summary, the paginated list and
@@ -22,7 +23,7 @@ import '../common/paged_list.dart';
 /// selected the list shows every year and the summary falls back to the
 /// backend's default (the current year). Update / submit / cancel belong to the
 /// details screen (`MyEncashmentRequestDetailsProvider`).
-class MyEncashmentRequestsProvider extends ChangeNotifier
+class MyEncashmentRequestsProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final MyEncashmentRequestRepository _repository;
 

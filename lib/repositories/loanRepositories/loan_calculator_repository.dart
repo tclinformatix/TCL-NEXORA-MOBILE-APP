@@ -52,7 +52,7 @@ class LoanCalculatorRepository extends SalaryAdvanceRepositoryBase {
       ApiEndpoints.loanCalculatorUtils,
       queryParams: {
         if (static_) 'static': true,
-        if (companyId != null) 'company_id': companyId,
+        'company_id': ?companyId,
         if (employee) 'employee': true,
         if (employeeSearch != null && employeeSearch.isNotEmpty)
           'employee_search': employeeSearch,
@@ -132,7 +132,7 @@ class LoanCalculatorRepository extends SalaryAdvanceRepositoryBase {
         'requested_amount': requestedAmount,
         // Optional: without it the estimate is priced at the type's maximum
         // tenure, which flatters the debt ratio.
-        if (totalInstallments != null) 'total_installments': totalInstallments,
+        'total_installments': ?totalInstallments,
       }, 'The eligibility check could not be completed'),
     );
   }

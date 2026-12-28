@@ -14,6 +14,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../common/paged_list.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import 'employee_provider_mixins.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for the Employee List screen: permissions, the static utils (companies,
 /// statuses), the Company → Location → Department / Designation filters (every
@@ -22,7 +23,7 @@ import 'employee_provider_mixins.dart';
 /// scrolled), delete
 /// and the audit history. The list is per company, so an account with none has
 /// nothing to show.
-class EmployeesProvider extends ChangeNotifier
+class EmployeesProvider extends SafeChangeNotifier
     with EmployeePermissionsMixin, EmployeeHistoryMixin
     implements NavigationRestorable {
   final EmployeeRepository _repository;

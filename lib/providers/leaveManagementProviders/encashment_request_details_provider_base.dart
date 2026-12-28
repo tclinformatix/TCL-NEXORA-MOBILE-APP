@@ -10,6 +10,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State shared by the two encashment details pages (My Encashment Requests and
 /// Employee Encashment Management): its own permission check, the record and
@@ -19,7 +20,7 @@ import '../permissions_provider.dart';
 /// A subclass names the permission feature, may ask for extra permission actions
 /// (read them with [hasPermission]) and says how to load the encashment summary
 /// the edit form validates against.
-abstract class EncashmentRequestDetailsProviderBase extends ChangeNotifier {
+abstract class EncashmentRequestDetailsProviderBase extends SafeChangeNotifier {
   final EncashmentRequestRepositoryBase _repository;
   final String _permissionFeature;
   final List<String> _permissionActions;

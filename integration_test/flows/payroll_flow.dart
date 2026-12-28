@@ -66,8 +66,9 @@ class PayrollBackend {
         });
       })
       ..on('POST', '$_runs/5/finalize/', (_) {
-        if (status != 'CALCULATED')
+        if (status != 'CALCULATED') {
           return const FakeResponse(400, {'error': 'Calculate first'});
+        }
         status = 'FINALIZED';
         return const FakeResponse(200, {'message': 'Sent for approval'});
       })

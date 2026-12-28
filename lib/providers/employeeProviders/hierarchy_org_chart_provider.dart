@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_hierarchy_models.dart';
@@ -10,6 +9,7 @@ import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import 'employee_provider_mixins.dart';
 import 'hierarchy_provider_mixins.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State of the Org Chart screen: the company's reporting graph (or one
 /// employee's managers and reports), the filters that shape it — location →
@@ -20,7 +20,7 @@ import 'hierarchy_provider_mixins.dart';
 /// The location, department and employee lists come from the one `utils/` call;
 /// the location and department narrow the whole-company chart and the employee
 /// picker, and are ignored once an employee is focused.
-class HierarchyOrgChartProvider extends ChangeNotifier
+class HierarchyOrgChartProvider extends SafeChangeNotifier
     with
         EmployeePermissionsMixin,
         HierarchyPermissionsMixin,

@@ -9,6 +9,8 @@ Future<void> main() => integrationDriver(
   responseDataCallback: (data) async {
     final out = Platform.environment['PERF_OUT'];
     if (out == null || data == null) return;
-    File(out).writeAsStringSync(const JsonEncoder.withIndent(' ').convert(data));
+    File(
+      out,
+    ).writeAsStringSync(const JsonEncoder.withIndent(' ').convert(data));
   },
 );

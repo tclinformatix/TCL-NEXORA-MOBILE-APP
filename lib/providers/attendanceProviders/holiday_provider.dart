@@ -6,8 +6,9 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class HolidayProvider extends ChangeNotifier {
+class HolidayProvider extends SafeChangeNotifier {
   DataUiStatus _permissionStatus = DataUiStatus.initial;
   bool _hasViewPermission = false;
   bool _hasCompanyHolidayViewPermission = false;

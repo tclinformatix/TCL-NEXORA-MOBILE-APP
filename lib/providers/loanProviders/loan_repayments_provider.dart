@@ -9,10 +9,11 @@ import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../common/paged_list.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State of the Loan Repayments page. The server pages and searches the
 /// ledger, and adds up what the search matches.
-class LoanRepaymentsProvider extends ChangeNotifier {
+class LoanRepaymentsProvider extends SafeChangeNotifier {
   final LoanRepaymentRepository _repository;
 
   LoanRepaymentsProvider({required LoanRepaymentRepository repository})

@@ -12,6 +12,7 @@ import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/text_item_display_widgets.dart';
 import '../../employees/utils/org_chart_canvas.dart'
     show OrgChartGridPainter, OrgChartOverlayButtons;
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 // ── Layout ──────────────────────────────────────────────────────────────────
 
@@ -253,7 +254,7 @@ double _scaleOf(Matrix4 matrix) => math.sqrt(
 
 /// Drives a [CompanyHierarchyCanvas] from outside it: the buttons over the chart
 /// and the full-screen page zoom and fit through one of these.
-class CompanyHierarchyViewportController extends ChangeNotifier {
+class CompanyHierarchyViewportController extends SafeChangeNotifier {
   final TransformationController transformation = TransformationController();
 
   _CompanyHierarchyCanvasState? _view;

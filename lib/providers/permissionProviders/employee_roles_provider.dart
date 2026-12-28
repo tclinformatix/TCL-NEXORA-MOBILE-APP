@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 
 import '../../models/permissions/role_access_models.dart';
 import '../../models/permissions/role_models.dart';
@@ -6,10 +5,11 @@ import '../../repositories/permissionRepositories/employee_permission_repository
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The roles one person holds. Ticking and unticking is staged and applied
 /// together.
-class EmployeeRolesProvider extends ChangeNotifier {
+class EmployeeRolesProvider extends SafeChangeNotifier {
   final EmployeePermissionRepository _repository;
   final String userId;
 

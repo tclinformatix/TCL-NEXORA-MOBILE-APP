@@ -17,13 +17,14 @@ import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The Salary Structures list screen's state.
 ///
 /// Edit, delete, the components and the assigned employees live on the details
 /// page; the list offers create, clone, the company analytics and comparison
 /// (both need `analysis`) and the two audit trails.
-class SalaryStructureProvider extends ChangeNotifier
+class SalaryStructureProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final SalaryStructureRepository _repository;
 

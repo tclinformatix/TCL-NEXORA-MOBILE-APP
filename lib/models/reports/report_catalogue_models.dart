@@ -100,6 +100,20 @@ class ReportFilterDefinition {
   /// The report can't run until this filter has a value.
   final bool isRequired;
 
+  /// What a `date` filter starts at, `yyyy-MM-dd`.
+  final String? defaultDate;
+
+  /// A `select` whose options are searched on the server, a page at a time,
+  /// from the lookup at [lookupPath] instead of coming with the utils.
+  final bool isRemote;
+  final String? lookupPath;
+
+  /// Key of the filter that has to be chosen before this one can be.
+  final String? dependsOn;
+
+  /// Query parameter that carries [dependsOn]'s value to this filter's options.
+  final String? dependsOnParam;
+
   const ReportFilterDefinition({
     required this.key,
     required this.label,
@@ -108,17 +122,29 @@ class ReportFilterDefinition {
     required this.placeholder,
     this.defaultValue = false,
     this.isRequired = false,
+    this.defaultDate,
+    this.isRemote = false,
+    this.lookupPath,
+    this.dependsOn,
+    this.dependsOnParam,
   });
 
   factory ReportFilterDefinition.fromJson(Map<String, dynamic> json) {
+    final type = _asString(json['type'], 'text').toLowerCase();
+    final dependsOn = _asNullableString(json['dependsOn']);
     return ReportFilterDefinition(
       key: _asString(json['key']),
       label: _asString(json['label']),
-      type: _asString(json['type'], 'text').toLowerCase(),
+      type: type,
       source: _asNullableString(json['source']),
       placeholder: _asNullableString(json['placeholder']),
       defaultValue: _asBool(json['default']),
       isRequired: _asBool(json['required']),
+      defaultDate: type == 'date' ? _asNullableString(json['default']) : null,
+      isRemote: _asBool(json['remote']),
+      lookupPath: _asNullableString(json['lookupPath']),
+      dependsOn: dependsOn,
+      dependsOnParam: _asNullableString(json['dependsOnParam']) ?? dependsOn,
     );
   }
 }

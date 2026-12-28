@@ -152,9 +152,9 @@ class CustomTextFormField extends StatelessWidget {
 
         TextFormField(
           focusNode: focusNode,
-          autofillHints: autofillHints,
           onFieldSubmitted: onFieldSubmitted,
           autovalidateMode: autoValidateMode,
+          autofillHints: autofillHints,
           controller: controller,
           readOnly: isReadOnly,
           keyboardType: textInputType,

@@ -4,10 +4,11 @@ import '../../models/permissions/role_access_models.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The companies and locations records are visible for, as a staged add /
 /// remove diff.
-abstract class PermissionScopeProvider extends ChangeNotifier {
+abstract class PermissionScopeProvider extends SafeChangeNotifier {
   @protected
   Future<ScopeOptions> fetchOptions();
   @protected

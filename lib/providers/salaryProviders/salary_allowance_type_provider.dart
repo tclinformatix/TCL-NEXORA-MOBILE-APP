@@ -15,11 +15,12 @@ import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The list screen's state. Edit and delete live on the details page, so this
 /// only checks what the list itself offers: view, create and the two audit
 /// trails.
-class SalaryAllowanceTypeProvider extends ChangeNotifier
+class SalaryAllowanceTypeProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final SalaryAllowanceTypeRepository _repository;
 

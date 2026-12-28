@@ -161,6 +161,26 @@
  },
  {
   "method": "DELETE",
+  "path": "/api/procurement/purchase-order/line-items/pol-1/delete/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/procurement/purchase-order/raised-for-po/5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11/delete/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/procurement/rfq/supplier-quotation-line-items/11/delete/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/procurement/terms-and-conditions/7b1e4c52-93a0-4d6f-8c1d-2e5f9a0b3c64/delete/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
   "path": "/api/project-management/boq-management/boq-header-line-items/9/delete-boq-header-line-item/",
   "backend": "erp"
  },
@@ -1251,6 +1271,351 @@
  },
  {
   "method": "GET",
+  "path": "/api/procurement/procurement-accounting-config/get-config/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/procurement-accounting-config/get-procurement-accounting-config-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/procurement-accounting-config/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/procurement-accounting-config/5/get-procurement-accounting-config-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/line-items/get-po-line-item-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/line-items/pol-1/get-po-line-item-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/fetch/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/get-po-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/accounting-summary/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/budget-comparison/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/employee-settlement/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/get-po-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/material-issues/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/status-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/stock-transfers/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/raised-for-po/fetch/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/raised-for-po/get-requisition-raised-for-po-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/raised-for-po/5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11/detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/purchase-order/raised-for-po/5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11/status-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/reports/abc-analysis/preview/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/reports/catalogue/list/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/reports/catalogue/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/reports/lookups/employees/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/comparisons/fetch/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/comparisons/get-comparision-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/comparisons/9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85/detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/comparisons/9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85/get-comparision-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/rfq-line-items/get-rfq-line-item-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/rfq-line-items/1e9c4b7a-52d8-4f36-b1a9-7c0d3e8f2a64/get-rfq-line-item-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/rfqs/fetch/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/rfqs/get-rfq-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/rfqs/8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815/detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/rfqs/8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815/get-rfq-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/supplier-quotation-line-items/get-supplier-quotation-line-item-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/supplier-quotation-line-items/11/get-supplier-quotation-line-item-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/supplier-quotations/fetch/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/supplier-quotations/get-supplier-quotation-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/supplier-quotations/6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6/detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/rfq/supplier-quotations/6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6/get-supplier-quotation-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/terms-and-conditions/list/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/terms-and-conditions/model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/terms-and-conditions/utility-informations/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/terms-and-conditions/7b1e4c52-93a0-4d6f-8c1d-2e5f9a0b3c64/details/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/terms-and-conditions/7b1e4c52-93a0-4d6f-8c1d-2e5f9a0b3c64/history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/utils/comparision-cs/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/utils/item/price-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/utils/po/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/utils/requisition-raised-for-po/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/utils/rfq/capable-vendors/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/utils/rfq/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/utils/supplier-quotation-line-item/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/utils/supplier-quotation/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-adjustment/fetch/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-adjustment/lookups/companies/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-adjustment/lookups/open-bills/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-adjustment/lookups/open-credits/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-adjustment/lookups/suppliers/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-adjustment/suggest/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-adjustment/61/detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-adjustment/61/get-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-bill/billable-grns/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-bill/fetch/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-bill/get-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-bill/lookups/companies/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-bill/lookups/suppliers/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-bill/7/detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-bill/7/get-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/procurement/vendor-bill/7/match/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
   "path": "/api/project-management/boq-management/boq-header-line-items/fetch-boq-header-line-items/",
   "backend": "erp"
  },
@@ -1402,6 +1767,26 @@
  {
   "method": "GET",
   "path": "/api/requisition-management/line-items/by-requisition/R1/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/reports/approval-status/preview/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/reports/catalogue/list/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/reports/catalogue/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/requisition-management/reports/lookups/employees/",
   "backend": "erp"
  },
  {
@@ -3081,6 +3466,41 @@
  },
  {
   "method": "PATCH",
+  "path": "/api/procurement/purchase-order/line-items/pol-1/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/procurement/rfq/rfq-line-items/1e9c4b7a-52d8-4f36-b1a9-7c0d3e8f2a64/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/procurement/rfq/rfqs/8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/procurement/rfq/supplier-quotation-line-items/11/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/procurement/rfq/supplier-quotations/6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/procurement/terms-and-conditions/7b1e4c52-93a0-4d6f-8c1d-2e5f9a0b3c64/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
   "path": "/api/salary_appraisal/company-salary-appraisal-settings/2/update/",
   "backend": "hrm"
  },
@@ -3811,7 +4231,177 @@
  },
  {
   "method": "POST",
+  "path": "/api/procurement/procurement-accounting-config/set-config/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/purchase-order/line-items/bulk-create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/purchase-order/line-items/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/purchase-order/purchase-orders/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/assign-supplier/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/cancel/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/purchase-order/purchase-orders/4a7e2c91-6b3d-4f58-9c02-e1d8a5f37b46/submit/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
   "path": "/api/procurement/purchase-order/raised-for-po/raise-for-po/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/comparisons/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/comparisons/9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85/award-all-to-supplier/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/comparisons/9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85/award-line/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/comparisons/9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85/cancel/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/comparisons/9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85/re-draft/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/comparisons/9d4e1a73-5b28-4c60-8f17-2a6c0e9b3d85/submit/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/rfqs/raise-from-po/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/rfqs/raise-from-requisition/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/rfqs/8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815/cancel/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/rfqs/8b2f6d1a-3c94-4e57-a0d2-6f41b7c9e815/publish/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/supplier-quotation-line-items/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/supplier-quotations/6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6/cancel/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/rfq/supplier-quotations/6c1d9a84-2f37-4b5e-8a90-3e7b5d21c4f6/submit/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/terms-and-conditions/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-adjustment/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-adjustment/61/approve/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-adjustment/61/cancel/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-adjustment/61/post/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-adjustment/61/reject/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-adjustment/61/reverse/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-adjustment/61/submit/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-adjustment/61/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-bill/create/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-bill/7/payment-hold/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-bill/7/reject/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-bill/7/reverse/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/procurement/vendor-bill/7/submit-approval/",
   "backend": "erp"
  },
  {
@@ -4570,6 +5160,11 @@
   "backend": "hrm"
  },
  {
+  "method": "POST",
+  "path": "/api/vendor-management/vendors/quick-create-local-shop/",
+  "backend": "erp"
+ },
+ {
   "method": "PUT",
   "path": "/api/accounting/configuration/update-config/K1/",
   "backend": "erp"
@@ -4617,6 +5212,16 @@
  {
   "method": "PUT",
   "path": "/api/asset-management/sub-category/S1/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/procurement/purchase-order/raised-for-po/5d1f0c2e-7a64-4b19-9a3e-0b8f6c4d2a11/update/",
+  "backend": "erp"
+ },
+ {
+  "method": "PUT",
+  "path": "/api/procurement/vendor-bill/7/update/",
   "backend": "erp"
  },
  {

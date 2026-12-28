@@ -1,9 +1,9 @@
-import 'package:flutter/foundation.dart';
 
 import '../../models/payroll/payroll_group_models.dart';
 import '../../repositories/payrollRepositories/payroll_group_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State behind the create / edit sheet of a payroll group, owned by the sheet.
 ///
@@ -12,7 +12,7 @@ import '../../utils/common_primitives.dart';
 /// saves. A save that would take employees from another group is refused with
 /// the conflicts: they are kept in [conflicts] for the sheet to list, and the
 /// next [save] sends `move_existing` — the user has seen who moves.
-class PayrollGroupFormProvider extends ChangeNotifier {
+class PayrollGroupFormProvider extends SafeChangeNotifier {
   final PayrollGroupRepository _repository;
 
   /// The group being edited; null for a new one.

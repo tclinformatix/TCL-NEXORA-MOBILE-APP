@@ -12,6 +12,7 @@ import '../../widgets/general/show_toast_message.dart';
 import 'employee_provider_mixins.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State shared by the two transfer list screens (My Working Location Transfer
 /// Requests and Employee Working Location Transfer Management): permissions, the
@@ -26,7 +27,7 @@ import '../common/paged_list.dart';
 /// [clearScopeFilters] hooks. The self-service list only ever sends the status.
 /// Update / cancel / submit belong to the details provider
 /// ([WorkingLocationTransferDetailsProviderBase]).
-abstract class WorkingLocationTransfersProviderBase extends ChangeNotifier
+abstract class WorkingLocationTransfersProviderBase extends SafeChangeNotifier
     with EmployeePermissionsMixin
     implements NavigationRestorable {
   @protected

@@ -23,8 +23,9 @@ import '../permissions_provider.dart';
 import 'employee_report_source.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class AttendanceRecordProvider extends ChangeNotifier
+class AttendanceRecordProvider extends SafeChangeNotifier
     implements
         EmployeeReportSource,
         EmployeeReportAttendanceEditor,

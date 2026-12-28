@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/salary/bonus_record_models.dart' show BonusEmployeeOption;
 import '../../models/salaryAppraisal/salary_increment_models.dart';
@@ -7,6 +6,7 @@ import '../../repositories/salaryAppraisalRepositories/salary_increment_reposito
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -23,7 +23,7 @@ const String _networkError =
 /// It serves the salary appraisal forms too: any [SalaryIncrementOptionsSource]
 /// will do, and [loadCurrentSalary] is a no-op for one that cannot tell what an
 /// employee is paid (the automated appraisal approval).
-class SalaryIncrementFormProvider extends ChangeNotifier {
+class SalaryIncrementFormProvider extends SafeChangeNotifier {
   final SalaryIncrementOptionsSource _repository;
   final bool _withEmployees;
   int? _companyId;

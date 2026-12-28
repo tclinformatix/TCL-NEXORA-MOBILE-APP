@@ -211,6 +211,36 @@ void main() {
           body: {'submit_now': false},
         ),
         ApiCase(
+          'fetchBulkResolution',
+          (r) => r.fetchBulkResolution(companyId: 3, ids: [8, 9]),
+          method: 'GET',
+          path: ApiEndpoints.emergencyAdvancePayoutBulkResolution,
+          query: {'company_id': '3', 'ids': '8,9'},
+        ),
+        ApiCase(
+          'bulkResolveViaPayroll',
+          (r) => r.bulkResolveViaPayroll(
+            ids: [8, 9],
+            payment: {'payment_date': '2026-12-14'},
+          ),
+          method: 'POST',
+          path: ApiEndpoints.emergencyAdvancePayoutBulkResolvePayroll,
+          body: {
+            'ids': [8, 9],
+            'payment_date': '2026-12-14',
+          },
+        ),
+        ApiCase(
+          'bulkStartAdvance',
+          (r) => r.bulkStartAdvance(
+            items: [(id: 8, amount: 1500)],
+            remarks: 'flood',
+          ),
+          method: 'POST',
+          path: ApiEndpoints.emergencyAdvancePayoutBulkResolveAdvance,
+          body: {'remarks': 'flood'},
+        ),
+        ApiCase(
           'update',
           (r) => r.update(
             8,
@@ -463,6 +493,13 @@ void main() {
           method: 'GET',
           path: ApiEndpoints.salaryAdvanceManagementErpChequeBooks,
           query: {'company_id': '3', 'bank_account_id': 'B1'},
+        ),
+        ApiCase(
+          'fetchErpChequeLeaves',
+          (r) => r.fetchErpChequeLeaves(companyId: 3, chequeBookId: 'CB1'),
+          method: 'GET',
+          path: ApiEndpoints.salaryAdvanceManagementErpChequeLeaves,
+          query: {'company_id': '3', 'cheque_book_id': 'CB1'},
         ),
         ApiCase(
           'disburseBatch',

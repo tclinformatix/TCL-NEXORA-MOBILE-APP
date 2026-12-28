@@ -128,7 +128,7 @@ class EmployeeLeaveDocumentTile extends StatelessWidget {
                             color: theme.textTheme.bodySmall?.color,
                           ),
                         ),
-                      if (trailingBadge != null) trailingBadge!,
+                      ?trailingBadge,
                     ],
                   ),
                 ],
@@ -176,7 +176,7 @@ class EmployeeLeaveDocumentTile extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _fallbackIcon(context),
+          errorBuilder: (_, _, _) => _fallbackIcon(context),
         );
       } else if (!kIsWeb && localImagePath != null) {
         child = Image.file(
@@ -185,7 +185,7 @@ class EmployeeLeaveDocumentTile extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _fallbackIcon(context),
+          errorBuilder: (_, _, _) => _fallbackIcon(context),
         );
       } else if (networkImageUrl != null && networkImageUrl!.isNotEmpty) {
         child = CachedNetworkImage(
@@ -194,13 +194,13 @@ class EmployeeLeaveDocumentTile extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
-          placeholder: (_, __) => Center(
+          placeholder: (_, _) => Center(
             child: SizedBox.square(
               dimension: iconSize,
               child: const CircularProgressIndicator(strokeWidth: 2),
             ),
           ),
-          errorWidget: (_, __, ___) => _fallbackIcon(context),
+          errorWidget: (_, _, _) => _fallbackIcon(context),
         );
       } else {
         child = _fallbackIcon(context);

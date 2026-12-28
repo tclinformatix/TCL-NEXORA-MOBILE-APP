@@ -13,6 +13,7 @@ import '../authProviders/auth_provider.dart';
 import '../common/paged_list.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State shared by the two investment list screens (My Investment Requests and
 /// Employee Investment Management): permissions, the static utils (investment
@@ -26,7 +27,7 @@ import '../../routes/navigation_restorable.dart';
 /// [onStaticUtilsLoaded] / [loadScopeFilterOptions] / [clearScopeFilters] hooks.
 /// Update / cancel / submit belong to the details provider
 /// ([InvestmentDetailsProviderBase]).
-abstract class InvestmentsProviderBase extends ChangeNotifier
+abstract class InvestmentsProviderBase extends SafeChangeNotifier
     implements NavigationRestorable {
   @protected
   final InvestmentRepositoryBase repository;

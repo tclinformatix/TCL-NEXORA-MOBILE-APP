@@ -2,7 +2,12 @@
 // every key their fromJson reads without a null check, generated from
 // lib/models. Nested models are filled with their own minimal body.
 
-import 'asset_fixtures.dart' show erpCompany;
+/// One company the ERP utils answers offer, so lists have one to show.
+const erpCompany = <String, dynamic>{
+  'id': 'c-1',
+  'reference_id': '1',
+  'company_name': 'Tanvir Constructions',
+};
 
 const voucherModelBasic = <String, dynamic>{
   'id': 'x',

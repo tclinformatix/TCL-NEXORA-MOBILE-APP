@@ -15,10 +15,11 @@ import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 enum HolidayFormEntity { location, department, designation, employee }
 
-class EmployeeSpecificHolidayProvider extends ChangeNotifier
+class EmployeeSpecificHolidayProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final HolidayRepository _repository;
 

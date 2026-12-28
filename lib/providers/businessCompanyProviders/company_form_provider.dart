@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 
 import '../../models/businessCompany/company_models.dart';
 import '../../models/utils_paginated_list_model.dart';
@@ -6,6 +5,7 @@ import '../../repositories/businessCompanyRepositories/company_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The option lists behind the company create / edit form, owned by the sheet
 /// (created when it opens, disposed when it closes) so the same form works from
@@ -13,7 +13,7 @@ import '../leaveManagementProviders/paged_option_list.dart';
 ///
 /// One utils call (`static` + `company_group` + `industry`) loads everything the
 /// form needs; the group and industry lists then page and search on their own.
-class CompanyFormProvider extends ChangeNotifier {
+class CompanyFormProvider extends SafeChangeNotifier {
   final CompanyRepository _repository;
 
   CompanyFormProvider({required CompanyRepository repository})

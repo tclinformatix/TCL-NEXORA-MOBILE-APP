@@ -16,6 +16,7 @@ import '../leaveManagementProviders/paged_option_list.dart';
 import 'employee_provider_mixins.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The permission actions a pay-item list asks for besides the usual four: the
 /// umbrella `bulk_upload` and one per format.
@@ -34,7 +35,7 @@ const List<String> employeePayItemBulkActions = [
 /// Edit and delete live on the details page; the list offers assign (one, or
 /// several at once), bulk upload, the two audit trails and the filters: company
 /// → type (scoped on the company) and the status, plus a search.
-class EmployeePayItemsProvider extends ChangeNotifier
+class EmployeePayItemsProvider extends SafeChangeNotifier
     with EmployeePermissionsMixin, EmployeeHistoryMixin
     implements NavigationRestorable {
   final EmployeePayItemRepository repository;

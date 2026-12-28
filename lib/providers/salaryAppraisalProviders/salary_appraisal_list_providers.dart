@@ -14,7 +14,7 @@ const String _networkError =
 /// The Employee Promotion and Appraisals list (HR): the shared list state
 /// plus creating an appraisal for an employee and the PDF / Excel report.
 ///
-/// Update and delete belong to the details screen
+/// Update, submit and delete belong to the details screen
 /// (`HrSalaryAppraisalDetailsProvider`).
 class HrSalaryAppraisalProvider extends SalaryAppraisalRecordsProviderBase {
   final HrSalaryAppraisalRepository _hrRepository;
@@ -24,7 +24,7 @@ class HrSalaryAppraisalProvider extends SalaryAppraisalRecordsProviderBase {
       super(
         repository: repository,
         permissionFeature: PermissionFeature.hrSalaryAppraisal,
-        defaultStatuses: salaryAppraisalAppliedStatuses,
+        defaultStatuses: hrSalaryAppraisalStatuses,
         extraPermissionActions: const [
           PermissionAction.create,
           PermissionAction.export,
@@ -44,8 +44,8 @@ class HrSalaryAppraisalProvider extends SalaryAppraisalRecordsProviderBase {
   DataUiStatus get exportStatus => _exportStatus;
 
   /// Creates an appraisal for the employee named in [data] and returns its id
-  /// (null on failure) so the screen can open it. It is saved and scheduled at
-  /// once: HR's appraisals have no draft or approval step.
+  /// (null on failure) so the screen can open it. It is saved as a draft, which
+  /// the details page submits for approval.
   Future<int?> createRecord(Map<String, dynamic> data) async {
     _createStatus = DataUiStatus.loading;
     notifyListeners();
@@ -53,7 +53,7 @@ class HrSalaryAppraisalProvider extends SalaryAppraisalRecordsProviderBase {
       final created = await _hrRepository.createRecord(data);
       _createStatus = DataUiStatus.loaded;
       CustomToast.showToast(
-        'Promotion/Appraisal created successfully',
+        'Draft saved. Submit it for approval when ready.',
         type: ToastType.success,
       );
       notifyListeners();

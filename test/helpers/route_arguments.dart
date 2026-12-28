@@ -41,7 +41,15 @@ const _sampleReport = ReportCatalogueItem(
 /// record's numeric id.
 final Map<String, Object?> routeArguments = {
   AppRoutes.accountingVoucherDetails: 'v-1',
+  AppRoutes.assetCategoryDetails: (id: 'k-1', companyId: 'c-1'),
+  AppRoutes.assetSubCategoryDetails: (id: 's-1', companyId: 'c-1'),
   AppRoutes.requisitionDetails: 'r-1',
+  AppRoutes.raisedRequisitionDetails: 'r-1',
+  AppRoutes.rfqDetails: 'q-1',
+  AppRoutes.supplierQuotationDetails: 'sq-1',
+  AppRoutes.comparativeStatementDetails: 'cs-1',
+  AppRoutes.purchaseOrderDetails: 'po-1',
+  AppRoutes.termsAndConditionsDetails: 'tc-1',
   AppRoutes.employeesEmployeeDetails: const EmployeeDetailsArgs('e-1'),
   AppRoutes.employeesEditEmployee: const EmployeeEditArgs(employeeId: 'e-1'),
   AppRoutes.employeeBenefitDetails: const EmployeePayItemDetailsArgs(
@@ -89,6 +97,8 @@ final Map<String, Object?> routeArguments = {
     AppRoutes.payrollReport,
     AppRoutes.salaryAdvanceReport,
     AppRoutes.emergencyAdvancePayoutReport,
+    AppRoutes.requisitionReport,
+    AppRoutes.procurementReport,
   ])
     r: _sampleReport,
 };

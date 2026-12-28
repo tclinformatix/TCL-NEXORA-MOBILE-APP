@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:developer';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/accounting/configuration/accounting_config_company_model.dart';
 import 'package:nexora/models/accounting/configuration/accounting_config_fxrate_model.dart';
 import 'package:nexora/models/accounting/configuration/accounting_config_history_models.dart';
@@ -14,9 +13,10 @@ import 'package:nexora/widgets/general/show_toast_message.dart';
 import '../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../models/audit_history_models.dart';
 import '../../utils/common_primitives.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 import 'package:nexora/utils/error_message.dart';
 
-class AccountingConfigurationProvider extends ChangeNotifier {
+class AccountingConfigurationProvider extends SafeChangeNotifier {
   final AcountingConfigurationRepository _repository;
 
   AccountingConfigurationProvider({required AcountingConfigurationRepository repository})
@@ -475,8 +475,8 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     _currenciesError = null;
     notifyListeners();
 
+    final companyUuid = _selectedCompanyUuid;
     try {
-      final companyUuid = _selectedCompanyUuid;
       if (companyUuid == null) {
         _currencies = const [];
         _currenciesStatus = DataUiStatus.error;
@@ -486,6 +486,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       }
 
       final currencies = await _repository.fetchCurrencies(companyUuid);
+      if (companyUuid != _selectedCompanyUuid) return;
       _currencies = currencies;
       if(_currencies.isEmpty) {
         _currenciesStatus = DataUiStatus.empty;
@@ -493,11 +494,13 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _currenciesStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
+      if (companyUuid != _selectedCompanyUuid) return;
       _currencies = const [];
       _currenciesError = e.message ?? 'Failed to load currencies';
       _currenciesStatus = DataUiStatus.error;
       notifyListeners();
     } catch (error) {
+      if (companyUuid != _selectedCompanyUuid) return;
       _currencies = const [];
       _currenciesError = describeError(error);
       _currenciesStatus = DataUiStatus.error;
@@ -613,8 +616,8 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     _fiscalYearsError = null;
     notifyListeners();
 
+    final companyUuid = _selectedCompanyUuid;
     try {
-      final companyUuid = _selectedCompanyUuid;
       if (companyUuid == null) {
         _fiscalYears = const [];
         _fiscalYearsStatus = DataUiStatus.error;
@@ -624,6 +627,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       }
 
       final fiscalYears = await _repository.fetchFiscalYears(companyUuid: companyUuid);
+      if (companyUuid != _selectedCompanyUuid) return;
       _fiscalYears = fiscalYears;
       if (_fiscalYears.isEmpty) {
         _fiscalYearsStatus = DataUiStatus.empty;
@@ -632,11 +636,13 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       }
       notifyListeners();
     } on ApiException catch (e) {
+      if (companyUuid != _selectedCompanyUuid) return;
       _fiscalYears = const [];
       _fiscalYearsError = e.message ?? 'Failed to load fiscal years';
       _fiscalYearsStatus = DataUiStatus.error;
       notifyListeners();
     } catch (error) {
+      if (companyUuid != _selectedCompanyUuid) return;
       _fiscalYears = const [];
       _fiscalYearsError = describeError(error);
       _fiscalYearsStatus = DataUiStatus.error;
@@ -740,12 +746,16 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     _configError = null;
     notifyListeners();
 
+    // An answer for a company the user has since left is dropped.
+    final selected = _selectedCompanyUuid;
     try {
       final config = await _repository.fetchConfig(primaryKey);
+      if (selected != _selectedCompanyUuid) return;
       _config = config;
       _configStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
+      if (selected != _selectedCompanyUuid) return;
       _config = null;
       if (e.statusCode == 404) {
         _configStatus = DataUiStatus.empty;
@@ -756,6 +766,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       }
       notifyListeners();
     } catch (error) {
+      if (selected != _selectedCompanyUuid) return;
       _config = null;
       _configStatus = DataUiStatus.error;
       _configError = describeError(error);
@@ -977,9 +988,8 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     _fiscalPeriodsError = null;
     notifyListeners();
 
+    final companyUuid = _selectedCompanyUuid;
     try {
-      final companyUuid = _selectedCompanyUuid;
-
       if (companyUuid == null) {
         _fiscalPeriods = const [];
         _fiscalPeriodsStatus = DataUiStatus.error;
@@ -988,18 +998,22 @@ class AccountingConfigurationProvider extends ChangeNotifier {
         return;
       }
 
-      _fiscalPeriods = await _repository.fetchFiscalPeriods(companyUuid: companyUuid);
+      final result = await _repository.fetchFiscalPeriods(companyUuid: companyUuid);
+      if (companyUuid != _selectedCompanyUuid) return;
+      _fiscalPeriods = result;
       if (_fiscalPeriods.isEmpty) {
         _fiscalPeriodsStatus = DataUiStatus.empty;
       }
       _fiscalPeriodsStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
+      if (companyUuid != _selectedCompanyUuid) return;
       _fiscalPeriods = const [];
       _fiscalPeriodsError = e.message ?? 'Failed to load fiscal periods';
       _fiscalPeriodsStatus = DataUiStatus.error;
       notifyListeners();
     } catch (error) {
+      if (companyUuid != _selectedCompanyUuid) return;
       _fiscalPeriods = const [];
       _fiscalPeriodsError = describeError(error);
       _fiscalPeriodsStatus = DataUiStatus.error;

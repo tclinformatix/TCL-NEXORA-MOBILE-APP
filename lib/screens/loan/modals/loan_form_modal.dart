@@ -24,13 +24,15 @@ import '../../../utils/date_formats.dart';
 /// and pops the request body for the caller.
 ///
 /// Creating raises a loan for any employee of the chosen company: employee, loan
-/// type, amount, date, installments, the first repayment date and remarks. The
-/// loan type decides the interest rate (shown, not editable) and the ceilings
-/// the form warns about before the server would refuse; picking an employee and
-/// a type also asks the backend when repayment could start and pre-fills it.
+/// type, amount, date, installments, the first repayment date, the reason and
+/// remarks. The loan type decides the interest rate (shown, not editable) and the
+/// ceilings the form warns about before the server would refuse; picking an
+/// employee and a type also asks the backend when repayment could start and
+/// pre-fills it.
 ///
 /// Editing a draft keeps the employee fixed; the loan type, amount, dates,
-/// installments and remarks can change.
+/// installments, reason and remarks can change. The reason is mandatory, so a
+/// draft saved without one has to be given one before it can be saved again.
 ///
 /// With a [seed] (the Loan Calculator's "Apply for This Loan") it is the create
 /// form opened already filled in, for [defaultCompanyId]'s company — which is
@@ -63,6 +65,7 @@ class _LoanFormModalState extends State<LoanFormModal> {
   final _installmentsController = TextEditingController();
   final _repaymentStartController = TextEditingController();
   final _interestController = TextEditingController();
+  final _reasonController = TextEditingController();
   final _remarksController = TextEditingController();
   final _companySearchController = TextEditingController();
   final _employeeSearchController = TextEditingController();
@@ -114,6 +117,7 @@ class _LoanFormModalState extends State<LoanFormModal> {
       _amountController.text = trimTrailingZeros(details.loanAmount);
       _installmentsController.text = details.totalInstallments.toString();
       _interestController.text = trimTrailingZeros(details.interestRate);
+      _reasonController.text = details.reason;
       _remarksController.text = details.remarks;
     } else {
       _loanDate = DateTime.now();
@@ -173,6 +177,7 @@ class _LoanFormModalState extends State<LoanFormModal> {
     _installmentsController.dispose();
     _repaymentStartController.dispose();
     _interestController.dispose();
+    _reasonController.dispose();
     _remarksController.dispose();
     _companySearchController.dispose();
     _employeeSearchController.dispose();
@@ -331,6 +336,7 @@ class _LoanFormModalState extends State<LoanFormModal> {
       'loan_date': _loanDateController.text.trim(),
       'total_installments': _installments,
       if (!_isEdit) 'interest_rate': _interestRate,
+      'reason': _reasonController.text.trim(),
       'remarks': _remarksController.text.trim(),
       'repayment_start_date': _repaymentStartController.text.trim().isEmpty
           ? null
@@ -354,6 +360,8 @@ class _LoanFormModalState extends State<LoanFormModal> {
       problem = 'Please enter the total installments';
     } else if (_repaymentStart == null) {
       problem = 'Please select the repayment start date';
+    } else if (_reasonController.text.trim().isEmpty) {
+      problem = 'Please enter the reason for the loan';
     } else if (problems.any) {
       problem =
           problems.amount ?? problems.installments ?? problems.repaymentStart;
@@ -475,6 +483,8 @@ class _LoanFormModalState extends State<LoanFormModal> {
             installmentsController: _installmentsController,
             repaymentStartController: _repaymentStartController,
             interestController: _interestController,
+            reasonController: _reasonController,
+            reasonHint: 'Why is this loan being requested?',
             remarksController: _remarksController,
             problems: problems,
             estimate: estimatedInstallment(

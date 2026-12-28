@@ -15,9 +15,10 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 import 'package:nexora/utils/error_message.dart';
 
-class AccountingVoucherTypeProvider extends ChangeNotifier {
+class AccountingVoucherTypeProvider extends SafeChangeNotifier {
   final AccountingVoucherRepository _repository;
 
   AccountingVoucherTypeProvider({

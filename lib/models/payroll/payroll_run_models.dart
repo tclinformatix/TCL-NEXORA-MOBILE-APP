@@ -803,6 +803,10 @@ class PayrollRunRosterEmployee {
   final int? locationId;
   final String locationName;
 
+  /// Fully paid. A part-paid employee is not (as in the export's Is Paid
+  /// column).
+  final bool isPaid;
+
   const PayrollRunRosterEmployee({
     required this.employeeId,
     this.fullName = '',
@@ -810,6 +814,7 @@ class PayrollRunRosterEmployee {
     this.department = '',
     this.locationId,
     this.locationName = '',
+    this.isPaid = false,
   });
 
   /// The endpoint answers `{employee_id: {...}}`.
@@ -826,6 +831,7 @@ class PayrollRunRosterEmployee {
           department: _asString(value['employee_department']),
           locationId: _asIntOrNull(value['location_id']),
           locationName: _asString(value['location_name']),
+          isPaid: _asBool(value['is_paid']),
         ),
       );
     });

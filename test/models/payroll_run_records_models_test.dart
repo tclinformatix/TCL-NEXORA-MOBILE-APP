@@ -100,6 +100,54 @@ void main() {
       expect(payload['employee_payroll_location_id'], 1);
     });
 
+    test('against the stored row, only typed cells differ from it', () {
+      final stored = PayrollSheetRecord({
+        ...sheetRecordJson(basis: 'EARNED'),
+        'unpaid_attendance': {'Unrecorded Deduction': '2000.00'},
+      });
+      // Older figures still on screen while a save was out.
+      final held = PayrollSheetRecord({
+        ...stored.json,
+        'unpaid_attendance': {'Unrecorded Deduction': '1000.00'},
+        'loan_deductions': {'Car Loan': '1.00'},
+      }).withValue('unpaid_attendance', 'Absent Deduction', 900.0);
+
+      final payload = held.savePayload(
+        stored: stored,
+        typed: [('unpaid_attendance', 'Absent Deduction')],
+      );
+      expect(payload['unpaid_attendance'], {
+        'Unrecorded Deduction': '2000.00',
+        'Absent Deduction': 900.0,
+      });
+      expect(payload['loan_deductions'], {'Car Loan': '5000.00'});
+    });
+
+    test('a later day count drops a typed amount, but not-employed days', () {
+      final stored = _row();
+      final held = stored
+          .withValue('unpaid_attendance', 'Absent Deduction', 900.0)
+          .withValue('unpaid_attendance', 'Unpaid Days (Not Employed)', 700.0)
+          .withValue('days_present', null, 20.0);
+
+      final payload = held.savePayload(
+        stored: stored,
+        typed: [
+          ('unpaid_attendance', 'Absent Deduction'),
+          ('unpaid_attendance', 'Unpaid Days (Not Employed)'),
+          ('days_present', null),
+        ],
+      );
+      expect(payload['unpaid_attendance'], {
+        'Unpaid Days (Not Employed)': 700.0,
+      });
+      expect(payload['attendance_deductions'], {
+        'Late Deduction': '500.00',
+        'Absent Deduction': 0,
+        'Unpaid Days (Not Employed)': 700.0,
+      });
+    });
+
     test('day counts that overshoot the working days are refused', () {
       expect(_row().dayError, isNull);
       final over = _row().withValue('days_present', null, 30.0);
@@ -169,29 +217,52 @@ void main() {
       expect(_column(columns, 'total_income').isInput, isFalse);
     });
 
-    test('on an earned row only the Absent and Late amounts are typed', () {
-      final earned = _row(basis: 'EARNED');
+    test('an earned row types the editable unpaid amounts and the penalty', () {
+      final earned = PayrollSheetRecord({
+        ...sheetRecordJson(basis: 'EARNED'),
+        'unpaid_attendance': {
+          'Unpaid Days (Not Employed)': '3000.00',
+          'Unpaid Leave Deduction': '400.00',
+        },
+      });
       final columns = _columns([earned]);
-      expect(
-        _column(columns, 'att_deduction_Absent Deduction').staticFor!(earned),
-        isFalse,
-      );
+      for (final name in [
+        'Unpaid Days (Not Employed)',
+        'Absent Deduction',
+        'Unrecorded Deduction',
+      ]) {
+        final column = _column(columns, 'att_deduction_$name');
+        expect(column.staticFor!(earned), isFalse, reason: name);
+        expect(column.field, 'unpaid_attendance', reason: name);
+      }
       expect(
         _column(columns, 'att_deduction_Late Deduction').staticFor!(earned),
         isFalse,
       );
       expect(
-        _column(columns, 'att_deduction_Unrecorded Deduction').staticFor!(
-          earned,
-        ),
+        _column(
+          columns,
+          'att_deduction_Unpaid Leave Deduction',
+        ).staticFor!(earned),
         isTrue,
       );
-      // A full-salary row can type all of them.
       expect(
-        _column(columns, 'att_deduction_Unrecorded Deduction').staticFor!(
-          _row(),
-        ),
-        isFalse,
+        _column(
+          columns,
+          'att_deduction_Unpaid Days (Not Employed)',
+        ).readValue(earned),
+        3000,
+      );
+
+      // A full-salary row keeps what is typed there in its deductions.
+      final full = _row().withValue(
+        'unpaid_attendance',
+        'Unrecorded Deduction',
+        800.0,
+      );
+      expect(
+        full.blobValue('attendance_deductions', 'Unrecorded Deduction'),
+        800,
       );
     });
 

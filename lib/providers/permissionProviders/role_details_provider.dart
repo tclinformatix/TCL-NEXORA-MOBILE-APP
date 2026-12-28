@@ -10,10 +10,11 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// One role's page: what the user may do there, the role record and its change
 /// history. The tabs have their own providers. Created per route.
-class RoleDetailsProvider extends ChangeNotifier {
+class RoleDetailsProvider extends SafeChangeNotifier {
   final RoleManagementRepository _repository;
   final int roleId;
 

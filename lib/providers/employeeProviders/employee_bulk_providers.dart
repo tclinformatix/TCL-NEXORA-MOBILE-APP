@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/employee/employee_bulk_models.dart';
 import '../../repositories/employeeRepositories/employee_bulk_repository.dart';
@@ -9,11 +8,12 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'employee_provider_mixins.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The rows of one bulk job that need attention (rejected by the check, or
 /// failed on import), a page at a time. Created by the widget that lists them,
 /// for one job.
-class EmployeeBulkRowsProvider extends ChangeNotifier {
+class EmployeeBulkRowsProvider extends SafeChangeNotifier {
   final EmployeeBulkRepository _repository;
   final String jobId;
 
@@ -107,7 +107,7 @@ class EmployeeBulkRowsProvider extends ChangeNotifier {
 /// reviewed, committed or discarded. The stage is the job's own
 /// ([EmployeeBulkJob.stage]), never kept separately, so the dialog cannot drift
 /// from the server. Created with the dialog, for one company.
-class EmployeeBulkUploadProvider extends ChangeNotifier {
+class EmployeeBulkUploadProvider extends SafeChangeNotifier {
   final EmployeeBulkRepository _repository;
   final int companyId;
 
@@ -448,7 +448,7 @@ class EmployeeBulkUploadProvider extends ChangeNotifier {
 /// first. A job that is still working is re-read until it settles; a checked
 /// job that nobody imported can be imported from here, and a job's error report
 /// is downloadable days later. Created with the sheet, for one company.
-class EmployeeBulkHistoryProvider extends ChangeNotifier {
+class EmployeeBulkHistoryProvider extends SafeChangeNotifier {
   final EmployeeBulkRepository _repository;
   final int companyId;
   final void Function(EmployeeBulkJob job)? onCompleted;

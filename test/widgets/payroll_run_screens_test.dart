@@ -1063,6 +1063,179 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Run profile'), findsOneWidget);
     });
+
+    group('Export Payroll Data', () {
+      Future<FakePayrollRunRepository> openExport(WidgetTester tester) async {
+        final repo = await open(tester);
+        await openMenu(tester);
+        await tester.tap(find.text('Export PDF'));
+        await tester.pumpAndSettle();
+        return repo;
+      }
+
+      Future<void> pickLocations(
+        WidgetTester tester,
+        List<String> names,
+      ) async {
+        await tester.tap(find.text('Select locations…'));
+        await tester.pumpAndSettle();
+        for (final name in names) {
+          await tester.tap(find.text(name).last);
+          await tester.pumpAndSettle();
+        }
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> submit(WidgetTester tester) async {
+        await tester.ensureVisible(find.text('Export PDF'));
+        await tester.tap(find.text('Export PDF'));
+        await tester.pumpAndSettle();
+      }
+
+      final layoutDialog = find.byType(AlertDialog);
+
+      testWidgets('asks how to lay out several locations, per location first', (
+        tester,
+      ) async {
+        final repo = await openExport(tester);
+        await pickLocations(tester, ['Head Office', 'Plant 2']);
+
+        await submit(tester);
+
+        expect(find.text('Employee Table Layout'), findsOneWidget);
+        expect(
+          find.text(
+            'One table per location, each on its own page with its own '
+            'totals.',
+          ),
+          findsOneWidget,
+        );
+        expect(repo.exportUrls, isEmpty);
+
+        await tester.tap(
+          find.descendant(of: layoutDialog, matching: find.text('Export PDF')),
+        );
+        await tester.pumpAndSettle();
+
+        // The server's own default: nothing is sent for it.
+        expect(repo.exportUrls.single, isNot(contains('group_by')));
+        await _settleToasts(tester);
+      });
+
+      testWidgets('sends one table for everyone as group_by=none', (
+        tester,
+      ) async {
+        final repo = await openExport(tester);
+        await pickLocations(tester, ['Head Office', 'Plant 2']);
+        await submit(tester);
+
+        await tester.tap(find.text('One table'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('titled Tanvir Constructions'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.descendant(of: layoutDialog, matching: find.text('Export PDF')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(repo.exportUrls.single, endsWith('&group_by=none'));
+        await _settleToasts(tester);
+      });
+
+      testWidgets(
+        'cancelling the question keeps the sheet and exports nothing',
+        (tester) async {
+          final repo = await openExport(tester);
+          await pickLocations(tester, ['Head Office', 'Plant 2']);
+          await submit(tester);
+
+          await tester.tap(find.text('Cancel'));
+          await tester.pumpAndSettle();
+
+          expect(layoutDialog, findsNothing);
+          expect(find.text('Export Payroll Data'), findsOneWidget);
+          expect(find.text('2 of 2 employee(s) selected'), findsOneWidget);
+          expect(repo.exportUrls, isEmpty);
+        },
+      );
+
+      testWidgets('one location has one layout, so nothing is asked', (
+        tester,
+      ) async {
+        final repo = await openExport(tester);
+        await pickLocations(tester, ['Head Office']);
+
+        await submit(tester);
+
+        expect(layoutDialog, findsNothing);
+        expect(repo.exportUrls, hasLength(1));
+        await _settleToasts(tester);
+      });
+
+      testWidgets('lists paid and unpaid employees, both ticked to start', (
+        tester,
+      ) async {
+        await openExport(tester);
+        await pickLocations(tester, ['Head Office', 'Plant 2']);
+
+        expect(find.text('Payment Status'), findsOneWidget);
+        expect(
+          find.text('Partly paid employees count as unpaid.'),
+          findsOneWidget,
+        );
+        expect(find.text('2 of 2 employee(s) selected'), findsOneWidget);
+      });
+
+      testWidgets(
+        'leaves the unpaid out of the file when only Paid is ticked',
+        (tester) async {
+          final repo = await openExport(tester);
+          await pickLocations(tester, ['Head Office', 'Plant 2']);
+
+          await tester.tap(find.text('Unpaid'));
+          await tester.pumpAndSettle();
+          expect(find.text('1 of 1 employee(s) selected'), findsOneWidget);
+
+          await submit(tester);
+          await tester.tap(
+            find.descendant(
+              of: layoutDialog,
+              matching: find.text('Export PDF'),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // The one paid employee is the only one sent; the unpaid one is
+          // neither listed nor in the file.
+          expect(repo.exportUrls.single, contains('employee_ids=EMP-001'));
+          await _settleToasts(tester);
+        },
+      );
+
+      testWidgets('wants Paid, Unpaid or both before it will export', (
+        tester,
+      ) async {
+        final repo = await openExport(tester);
+        await pickLocations(tester, ['Head Office', 'Plant 2']);
+
+        await tester.tap(find.widgetWithText(CheckboxListTile, 'Paid'));
+        await tester.tap(find.widgetWithText(CheckboxListTile, 'Unpaid'));
+        await tester.pumpAndSettle();
+        expect(find.text('Tick Paid, Unpaid or both'), findsOneWidget);
+
+        await tester.ensureVisible(find.text('Export PDF'));
+        await tester.tap(find.text('Export PDF'));
+        await _showToast(tester);
+
+        expect(find.text('Please select at least one employee'), findsWidgets);
+        expect(layoutDialog, findsNothing);
+        expect(repo.exportUrls, isEmpty);
+        await _settleToasts(tester);
+      });
+    });
   });
   // ── Simulation result ──────────────────────────────────────────────────────
 

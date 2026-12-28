@@ -10,6 +10,7 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'employee_provider_mixins.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State shared by the two transfer details pages (My Working Location Transfer
 /// Requests and Employee Working Location Transfer Management): its own
@@ -19,7 +20,7 @@ import 'employee_provider_mixins.dart';
 ///
 /// A subclass names the permission feature and may ask for extra permission
 /// actions (read them with [granted]).
-abstract class WorkingLocationTransferDetailsProviderBase extends ChangeNotifier
+abstract class WorkingLocationTransferDetailsProviderBase extends SafeChangeNotifier
     with EmployeePermissionsMixin {
   final WorkingLocationTransferRepositoryBase _repository;
   final String permissionFeature;

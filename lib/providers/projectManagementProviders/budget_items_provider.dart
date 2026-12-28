@@ -18,8 +18,9 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class BudgetItemsProvider extends ChangeNotifier {
+class BudgetItemsProvider extends SafeChangeNotifier {
   final BudgetRepository _repository;
 
   BudgetItemsProvider({required BudgetRepository repository})
@@ -648,8 +649,9 @@ class BudgetItemsProvider extends ChangeNotifier {
   }
 
   Future<void> fetchModalUtils() async {
-    if (_modalUtilsStatus == DataUiStatus.loading || _selectedCompanyId == null)
+    if (_modalUtilsStatus == DataUiStatus.loading || _selectedCompanyId == null) {
       return;
+    }
 
     _modalUtilsStatus = DataUiStatus.loading;
     _modalUtilsError = null;

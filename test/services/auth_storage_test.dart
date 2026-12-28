@@ -54,12 +54,15 @@ void main() {
     expect(await storage.readAccessToken(), isNull);
   });
 
-  test('signing out during a slow read does not bring the token back', () async {
-    final answer = Completer<String?>();
-    final storage = AuthStorage(storage: _KeyStore(() => answer.future));
-    final reading = storage.readAccessToken();
-    await storage.clearTokens();
-    answer.complete('old');
-    expect(await reading, isNull);
-  });
+  test(
+    'signing out during a slow read does not bring the token back',
+    () async {
+      final answer = Completer<String?>();
+      final storage = AuthStorage(storage: _KeyStore(() => answer.future));
+      final reading = storage.readAccessToken();
+      await storage.clearTokens();
+      answer.complete('old');
+      expect(await reading, isNull);
+    },
+  );
 }

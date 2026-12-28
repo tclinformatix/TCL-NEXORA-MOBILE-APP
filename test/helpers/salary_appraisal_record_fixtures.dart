@@ -19,6 +19,17 @@ const List<Map<String, dynamic>> _companies = [
   {'id': 2, 'name': 'Tanvir Steel', 'short_name': 'TSL'},
 ];
 
+/// The approval fields HR's responses carry. Without [signoff] the keys are
+/// left out, as a server that predates the approval step does.
+Map<String, dynamic> _approvalJson(String? signoff, bool applied) => {
+  if (signoff != null) ...{
+    'approval_status': signoff,
+    'workflow_status': signoff == 'approved'
+        ? (applied ? 'applied' : 'scheduled')
+        : null,
+  },
+};
+
 /// `utils/?static=true` as the backend sends it: the choice labels in capitals.
 Map<String, dynamic> appraisalStaticUtilsJson() => {
   'companies': _companies,
@@ -41,8 +52,10 @@ Map<String, dynamic> appraisalListJson({
   bool applied = false,
   bool auto = false,
   String approval = 'Pending',
+  String? signoff,
 }) => {
   'id': id,
+  ..._approvalJson(signoff, applied),
   'employee_details': {
     'employee_id': code,
     'employee_full_name': name,
@@ -74,7 +87,14 @@ Map<String, dynamic> appraisalDetailJson({
   bool canDelete = true,
   bool canApprove = false,
   bool canReject = false,
+  String? signoff,
+  bool canSubmit = false,
+  Map<String, dynamic>? signatory,
 }) => {
+  ..._approvalJson(signoff, applied),
+  'signatory_details': signatory,
+  'signatory_history': null,
+  'can_submit': canSubmit,
   ...appraisalListJson(
     id: id,
     type: type,
@@ -111,6 +131,9 @@ SalaryAppraisalDetail appraisalDetail({
   bool canDelete = true,
   bool canApprove = false,
   bool canReject = false,
+  String? signoff,
+  bool canSubmit = false,
+  Map<String, dynamic>? signatory,
 }) => SalaryAppraisalDetail.fromJson(
   appraisalDetailJson(
     id: id,
@@ -123,6 +146,9 @@ SalaryAppraisalDetail appraisalDetail({
     canDelete: canDelete,
     canApprove: canApprove,
     canReject: canReject,
+    signoff: signoff,
+    canSubmit: canSubmit,
+    signatory: signatory,
   ),
 );
 
@@ -308,6 +334,7 @@ class FakeHrSalaryAppraisalRepository extends Fake
   final List<String?> salaryQueries = [];
   final List<Map<String, dynamic>> created = [];
   final List<({int id, Map<String, dynamic> data})> updated = [];
+  final List<int> submitted = [];
   final List<({bool excel, int companyId, String? employeeId})> reports = [];
 
   @override
@@ -337,6 +364,18 @@ class FakeHrSalaryAppraisalRepository extends Fake
     if (error != null) throw error;
     updated.add((id: id, data: data));
     return detail;
+  }
+
+  @override
+  Future<void> submitRecord(int id) async {
+    final error = mutationError;
+    if (error != null) throw error;
+    submitted.add(id);
+    detail = appraisalDetail(
+      signoff: 'pending',
+      canEdit: false,
+      canDelete: false,
+    );
   }
 
   @override

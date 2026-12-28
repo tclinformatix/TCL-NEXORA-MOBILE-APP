@@ -11,11 +11,12 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../safe_change_notifier.dart';
 
 /// State of one settlement's page, scoped to its route. [own] is the employee
 /// reading their own request, who may also change it; otherwise it is an
 /// approver, who reads it and decides on it.
-class LoanSettlementDetailsProvider extends ChangeNotifier {
+class LoanSettlementDetailsProvider extends SafeChangeNotifier {
   LoanSettlementDetailsProvider({
     required LoanSettlementRepository repository,
     required this.id,
@@ -25,20 +26,6 @@ class LoanSettlementDetailsProvider extends ChangeNotifier {
   final LoanSettlementRepository _repository;
   final int id;
   final bool own;
-
-  // An upload can finish after the page has closed.
-  bool _disposed = false;
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
-  }
-
-  @override
-  void notifyListeners() {
-    if (!_disposed) super.notifyListeners();
-  }
 
   String get feature =>
       own ? PermissionFeature.myLoans : PermissionFeature.loanRepayments;

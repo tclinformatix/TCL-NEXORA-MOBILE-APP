@@ -15,11 +15,12 @@ import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The company location list: scoped to one company, with search, a location
 /// type filter, paging, create and per-record history. Editing and deleting
 /// live on the details page ([CompanyLocationDetailsProvider]).
-class CompanyLocationProvider extends ChangeNotifier
+class CompanyLocationProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final CompanyLocationRepository _repository;
   final GeoData _geo;

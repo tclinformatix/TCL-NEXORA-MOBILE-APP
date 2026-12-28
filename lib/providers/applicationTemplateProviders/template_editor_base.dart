@@ -6,6 +6,7 @@ import '../../models/applicationTemplates/application_template_models.dart';
 import '../../models/applicationTemplates/template_block_models.dart';
 import '../../utils/api_exception.dart';
 import '../../widgets/general/show_toast_message.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -28,7 +29,7 @@ const String _networkError =
 /// block's resolved content. Those update the preview at once from the blocks
 /// already resolved (kept by block id). Only an edit to a block's own fields,
 /// or adding a block, asks the server again, debounced.
-abstract class TemplateEditorBase extends ChangeNotifier {
+abstract class TemplateEditorBase extends SafeChangeNotifier {
   final TemplateCatalogue catalogue;
 
   /// Whether the signed-in user may save (create or update permission).

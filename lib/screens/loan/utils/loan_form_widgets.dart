@@ -80,14 +80,22 @@ class LoanTypeReferenceCard extends StatelessWidget {
   }
 }
 
-/// Amount, loan date, installments, repayment start, interest rate and remarks.
+/// Amount, loan date, installments, repayment start, interest rate, the reason
+/// (mandatory) and — on the management form only — remarks.
 class LoanTermsFields extends StatelessWidget {
   final TextEditingController amountController;
   final TextEditingController loanDateController;
   final TextEditingController installmentsController;
   final TextEditingController repaymentStartController;
   final TextEditingController interestController;
-  final TextEditingController remarksController;
+  final TextEditingController reasonController;
+
+  /// Asks for the reason in the reader's own terms: the borrower's form says
+  /// "you", HR's doesn't.
+  final String reasonHint;
+
+  /// Null leaves the Remarks field out.
+  final TextEditingController? remarksController;
 
   /// Live problems with the terms typed so far (the type's ceilings, date order).
   final LoanTermsProblems problems;
@@ -104,7 +112,9 @@ class LoanTermsFields extends StatelessWidget {
     required this.installmentsController,
     required this.repaymentStartController,
     required this.interestController,
-    required this.remarksController,
+    required this.reasonController,
+    required this.reasonHint,
+    this.remarksController,
     required this.problems,
     required this.estimate,
     required this.onPickLoanDate,
@@ -186,12 +196,21 @@ class LoanTermsFields extends StatelessWidget {
           ],
         ),
         CustomTextFormField(
-          controller: remarksController,
-          label: 'Remarks',
-          hint: 'Add notes or specify the purpose...',
+          isRequired: true,
+          controller: reasonController,
+          label: 'Reason',
+          hint: reasonHint,
           minLines: 3,
           maxLines: 6,
         ),
+        if (remarksController case final controller?)
+          CustomTextFormField(
+            controller: controller,
+            label: 'Remarks',
+            hint: 'Add notes...',
+            minLines: 3,
+            maxLines: 6,
+          ),
       ],
     );
   }

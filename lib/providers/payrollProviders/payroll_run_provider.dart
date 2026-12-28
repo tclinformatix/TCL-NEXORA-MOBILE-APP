@@ -21,6 +21,7 @@ import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import '../common/paged_list.dart';
 import '../../routes/navigation_restorable.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -198,7 +199,7 @@ class PayrollRunPermissions {
 /// The Payroll Run list: a company's runs, newest first, filtered by location /
 /// pay period / status / date range and searched by name, with the pipeline
 /// totals (runs and net pay per stage) for the same filters.
-class PayrollRunProvider extends ChangeNotifier
+class PayrollRunProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final PayrollRunRepository _repository;
   final PayrollCostCenterRepository _costCenterRepository;

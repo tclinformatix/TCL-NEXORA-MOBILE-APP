@@ -14,6 +14,7 @@ import 'offboarding_messages.dart';
 import 'offboarding_permissions_mixin.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State of a notice-policy list screen — Resignation Policy and Termination
 /// Policy are the same feature under two names. Permissions, the company filter
@@ -22,7 +23,7 @@ import '../common/paged_list.dart';
 ///
 /// A subclass names the repository, the permission feature and what it calls a
 /// policy in messages ([policyName]: "Resignation policy").
-abstract class OffboardingPoliciesProviderBase extends ChangeNotifier
+abstract class OffboardingPoliciesProviderBase extends SafeChangeNotifier
     with OffboardingPermissionsMixin, OffboardingHistoryMixin
     implements NavigationRestorable {
   final OffboardingPolicyRepositoryBase _repository;

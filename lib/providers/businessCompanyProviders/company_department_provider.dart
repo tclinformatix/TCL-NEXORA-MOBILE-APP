@@ -16,6 +16,7 @@ import '../permissions_provider.dart';
 import 'company_department_options.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The company department list: scoped to one company, with search, a location
 /// and a department type filter, paging, create (one, or several at once),
@@ -23,7 +24,7 @@ import '../common/paged_list.dart';
 /// the sheets are the shared employee-bulk ones) and per-record history.
 /// Editing and deleting live on the details page
 /// ([CompanyDepartmentDetailsProvider]).
-class CompanyDepartmentProvider extends ChangeNotifier
+class CompanyDepartmentProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final CompanyDepartmentRepository _repository;
 

@@ -1,6 +1,5 @@
 import '../../models/salaryAdvance/my_early_payout_models.dart';
 import '../../services/api_service.dart';
-import '../../services/download_manager.dart';
 import 'early_payout_repository_base.dart';
 
 /// HTTP client for the self-service My Early Payouts endpoints
@@ -11,14 +10,11 @@ import 'early_payout_repository_base.dart';
 /// employee or company in its payload.
 class MyEarlyPayoutRepository extends EarlyPayoutRepositoryBase {
   MyEarlyPayoutRepository({
-    required ApiService apiService,
-    required DownloadManager downloadManager,
-    BackendSource backend = BackendSource.hrm,
+    required super.apiService,
+    required super.downloadManager,
+    super.backend = BackendSource.hrm,
   }) : super(
-         apiService: apiService,
-         downloadManager: downloadManager,
          endpoints: EarlyPayoutEndpoints.self,
-         backend: backend,
        );
 
   Future<MyEarlyPayoutDetailModel> createRequest({

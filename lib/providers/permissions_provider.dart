@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:developer';
 import 'dart:math' show Random;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:nexora/repositories/permissions_repository.dart';
 import 'package:nexora/utils/permission_registry.dart';
 
@@ -10,10 +9,11 @@ import '../models/feature_models.dart';
 import '../models/permission_models.dart';
 import '../utils/api_exception.dart';
 import '../utils/common_primitives.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 import '../utils/error_message.dart';
 import '../widgets/general/show_toast_message.dart';
 
-class PermissionsProvider extends ChangeNotifier {
+class PermissionsProvider extends SafeChangeNotifier {
   final PermissionsRepository _repository;
 
   DataUiStatus _featureDataUiStatus = DataUiStatus.initial;
@@ -243,6 +243,13 @@ class PermissionsProvider extends ChangeNotifier {
     actionMap[action] = allowed;
   }
 
+  /// The answer already known for a pair, without asking: null when it has
+  /// not been asked yet. For controls that should not pop in after a request.
+  bool? cachedPermission({required String feature, required String action}) {
+    if (_isSuperUser) return true;
+    return _getCachedPermission(feature: feature, action: action);
+  }
+
   bool? _getCachedPermission({required String feature, required String action}) {
     if (action == PermissionAction.view) {
       final cached = _featureViewCache[feature];
@@ -294,6 +301,9 @@ class PermissionsProvider extends ChangeNotifier {
     }
   }
 
+  /// Asks HRM's `permission-check/check-permission/`, which only answers
+  /// signed sibling services (ERP, Nexora AI). With a user's token it refuses,
+  /// so for anyone but a superuser this throws. Use [bulkCheckPermissions].
   Future<bool> checkPermission({
     required String feature,
     required String action,

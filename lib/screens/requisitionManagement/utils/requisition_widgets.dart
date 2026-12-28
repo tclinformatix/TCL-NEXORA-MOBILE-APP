@@ -1,0 +1,226 @@
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/dialogs/app_sheet.dart';
+
+import '../../../models/requisitionManagement/requisition_models.dart';
+import '../../../utils/color_resolver.dart';
+import '../../../widgets/cards/standard_list_card.dart';
+import '../../../widgets/general/chips.dart';
+import '../../../widgets/general/expandable_fab.dart';
+import '../../../widgets/general/text_item_display_widgets.dart';
+
+export '../../../widgets/filters/debounced_search_controller.dart';
+
+String requisitionDate(DateTime? date) =>
+    date == null ? '—' : DateFormat('d MMM yyyy').format(date.toLocal());
+
+String requisitionDateTime(DateTime? date) => date == null
+    ? '—'
+    : DateFormat('d MMM yyyy, h:mm a').format(date.toLocal());
+
+String requisitionMoney(double amount) =>
+    NumberFormat('#,##0.##').format(amount);
+
+/// Quantities are stored to three decimals.
+String requisitionQuantity(double quantity) =>
+    NumberFormat('#,##0.###').format(quantity);
+
+/// The `yyyy-MM-dd` the API takes.
+String requisitionApiDate(DateTime date) =>
+    DateFormat('yyyy-MM-dd').format(date);
+
+String fulfilmentLabel(String status) => switch (status) {
+  'FULLY_FULFILLED' => 'Fulfilled',
+  'PARTIALLY_FULFILLED' => 'Partly Fulfilled',
+  _ => 'Not Started',
+};
+
+/// One entry of a page's floating action button.
+typedef RequisitionAction = ({
+  IconData icon,
+  Color color,
+  String tooltip,
+  VoidCallback onPressed,
+});
+
+/// A plain button for one action, an expanding one for several, null for none.
+Widget? requisitionFab(List<RequisitionAction> actions) {
+  if (actions.isEmpty) return null;
+  if (actions.length == 1) {
+    final action = actions.single;
+    return FloatingActionButton(
+      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+      onPressed: action.onPressed,
+      tooltip: action.tooltip,
+      child: Icon(action.icon),
+    );
+  }
+  return ExpandableFab(
+    children: [
+      for (final action in actions)
+        ActionButton(
+          onPressed: action.onPressed,
+          icon: action.icon,
+          color: action.color,
+          tooltip: action.tooltip,
+        ),
+    ],
+  );
+}
+
+class RequisitionStatusChip extends StatelessWidget {
+  final String status;
+  final String label;
+
+  const RequisitionStatusChip({
+    super.key,
+    required this.status,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) => GenericChip(
+    label: label,
+    color: ColorResolver.requisitionStatusColor(status),
+  );
+}
+
+class RequisitionPriorityChip extends StatelessWidget {
+  final String priority;
+  final String label;
+
+  const RequisitionPriorityChip({
+    super.key,
+    required this.priority,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) => OutlinedChip(
+    label: label,
+    color: ColorResolver.requisitionPriorityColor(priority),
+  );
+}
+
+/// The compact type scale of this feature's cards: a step below the app's
+/// body styles, keeping their colours for the text that has to stand out.
+extension RequisitionCardText on ThemeData {
+  TextStyle? get cardTitle => textTheme.bodySmall?.copyWith(
+    fontWeight: FontWeight.bold,
+    color: textTheme.bodyMedium?.color,
+  );
+
+  TextStyle? get cardValue =>
+      textTheme.bodySmall?.copyWith(color: textTheme.bodyMedium?.color);
+
+  TextStyle? get cardDetail => textTheme.labelLarge;
+}
+
+/// One line of secondary text on a card, led by a small icon.
+class RequisitionCardRow extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const RequisitionCardRow({super.key, required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) => IconLeadingRow(
+    icon: icon,
+    iconSize: 14,
+    textChild: text,
+    textStyle: Theme.of(context).cardDetail,
+  );
+}
+
+/// One row of a requisition list, on the app's list-card layout
+/// ([StandardListCard]): priority top left, status top right, then the number,
+/// the project, what the web table shows as columns, and when it was created.
+class RequisitionCard extends StatelessWidget {
+  final RequisitionListItem requisition;
+  final VoidCallback onTap;
+
+  /// The card's menu; null when the user can do nothing from here.
+  final Widget? menu;
+
+  const RequisitionCard({
+    super.key,
+    required this.requisition,
+    required this.onTap,
+    this.menu,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final r = requisition;
+    final creator = r.createdByName ?? r.requestedByName;
+    return StandardListCard(
+      tag: GenericChip(
+        label: r.priorityDisplay,
+        color: ColorResolver.requisitionPriorityColor(r.priority),
+      ),
+      title: r.requisitionNo,
+      subtitle: r.projectName,
+      status: (
+        label: r.statusDisplay,
+        color: ColorResolver.requisitionStatusColor(r.status),
+      ),
+      onTap: onTap,
+      menu: menu,
+      details: [
+        if (r.description != null)
+          CardDetail('Description', r.description!, maxLines: 3),
+        if (r.requiredByDate != null)
+          CardDetail('Required By', requisitionDate(r.requiredByDate)),
+        if (creator != null) CardDetail('Creator', creator),
+        CardDetail('Items', '${r.lineItemCount}'),
+        CardDetail('Total', requisitionMoney(r.totalAmount)),
+        if (r.purchaseOrderNos.isNotEmpty)
+          CardDetail('PO', r.purchaseOrderNos.join(', ')),
+      ],
+      footer: r.createdAt == null
+          ? null
+          : 'Created ${requisitionDateTime(r.createdAt)}',
+      footerChips: [
+        if (r.raisedForPo)
+          const GenericChip(label: 'Raised for PO', color: Colors.indigo),
+        if (r.fulfilmentStatus != 'NOT_STARTED')
+          GenericChip(
+            label: fulfilmentLabel(r.fulfilmentStatus),
+            color: Colors.teal,
+          ),
+      ],
+    );
+  }
+}
+
+/// The frame every sheet of this feature uses, with the submit row at the end
+/// of [slivers].
+class RequisitionSheetFrame extends StatelessWidget {
+  final List<Widget> slivers;
+
+  const RequisitionSheetFrame({super.key, required this.slivers});
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 8,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+        ),
+        child: CustomScrollView(slivers: slivers),
+      ),
+    );
+  }
+}
+
+Future<T?> showRequisitionSheet<T>(BuildContext context, Widget child) =>
+    showAppSheet<T>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => child,
+    );

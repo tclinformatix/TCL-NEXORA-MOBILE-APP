@@ -15,6 +15,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// One calculation's outcome: running, and what it produced. There is no error
 /// text — a failed run is a toast (the same message the web shows) and leaves
@@ -45,7 +46,7 @@ class CalculationState<T> {
 /// The form values live in the tabs; what lives here is what must survive a
 /// tab switch or a company change: the picked employee / loan type / loan
 /// (cleared with the company, since they belong to it) and the results.
-class LoanCalculatorProvider extends ChangeNotifier {
+class LoanCalculatorProvider extends SafeChangeNotifier {
   final LoanCalculatorRepository _repository;
   final LoanManagementRepository _loanRepository;
 

@@ -10,6 +10,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State shared by the two salary increment details pages (My Salary Increment
 /// Requests and Employee Salary Increment Management): its own permission
@@ -18,7 +19,7 @@ import '../permissions_provider.dart';
 ///
 /// A subclass names the permission feature and may ask for extra permission
 /// actions (read them with [hasPermission]).
-abstract class SalaryIncrementDetailsProviderBase extends ChangeNotifier {
+abstract class SalaryIncrementDetailsProviderBase extends SafeChangeNotifier {
   final SalaryIncrementRepositoryBase _repository;
   final String _permissionFeature;
   final List<String> _permissionActions;

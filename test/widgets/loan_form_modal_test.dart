@@ -150,6 +150,7 @@ void main() {
       await _pick(tester, 'Select Loan Type', 'Car Loan (CAR)');
       await tester.enterText(_field('Loan Amount'), '60000');
       await tester.enterText(_field('Total Installments'), '12');
+      await tester.enterText(_field('Reason'), '  School fees  ');
       await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithText(ElevatedButton, _create));
@@ -162,9 +163,31 @@ void main() {
         'loan_date': today,
         'total_installments': 12,
         'interest_rate': 5.0,
+        'reason': 'School fees',
         'remarks': '',
         'repayment_start_date': suggested,
       });
+    });
+
+    testWidgets('does not close without a reason; remarks are not one', (
+      tester,
+    ) async {
+      await _open(tester, const LoanFormModal(defaultCompanyId: 7));
+      await _pick(tester, 'Select Employee', 'Ahsanul Amin Shanto (TCL10125)');
+      await _pick(tester, 'Select Loan Type', 'Car Loan (CAR)');
+      await tester.enterText(_field('Loan Amount'), '60000');
+      await tester.enterText(_field('Total Installments'), '12');
+      await tester.enterText(_field('Remarks'), 'Urgent');
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(ElevatedButton, _create));
+      await tester.pump();
+
+      expect(_result(tester), isNull);
+      expect(find.text('Select Employee'), findsNothing);
+
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets('warns about the type\'s ceiling before the server would', (
@@ -199,7 +222,9 @@ void main() {
   });
 
   group('edit', () {
-    final details = LoanDetailModel.fromJson(loanDetailsJson(id: 41));
+    final details = LoanDetailModel.fromJson(
+      loanDetailsJson(id: 41, reason: 'Commute to work'),
+    );
 
     testWidgets('keeps the employee fixed and opens with the saved terms', (
       tester,
@@ -216,7 +241,35 @@ void main() {
       expect(_text(tester, 'Loan Amount'), '60000');
       expect(_text(tester, 'Total Installments'), '12');
       expect(_text(tester, 'Repayment Start Date'), '2026-11-01');
+      expect(_text(tester, 'Reason'), 'Commute to work');
+      expect(_text(tester, 'Remarks'), 'For the commute');
       expect(repo.suggestionCalls, isEmpty);
+    });
+
+    testWidgets('a draft saved without a reason needs one to be saved again', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        LoanFormModal(
+          defaultCompanyId: 7,
+          initialDetails: LoanDetailModel.fromJson(loanDetailsJson(id: 41)),
+        ),
+      );
+      final update = find.widgetWithText(ElevatedButton, 'Update Loan Request');
+
+      await tester.tap(update);
+      await tester.pump();
+      expect(_result(tester), isNull);
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pump(const Duration(seconds: 1));
+
+      await tester.enterText(_field('Reason'), 'Commute to work');
+      await tester.pumpAndSettle();
+      await tester.tap(update);
+      await tester.pumpAndSettle();
+
+      expect(_result(tester)!['reason'], 'Commute to work');
     });
 
     testWidgets('saves the loan type and terms, not the employee or the '
@@ -238,6 +291,7 @@ void main() {
         'loan_amount': '45000',
         'loan_date': '2026-10-01',
         'total_installments': 12,
+        'reason': 'Commute to work',
         'remarks': 'For the commute',
         'repayment_start_date': '2026-11-01',
       });
@@ -278,6 +332,9 @@ void main() {
 
     testWidgets('pops the request like any create', (tester) async {
       await _open(tester, const LoanFormModal(defaultCompanyId: 7, seed: seed));
+      // The calculator has no reason to carry over, so it is still to be typed.
+      await tester.enterText(_field('Reason'), 'School fees');
+      await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithText(ElevatedButton, _create));
       await tester.pumpAndSettle();

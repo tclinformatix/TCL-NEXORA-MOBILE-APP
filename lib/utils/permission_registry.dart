@@ -1,4 +1,7 @@
 class PermissionFeature {
+  /// Nexora AI, declared by the AI service itself; `view` lets a person use it.
+  static const nexoraAi = "nexora-ai";
+
   static const dashboards = "dashboards";
   static const dashboardApprovalReports = "approval-reports";
 
@@ -168,7 +171,14 @@ class PermissionFeature {
   static const budgetItems = "budget-items";
   static const assetCategory = "asset-category";
   static const assetSubCategory = "asset-sub-category";
+  static const assetFieldRequirement = "asset-field-requirement";
+  static const assetSubCategorySignatory = "asset-subcategory-signatory";
   static const asset = "asset";
+  static const myAssetRequests = "my-asset-requests";
+  static const allAssetRequests = "all-asset-requests";
+  static const assetAssignment = "asset-assignment";
+  static const myAssetReturnRequests = "my-asset-return-requests";
+  static const allAssetReturnRequests = "asset-return-request";
   static const assetMeterReading = "asset-meter-reading";
   static const assetFuelLog = "asset-fuel-log";
   static const assetWorkLog = "asset-work-log";
@@ -189,9 +199,24 @@ class PermissionFeature {
   static const erpSignatoryEngine = "erp-signatory-engine";
   static const erpSignatoryLayers = "erp-signatory-layers";
   static const requisitionList = "requisition-list";
-  static const requisitionDetails = "requisition";
+  static const approvedRequisitions = "approved-requisitions";
+  static const dailySiteRequisitions = "daily-site-requisitions";
+
+  /// Opens the summarizer page; what can be done there is under [topSheet].
+  static const requisitionSummarizer = "requisition-summarizer";
+  static const requisitionReports = "requisition-reports";
+  static const topSheet = "top-sheet";
   static const raisedRequisitionsForPurchase =
       "raised-requisitions-for-purchase";
+  static const requestForQuotation = "request-for-quotation";
+  static const supplierQuotation = "supplier-quotation";
+  static const comparativeStatement = "comparative-statement";
+  static const purchaseOrder = "purchase-order";
+  static const termsAndConditions = "terms-and-conditions";
+  static const procurementAccountingConfig = "procurement-accounting-config";
+  static const vendorBill = "vendor-bill";
+  static const vendorAdjustment = "vendor-adjustment";
+  static const procurementReports = "procurement-reports";
 }
 
 class PermissionAction {
@@ -257,4 +282,8 @@ class PermissionAction {
   static const submit = "submit";
   static const resubmit = "resubmit";
   static const cancel = "cancel";
+
+  /// Vendor Adjustment only: booking an approved adjustment to the ledger.
+  static const post = "post";
+  static const publish = "publish";
 }

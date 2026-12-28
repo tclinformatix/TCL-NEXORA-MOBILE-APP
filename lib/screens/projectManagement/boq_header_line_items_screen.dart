@@ -217,7 +217,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
         statuses: provider.headerStatuses,
         // initialProjects: const [],
         fetchProjectsForCompany: (_) async => const [],
-        fetchProjectWorksForProject: (_, __) async => const [],
+        fetchProjectWorksForProject: (_, _) async => const [],
         previewCode: ({required Map<String, dynamic> data}) async => null,
       ),
     );

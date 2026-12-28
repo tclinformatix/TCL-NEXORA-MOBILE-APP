@@ -9,6 +9,7 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State of one Pay Period details page.
 ///
@@ -18,7 +19,7 @@ import '../permissions_provider.dart';
 ///
 /// The whole page — period facts, KPIs, runs, breakdowns, disbursement, recovery
 /// and alerts — is one `dashboard/` call, so there is a single status and error.
-class PayPeriodDetailsProvider extends ChangeNotifier {
+class PayPeriodDetailsProvider extends SafeChangeNotifier {
   final PayPeriodRepository _repository;
   final int periodId;
 

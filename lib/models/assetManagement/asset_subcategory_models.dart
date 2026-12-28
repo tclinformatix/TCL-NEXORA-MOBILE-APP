@@ -9,7 +9,7 @@ class AssetSubCategoryListItem {
   final String categoryName;
   final String name;
   final String codePrefix;
-  final int assetCount;
+  final int erpCount;
 
   AssetSubCategoryListItem({
     required this.id,
@@ -17,7 +17,7 @@ class AssetSubCategoryListItem {
     required this.categoryName,
     required this.name,
     required this.codePrefix,
-    required this.assetCount,
+    required this.erpCount,
   });
 
   factory AssetSubCategoryListItem.fromJson(Map<String, dynamic> json) {
@@ -27,7 +27,7 @@ class AssetSubCategoryListItem {
       categoryName: jsonString(json['category_name']),
       name: jsonString(json['name']),
       codePrefix: jsonString(json['code_prefix']),
-      assetCount: jsonInt(json['asset_count']),
+      erpCount: jsonInt(json['asset_count']),
     );
   }
 }

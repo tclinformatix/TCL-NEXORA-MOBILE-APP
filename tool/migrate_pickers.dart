@@ -7,12 +7,12 @@
 import 'migrate_sheets.dart' show runMigration;
 
 void main(List<String> args) => runMigration(
-      args,
-      wrapperPath: 'lib/widgets/general/app_pickers.dart',
-      import: "import 'package:nexora/widgets/general/app_pickers.dart';",
-      renames: {
-        'showDatePicker': 'showAppDatePicker',
-        'showTimePicker': 'showAppTimePicker',
-        'showDateRangePicker': 'showAppDateRangePicker',
-      },
-    );
+  args,
+  wrapperPath: 'lib/widgets/general/app_pickers.dart',
+  import: "import 'package:nexora/widgets/general/app_pickers.dart';",
+  renames: {
+    'showDatePicker': 'showAppDatePicker',
+    'showTimePicker': 'showAppTimePicker',
+    'showDateRangePicker': 'showAppDateRangePicker',
+  },
+);

@@ -171,7 +171,7 @@ abstract class SalaryIncrementRepositoryBase
     return SalaryIncrementCurrentSalary.fromJson(
       await getJson(
         endpoints.currentSalary,
-        queryParams: {if (employeeId != null) 'employee_id': employeeId},
+        queryParams: {'employee_id': ?employeeId},
         failureMessage: 'Failed to fetch the current salary',
       ),
     );
@@ -316,7 +316,7 @@ class SalaryIncrementManagementRepository
           if (employeeId != null && employeeId.isNotEmpty)
             'employee_id': employeeId,
           if (search != null && search.isNotEmpty) 'search': search,
-          if (page != null) 'page': page,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch salary increment requests',
@@ -376,7 +376,7 @@ class MySalaryIncrementRepository extends SalaryIncrementRepositoryBase {
         endpoints.fetch,
         queryParams: {
           if (status != null && status.isNotEmpty) 'status': status,
-          if (page != null) 'page': page,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch your salary increment requests',

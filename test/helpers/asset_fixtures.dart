@@ -1,360 +1,231 @@
-// Minimal bodies the ERP asset models accept: every key their fromJson reads
-// without a null check, generated from lib/models/assetManagement.
-// ignore_for_file: constant_identifier_names
+import 'package:nexora/utils/api_endpoints.dart';
 
-/// One company the ERP utils answers offer, so lists have one to show.
-const erpCompany = <String, dynamic>{
-  'id': 'c-1',
-  'reference_id': '1',
-  'company_name': 'Tanvir Constructions',
+import 'asset_setup_fixtures.dart';
+
+const assetLocationId = 'a1b2c3d4-0000-0000-0000-000000000001';
+
+Map<String, dynamic> assetRowJson({
+  int id = 41,
+  String code = 'VEH-0001',
+  String name = 'Delivery Truck',
+  String status = 'ACTIVE',
+  bool canDelete = false,
+}) => {
+  'id': id,
+  'asset_code': code,
+  'name': name,
+  'category': 1,
+  'category_name': 'Vehicles',
+  'sub_category': 11,
+  'sub_category_name': 'Trucks',
+  'status': status,
+  'purchase_cost': '2500000.00',
+  'purchase_date': '2026-03-15',
+  'current_location': 'Head Office',
+  'custodian': 'Rahim Uddin',
+  'can_delete': canDelete,
 };
 
-const assetCategoryListItem = <String, dynamic>{
-  'id': 1,
-  'name': 'x',
-  'code_prefix': 'x',
-  'default_is_depreciable': false,
-  'default_depreciation_method': 'x',
-  'sub_category_counts': 1,
-  'asset_count': 1,
-};
-const assetCategoryListFetchResponse = <String, dynamic>{
-  'count': 1,
-  'total_pages': 1,
-  'current_page': 1,
-  'results': <dynamic>[assetCategoryListItem],
-};
-const assetCategoryDetail = <String, dynamic>{
-  'company': 'x',
-  'name': 'x',
-  'description': 'x',
-  'code_prefix': 'x',
-  'default_is_depreciable': false,
-  'default_depreciation_method': 'x',
-  'asset_field_requirements': <dynamic>[],
-};
-const assetCategoryFieldRequirement = <String, dynamic>{
-  'id': 1,
+Map<String, dynamic> assetDetailJson({
+  String status = 'ACTIVE',
+  String statusLabel = 'Active',
+  bool canEdit = true,
+  bool canDelete = false,
+}) => {
+  'id': 41,
+  'company': ownCompanyId,
+  'company_name': 'Tanvir Ltd',
+  'asset_code': 'VEH-0001',
+  'name': 'Delivery Truck',
   'category': 1,
-  'category_name': 'x',
-  'field_name': 'x',
-  'requirement': 'x',
+  'category_name': 'Vehicles',
+  'sub_category': 11,
+  'sub_category_name': 'Trucks',
+  'status': status,
+  'status_display': statusLabel,
+  'asset_depreciation': {
+    'is_depreciable': true,
+    'depreciation_method': 'Straight Line',
+    'useful_life_months': 60,
+    'residual_percent': '10.00',
+    'depreciation_rate': null,
+    'convention': 'FULL_MONTH',
+  },
+  'brand': 'Tata',
+  'serial_no': '',
+  'purchase_date': '2026-03-15',
+  'purchase_cost': '2500000.00',
+  'insurance_expiry': null,
+  'requires_fuel_log': true,
+  'requires_meter_log': false,
+  'requires_work_log': false,
+  'current_location': assetLocationId,
+  'current_location_name': 'Head Office',
+  'project': null,
+  'project_name': null,
+  'custodian': '101',
+  'custodian_name': 'Rahim Uddin',
+  'field_requirements': {
+    'brand': 'REQUIRED',
+    'serial_no': 'OPTIONAL',
+    'chassis_no': 'HIDDEN',
+    'purchase_date': 'OPTIONAL',
+    'purchase_cost': 'OPTIONAL',
+    'insurance_expiry': 'OPTIONAL',
+    'requires_fuel_log': 'OPTIONAL',
+  },
+  'asset_custodian_history': [
+    {
+      'custodian': '101',
+      'custodian_information': {
+        'employee_id': '101',
+        'employee_full_name': 'Rahim Uddin',
+        'employee_designation_title': 'Driver',
+      },
+      'assigned_from': '2026-04-01',
+      'assigned_to': null,
+    },
+  ],
+  'asset_status_history': [
+    {'current_status': 'ACTIVE', 'created_at': '01-04-2026 09:00:00 AM'},
+  ],
+  'asset_assignment_history': [
+    {
+      'id': 1,
+      'assigned_from': '2026-04-01',
+      'assigned_to': '2026-05-01',
+      'status': 'Returned',
+      'location': 'Site A',
+      'project': 'Bridge Works',
+      'operator': 'Salma Akter',
+      'notes': 'Hauling gravel',
+      'condition': 'Good',
+    },
+  ],
+  'can_edit': canEdit,
+  'can_delete': canDelete,
 };
-const assetCategoryUtilsResponse = <String, dynamic>{
-  'asset_field_choices': <String, dynamic>{},
-  'asset_field_requirement_level': <String, dynamic>{},
-  'asset_depreciation_method': <String, dynamic>{},
-  'asset_depreciation_convention': <String, dynamic>{},
-  'companies': <dynamic>[erpCompany],
-};
-const assetCategoryHistoryByIdData = <String, dynamic>{
-  'asset_category_id': 1,
-  'asset_category_name': 'x',
-  'asset_category_code_prefix': 'x',
-  'asset_category_default_is_depreciable': false,
-  'asset_category_default_depreciation_method': 'x',
-};
-const assetCategoryFieldRequirementHistoryData = <String, dynamic>{
-  'asset_field_requirement_id': 1,
-  'category': 'x',
-  'field_name': 'x',
-  'requirement': 'x',
-};
-const assetFuelLogUtils = <String, dynamic>{
-  'fuel_type': <String, dynamic>{},
-  'fuel_unit': <String, dynamic>{},
-  'companies': <dynamic>[erpCompany],
-};
-const assetFuelLogUtilsAsset = <String, dynamic>{
-  'id': 1,
-  'asset_code': 'x',
-  'name': 'x',
-};
-const assetFuelLogUtilsSupplier = <String, dynamic>{
-  'id': 'x',
-  'supplier_name': 'x',
-};
-const assetFuelLogListItem = <String, dynamic>{
-  'id': 1,
-  'asset': 1,
-  'asset_code': 'x',
-  'asset_name': 'x',
-  'fuel_date': '2026-01-01',
-  'fuel_type': 'x',
-  'quantity': 1.0,
-  'unit': 'x',
-  'rate_per_unit': 1.0,
-  'total_cost': 1.0,
-  'can_delete': false,
-};
-const assetFuelLogListResponse = <String, dynamic>{
-  'count': 1,
-  'total_pages': 1,
-  'current_page': 1,
-  'results': <dynamic>[assetFuelLogListItem],
-  'grand_total_cost': 1.0,
-  'filtered_total_cost': 1.0,
-};
-const assetFuelLogDetail = <String, dynamic>{
-  'id': 1,
-  'asset': 1,
-  'asset_code': 'x',
-  'asset_name': 'x',
-  'fuel_date': '2026-01-01',
-  'fuel_type': 'x',
-  'quantity': 1.0,
-  'unit': 'x',
-  'rate_per_unit': 1.0,
-  'total_cost': 1.0,
-  'can_delete': false,
-};
-const assetFuelLogHistoryData = <String, dynamic>{'fuel_log_pk': 1};
-const assetMaintenancePlanUtils = <String, dynamic>{
-  'companies': <dynamic>[erpCompany],
-  'assets': <dynamic>[],
-  'asset_maintainance_plan_status': <String, dynamic>{},
-};
-const assetMaintenancePlanUtilsAsset = <String, dynamic>{
-  'id': 1,
-  'asset_code': 'x',
-  'name': 'x',
-};
-const assetMaintenancePlanListItem = <String, dynamic>{
-  'id': 1,
-  'asset': 1,
-  'asset_code': 'x',
-  'asset_name': 'x',
-  'name': 'x',
-  'active': false,
-};
-const assetMaintenancePlanListResponse = <String, dynamic>{
-  'count': 1,
-  'total_pages': 1,
-  'current_page': 1,
-  'results': <dynamic>[assetMaintenancePlanListItem],
-};
-const assetMaintenancePlanDetail = <String, dynamic>{
-  'id': 1,
-  'asset': 1,
-  'asset_code': 'x',
-  'asset_name': 'x',
-  'name': 'x',
-  'active': false,
-  'status': 'x',
-  'created_at': '2026-01-01',
-  'updated_at': '2026-01-01',
-};
-const assetMaintenancePlanHistoryData = <String, dynamic>{'plan_pk': 1};
-const assetMeterReadingUtils = <String, dynamic>{
-  'companies': <dynamic>[erpCompany],
-};
-const assetMeterReadingUtilsAsset = <String, dynamic>{
-  'id': 1,
-  'asset_code': 'x',
-  'name': 'x',
-};
-const assetMeterReadingListItem = <String, dynamic>{
-  'id': 1,
-  'asset': 1,
-  'asset_name': 'x',
-  'asset_code': 'x',
-  'meter_type': 'x',
-  'reading_value': 1.0,
-  'reading_at': '2026-01-01',
-  'can_delete': false,
-};
-const assetMeterReadingListResponse = <String, dynamic>{
-  'count': 1,
-  'total_pages': 1,
-  'current_page': 1,
-  'results': <dynamic>[assetMeterReadingListItem],
-};
-const assetMeterReadingDetail = <String, dynamic>{
-  'id': 1,
-  'asset': 1,
-  'asset_code': 'x',
-  'meter_type': 'x',
-  'reading_value': 1.0,
-  'reading_at': '2026-01-01',
-  'can_delete': false,
-};
-const assetMeterReadingHistoryData = <String, dynamic>{'asset_meter_pk': 1};
-const assetListItem = <String, dynamic>{
-  'id': 1,
-  'asset_code': 'x',
-  'name': 'x',
-  'category': 1,
-  'category_name': 'x',
-  'sub_category': 1,
-  'sub_category_name': 'x',
-  'status': 'x',
-  'purchase_cost': 1.0,
-};
-const assetListFetchResponse = <String, dynamic>{
-  'count': 1,
-  'total_pages': 1,
-  'current_page': 1,
-  'results': <dynamic>[assetListItem],
-};
-const assetHistoryByIdData = <String, dynamic>{
-  'asset_id': 1,
-  'asset_code': 'x',
-  'asset_status': 'x',
-  'asset_name': 'x',
-  'asset_category': 'x',
-  'asset_subcategory': 'x',
-};
-const assetDetailModel = <String, dynamic>{
-  'id': 1,
-  'company_id': 'x',
-  'company_name': 'x',
-  'asset_code': 'x',
-  'name': 'x',
-  'category': 1,
-  'category_name': 'x',
-  'sub_category': 1,
-  'sub_category_name': 'x',
-  'status': 'x',
-  'status_display': 'x',
-  'asset_depreciation': assetModelAssetDepreciationModel,
-  'created_at': '2026-01-01',
-  'updated_at': '2026-01-01',
-  'asset_custodian_history': <dynamic>[],
-  'asset_status_history': <dynamic>[],
-  'asset_assignment_history': <dynamic>[],
-  'field_requirements': <String, dynamic>{},
-};
-const assetModelAssetDepreciationModel = <String, dynamic>{
-  'is_depreciable': false,
-  'depreciation_method': 'x',
-  'useful_life_months': 1,
-  'residual_percent': 1.0,
-  'convention': 'x',
-};
-const assetCustodianHistoryModel = <String, dynamic>{
-  'asset': 1,
-  'custodian': 'x',
-  'custodian_information': utilsEmployeeModel,
-};
-const assetStatusHistoryModel = <String, dynamic>{
-  'asset': 1,
-  'current_status': 'x',
-};
-const assetAssignmentHistoryModel = <String, dynamic>{
-  'id': 1,
-  'assigned_from': '2026-01-01',
-};
-const assetUtilsResponse = <String, dynamic>{
-  'companies': <dynamic>[erpCompany],
-  'land_area_units': <String, dynamic>{},
-  'asset_status': <String, dynamic>{},
-};
-const utilsCompanyLocationModel = <String, dynamic>{
-  'id': 'x',
-  'reference_id': 'x',
-  'location_name': 'x',
-};
-const utilsProjectModel = <String, dynamic>{'code': 'x', 'name': 'x'};
-const utilsEmployeeModel = <String, dynamic>{
-  'employee_id': 'x',
-  'employee_full_name': 'x',
-  'employee_first_name': 'x',
-  'employee_last_name': 'x',
-};
-const assetSubCategoryListItem = <String, dynamic>{
-  'id': 1,
-  'category': 1,
-  'category_name': 'x',
-  'name': 'x',
-  'code_prefix': 'x',
-  'asset_count': 1,
-};
-const assetSubCategoryListFetchResponse = <String, dynamic>{
-  'count': 1,
-  'total_pages': 1,
-  'current_page': 1,
-  'results': <dynamic>[assetSubCategoryListItem],
-};
-const assetSubCategoryDetailModel = <String, dynamic>{
-  'id': 1,
-  'name': 'x',
-  'category_name': 'x',
-  'category_id': 'x',
-  'code_prefix': 'x',
-  'description': 'x',
-  'inherited_field_requirements': <dynamic>[],
-  'asset_sub_category_field_requirements': <dynamic>[],
-};
-const assetSubCategoryFieldRequirement = <String, dynamic>{
-  'id': 1,
-  'sub_category': 1,
-  'sub_category_name': 'x',
-  'field_name': 'x',
-  'requirement': 'x',
-};
-const assetSubCategoryHistoryByIdData = <String, dynamic>{
-  'asset_subcategory_id': 1,
-  'asset_subcategory_name': 'x',
-  'asset_subcategory_code_prefix': 'x',
-};
-const assetSubcategoryUtilsResponse = <String, dynamic>{
-  'companies': <dynamic>[erpCompany],
-  'asset_field_choices': <String, dynamic>{},
-  'asset_field_requirement_level': <String, dynamic>{},
-};
-const assetSubcategoryUtilsCategory = <String, dynamic>{
-  'id': 1,
-  'name': 'x',
-  'code_prefix': 'x',
-};
-const assetWorkLogUtils = <String, dynamic>{
-  'companies': <dynamic>[erpCompany],
-  'assets': <dynamic>[],
-  'projects': <dynamic>[],
-  'cost_centers': <dynamic>[],
-  'operators': <dynamic>[],
-  'asset_meter_reading': <dynamic>[],
-  'asset_fuel_log': <dynamic>[],
-};
-const assetWorkLogUtilsAsset = <String, dynamic>{
-  'id': 1,
-  'asset_code': 'x',
-  'name': 'x',
-};
-const assetWorkLogUtilsProject = <String, dynamic>{
-  'project_code': 'x',
-  'project_name': 'x',
-};
-const assetWorkLogUtilsCostCenter = <String, dynamic>{
-  'id': 'x',
-  'cost_center_name': 'x',
-};
-const assetWorkLogListItem = <String, dynamic>{
-  'id': 1,
-  'asset': 1,
-  'asset_code': 'x',
-  'asset_name': 'x',
-  'work_date': '2026-01-01',
-  'start_time': '08:30:00',
-  'end_time': '08:30:00',
-  'run_hours': 1.0,
-};
-const assetWorkLogListResponse = <String, dynamic>{
-  'count': 1,
-  'total_pages': 1,
-  'current_page': 1,
-  'results': <dynamic>[assetWorkLogListItem],
-  'grand_total_run_hours': 1.0,
-  'filtered_total_run_hours': 1.0,
-};
-const assetWorkLogDetail = <String, dynamic>{
-  'id': 1,
-  'asset': 1,
-  'asset_code': 'x',
-  'asset_name': 'x',
-  'work_date': '2026-01-01',
-  'start_time': '08:30:00',
-  'end_time': '08:30:00',
-  'run_hours': 1.0,
-};
-const assetWorkLogHistoryData = <String, dynamic>{'work_log_pk': 1};
+
+/// The ERP's asset endpoints, on top of its setup ones.
+class FakeAssetsApi extends FakeAssetApi {
+  FakeAssetsApi({super.legacy});
+
+  List<Map<String, dynamic>> rows = [
+    assetRowJson(),
+    assetRowJson(
+      id: 42,
+      code: 'VEH-0002',
+      name: 'Old Pickup',
+      status: 'IDLE',
+      canDelete: true,
+    ),
+  ];
+
+  Map<String, dynamic> detail = assetDetailJson();
+
+  static const Map<String, List<Map<String, dynamic>>> _lists = {
+    'asset_categories': [
+      {'id': 1, 'name': 'Vehicles', 'code_prefix': 'VEH'},
+      {'id': 2, 'name': 'Computers', 'code_prefix': 'CMP'},
+    ],
+    'asset_sub_categories': [
+      {
+        'id': 11,
+        'name': 'Trucks',
+        'category_id': 1,
+        // The server names the fields by label here.
+        'asset_sub_category_field_requirements': [
+          {'id': 22, 'field_name': 'Serial Number', 'requirement': 'OPTIONAL'},
+          {'id': 23, 'field_name': 'IP Address', 'requirement': 'OPTIONAL'},
+          {'id': 24, 'field_name': 'Chassis Number', 'requirement': 'HIDDEN'},
+          {
+            'id': 25,
+            'field_name': 'Requires Fuel Log',
+            'requirement': 'OPTIONAL',
+          },
+          {
+            'id': 26,
+            'field_name': 'Requires Meter Log',
+            'requirement': 'OPTIONAL',
+          },
+          {
+            'id': 27,
+            'field_name': 'Requires Work Log',
+            'requirement': 'OPTIONAL',
+          },
+        ],
+        'inherited_field_requirements': [
+          {'id': 21, 'field_name': 'Brand', 'requirement': 'REQUIRED'},
+        ],
+      },
+    ],
+    'locations': [
+      {
+        'id': assetLocationId,
+        'reference_id': 1,
+        'location_name': 'Head Office',
+      },
+      {'id': 'loc-2', 'reference_id': 2, 'location_name': 'Warehouse'},
+    ],
+    'projects': [
+      {'code': 'PRJ-1', 'name': 'Bridge Works'},
+    ],
+    'employees': [
+      {'employee_id': '101', 'employee_full_name': 'Rahim Uddin'},
+      {'employee_id': '103', 'employee_full_name': 'Salma Akter'},
+    ],
+  };
+
+  Map<String, dynamic> _assetUtils(Map<String, dynamic> query) => {
+    if (legacy || query['static'] == 'true') ...{
+      'companies': [
+        {'id': otherCompanyId, 'reference_id': 3, 'company_name': 'Other Ltd'},
+        {'id': ownCompanyId, 'reference_id': 7, 'company_name': 'Tanvir Ltd'},
+      ],
+      'asset_status': {
+        'DRAFT': 'Draft',
+        'ACTIVE': 'Active',
+        'ASSIGNED': 'Assigned',
+        'IDLE': 'Idle',
+        'UNDER_MAINTENANCE': 'Under Maintenance',
+        'BREAKDOWN': 'Breakdown',
+        'DISPOSED': 'Disposed',
+        'SOLD': 'Sold',
+        'LOST': 'Lost',
+      },
+      'land_area_units': {'sqft': 'Square Feet', 'katha': 'Katha'},
+    },
+    for (final entry in _lists.entries)
+      if (query[entry.key] == 'true')
+        entry.key: legacy
+            ? entry.value
+            : {
+                'count': entry.value.length,
+                'next': null,
+                'results': entry.value,
+              },
+  };
+
+  @override
+  dynamic answer(String endpoint, Map<String, dynamic> query) {
+    if (endpoint == ApiEndpoints.assetUtils) return _assetUtils(query);
+    if (endpoint == ApiEndpoints.assetFetch(ownCompanyId) ||
+        endpoint == ApiEndpoints.assetFetch(otherCompanyId)) {
+      return {
+        'count': rows.length,
+        'total_pages': 1,
+        'current_page': 1,
+        'next': null,
+        'results': rows,
+      };
+    }
+    if (endpoint == ApiEndpoints.assetFetchById('41')) return detail;
+    return super.answer(endpoint, query);
+  }
+
+  @override
+  dynamic written(String method, String endpoint) =>
+      endpoint == ApiEndpoints.assetCreate
+      ? <String, dynamic>{'id': 99}
+      : super.written(method, endpoint);
+}

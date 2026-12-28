@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_app_minimizer_plus/flutter_app_minimizer_plus.dart';
 import 'package:nexora/app/app_shortcuts.dart';
 import 'package:nexora/providers/common_properties_provider.dart';
+import 'package:nexora/models/pageFinder/page_finder_models.dart';
 import 'package:nexora/providers/notificationProviders/notifications_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/routes/app_navigation.dart';
@@ -31,6 +32,7 @@ import '../routes/app_routes.dart';
 import '../services/notification_service.dart';
 import '../services/platform_capabilities.dart';
 import '../utils/common_primitives.dart';
+import 'nexoraAi/utils/nexora_ai_access.dart';
 import '../widgets/loaders/image_spinner.dart';
 import '../theme/breakpoints.dart';
 import 'shell/app_nav_rail.dart';
@@ -92,7 +94,7 @@ class _DrawerBackdrop extends StatelessWidget {
       child: child,
     ),
     _ => BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+      filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
       child: child,
     ),
   };
@@ -1102,22 +1104,26 @@ class _AppDrawerState extends State<AppDrawer> {
     final onNotifications = widget.currentRoute == AppRoutes.notifications;
     final onSettings = widget.currentRoute == AppRoutes.settings;
 
+    // Flexible: at a large display size the drawer is too narrow for five
+    // full-width buttons, so they give up a little width each.
     Widget action({
       required String tooltip,
       required Widget icon,
       Color? color,
       required VoidCallback onPressed,
       bool selected = false,
-    }) => IconButton.filledTonal(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      isSelected: selected,
-      icon: icon,
-      color: color ?? Theme.of(context).colorScheme.inverseSurface,
+    }) => Flexible(
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        isSelected: selected,
+        icon: icon,
+        color: color,
+      ),
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
@@ -1125,15 +1131,27 @@ class _AppDrawerState extends State<AppDrawer> {
             action(
               tooltip: dark ? 'Switch to light theme' : 'Switch to dark theme',
               icon: Icon(
-                dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
               ),
               color: dark ? Colors.amber : AppTheme.primaryColor,
               onPressed: () => theme.toggleTheme(!dark),
             ),
           action(
+            tooltip: 'Find a page',
+            icon: const Icon(Icons.search_rounded),
+            onPressed: () => _openPageFinder(context),
+          ),
+          if (_showNexoraAi)
+            action(
+              tooltip: 'Nexora AI',
+              icon: const Icon(Icons.auto_awesome_rounded),
+              color: AppTheme.secondaryColor,
+              onPressed: () => _openNexoraAi(context),
+            ),
+          action(
             tooltip: 'Settings',
             selected: onSettings,
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icon(Icons.settings_rounded),
             onPressed: () => _navigate(context, AppRoutes.settings),
           ),
           action(
@@ -1144,7 +1162,7 @@ class _AppDrawerState extends State<AppDrawer> {
             icon: Badge(
               isLabelVisible: unread > 0,
               label: Text(unread > 99 ? '99+' : '$unread'),
-              child: const Icon(Icons.notifications_outlined),
+              child: const Icon(Icons.notifications_rounded),
             ),
             onPressed: () => _navigate(context, AppRoutes.notifications),
           ),
@@ -1356,9 +1374,49 @@ class _AppDrawerState extends State<AppDrawer> {
     );
   }
 
+  /// Whether the Nexora AI button shows. A cached answer shows at once; it is
+  /// still asked again (served from the cache while the live permission
+  /// channel vouches for it), so a grant made since appears.
+  bool _nexoraAiAllowed = false;
+
+  /// Read on every build: the drawer watches [PermissionsProvider], whose
+  /// cache a live permission push rewrites, so a grant or revoke shows while
+  /// the drawer is open.
+  bool get _showNexoraAi => cachedNexoraAiAccess(context) ?? _nexoraAiAllowed;
+
+  Future<void> _checkNexoraAi() async {
+    _nexoraAiAllowed = cachedNexoraAiAccess(context) ?? false;
+    final allowed = await checkNexoraAiAccess(context, forceRefresh: true);
+    if (mounted && allowed != _nexoraAiAllowed) {
+      setState(() => _nexoraAiAllowed = allowed);
+    }
+  }
+
+  /// The finder goes over the current page like the chat, so backing out of it
+  /// returns here. A page picked in it is opened as a drawer tap would open it,
+  /// including the "discard unsaved changes?" question; both are taken from the
+  /// widget first, as the drawer is gone by the time the finder answers.
+  Future<void> _openPageFinder(BuildContext context) async {
+    final current = widget.currentRoute;
+    final confirmLeave = widget.confirmLeave;
+    final navigator = AppRoutes.navigatorKey.currentState;
+    if (!widget.embedded) Navigator.pop(context);
+    final page = await navigator?.pushNamed<FinderPage>(AppRoutes.pageFinder);
+    if (page == null || page.route == current) return;
+    if (confirmLeave != null && !await confirmLeave()) return;
+    AppNavigation.switchTo(page.route);
+  }
+
+  /// The chat goes over the current page, so closing it returns here.
+  void _openNexoraAi(BuildContext context) {
+    if (!widget.embedded) Navigator.pop(context);
+    AppRoutes.navigatorKey.currentState?.pushNamed(AppRoutes.nexoraAi);
+  }
+
   @override
   void initState() {
     super.initState();
+    _checkNexoraAi();
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToCurrentItem());
   }
 

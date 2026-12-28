@@ -22,14 +22,15 @@ class _Repository extends Fake implements ReportCatalogueRepository {
   Future<ReportUtilsResponse> fetchUtils({
     required String endpoint,
     required BackendSource backend,
-    required int companyId,
+    Object? companyId,
+    Map<String, dynamic> params = const {},
   }) async => const ReportUtilsResponse(optionsBySource: {});
 
   @override
   Future<ReportPreviewResponse> fetchPreview({
     required String endpoint,
     required BackendSource backend,
-    required int companyId,
+    required Object companyId,
     required int page,
     required int pageSize,
     String? search,

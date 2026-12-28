@@ -99,6 +99,10 @@ class InfoRow extends StatelessWidget {
   final String? value;
   final Widget? valueWidget;
 
+  /// The space above and below the row; a list of many short rows may take
+  /// less.
+  final double verticalPadding;
+
   const InfoRow({
     super.key,
     required this.icon,
@@ -106,6 +110,7 @@ class InfoRow extends StatelessWidget {
     required this.label,
     this.value,
     this.valueWidget,
+    this.verticalPadding = 8,
   });
 
   @override
@@ -153,7 +158,7 @@ class InfoRow extends StatelessWidget {
     // (DetailsSelectionArea); a second one here would cut the row off from it,
     // so a drag across rows would select nothing.
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: EdgeInsets.symmetric(vertical: verticalPadding),
       child: SelectionContainer.maybeOf(context) == null
           ? SelectionArea(child: row)
           : row,

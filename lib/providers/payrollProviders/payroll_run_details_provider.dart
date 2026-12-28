@@ -12,6 +12,7 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'payroll_run_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -36,7 +37,7 @@ typedef PayrollRunVoucherSummary = ({
 /// the page; the vouchers, advices, ERP readiness, cost-centre coverage and the
 /// three warning banners each fall back to "nothing to show", because the run
 /// must still render when the ledger (or a permission) is out of reach.
-class PayrollRunDetailsProvider extends ChangeNotifier {
+class PayrollRunDetailsProvider extends SafeChangeNotifier {
   final PayrollRunRepository _repository;
   final int runId;
 
@@ -552,6 +553,7 @@ class PayrollRunDetailsProvider extends ChangeNotifier {
     List<String> excludeEmployeeIds = const [],
     bool includeZeroTax = false,
     List<int> compareRunIds = const [],
+    bool singleTable = false,
   }) async {
     final run = _details;
     if (run == null || run.companyId == null || _exporting) return null;
@@ -572,6 +574,7 @@ class PayrollRunDetailsProvider extends ChangeNotifier {
           excludeEmployeeIds: excludeEmployeeIds,
           includeZeroTax: includeZeroTax,
           compareRunIds: compareRunIds,
+          singleTable: singleTable,
         ),
         name: '${type.name}_${run.runName.replaceAll(RegExp(r'\W+'), '_')}',
         format: format,

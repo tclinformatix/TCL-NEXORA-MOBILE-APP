@@ -70,7 +70,7 @@ class CompanyLocationRepository {
       if (locationType != null && locationType.isNotEmpty)
         'location_type': locationType,
       if (search != null && search.isNotEmpty) 'search': search,
-      if (page != null) 'page': page,
+      'page': ?page,
       'page_size': pageSize,
     };
 

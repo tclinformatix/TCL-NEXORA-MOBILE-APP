@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../models/offboarding/offboarding_common_models.dart';
@@ -11,12 +10,13 @@ import '../../widgets/general/show_toast_message.dart';
 import 'offboarding_history_mixin.dart';
 import 'offboarding_messages.dart';
 import 'offboarding_permissions_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for a single Employee Termination Management details page: its own
 /// permission check, the record, the update / cancel / submit actions the web
 /// reserves for the details page (each also gated on the response's `can_*`
 /// flag) and the per-record audit history.
-class EmployeeTerminationDetailsProvider extends ChangeNotifier
+class EmployeeTerminationDetailsProvider extends SafeChangeNotifier
     with OffboardingPermissionsMixin, OffboardingHistoryMixin {
   final EmployeeTerminationRepository _repository;
 

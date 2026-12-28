@@ -359,7 +359,18 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
       requestFocus: false,
       builder: (context) => SalaryAdvanceBulkDisburseModal(
         companyId: companyId,
-        items: provider.selectedItems,
+        items: [
+          for (final item in provider.selectedItems)
+            (
+              id: item.id,
+              employeeName: item.employeeName,
+              employeeId: item.employeeId,
+              periodName: item.recoveryPeriodName,
+              outstanding: item.outstandingToDisburse,
+            ),
+        ],
+        pickers: provider,
+        onSubmit: provider.disburseSelected,
       ),
     );
   }
@@ -799,8 +810,9 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                       _filterStartDate = picked;
                       _filterStartDateController.text = formatted;
                     });
-                    if (context.mounted)
+                    if (context.mounted) {
                       unawaited(provider.selectStartDate(formatted));
+                    }
                   },
                 ),
 
@@ -836,8 +848,9 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                       _filterEndDate = picked;
                       _filterEndDateController.text = formatted;
                     });
-                    if (context.mounted)
+                    if (context.mounted) {
                       unawaited(provider.selectEndDate(formatted));
+                    }
                   },
                 ),
               ],

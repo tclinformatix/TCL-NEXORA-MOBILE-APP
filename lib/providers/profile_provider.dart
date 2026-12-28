@@ -1,15 +1,15 @@
 import 'dart:developer';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 
 import '../models/profile_model.dart';
 import '../repositories/profile_repository.dart';
 import '../services/api_service.dart';
 import '../utils/api_exception.dart';
 import '../utils/common_primitives.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class ProfileProvider extends ChangeNotifier {
+class ProfileProvider extends SafeChangeNotifier {
   final ProfileRepository _repository;
 
   ProfileProvider({required ProfileRepository repository})

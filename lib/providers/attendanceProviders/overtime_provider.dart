@@ -6,13 +6,14 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Owns only the outer Overtime screen's `overtime`/`view` gate — whether the
 /// screen with its two tabs is reachable at all. Each tab manages its own
 /// `overtime_type`/`overtime_record` permissions independently via
 /// [OvertimeTypeProvider]/[OvertimeRecordProvider], per the API doc's
 /// "act like standalone list screens with their own permissions" note.
-class OvertimeProvider extends ChangeNotifier {
+class OvertimeProvider extends SafeChangeNotifier {
   DataUiStatus _permissionStatus = DataUiStatus.initial;
   DataUiStatus get permissionStatus => _permissionStatus;
 

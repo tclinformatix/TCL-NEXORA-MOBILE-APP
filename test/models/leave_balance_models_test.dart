@@ -93,7 +93,7 @@ void main() {
         'id': 2,
         'leave_type': 'Medical Leave',
         'leave_days_per_year': 14,
-        'max_carry_forward_days': 0,
+        'max_carry_forward_percentage': 50,
         'include_earned_leave': false,
         'is_special_leave': false,
         'is_active': true,

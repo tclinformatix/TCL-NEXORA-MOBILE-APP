@@ -38,7 +38,7 @@ class EmployeePayItemConfig {
   final String searchHint;
 
   /// The lead-in of the bulk upload sheet ("Assign benefits to employees of
-  /// <company> from an Excel sheet — one row per employee benefit").
+  /// company from an Excel sheet — one row per employee benefit").
   final String bulkIntro;
 
   const EmployeePayItemConfig({

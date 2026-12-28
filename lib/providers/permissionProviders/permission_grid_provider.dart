@@ -4,11 +4,12 @@ import '../../models/permissions/permission_matrix_models.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// A permission grid: the full grid, the grid as searched, and the changes
 /// staged on top. Nothing is written until [apply], so granting and revoking are
 /// symmetric and reviewable.
-abstract class PermissionGridProvider extends ChangeNotifier {
+abstract class PermissionGridProvider extends SafeChangeNotifier {
   @protected
   Future<PermissionMatrixData> fetchGrid({String? search});
 

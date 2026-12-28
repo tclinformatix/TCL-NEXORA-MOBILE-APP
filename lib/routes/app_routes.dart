@@ -1,21 +1,37 @@
+import 'package:nexora/routes/feature_registry.dart';
 import 'package:nexora/widgets/general/permission_reload.dart';
 import '../widgets/general/details_selection_area.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nexora/screens/accounting/accounting_configuration.dart';
-import 'package:nexora/screens/accounting/chart_of_accounts.dart';
-import 'package:nexora/screens/accounting/voucher_management.dart';
-import 'package:nexora/screens/accounting/voucher_type_management.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_setup_repository.dart';
+import 'package:nexora/screens/assetManagement/asset_class_details_screen.dart';
+import 'package:nexora/screens/assetManagement/asset_assignment_details_screen.dart';
+import 'package:nexora/screens/procurementManagement/raised_requisition_details_screen.dart';
+import 'package:nexora/screens/procurementManagement/rfq_details_screen.dart';
+import 'package:nexora/screens/procurementManagement/supplier_quotation_details_screen.dart';
+import 'package:nexora/screens/procurementManagement/comparative_statement_details_screen.dart';
+import 'package:nexora/screens/procurementManagement/purchase_order_details_screen.dart';
+import 'package:nexora/screens/procurementManagement/terms_and_conditions_details_screen.dart';
+import 'package:nexora/screens/procurementManagement/vendor_adjustment_details_screen.dart';
+import 'package:nexora/screens/procurementManagement/vendor_bill_details_screen.dart';
+import 'erp_record_args.dart';
+import 'package:nexora/screens/assetManagement/asset_details_screen.dart';
+import 'package:nexora/screens/assetManagement/asset_meter_reading_details_screen.dart';
+import 'package:nexora/screens/assetManagement/asset_fuel_log_details_screen.dart';
+import 'package:nexora/screens/assetManagement/asset_work_log_details_screen.dart';
+import 'package:nexora/screens/assetManagement/asset_maintenance_plan_details_screen.dart';
+import 'package:nexora/screens/assetManagement/asset_return_details_screen.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_return_repository.dart';
+import 'package:nexora/screens/assetManagement/asset_request_details_screen.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_request_repository.dart';
 import 'package:nexora/screens/auth/login_screen.dart';
 import 'package:nexora/screens/auth/reset_password_screen.dart';
 import 'package:nexora/screens/auth/signup_screen.dart';
 import 'package:nexora/screens/auth/verify_email_screen.dart';
-import 'package:nexora/screens/employees/add_employee_screen.dart';
 import 'package:nexora/screens/employees/edit_employee_screen.dart';
 import 'package:nexora/screens/employees/employee_details_screen.dart';
 import 'package:nexora/models/employee/employee_details_models.dart'
     show EmployeeDetailsArgs;
 import 'package:nexora/screens/employees/employee_benefits_screen.dart';
-import 'package:nexora/screens/employees/employee_hierarchy_screen.dart';
 import 'package:nexora/screens/employees/hierarchy_insights_screen.dart';
 import 'package:nexora/screens/employees/hierarchy_lines_screen.dart';
 import 'package:nexora/screens/employees/hierarchy_org_chart_screen.dart';
@@ -23,188 +39,103 @@ import 'package:nexora/screens/employees/employee_deductions_screen.dart';
 import 'package:nexora/screens/employees/employee_salary_structure_details_screen.dart';
 import 'package:nexora/screens/employees/utils/employee_pay_item_utils.dart'
     show EmployeePayItemDetailsArgs;
-import 'package:nexora/screens/employees/employee_salary_structures_screen.dart';
-import 'package:nexora/screens/projectManagement/budget_items_screen.dart';
-import 'package:nexora/screens/projectManagement/budget_management_screen.dart';
-import 'package:nexora/screens/projectManagement/project_types_screen.dart';
-import 'package:nexora/screens/projectManagement/projects_screen.dart';
 import 'package:nexora/screens/settings_screen.dart';
 import 'package:nexora/screens/notifications/notifications_screen.dart';
+import 'package:nexora/screens/nexoraAi/nexora_ai_screen.dart';
+import 'package:nexora/screens/pageFinder/page_finder_screen.dart';
 import 'package:nexora/screens/my_profile_screen.dart';
 import 'package:nexora/screens/change_password_screen.dart';
 import 'package:nexora/screens/splash_screen.dart';
 import 'package:nexora/screens/dashboards/dashboard_analytics_screen.dart';
-import 'package:nexora/screens/employees/employee_list_screen.dart';
 import 'package:nexora/screens/not_found_screen.dart';
 
 import '../screens/accounting/voucher_details.dart';
-import '../screens/assetManagement/asset_category_screen.dart';
-import '../screens/assetManagement/asset_fuel_log_screen.dart';
-import '../screens/assetManagement/asset_meter_reading_screen.dart';
-import '../screens/assetManagement/asset_work_log_screen.dart';
-import '../screens/assetManagement/asset_maintenance_plan_screen.dart';
-import '../screens/assetManagement/asset_subcategory_screen.dart';
-import '../screens/assetManagement/asset_screen.dart';
 import '../screens/attendance/attendance_reports_screen.dart';
 import '../screens/dashboards/approval_reports_screen.dart';
 import '../screens/employees/employee_reports_screen.dart';
 import '../screens/employees/employee_working_location_transfer_details_screen.dart';
-import '../screens/employees/employee_working_location_transfer_management_screen.dart';
 import '../screens/employees/my_working_location_transfer_request_details_screen.dart';
-import '../screens/employees/my_working_location_transfer_requests_screen.dart';
 import '../screens/employees/working_location_transfer_details_screen.dart'
     show WorkingLocationTransferDetailsArgs;
-import '../screens/loan/loan_calculator_screen.dart';
 import '../models/offboarding/termination_models.dart'
     show TerminationDetailsArgs;
 import '../screens/offboarding/employee_resignation_details_screen.dart';
-import '../screens/offboarding/employee_resignation_management_screen.dart';
 import '../screens/offboarding/employee_termination_details_screen.dart';
-import '../screens/offboarding/employee_termination_management_screen.dart';
 import '../screens/offboarding/my_resignation_request_details_screen.dart';
-import '../screens/offboarding/my_resignation_requests_screen.dart';
 import '../screens/offboarding/resignation_policy_details_screen.dart';
-import '../screens/offboarding/resignation_policy_screen.dart';
 import '../screens/offboarding/termination_policy_details_screen.dart';
-import '../screens/offboarding/termination_policy_screen.dart';
-import '../screens/messFooding/mess_fooding_config_screen.dart';
 import '../screens/messFooding/mess_fooding_management_details_screen.dart';
-import '../screens/messFooding/mess_fooding_management_screen.dart';
 import '../screens/payroll/attendance_pay_rules_screen.dart';
 import '../screens/payroll/bank_advice_details_screen.dart';
-import '../screens/payroll/bank_advice_screen.dart';
 import '../screens/payroll/bank_advice_template_editor_screen.dart';
 import '../screens/payroll/bank_advice_templates_screen.dart';
 import '../screens/payroll/pay_period_details_screen.dart';
-import '../screens/payroll/pay_period_screen.dart';
 import '../screens/payroll/payroll_disbursement_details_screen.dart';
-import '../screens/payroll/payroll_disbursement_screen.dart';
-import '../screens/payroll/payroll_group_screen.dart';
-import '../screens/payroll/payroll_records_screen.dart';
 import '../screens/payroll/payroll_reports_screen.dart';
 import '../screens/payroll/payroll_run_details_screen.dart';
 import '../screens/payroll/payroll_run_records_screen.dart';
-import '../screens/payroll/payroll_run_screen.dart';
-import '../screens/payroll/payroll_settings_screen.dart';
 import '../screens/payroll/manual_tax_screen.dart';
 import '../screens/payroll/tax_brackets_screen.dart';
-import '../screens/payroll/tax_management_screen.dart';
 import '../screens/payroll/tax_summary_screen.dart';
 import '../screens/salary/bonus_record_details_screen.dart';
-import '../screens/salary/bonus_records_screen.dart';
 import '../screens/salary/bonus_type_details_screen.dart';
-import '../screens/salary/bonus_types_screen.dart';
 import '../screens/salaryAppraisal/auto_salary_appraisal_details_screen.dart';
-import '../screens/salaryAppraisal/auto_salary_appraisal_screen.dart';
 import '../screens/salaryAppraisal/hr_salary_appraisal_details_screen.dart';
-import '../screens/salaryAppraisal/hr_salary_appraisal_screen.dart';
 import '../screens/salaryAppraisal/my_salary_increment_details_screen.dart';
-import '../screens/salaryAppraisal/my_salary_increments_screen.dart';
 import '../screens/salaryAppraisal/salary_appraisal_setting_details_screen.dart';
 import '../screens/salaryAppraisal/salary_increment_management_details_screen.dart';
-import '../screens/salaryAppraisal/salary_increment_management_screen.dart';
 import '../screens/salaryAppraisal/utils/salary_increment_utils.dart'
     show SalaryIncrementDetailsArgs;
-import '../screens/salaryAppraisal/salary_appraisal_settings_screen.dart';
 import '../screens/salary/salary_allowance_type_details_screen.dart';
-import '../screens/salary/salary_allowance_types_screen.dart';
 import '../screens/salary/salary_deduction_type_details_screen.dart';
-import '../screens/salary/salary_deduction_types_screen.dart';
 import '../screens/businessAndCompany/company_group_details_screen.dart';
-import '../screens/businessAndCompany/company_group_screen.dart';
 import '../screens/businessAndCompany/company_details_screen.dart';
-import '../screens/businessAndCompany/company_screen.dart';
 import '../screens/businessAndCompany/company_department_details_screen.dart';
-import '../screens/businessAndCompany/company_department_screen.dart';
-import '../screens/businessAndCompany/company_department_type_screen.dart';
 import '../screens/businessAndCompany/company_designation_details_screen.dart';
-import '../screens/businessAndCompany/company_designation_screen.dart';
 import '../screens/businessAndCompany/company_relationship_details_screen.dart';
-import '../screens/businessAndCompany/company_relationship_screen.dart';
 import '../screens/permissions/role_access_log_screen.dart';
 import '../screens/permissions/default_operations_screen.dart';
-import '../screens/permissions/default_permissions_screen.dart';
 import '../screens/permissions/employee_access_details_screen.dart';
 import '../screens/permissions/employee_bulk_operations_screen.dart';
-import '../screens/permissions/employee_permissions_screen.dart';
 import '../screens/permissions/role_bulk_operations_screen.dart';
 import '../screens/permissions/role_details_screen.dart';
-import '../screens/permissions/role_management_screen.dart';
 import '../screens/businessAndCompany/employee_id_settings_details_screen.dart';
-import '../screens/businessAndCompany/employee_id_settings_screen.dart';
 import '../screens/businessAndCompany/company_location_details_screen.dart';
-import '../screens/businessAndCompany/company_location_screen.dart';
-import '../screens/businessAndCompany/industry_screen.dart';
-import '../screens/salary/salary_grades_screen.dart';
 import '../screens/salary/salary_structure_details_screen.dart';
-import '../screens/salary/salary_structures_screen.dart';
 import '../screens/loan/loan_details_screen.dart';
-import '../screens/loan/loan_management_screen.dart';
 import '../screens/loan/loan_type_details_screen.dart';
-import '../screens/loan/loan_types_screen.dart';
-import '../screens/loan/loan_repayments_screen.dart';
 import '../screens/loan/loan_reports_screen.dart';
 import '../screens/loan/loan_settlement_details_screen.dart';
 import '../screens/loan/my_loan_details_screen.dart';
-import '../screens/loan/my_loans_screen.dart';
 import '../screens/loan/utils/loan_utils.dart'
     show LoanDetailsArgs, MyLoanDetailsArgs;
-import '../screens/requisitionManagement/approved_requisition_list_screen.dart';
-import '../screens/requisitionManagement/requisition_list_screen.dart';
-import '../screens/projectManagement/boq_header_line_items_screen.dart';
-import '../screens/projectManagement/boq_management_screen.dart';
-import '../screens/projectManagement/project_works_screen.dart';
 import '../screens/requisitionManagement/requisition_details_screen.dart';
+import '../screens/procurementManagement/procurement_reports_screen.dart';
+import '../screens/requisitionManagement/requisition_reports_screen.dart';
 import '../screens/investmentManagement/employee_investment_details_screen.dart';
-import '../screens/investmentManagement/employee_investment_management_screen.dart';
 import '../screens/investmentManagement/my_investment_request_details_screen.dart';
-import '../screens/investmentManagement/my_investment_requests_screen.dart';
 import '../screens/salaryAdvance/emergency_advance_payout_details_screen.dart';
-import '../screens/salaryAdvance/emergency_advance_payouts_screen.dart';
 import '../screens/applicationTemplates/application_template_editor_screen.dart';
-import '../screens/loan/loan_settings_screen.dart';
-import '../screens/salaryAdvance/early_payout_settings_screen.dart';
 import '../screens/salaryAdvance/employee_early_payout_details_screen.dart';
-import '../screens/salaryAdvance/employee_early_payouts_screen.dart';
 import '../screens/salaryAdvance/my_advance_details_screen.dart';
-import '../screens/salaryAdvance/my_advances_screen.dart';
 import '../screens/salaryAdvance/my_early_payout_details_screen.dart';
-import '../screens/salaryAdvance/my_early_payouts_screen.dart';
 import '../screens/salaryAdvance/salary_advance_details_screen.dart';
-import '../screens/salaryAdvance/salary_advance_management.dart';
-import '../screens/salaryAdvance/salary_advance_settings_screen.dart';
-import '../screens/salaryAdvance/utils/early_payout_prefill.dart';
 import '../screens/salaryAdvance/utils/my_advance_widgets.dart'
     show MyAdvanceDetailsArgs;
 import '../screens/salaryAdvance/utils/salary_advance_utils.dart'
     show SalaryAdvanceDetailsArgs;
 import '../screens/leaveManagement/employee_leave_management_details_screen.dart';
-import '../screens/leaveManagement/employee_leave_management_screen.dart';
 import '../screens/leaveManagement/leave_balance_details_screen.dart';
-import '../screens/leaveManagement/leave_balance_screen.dart';
 import '../screens/leaveManagement/leave_reports_screen.dart';
 import '../screens/leaveManagement/employee_encashment_details_screen.dart';
-import '../screens/leaveManagement/employee_encashment_management_screen.dart';
 import '../screens/leaveManagement/leave_policy_details_screen.dart';
-import '../screens/leaveManagement/leave_policy_screen.dart';
 import '../screens/leaveManagement/my_encashment_request_details_screen.dart';
-import '../screens/leaveManagement/my_encashment_requests_screen.dart';
 import '../screens/leaveManagement/my_leave_request_details_screen.dart';
-import '../screens/leaveManagement/my_leave_requests_screen.dart';
 import '../screens/leaveManagement/signatory_layer_details_screen.dart';
-import '../screens/leaveManagement/signatory_layers_screen.dart';
-import '../screens/attendance/attendance_settings_screen.dart';
-import '../screens/attendance/workshifts_screen.dart';
 import '../screens/attendance/workshift_details_screen.dart';
-import '../screens/attendance/attendance_records_screen.dart';
-import '../screens/attendance/manual_attendance_screen.dart';
-import '../screens/attendance/employee_regularization_screen.dart';
 import '../screens/attendance/employee_regularization_details_screen.dart';
-import '../screens/attendance/my_regularization_request_screen.dart';
 import '../screens/attendance/my_regularization_request_details_screen.dart';
-import '../screens/attendance/overtime_screen.dart';
 import '../screens/attendance/overtime_record_details_screen.dart';
-import '../screens/attendance/holiday_screen.dart';
 import '../screens/attendance/company_holiday_details_screen.dart';
 import '../screens/salaryAdvance/salary_advance_reports_screen.dart';
 
@@ -549,24 +480,105 @@ class AppRoutes {
       '/requisition-management/requisition-details';
   static const String approvedRequisitionList =
       '/requisition-management/approved-requisitions';
+  static const String dailySiteRequisitions =
+      '/requisition-management/daily-site-requisitions';
+  static const String requisitionSummarizer =
+      '/requisition-management/requisition-summarizer';
+  static const String requisitionReports =
+      '/requisition-management/requisition-reports';
+  static const String requisitionReport =
+      '/requisition-management/requisition-reports/report';
 
   // Asset Management Routes
   static const String assetCategory = '/asset-management/asset-category';
   static const String assetSubCategory = '/asset-management/asset-sub-category';
+  static const String assetCategoryDetails =
+      '/asset-management/asset-category/details';
+  static const String assetSubCategoryDetails =
+      '/asset-management/asset-sub-category/details';
   static const String assetSubCategorySignatory =
       '/asset-management/asset-sub-category-signatory';
   static const String asset = '/asset-management/asset';
+  static const String assetDetails = '/asset-management/asset/details';
   static const String assetMeterReading =
       '/asset-management/asset-meter-reading';
   static const String assetFuelLog = '/asset-management/asset-fuel-log';
   static const String assetWorkLog = '/asset-management/asset-work-log';
   static const String assetMaintenancePlan =
       '/asset-management/asset-maintenance-plan';
-  static const String assetRequests = '/asset-management/asset-requests';
+  static const String myAssetRequests = '/asset-management/my-asset-requests';
+  static const String allAssetRequests =
+      '/asset-management/all-asset-requests';
+  static const String myAssetRequestDetails =
+      '/asset-management/my-asset-requests/details';
+  static const String allAssetRequestDetails =
+      '/asset-management/all-asset-requests/details';
+  static const String myAssetReturns =
+      '/asset-management/my-asset-return-requests';
+  static const String allAssetReturns =
+      '/asset-management/asset-return-request';
+  static const String myAssetReturnDetails =
+      '/asset-management/my-asset-return-requests/details';
+  static const String allAssetReturnDetails =
+      '/asset-management/asset-return-request/details';
+  static const String raisedRequisitions =
+      '/procurement-management/raised-requisitions-for-purchase';
+  static const String raisedRequisitionDetails =
+      '/procurement-management/raised-requisitions-for-purchase/details';
+  static const String requestForQuotations =
+      '/procurement-management/request-for-quotation';
+  static const String rfqDetails =
+      '/procurement-management/request-for-quotation/details';
+  static const String supplierQuotations =
+      '/procurement-management/supplier-quotation';
+  static const String supplierQuotationDetails =
+      '/procurement-management/supplier-quotation/details';
+  static const String comparativeStatements =
+      '/procurement-management/comparative-statement';
+  static const String comparativeStatementDetails =
+      '/procurement-management/comparative-statement/details';
+  static const String purchaseOrders = '/procurement-management/purchase-order';
+  static const String purchaseOrderDetails =
+      '/procurement-management/purchase-order/details';
+  static const String termsAndConditions =
+      '/procurement-management/terms-and-conditions';
+  static const String termsAndConditionsDetails =
+      '/procurement-management/terms-and-conditions/details';
+  static const String procurementAccountingConfig =
+      '/procurement-management/procurement-accounting-config';
+  static const String vendorBills = '/procurement-management/vendor-bill';
+  static const String vendorBillDetails =
+      '/procurement-management/vendor-bill/details';
+  static const String vendorAdjustments =
+      '/procurement-management/vendor-adjustment';
+  static const String vendorAdjustmentDetails =
+      '/procurement-management/vendor-adjustment/details';
+  static const String procurementReports =
+      '/procurement-management/procurement-reports';
+  static const String procurementReport =
+      '/procurement-management/procurement-reports/report';
+  static const String assetAssignments = '/asset-management/asset-assignment';
+  static const String assetAssignmentDetails =
+      '/asset-management/asset-assignment/details';
+  static const String assetMeterReadingDetails =
+      '/asset-management/asset-meter-reading/details';
+  static const String assetFuelLogDetails =
+      '/asset-management/asset-fuel-log/details';
+  static const String assetWorkLogDetails =
+      '/asset-management/asset-work-log/details';
+  static const String assetMaintenancePlanDetails =
+      '/asset-management/asset-maintenance-plan/details';
 
   // General
   static const String settings = '/settings';
   static const String notifications = '/notifications';
+
+  /// Nexora AI chat, pushed over the current page from the drawer.
+  static const String nexoraAi = '/nexora-ai';
+
+  /// The page finder, pushed over the current page from the drawer. Not a
+  /// destination: it returns the page picked and the caller switches to it.
+  static const String pageFinder = '/page-finder';
   static const String myProfile = '/my-profile';
   static const String changePassword = '/change-password';
 
@@ -610,226 +622,11 @@ class AppRoutes {
     return null;
   }
 
-  static String resolveRoute(String groupKey, String featureName) {
-    if (groupKey == 'dashboards') {
-      return switch (featureName) {
-        'analytics' => AppRoutes.dashboardsAnalytics,
-        'approval-reports' => AppRoutes.dashboardApprovalReports,
-        'approval-report' => AppRoutes.dashboardApprovalReport,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-    if (groupKey == 'business-company') {
-      return switch (featureName) {
-        'industry' => AppRoutes.industry,
-        'company-group' => AppRoutes.companyGroup,
-        'company' => AppRoutes.company,
-        'company-location' => AppRoutes.companyLocation,
-        'company-department-type' => AppRoutes.companyDepartmentType,
-        'company-department' => AppRoutes.companyDepartment,
-        'designation' => AppRoutes.companyDesignation,
-        'employee-id-settings' => AppRoutes.employeeIdSettings,
-        'company-relationship' => AppRoutes.companyRelationship,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-    if (groupKey == 'permissions') {
-      return switch (featureName) {
-        // A role's permissions live on its page, as on the web, so both
-        // entries open the role list.
-        'role-management' || 'role-permissions' => AppRoutes.roleManagement,
-        'employee-permissions' => AppRoutes.employeePermissions,
-        'default-permissions' => AppRoutes.defaultPermissions,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-    if (groupKey == 'employees') {
-      return switch (featureName) {
-        'employee' || 'employee-list' => AppRoutes.employeesEmployeeList,
-        'add-employee' => AppRoutes.employeesAddEmployee,
-        'employee-salary-structures' => AppRoutes.employeeSalaryStructures,
-        // The backend's feature key is `employee-allowances`; the web's page
-        // (and so the route) is `employee-benefits`.
-        'employee-allowances' => AppRoutes.employeeBenefits,
-        'employee-deductions' => AppRoutes.employeeDeductions,
-        'employee-hierarchy' => AppRoutes.employeeHierarchy,
-        'employee-reports' => AppRoutes.employeeReports,
-        'employee-report' => AppRoutes.employeeReport,
-        'employee-working-location-transfer-management' =>
-          AppRoutes.employeeWorkingLocationTransferManagement,
-        'employee-working-location-transfer-request' =>
-          AppRoutes.myWorkingLocationTransferRequests,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-    if (groupKey == 'payroll') {
-      return switch (featureName) {
-        'payroll-settings' => AppRoutes.payrollSettings,
-        'pay-period' => AppRoutes.payPeriod,
-        'payroll-run-management' => AppRoutes.payrollRun,
-        'payroll-disbursement' => AppRoutes.payrollDisbursement,
-        'payroll-group' => AppRoutes.payrollGroup,
-        'payroll-record-management' => AppRoutes.payrollRecords,
-        'bank-advice' => AppRoutes.bankAdvice,
-        'payroll-reports' => AppRoutes.payrollReports,
-        'payroll-report' => AppRoutes.payrollReport,
-        'tax-management' => AppRoutes.taxManagement,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-    if (groupKey == 'salary') {
-      return switch (featureName) {
-        'salary-grade' => AppRoutes.salaryGrades,
-        'salary-structures' => AppRoutes.salaryStructures,
-        'salary-allowance-type' => AppRoutes.salaryAllowanceTypes,
-        'salary-deduction-type' => AppRoutes.salaryDeductionTypes,
-        'bonus-types' => AppRoutes.bonusTypes,
-        'bonus-records' => AppRoutes.bonusRecords,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-    if (groupKey == 'offboarding') {
-      return switch (featureName) {
-        'employee-resignation-management' =>
-          AppRoutes.employeeResignationManagement,
-        'employee-resignation-request' => AppRoutes.myResignationRequests,
-        'company-resignation-policy-settings' => AppRoutes.resignationPolicy,
-        'company-termination-policy-settings' => AppRoutes.terminationPolicy,
-        'employee-termination-management' =>
-          AppRoutes.employeeTerminationManagement,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-    if (groupKey == 'mess-fooding') {
-      return switch (featureName) {
-        'mess-fooding-config' => AppRoutes.messFoodingConfig,
-        'mess-fooding-management' => AppRoutes.messFoodingManagement,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-    if (groupKey == 'salary-appraisal') {
-      return switch (featureName) {
-        'company-salary-appraisal-settings' =>
-          AppRoutes.salaryAppraisalSettings,
-        'employee-salary-increment-request' => AppRoutes.mySalaryIncrements,
-        'employee-salary-increment-management' =>
-          AppRoutes.salaryIncrementManagement,
-        'hr-salary-appraisal' => AppRoutes.hrSalaryAppraisal,
-        'auto-created-appraisals' => AppRoutes.autoSalaryAppraisals,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-    if (groupKey == 'salary-advance') {
-      return switch (featureName) {
-        'salary-advance-management' => AppRoutes.salaryAdvanceManagement,
-        'salary-advance-settings' => AppRoutes.salaryAdvanceSettings,
-        'payroll-payment-collection-settings' => AppRoutes.earlyPayoutSettings,
-        'my-advances' => AppRoutes.myAdvances,
-        'salary-advance-reports' => AppRoutes.salaryAdvanceReports,
-        'salary-advance-report' => AppRoutes.salaryAdvanceReport,
-        'my-payroll-payment-collection' => AppRoutes.myEarlyPayouts,
-        'employee-payroll-payment-collection-request' =>
-          AppRoutes.employeeEarlyPayouts,
-        'emergency-advance-payout' => AppRoutes.emergencyAdvancePayouts,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-    if (groupKey == 'loan') {
-      return switch (featureName) {
-        'loan-settings' => AppRoutes.loanSettings,
-        'loan-reports' => AppRoutes.loanReports,
-        'loan-report' => AppRoutes.loanReport,
-        'loan-calculator' => AppRoutes.loanCalculator,
-        'loan-types' => AppRoutes.loanTypes,
-        'loan-repayments' => AppRoutes.loanRepayments,
-        'loan-management' => AppRoutes.loanManagement,
-        'my-loans' => AppRoutes.myLoans,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-    if (groupKey == 'investment-management') {
-      return switch (featureName) {
-        'employee-investment-request' => AppRoutes.myInvestmentRequests,
-        'employee-investment-management' =>
-          AppRoutes.employeeInvestmentManagement,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-    if (groupKey == 'leave-management') {
-      return switch (featureName) {
-        'employee-leave-management' => AppRoutes.employeeLeaveManagement,
-        'leave-policy' => AppRoutes.leavePolicy,
-        'leave-balance' => AppRoutes.leaveBalance,
-        'leave-reports' => AppRoutes.leaveReports,
-        'signatory-layers' => AppRoutes.signatoryLayers,
-        'my-leave-requests' => AppRoutes.myLeaveRequests,
-        'employee-encashment' => AppRoutes.myEncashmentRequests,
-        'hr-encashment' => AppRoutes.employeeEncashmentManagement,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-    if (groupKey == 'accounting') {
-      return switch (featureName) {
-        'accounting-configuration' => AppRoutes.accountingConfiguration,
-        'chart-of-accounts' => AppRoutes.accountingChartOfAccounts,
-        'voucher-type-management' => AppRoutes.accountingVoucherTypeManagement,
-        'voucher-management' => AppRoutes.accountingVoucherManagement,
-        'voucher-details' => AppRoutes.accountingVoucherDetails,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-    if (groupKey == 'project-management') {
-      return switch (featureName) {
-        'project-types' => AppRoutes.projectTypes,
-        'project' => AppRoutes.project,
-        'boq-management' => AppRoutes.boqManagement,
-        'boq-items' => AppRoutes.boqItems,
-        'budget-management' => AppRoutes.budgetManagement,
-        'budget-items' => AppRoutes.budgetItems,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-    if (groupKey == 'attendance') {
-      return switch (featureName) {
-        'attendance-settings' => AppRoutes.attendanceSettings,
-        'workshifts' => AppRoutes.attendanceWorkshifts,
-        'record-attendance' => AppRoutes.attendanceRecords,
-        'manual-attendance' => AppRoutes.attendanceManualAttendance,
-        'attendance-regularization' =>
-          AppRoutes.attendanceEmployeeRegularization,
-        'employee-regularization' => AppRoutes.attendanceEmployeeRegularization,
-        'attendance-regularization-request' =>
-          AppRoutes.attendanceMyRegularizationRequest,
-        'overtime' => AppRoutes.attendanceOvertime,
-        'holiday' => AppRoutes.attendanceHoliday,
-        'attendance-reports' => AppRoutes.attendanceReports,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-    if (groupKey == 'requisition-management') {
-      return switch (featureName) {
-        'requisition-list' => AppRoutes.requisitionList,
-        'approved-requisitions' => AppRoutes.approvedRequisitionList,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-    if (groupKey == 'asset-management') {
-      return switch (featureName) {
-        'asset-category' => AppRoutes.assetCategory,
-        'asset-sub-category' => AppRoutes.assetSubCategory,
-        'asset-sub-category-signatory' => AppRoutes.assetSubCategorySignatory,
-        'asset' => AppRoutes.asset,
-        'asset-meter-reading' => AppRoutes.assetMeterReading,
-        'asset-fuel-log' => AppRoutes.assetFuelLog,
-        'asset-work-log' => AppRoutes.assetWorkLog,
-        'asset-maintenance-plan' => AppRoutes.assetMaintenancePlan,
-        'asset-requests' => AppRoutes.assetRequests,
-        _ => featureRoute(groupKey: groupKey, featureName: featureName),
-      };
-    }
-
-    return featureRoute(groupKey: groupKey, featureName: featureName);
-  }
+  /// The route the feature [featureName] of the group [groupKey] opens, as the
+  /// feature registry (`feature_registry.dart`) says; for one it does not know,
+  /// a path no screen answers.
+  static String resolveRoute(String groupKey, String featureName) =>
+      FeatureRegistry.routeFor(groupKey, featureName);
 
   static String _titleFromDynamicRoute(String route) {
     final trimmed = route.startsWith('/') ? route.substring(1) : route;
@@ -863,11 +660,38 @@ class AppRoutes {
   static bool isDetailsRoute(String route) => _detailsRoute.hasMatch(route);
   static final RegExp _detailsRoute = RegExp(r'[/-]details$');
 
+  static Widget _assetRequestDetails(
+    BuildContext context,
+    AssetRequestScope scope,
+  ) => AssetRequestDetailsScreen(
+    scope: scope,
+    id: '${ModalRoute.of(context)?.settings.arguments}',
+  );
+
+  static Widget _assetReturnDetails(
+    BuildContext context,
+    AssetReturnScope scope,
+  ) => AssetReturnDetailsScreen(
+    scope: scope,
+    id: '${ModalRoute.of(context)?.settings.arguments}',
+  );
+
+  static Widget _assetClassDetails(BuildContext context, AssetClassKind kind) {
+    final record =
+        ModalRoute.of(context)?.settings.arguments
+            as ({String id, String companyId});
+    return AssetClassDetailsScreen(
+      kind: kind,
+      id: record.id,
+      companyId: record.companyId,
+    );
+  }
+
   /// Every named route. A signed-in screen is wrapped so that it is rebuilt
   /// when a permission it asked about changes while it is open, and a details
   /// page so that its text can be selected with a mouse on desktop.
   static Map<String, WidgetBuilder> get routes => {
-    for (final entry in _screens.entries)
+    for (final entry in {..._screens, ...FeatureRegistry.screens}.entries)
       entry.key: _signedOutRoutes.contains(entry.key)
           ? entry.value
           : isDetailsRoute(entry.key)
@@ -888,50 +712,37 @@ class AppRoutes {
     resetPassword: (context) => const ResetPasswordScreen(),
 
     home: (context) => const DashboardAnalyticsScreen(),
-    dashboardsAnalytics: (context) => const DashboardAnalyticsScreen(),
-    industry: (context) => const IndustryScreen(),
-    companyGroup: (context) => const CompanyGroupScreen(),
     companyGroupDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return CompanyGroupDetailsScreen(companyGroupId: args);
     },
-    company: (context) => const CompanyScreen(),
     companyDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return CompanyDetailsScreen(companyId: args);
     },
-    companyLocation: (context) => const CompanyLocationScreen(),
     companyLocationDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return CompanyLocationDetailsScreen(locationId: args);
     },
-    companyDepartmentType: (context) => const CompanyDepartmentTypeScreen(),
-    companyDepartment: (context) => const CompanyDepartmentScreen(),
     companyDepartmentDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return CompanyDepartmentDetailsScreen(departmentId: args);
     },
-    companyDesignation: (context) => const CompanyDesignationScreen(),
     companyDesignationDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return CompanyDesignationDetailsScreen(designationId: args);
     },
-    employeeIdSettings: (context) => const EmployeeIdSettingsScreen(),
     employeeIdSettingsDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return EmployeeIdSettingsDetailsScreen(settingsId: args);
     },
-    companyRelationship: (context) => const CompanyRelationshipScreen(),
     companyRelationshipDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return CompanyRelationshipDetailsScreen(relationshipId: args);
     },
-    roleManagement: (context) => const RoleManagementScreen(),
     roleBulkOperations: (context) => const RoleBulkOperationsScreen(),
-    defaultPermissions: (context) => const DefaultPermissionsScreen(),
     defaultPermissionOperations: (context) =>
         const DefaultOperationsScreen(),
-    employeePermissions: (context) => const EmployeePermissionsScreen(),
     employeeBulkOperations: (context) =>
         const EmployeeBulkOperationsScreen(),
     employeePermissionDetails: (context) {
@@ -945,12 +756,8 @@ class AppRoutes {
           ModalRoute.of(context)?.settings.arguments as RoleDetailsArgs;
       return RoleDetailsScreen(args: args);
     },
-    dashboardApprovalReports: (context) =>
-        const DashboardApprovalReportsScreen(),
     dashboardApprovalReport: (context) => const DashboardApprovalReportScreen(),
 
-    employeesEmployeeList: (context) => const EmployeeListScreen(),
-    employeesAddEmployee: (context) => const AddEmployeeScreen(),
     employeesEmployeeDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments;
       // A bare employee ID opens on the first section; the args name another.
@@ -967,50 +774,39 @@ class AppRoutes {
           ModalRoute.of(context)?.settings.arguments as EmployeeEditArgs;
       return EditEmployeeScreen(args: args);
     },
-    employeeSalaryStructures: (context) =>
-        const EmployeeSalaryStructuresScreen(),
     employeeSalaryStructureDetails: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments
               as EmployeeSalaryStructureDetailsArgs;
       return EmployeeSalaryStructureDetailsScreen(args: args);
     },
-    employeeBenefits: (context) => const EmployeeBenefitsScreen(),
     employeeBenefitDetails: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments
               as EmployeePayItemDetailsArgs;
       return EmployeeBenefitDetailsScreen(args: args);
     },
-    employeeDeductions: (context) => const EmployeeDeductionsScreen(),
     employeeDeductionDetails: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments
               as EmployeePayItemDetailsArgs;
       return EmployeeDeductionDetailsScreen(args: args);
     },
-    employeeHierarchy: (context) => const EmployeeHierarchyScreen(),
     employeeHierarchyOrgChart: (context) => const HierarchyOrgChartScreen(),
     employeeHierarchyLines: (context) => const HierarchyLinesScreen(),
     employeeHierarchyInsights: (context) => const HierarchyInsightsScreen(),
-    employeeReports: (context) => const EmployeeReportsScreen(),
     employeeReport: (context) => const EmployeeReportScreen(),
-    employeeWorkingLocationTransferManagement: (context) =>
-        const EmployeeWorkingLocationTransferManagementScreen(),
     employeeWorkingLocationTransferDetails: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments
               as WorkingLocationTransferDetailsArgs;
       return EmployeeWorkingLocationTransferDetailsScreen(args: args);
     },
-    myWorkingLocationTransferRequests: (context) =>
-        const MyWorkingLocationTransferRequestsScreen(),
     myWorkingLocationTransferRequestDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return MyWorkingLocationTransferRequestDetailsScreen(transferId: args);
     },
 
-    payrollSettings: (context) => const PayrollSettingsScreen(),
     attendancePayRules: (context) {
       // The company the settings screen was on (null when opened directly).
       final args = ModalRoute.of(context)?.settings.arguments;
@@ -1018,12 +814,10 @@ class AppRoutes {
         initialCompanyId: args is int ? args : null,
       );
     },
-    payPeriod: (context) => const PayPeriodScreen(),
     payPeriodDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return PayPeriodDetailsScreen(periodId: args);
     },
-    payrollRun: (context) => const PayrollRunScreen(),
     payrollRunDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return PayrollRunDetailsScreen(runId: args);
@@ -1032,14 +826,10 @@ class AppRoutes {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return PayrollRunRecordsScreen(runId: args);
     },
-    payrollDisbursement: (context) => const PayrollDisbursementScreen(),
-    payrollGroup: (context) => const PayrollGroupScreen(),
-    payrollRecords: (context) => const PayrollRecordsScreen(),
     payrollDisbursementDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return PayrollDisbursementDetailsScreen(runId: args);
     },
-    bankAdvice: (context) => const BankAdviceScreen(),
     bankAdviceDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return BankAdviceDetailsScreen(adviceId: args);
@@ -1051,42 +841,31 @@ class AppRoutes {
               as BankAdviceTemplateEditorArgs;
       return BankAdviceTemplateEditorScreen(args: args);
     },
-    payrollReports: (context) => const PayrollReportsScreen(),
     payrollReport: (context) => const PayrollReportScreen(),
-    taxManagement: (context) => const TaxManagementScreen(),
     taxSummary: (context) => const TaxSummaryScreen(),
     taxBrackets: (context) => const TaxBracketsScreen(),
     manualTax: (context) => const ManualTaxScreen(),
 
-    salaryGrades: (context) => const SalaryGradesScreen(),
-    salaryStructures: (context) => const SalaryStructuresScreen(),
     salaryStructureDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return SalaryStructureDetailsScreen(structureId: args);
     },
-    employeeResignationManagement: (context) =>
-        const EmployeeResignationManagementScreen(),
     employeeResignationDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return EmployeeResignationDetailsScreen(resignationId: args);
     },
-    myResignationRequests: (context) => const MyResignationRequestsScreen(),
     myResignationRequestDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return MyResignationRequestDetailsScreen(resignationId: args);
     },
-    resignationPolicy: (context) => const ResignationPolicyScreen(),
     resignationPolicyDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return ResignationPolicyDetailsScreen(policyId: args);
     },
-    terminationPolicy: (context) => const TerminationPolicyScreen(),
     terminationPolicyDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return TerminationPolicyDetailsScreen(policyId: args);
     },
-    employeeTerminationManagement: (context) =>
-        const EmployeeTerminationManagementScreen(),
     employeeTerminationDetails: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments as TerminationDetailsArgs;
@@ -1095,84 +874,62 @@ class AppRoutes {
         companyId: args.companyId,
       );
     },
-    messFoodingConfig: (context) => const MessFoodingConfigScreen(),
-    messFoodingManagement: (context) => const MessFoodingManagementScreen(),
     messFoodingManagementDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return MessFoodingManagementDetailsScreen(headerId: args);
     },
-    salaryAppraisalSettings: (context) => const SalaryAppraisalSettingsScreen(),
     salaryAppraisalSettingDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return SalaryAppraisalSettingDetailsScreen(settingId: args);
     },
-    mySalaryIncrements: (context) => const MySalaryIncrementsScreen(),
     mySalaryIncrementDetails: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments
               as SalaryIncrementDetailsArgs;
       return MySalaryIncrementDetailsScreen(args: args);
     },
-    salaryIncrementManagement: (context) =>
-        const SalaryIncrementManagementScreen(),
     salaryIncrementManagementDetails: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments
               as SalaryIncrementDetailsArgs;
       return SalaryIncrementManagementDetailsScreen(args: args);
     },
-    hrSalaryAppraisal: (context) => const HrSalaryAppraisalScreen(),
     hrSalaryAppraisalDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return HrSalaryAppraisalDetailsScreen(recordId: args);
     },
-    autoSalaryAppraisals: (context) => const AutoSalaryAppraisalScreen(),
     autoSalaryAppraisalDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return AutoSalaryAppraisalDetailsScreen(recordId: args);
     },
-    salaryAllowanceTypes: (context) => const SalaryAllowanceTypesScreen(),
     salaryAllowanceTypeDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return SalaryAllowanceTypeDetailsScreen(allowanceTypeId: args);
     },
-    salaryDeductionTypes: (context) => const SalaryDeductionTypesScreen(),
     salaryDeductionTypeDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return SalaryDeductionTypeDetailsScreen(deductionTypeId: args);
     },
-    bonusTypes: (context) => const BonusTypesScreen(),
     bonusTypeDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return BonusTypeDetailsScreen(bonusTypeId: args);
     },
-    bonusRecords: (context) => const BonusRecordsScreen(),
     bonusRecordDetails: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments as BonusRecordDetailsArgs;
       return BonusRecordDetailsScreen(args: args);
     },
 
-    salaryAdvanceManagement: (context) => const SalaryAdvanceManagement(),
-    salaryAdvanceSettings: (context) => const SalaryAdvanceSettingsScreen(),
-    earlyPayoutSettings: (context) => const EarlyPayoutSettingsScreen(),
-    loanSettings: (context) => const LoanSettingsScreen(),
-    loanReports: (context) => const LoanReportsScreen(),
     loanReport: (context) => const LoanReportScreen(),
-    loanCalculator: (context) => const LoanCalculatorScreen(),
-    loanTypes: (context) => const LoanTypesScreen(),
-    loanRepayments: (context) => const LoanRepaymentsScreen(),
     loanTypeDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return LoanTypeDetailsScreen(loanTypeId: args);
     },
-    loanManagement: (context) => const LoanManagementScreen(),
     loanManagementDetails: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments as LoanDetailsArgs;
       return LoanDetailsScreen(args: args);
     },
-    myLoans: (context) => const MyLoansScreen(),
     myLoanDetails: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments as MyLoanDetailsArgs;
@@ -1198,45 +955,24 @@ class AppRoutes {
               as SalaryAdvanceDetailsArgs;
       return SalaryAdvanceDetailsScreen(args: args);
     },
-    myAdvances: (context) => const MyAdvancesScreen(),
     myAdvanceDetails: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments as MyAdvanceDetailsArgs;
       return MyAdvanceDetailsScreen(args: args);
     },
-    salaryAdvanceReports: (context) => const SalaryAdvanceReportsScreen(),
     salaryAdvanceReport: (context) => const SalaryAdvanceReportScreen(),
     emergencyAdvancePayoutReports: (context) =>
         const EmergencyPayoutReportsScreen(),
     emergencyAdvancePayoutReport: (context) =>
         const EmergencyPayoutReportScreen(),
-    myEarlyPayouts: (context) {
-      final args = ModalRoute.of(context)?.settings.arguments;
-      return MyEarlyPayoutsScreen(
-        prefill: args is EarlyPayoutPrefill ? args : null,
-      );
-    },
     myEarlyPayoutDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return MyEarlyPayoutDetailsScreen(requestId: args);
-    },
-    employeeEarlyPayouts: (context) {
-      final args = ModalRoute.of(context)?.settings.arguments;
-      return EmployeeEarlyPayoutsScreen(
-        prefill: args is EarlyPayoutPrefill ? args : null,
-      );
     },
     employeeEarlyPayoutDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return EmployeeEarlyPayoutDetailsScreen(requestId: args);
     },
-    emergencyAdvancePayouts: (context) => EmergencyAdvancePayoutsScreen(
-      args: ModalRoute.of(context)?.settings.arguments
-          is EmergencyAdvancePayoutsArgs
-          ? ModalRoute.of(context)!.settings.arguments
-                as EmergencyAdvancePayoutsArgs
-          : null,
-    ),
     emergencyAdvancePayoutDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments;
       if (args is EmergencyAdvancePayoutDetailsArgs) {
@@ -1247,132 +983,166 @@ class AppRoutes {
       }
       return EmergencyAdvancePayoutDetailsScreen(recordId: args as int);
     },
-    myInvestmentRequests: (context) => const MyInvestmentRequestsScreen(),
     myInvestmentRequestDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return MyInvestmentRequestDetailsScreen(investmentId: args);
     },
-    employeeInvestmentManagement: (context) =>
-        const EmployeeInvestmentManagementScreen(),
     employeeInvestmentDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return EmployeeInvestmentDetailsScreen(investmentId: args);
     },
-    employeeLeaveManagement: (context) => const EmployeeLeaveManagementScreen(),
     employeeLeaveManagementDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return EmployeeLeaveManagementDetailsScreen(leaveRequestId: args);
     },
-    myLeaveRequests: (context) => const MyLeaveRequestsScreen(),
     myLeaveRequestDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return MyLeaveRequestDetailsScreen(leaveRequestId: args);
     },
-    myEncashmentRequests: (context) => const MyEncashmentRequestsScreen(),
     myEncashmentRequestDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return MyEncashmentRequestDetailsScreen(requestId: args);
     },
-    employeeEncashmentManagement: (context) =>
-        const EmployeeEncashmentManagementScreen(),
     employeeEncashmentDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return EmployeeEncashmentDetailsScreen(requestId: args);
     },
-    leavePolicy: (context) => const LeavePolicyScreen(),
     leavePolicyDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return LeavePolicyDetailsScreen(leavePolicyId: args);
     },
-    leaveBalance: (context) => const LeaveBalanceScreen(),
-    leaveReports: (context) => const LeaveReportsScreen(),
     leaveReport: (context) => const LeaveReportScreen(),
+    requisitionReport: (context) => const RequisitionReportScreen(),
+    procurementReport: (context) => const ProcurementReportScreen(),
     leaveBalanceDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return LeaveBalanceDetailsScreen(leaveBalanceId: args);
     },
-    signatoryLayers: (context) => const SignatoryLayersScreen(),
     signatoryLayerDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return SignatoryLayerDetailsScreen(signatoryLayerId: args);
     },
 
-    accountingConfiguration: (context) => const AccountingConfiguration(),
-    accountingChartOfAccounts: (context) => const ChartOfAccounts(),
-    accountingVoucherTypeManagement: (context) => const VoucherTypeManagement(),
-    accountingVoucherManagement: (context) => const VoucherManagement(),
     accountingVoucherDetails: (context) {
       String args = ModalRoute.of(context)?.settings.arguments as String;
       return VoucherDetails(voucherUuid: args);
     },
 
-    projectTypes: (context) => const ProjectTypesScreen(),
-    project: (context) => const ProjectsScreen(),
-    projectWorks: (context) {
-      final args =
-          ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
-      return ProjectWorksScreen(
-        projectCode: args['projectCode'] as String,
-        companyId: args['companyId'] as String,
-      );
-    },
-    boqManagement: (context) => const BoqManagementScreen(),
-    boqItems: (context) => const BoqHeaderLineItemsScreen(),
-    budgetManagement: (context) => const BudgetManagementScreen(),
-    budgetItems: (context) => const BudgetItemsScreen(),
 
-    assetCategory: (context) => const AssetCategoryScreen(),
-    assetSubCategory: (context) => const AssetSubCategoryScreen(),
-    // assetSubCategorySignatory: (context) => const AssetSubCategorySignatoryScreen(),
-    asset: (context) => const AssetScreen(),
-    assetMeterReading: (context) => const AssetMeterReadingScreen(),
-    assetFuelLog: (context) => const AssetFuelLogScreen(),
-    assetWorkLog: (context) => const AssetWorkLogScreen(),
-    assetMaintenancePlan: (context) => const AssetMaintenancePlanScreen(),
 
-    // assetRequests: (context) => const AssetRequestsScreen(),
-    attendanceSettings: (context) => const AttendanceSettingsScreen(),
-    attendanceWorkshifts: (context) => const WorkshiftsScreen(),
     attendanceWorkshiftDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return WorkshiftDetailsScreen(workshiftId: args);
     },
-    attendanceRecords: (context) => const AttendanceRecordsScreen(),
-    attendanceManualAttendance: (context) => const ManualAttendanceScreen(),
-    attendanceEmployeeRegularization: (context) =>
-        const EmployeeRegularizationScreen(),
     attendanceEmployeeRegularizationDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return EmployeeRegularizationDetailsScreen(regularizationId: args);
     },
-    attendanceMyRegularizationRequest: (context) =>
-        const MyRegularizationRequestScreen(),
     attendanceMyRegularizationRequestDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return MyRegularizationRequestDetailsScreen(requestId: args);
     },
-    attendanceOvertime: (context) => const OvertimeScreen(),
     attendanceOvertimeRecordDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return OvertimeRecordDetailsScreen(recordId: args);
     },
-    attendanceHoliday: (context) => const HolidayScreen(),
     attendanceCompanyHolidayDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return CompanyHolidayDetailsScreen(holidayId: args);
     },
-    attendanceReports: (context) => const AttendanceReportsScreen(),
     attendanceReport: (context) => const AttendanceReportScreen(),
 
-    requisitionList: (context) => const RequisitionListScreen(),
+    // A web link gives the id as a number, the app as text.
+    assetDetails: (context) => AssetDetailsScreen(
+      id: '${ModalRoute.of(context)?.settings.arguments}',
+    ),
+    myAssetRequestDetails: (context) =>
+        _assetRequestDetails(context, AssetRequestScope.mine),
+    allAssetRequestDetails: (context) =>
+        _assetRequestDetails(context, AssetRequestScope.all),
+    assetAssignmentDetails: (context) => AssetAssignmentDetailsScreen(
+      id: '${ModalRoute.of(context)?.settings.arguments}',
+    ),
+    raisedRequisitionDetails: (context) {
+      final (:id, :companyId) = erpRecordArgs(
+        ModalRoute.of(context)?.settings.arguments,
+      );
+      return RaisedRequisitionDetailsScreen(id: id, companyId: companyId);
+    },
+    rfqDetails: (context) {
+      final (:id, :companyId) = erpRecordArgs(
+        ModalRoute.of(context)?.settings.arguments,
+      );
+      return RfqDetailsScreen(id: id, companyId: companyId);
+    },
+    supplierQuotationDetails: (context) {
+      final (:id, :companyId) = erpRecordArgs(
+        ModalRoute.of(context)?.settings.arguments,
+      );
+      return SupplierQuotationDetailsScreen(id: id, companyId: companyId);
+    },
+    comparativeStatementDetails: (context) {
+      final (:id, :companyId) = erpRecordArgs(
+        ModalRoute.of(context)?.settings.arguments,
+      );
+      return ComparativeStatementDetailsScreen(id: id, companyId: companyId);
+    },
+    purchaseOrderDetails: (context) {
+      final (:id, :companyId) = erpRecordArgs(
+        ModalRoute.of(context)?.settings.arguments,
+      );
+      return PurchaseOrderDetailsScreen(id: id, companyId: companyId);
+    },
+    termsAndConditionsDetails: (context) {
+      final (:id, :companyId) = erpRecordArgs(
+        ModalRoute.of(context)?.settings.arguments,
+      );
+      return TermsAndConditionsDetailsScreen(id: id, companyId: companyId);
+    },
+    // The bill says which company it is of, so the company is not needed.
+    vendorBillDetails: (context) => VendorBillDetailsScreen(
+      id: erpRecordArgs(ModalRoute.of(context)?.settings.arguments).id,
+    ),
+    // Likewise: the adjustment carries its company.
+    vendorAdjustmentDetails: (context) => VendorAdjustmentDetailsScreen(
+      id: erpRecordArgs(ModalRoute.of(context)?.settings.arguments).id,
+    ),
+    assetMeterReadingDetails: (context) => AssetMeterReadingDetailsScreen(
+      id: '${ModalRoute.of(context)?.settings.arguments}',
+    ),
+    assetFuelLogDetails: (context) => AssetFuelLogDetailsScreen(
+      id: '${ModalRoute.of(context)?.settings.arguments}',
+    ),
+    assetWorkLogDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      return args is Map
+          ? AssetWorkLogDetailsScreen(
+              id: '${args['id']}',
+              companyId: args['companyId'] as String?,
+            )
+          : AssetWorkLogDetailsScreen(id: '$args');
+    },
+    assetMaintenancePlanDetails: (context) => AssetMaintenancePlanDetailsScreen(
+      id: '${ModalRoute.of(context)?.settings.arguments}',
+    ),
+    myAssetReturnDetails: (context) =>
+        _assetReturnDetails(context, AssetReturnScope.mine),
+    allAssetReturnDetails: (context) =>
+        _assetReturnDetails(context, AssetReturnScope.all),
+    assetCategoryDetails: (context) =>
+        _assetClassDetails(context, AssetClassKind.category),
+    assetSubCategoryDetails: (context) =>
+        _assetClassDetails(context, AssetClassKind.subCategory),
+
     requisitionDetails: (context) {
       String args = ModalRoute.of(context)?.settings.arguments as String;
       return RequisitionDetailsScreen(requisitionId: args);
     },
-    approvedRequisitionList: (context) => const ApprovedRequisitionListScreen(),
 
     settings: (context) => const SettingsScreen(),
     notifications: (context) => const NotificationsScreen(),
+    nexoraAi: (context) => const NexoraAiScreen(),
+    pageFinder: (context) => const PageFinderScreen(),
     myProfile: (context) => const MyProfileScreen(),
     changePassword: (context) => const ChangePasswordScreen(),
     requiredPasswordChange: (context) =>

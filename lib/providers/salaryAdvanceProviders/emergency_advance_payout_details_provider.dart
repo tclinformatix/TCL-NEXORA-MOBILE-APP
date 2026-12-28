@@ -13,6 +13,7 @@ import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import 'emergency_advance_history_mixin.dart';
 import 'salary_advance_erp_pickers_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for one Emergency Advance / Early Payout's details page: its own
 /// permission checks, the record (with where it stands and its next step), the
@@ -30,7 +31,7 @@ import 'salary_advance_erp_pickers_mixin.dart';
 ///
 /// Each resolving step needs the `resolve` permission **and** the permission of
 /// the flow it runs; the page shows the step either way and says who can take it.
-class EmergencyAdvancePayoutDetailsProvider extends ChangeNotifier
+class EmergencyAdvancePayoutDetailsProvider extends SafeChangeNotifier
     with EmergencyAdvanceHistoryMixin, SalaryAdvanceErpPickersMixin {
   final EmergencyAdvancePayoutRepository _repository;
   final SalaryAdvanceManagementRepository _advanceRepository;
@@ -198,9 +199,11 @@ class EmergencyAdvancePayoutDetailsProvider extends ChangeNotifier
   /// Saves the edit and, on success, shows the record the server returned (the
   /// update answers with the full detail, so nothing needs re-fetching). Send
   /// only the fields that changed: a sent amount is re-checked against what the
-  /// record's flow can pay today.
+  /// record's flow can pay today. [payPeriodId] moves the record, and then the
+  /// amount goes with it.
   Future<bool> updateRecord(
     int id, {
+    int? payPeriodId,
     double? amount,
     String? reason,
     String? remarks,
@@ -209,6 +212,7 @@ class EmergencyAdvancePayoutDetailsProvider extends ChangeNotifier
     try {
       _details = await _repository.update(
         id,
+        payPeriodId: payPeriodId,
         amount: amount,
         reason: reason,
         remarks: remarks,
@@ -302,8 +306,9 @@ class EmergencyAdvancePayoutDetailsProvider extends ChangeNotifier
         successMessage: 'Paid from payroll — the record is resolved',
         failureMessage: 'The payment did not go through. Nothing was paid.',
         messageFor: (result) {
-          if (result.isResolved)
+          if (result.isResolved) {
             return 'Paid from payroll — the record is resolved';
+          }
           final excess =
               result.resolution.advance?.id ?? result.excessAdvanceId;
           return 'Salary paid. Disburse the advance for the rest'

@@ -6,12 +6,13 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The Tax Management hub: which of its three lists the user may open. The
 /// hub itself is gated on `tax-management`; each list is gated on its own
 /// feature (`tax-summary`, `tax-brackets`, `manual-tax`), exactly as the web's
 /// tabs are, and a list the user cannot view is not offered.
-class TaxManagementProvider extends ChangeNotifier {
+class TaxManagementProvider extends SafeChangeNotifier {
   DataUiStatus _permissionStatus = DataUiStatus.initial;
   bool _hasViewPermission = false;
   bool _canViewSummary = false;

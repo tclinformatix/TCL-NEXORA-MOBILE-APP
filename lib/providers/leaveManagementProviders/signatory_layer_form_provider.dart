@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/leaveManagement/signatory_layer_models.dart';
 import '../../models/utils_paginated_list_model.dart';
@@ -6,6 +5,7 @@ import '../../repositories/leaveManagementRepositories/signatory_layer_repositor
 import '../../utils/api_exception.dart';
 import '../../widgets/general/show_toast_message.dart';
 import 'paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Option lists behind the create / bulk-create / edit modals.
 ///
@@ -20,7 +20,7 @@ import 'paged_option_list.dart';
 /// would leak one picker's search into the others. Only the first page is kept
 /// ([initialEmployees], batched into the initial load) to seed every picker;
 /// [fetchEmployees] is a stateless fetch the pickers drive themselves.
-class SignatoryLayerFormProvider extends ChangeNotifier {
+class SignatoryLayerFormProvider extends SafeChangeNotifier {
   final SignatoryLayerRepository _repository;
 
   SignatoryLayerFormProvider({required SignatoryLayerRepository repository})

@@ -15,9 +15,10 @@ abstract final class AppConfig {
   static bool get isProd => flavor == 'prod';
   static bool get isStaging => flavor == 'staging';
 
-  /// Origins of the two backends, without `/api`. Empty: not set by the build.
+  /// Origins of the backends, without `/api`. Empty: not set by the build.
   static const String hrmApiOrigin = String.fromEnvironment('HRM_API_ORIGIN');
   static const String erpApiOrigin = String.fromEnvironment('ERP_API_ORIGIN');
+  static const String aiApiOrigin = String.fromEnvironment('AI_API_ORIGIN');
 
   /// The site direct installs (Windows, Linux) are downloaded from; empty: the
   /// app does not look for updates. [updateChannel] is `stable`, `beta` or

@@ -12,6 +12,7 @@ import 'offboarding_messages.dart';
 import 'offboarding_permissions_mixin.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State shared by the two resignation list screens (My Resignation Requests and
 /// Employee Resignation Management): permissions, the static utils (reasons,
@@ -26,7 +27,7 @@ import '../common/paged_list.dart';
 /// [loadScopeFilterOptions] / [clearScopeFilters] hooks. The self-service list
 /// only ever sends the status. Update / cancel / submit belong to the details
 /// provider ([ResignationDetailsProviderBase]).
-abstract class ResignationsProviderBase extends ChangeNotifier
+abstract class ResignationsProviderBase extends SafeChangeNotifier
     with OffboardingPermissionsMixin
     implements NavigationRestorable {
   @protected

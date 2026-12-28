@@ -17,6 +17,7 @@ import '../permissions_provider.dart';
 import 'paged_option_list.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State for the Employee Encashment Management list screen: permissions, the
 /// Company / Employee / Status / Year filters, the search, the paginated list,
@@ -28,7 +29,7 @@ import '../common/paged_list.dart';
 /// belongs to one employee, so it is only loaded by the create / edit form.
 /// Update / submit / cancel belong to the details screen
 /// (`EmployeeEncashmentDetailsProvider`).
-class EmployeeEncashmentManagementProvider extends ChangeNotifier
+class EmployeeEncashmentManagementProvider extends SafeChangeNotifier
     implements NavigationRestorable {
   final EmployeeEncashmentManagementRepository _repository;
 

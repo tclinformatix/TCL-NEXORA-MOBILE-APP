@@ -2,20 +2,8 @@ import 'package:nexora/providers/accounting/accounting_voucher_details_provider.
 import 'package:nexora/providers/accounting/accounting_voucher_management_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
 import 'package:nexora/providers/accounting/chart_of_accounts_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_category_details_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_category_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_subcategory_details_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_subcategory_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_details_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_meter_reading_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_fuel_log_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_work_log_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_maintenance_plan_provider.dart';
 import 'package:nexora/providers/requisitionManagementProviders/approved_requisition_list_provider.dart';
-import 'package:nexora/providers/requisitionManagementProviders/requisition_details_provider.dart';
 import 'package:nexora/providers/requisitionManagementProviders/requisition_list_provider.dart';
-import 'package:nexora/repositories/requisitionManagementRepositories/requisition_list_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_fuel_log_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_work_log_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_maintenance_plan_repository.dart';
@@ -195,8 +183,6 @@ import 'package:nexora/providers/projectManagementProviders/budget_management_pr
 import 'package:nexora/providers/signatory_details_provider.dart';
 import 'package:nexora/repositories/accountingRepositories/accounting_voucher_repository.dart';
 import 'package:nexora/repositories/accountingRepositories/chart_of_accounts_repository.dart';
-import 'package:nexora/repositories/assetManagementRepositories/asset_category_repository.dart';
-import 'package:nexora/repositories/assetManagementRepositories/asset_subcategory_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
 import 'package:nexora/repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import 'package:nexora/repositories/permissions_repository.dart';
@@ -281,6 +267,26 @@ import '../services/notification_service.dart';
 import '../widgets/general/session_scope.dart';
 import 'package:dio/dio.dart';
 import 'package:provider/single_child_widget.dart';
+import '../providers/requisitionManagementProviders/daily_site_requisition_provider.dart';
+import '../providers/requisitionManagementProviders/requisition_summarizer_provider.dart';
+import '../repositories/requisitionManagementRepositories/requisition_repository.dart';
+import '../repositories/assetManagementRepositories/asset_assignment_repository.dart';
+import '../repositories/procurementManagementRepositories/raised_requisition_repository.dart';
+import '../repositories/procurementManagementRepositories/rfq_repository.dart';
+import '../repositories/procurementManagementRepositories/supplier_quotation_repository.dart';
+import '../repositories/procurementManagementRepositories/comparative_statement_repository.dart';
+import '../repositories/procurementManagementRepositories/purchase_order_repository.dart';
+import '../repositories/procurementManagementRepositories/procurement_accounting_config_repository.dart';
+import '../repositories/procurementManagementRepositories/terms_and_conditions_repository.dart';
+import '../repositories/procurementManagementRepositories/vendor_adjustment_repository.dart';
+import '../repositories/procurementManagementRepositories/vendor_bill_repository.dart';
+import '../repositories/assetManagementRepositories/asset_return_repository.dart';
+import '../repositories/assetManagementRepositories/asset_request_repository.dart';
+import '../providers/pageFinderProviders/page_finder_provider.dart';
+import '../services/page_visit_store.dart';
+import '../providers/nexoraAiProviders/nexora_ai_provider.dart';
+import '../repositories/nexoraAiRepositories/nexora_ai_repository.dart';
+import '../repositories/assetManagementRepositories/asset_setup_repository.dart';
 
 /// Every provider of a signed-in session, in dependency order: a provider
 /// reads only those above it. Rebuilt from scratch on sign-out (see
@@ -813,15 +819,60 @@ List<SingleChildWidget> appProviders({
   ),
   Provider(
     create: (context) =>
-        AssetCategoryRepository(apiService: context.read<ApiService>()),
-  ),
-  Provider(
-    create: (context) =>
-        AssetSubCategoryRepository(apiService: context.read<ApiService>()),
+        AssetSetupRepository(apiService: context.read<ApiService>()),
   ),
   Provider(
     create: (context) =>
         AssetRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) =>
+        AssetRequestRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) =>
+        AssetAssignmentRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) =>
+        RaisedRequisitionRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) => RfqRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) =>
+        SupplierQuotationRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) => ComparativeStatementRepository(
+      apiService: context.read<ApiService>(),
+    ),
+  ),
+  Provider(
+    create: (context) =>
+        PurchaseOrderRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) =>
+        TermsAndConditionsRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) => ProcurementAccountingConfigRepository(
+      apiService: context.read<ApiService>(),
+    ),
+  ),
+  Provider(
+    create: (context) =>
+        VendorBillRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) =>
+        VendorAdjustmentRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) =>
+        AssetReturnRepository(apiService: context.read<ApiService>()),
   ),
   Provider(
     create: (context) =>
@@ -841,7 +892,7 @@ List<SingleChildWidget> appProviders({
   ),
   Provider(
     create: (context) =>
-        RequisitionListRepository(apiService: context.read<ApiService>()),
+        RequisitionRepository(apiService: context.read<ApiService>()),
   ),
   ChangeNotifierProvider(
     create: (context) => AuthProvider(
@@ -878,6 +929,18 @@ List<SingleChildWidget> appProviders({
   ChangeNotifierProvider(
     create: (context) =>
         PermissionsProvider(repository: context.read<PermissionsRepository>()),
+  ),
+  // Listening to every page switch from the start (the finder's recent
+  // and frequent pages), hence not lazy.
+  ChangeNotifierProvider(
+    lazy: false,
+    create: (context) {
+      final auth = context.read<AuthProvider>();
+      return PageFinderProvider(
+        store: const SecurePageVisitStore(),
+        userId: () => auth.currentUser?.id,
+      );
+    },
   ),
   ChangeNotifierProvider(
     create: (context) =>
@@ -1635,73 +1698,24 @@ List<SingleChildWidget> appProviders({
     ),
   ),
   ChangeNotifierProvider(
-    create: (context) => AssetCategoryProvider(
-      repository: context.read<AssetCategoryRepository>(),
-    ),
-  ),
-  ChangeNotifierProvider(
-    create: (context) => AssetCategoryDetailsProvider(
-      repository: context.read<AssetCategoryRepository>(),
-    ),
-  ),
-  ChangeNotifierProvider(
-    create: (context) => AssetSubCategoryProvider(
-      repository: context.read<AssetSubCategoryRepository>(),
-    ),
-  ),
-  ChangeNotifierProvider(
-    create: (context) => AssetSubCategoryDetailsProvider(
-      repository: context.read<AssetSubCategoryRepository>(),
-    ),
-  ),
-  ChangeNotifierProvider(
-    create: (context) =>
-        AssetProvider(repository: context.read<AssetRepository>()),
-  ),
-  ChangeNotifierProvider(
-    create: (context) => AssetDetailsProvider(
-      repository: context.read<AssetRepository>(),
-      meterReadingRepository: context.read<AssetMeterReadingRepository>(),
-      fuelLogRepository: context.read<AssetFuelLogRepository>(),
-      workLogRepository: context.read<AssetWorkLogRepository>(),
-      maintenancePlanRepository: context.read<AssetMaintenancePlanRepository>(),
-    ),
-  ),
-  ChangeNotifierProvider(
-    create: (context) => AssetMeterReadingProvider(
-      repository: context.read<AssetMeterReadingRepository>(),
-    ),
-  ),
-  ChangeNotifierProvider(
-    create: (context) => AssetFuelLogProvider(
-      repository: context.read<AssetFuelLogRepository>(),
-    ),
-  ),
-  ChangeNotifierProvider(
-    create: (context) => AssetWorkLogProvider(
-      repository: context.read<AssetWorkLogRepository>(),
-      meterReadingRepository: context.read<AssetMeterReadingRepository>(),
-      fuelLogRepository: context.read<AssetFuelLogRepository>(),
-    ),
-  ),
-  ChangeNotifierProvider(
-    create: (context) => AssetMaintenancePlanProvider(
-      repository: context.read<AssetMaintenancePlanRepository>(),
-    ),
-  ),
-  ChangeNotifierProvider(
     create: (context) => RequisitionListProvider(
-      repository: context.read<RequisitionListRepository>(),
+      repository: context.read<RequisitionRepository>(),
     ),
   ),
   ChangeNotifierProvider(
     create: (context) => ApprovedRequisitionListProvider(
-      repository: context.read<RequisitionListRepository>(),
+      repository: context.read<RequisitionRepository>(),
     ),
   ),
   ChangeNotifierProvider(
-    create: (context) => RequisitionDetailsProvider(
-      repository: context.read<RequisitionListRepository>(),
+    create: (context) => DailySiteRequisitionProvider(
+      repository: context.read<RequisitionRepository>(),
+      downloadManager: context.read<DownloadManager>(),
+    ),
+  ),
+  ChangeNotifierProvider(
+    create: (context) => RequisitionSummarizerProvider(
+      repository: context.read<RequisitionRepository>(),
       downloadManager: context.read<DownloadManager>(),
     ),
   ),
@@ -1726,5 +1740,15 @@ List<SingleChildWidget> appProviders({
       apiService: context.read<ApiService>(),
       workspaceRepository: context.read<WorkspaceRepository>(),
     ),
+  ),
+  Provider(
+    create: (context) => NexoraAiRepository(
+      apiService: context.read<ApiService>(),
+      downloadManager: context.read<DownloadManager>(),
+    ),
+  ),
+  ChangeNotifierProvider(
+    create: (context) =>
+        NexoraAiProvider(repository: context.read<NexoraAiRepository>()),
   ),
 ];

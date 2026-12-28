@@ -201,7 +201,7 @@ void main() {
       expect(find.text('Amina Rahman'), findsOneWidget);
       expect(find.text('Bilal Hossain'), findsOneWidget);
       expect(find.text('TCL001'), findsOneWidget);
-      // HR's appraisals are scheduled until they apply; no approval is shown.
+      // Rows from before the approval step show only where they stand.
       expect(find.text('Scheduled'), findsOneWidget);
       expect(find.text('Applied'), findsOneWidget);
       expect(find.text('Pending'), findsNothing);
@@ -483,7 +483,7 @@ void main() {
         'effective_to': null,
         'exclude': false,
       });
-      // The new appraisal opens straight into its details page.
+      // The new draft opens straight into its details page.
       expect(find.text('opened hr 99'), findsOneWidget);
       await _settleToasts(tester);
     });
@@ -778,8 +778,67 @@ void main() {
       expect(find.text('Changed'), findsNWidgets(2));
       expect(find.text('Employee ID'), findsOneWidget);
       expect(find.text('Tanvir Constructions'), findsOneWidget);
-      // An appraisal has no signatory chain.
+      // No approval layers, so nothing to open.
       expect(find.byTooltip('Signatories'), findsNothing);
+    });
+
+    testWidgets('a draft shows its status and can be submitted', (
+      tester,
+    ) async {
+      final hr = FakeHrSalaryAppraisalRepository()
+        ..detail = appraisalDetail(signoff: 'draft', canSubmit: true);
+      await _open(tester, details(), hr: hr, push: true);
+
+      expect(find.text('Approval Status'), findsOneWidget);
+      expect(find.text('Draft'), findsOneWidget);
+      expect(find.text('Workflow Status'), findsOneWidget);
+
+      await _expandFab(tester);
+      await tester.tap(find.byTooltip('Submit for Approval'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Submit'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(hr.submitted, [21]);
+      expect(find.text('Pending'), findsOneWidget);
+      await _settleToasts(tester);
+    });
+
+    testWidgets('submitting needs the permission', (tester) async {
+      final hr = FakeHrSalaryAppraisalRepository()
+        ..detail = appraisalDetail(signoff: 'draft', canSubmit: true);
+      await _open(tester, details(), hr: hr, push: true, denied: {'submit'});
+      await _expandFab(tester);
+
+      expect(find.byTooltip('Edit Appraisal'), findsOneWidget);
+      expect(find.byTooltip('Submit for Approval'), findsNothing);
+    });
+
+    testWidgets('a submitted appraisal offers its signatories', (tester) async {
+      final hr = FakeHrSalaryAppraisalRepository()
+        ..detail = appraisalDetail(
+          signoff: 'pending',
+          canEdit: false,
+          canDelete: false,
+          signatory: {
+            'overall_status': 'PENDING',
+            'task_type': 'salary_appraisal',
+            'task_object_id': '21',
+            'data': {
+              '1': [
+                {'approval_id': 1, 'layer': 1, 'status': 'PENDING'},
+              ],
+            },
+          },
+        );
+      await _open(tester, details(), hr: hr, push: true);
+
+      expect(find.byTooltip('Signatories'), findsOneWidget);
     });
 
     testWidgets('a decrement is shown as one', (tester) async {

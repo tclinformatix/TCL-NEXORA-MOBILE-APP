@@ -78,11 +78,11 @@ class MessFoodingHeaderRepository extends MessFoodingDownloadingRepositoryBase {
         ApiEndpoints.messFoodingHeaderFetch,
         queryParams: {
           'company_id': companyId,
-          if (messFoodingId != null) 'mess_fooding_id': messFoodingId,
-          if (payPeriodId != null) 'pay_period_id': payPeriodId,
+          'mess_fooding_id': ?messFoodingId,
+          'pay_period_id': ?payPeriodId,
           if (status != null && status.isNotEmpty) 'status': status,
           if (search != null && search.isNotEmpty) 'search': search,
-          if (page != null) 'page': page,
+          'page': ?page,
           'page_size': pageSize,
         },
         failureMessage: 'Failed to fetch mess fooding headers',
@@ -194,6 +194,28 @@ class MessFoodingHeaderRepository extends MessFoodingDownloadingRepositoryBase {
       fileName: 'mess_fooding_adjustment_$timestamp.pdf',
       mimeType: MimeType.pdf,
       failureMessage: 'Failed to export the mess fooding header',
+    );
+  }
+
+  /// `GET …/export-summary-pdf/` — a pay period's disbursement summary, then
+  /// each location's own report. [headerIds] picks the locations (at most 500);
+  /// null takes every header of the period the user can see.
+  Future<DownloadResult> exportSummaryPdf({
+    required int companyId,
+    required int payPeriodId,
+    List<int>? headerIds,
+  }) {
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    return download(
+      endpoint: ApiEndpoints.messFoodingHeaderExportSummaryPdf,
+      queryParams: {
+        'company_id': companyId.toString(),
+        'pay_period_id': payPeriodId.toString(),
+        if (headerIds != null) 'mess_fooding_header_ids': headerIds.join(','),
+      },
+      fileName: 'mess_fooding_summary_$timestamp.pdf',
+      mimeType: MimeType.pdf,
+      failureMessage: 'Failed to export summary PDF.',
     );
   }
 

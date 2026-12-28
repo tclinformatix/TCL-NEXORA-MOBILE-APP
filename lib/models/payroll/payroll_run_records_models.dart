@@ -209,6 +209,14 @@ const _moneyBlobs = {
   'advance_deductions',
 };
 
+/// The unpaid amounts an operator can type over; every other unpaid figure is
+/// derived. Matches the server's `OPERATOR_UNPAID_STATUSES`.
+const payrollEditableUnpaid = {
+  'Unpaid Days (Not Employed)',
+  'Absent Deduction',
+  'Unrecorded Deduction',
+};
+
 /// Rounds half away from zero to the whole taka, as the server does on save.
 double payrollRoundTaka(double value) =>
     value.isNegative ? -(-value).roundToDouble() : value.roundToDouble();
@@ -353,14 +361,14 @@ class PayrollSheetRecord {
       };
       blob[subkey] = value;
       next[field] = blob;
-      // A full-salary row keeps its Absent Deduction in the deductions, which
-      // is what the server reads there; an earned row keeps it as unpaid pay.
+      // A full-salary row keeps these amounts in the deductions, which is what
+      // the server reads there; an earned row keeps them as unpaid pay.
       if (field == 'unpaid_attendance' &&
-          subkey == 'Absent Deduction' &&
+          payrollEditableUnpaid.contains(subkey) &&
           !isEarned) {
         next['attendance_deductions'] = {
           ...?(json['attendance_deductions'] as Map?)?.cast<String, dynamic>(),
-          'Absent Deduction': value,
+          subkey: value,
         };
       }
     } else {
@@ -387,9 +395,15 @@ class PayrollSheetRecord {
   /// The row as the update route reads it. The server prices gross, tax and
   /// the deduction waterfall itself, so only what the operator owns goes
   /// back: a loan, advance or attendance figure identical to the stored one
-  /// is read as an echo and dropped there, which is why the stored dicts are
-  /// sent untouched apart from the cell that changed.
-  Map<String, dynamic> savePayload() {
+  /// is read as an echo and dropped there, and any other is kept as typed.
+  ///
+  /// So with [stored] (the row as the server last answered it) those dicts go
+  /// as stored, with only the cells in [typed] (oldest first) on top. This row
+  /// itself can hold older figures: an edit made while a save is out.
+  Map<String, dynamic> savePayload({
+    PayrollSheetRecord? stored,
+    List<(String field, String? subkey)> typed = const [],
+  }) {
     Object? copyOf(String field) {
       final value = json[field];
       return value is Map
@@ -397,6 +411,35 @@ class PayrollSheetRecord {
               for (final e in value.entries) '${e.key}': e.value,
             }
           : value;
+    }
+
+    final cells = <String, Set<String>>{};
+    for (final (field, subkey) in typed) {
+      if (subkey != null) {
+        (cells[field] ??= {}).add(subkey);
+        if (field == 'unpaid_attendance' && !isEarned) {
+          (cells['attendance_deductions'] ??= {}).add(subkey);
+        }
+      } else if (field == 'base_salary' || field.startsWith('days_')) {
+        // A later day count or salary re-prices an amount typed before it,
+        // except the not-employed days (the web's `repricesUnpaid`).
+        for (final dict in ['unpaid_attendance', 'attendance_deductions']) {
+          cells[dict]?.removeWhere(
+            (key) =>
+                key != 'Unpaid Days (Not Employed)' &&
+                payrollEditableUnpaid.contains(key),
+          );
+        }
+      }
+    }
+
+    Object? echoOf(String field) {
+      if (stored == null) return copyOf(field);
+      return <String, dynamic>{
+        ...?(stored.json[field] as Map?)?.cast<String, dynamic>(),
+        for (final key in cells[field] ?? const <String>{})
+          if (hasKey(field, key)) key: (json[field] as Map)[key],
+      };
     }
 
     return {
@@ -413,12 +456,12 @@ class PayrollSheetRecord {
       'allowances': copyOf('allowances') ?? {},
       'overtime': copyOf('overtime') ?? {},
       'bonuses': copyOf('bonuses') ?? {},
-      'attendance_deductions': copyOf('attendance_deductions') ?? {},
-      'unpaid_attendance': copyOf('unpaid_attendance') ?? {},
-      'loan_deductions': copyOf('loan_deductions') ?? {},
-      'advance_deductions': copyOf('advance_deductions') ?? {},
+      'attendance_deductions': echoOf('attendance_deductions') ?? {},
+      'unpaid_attendance': echoOf('unpaid_attendance') ?? {},
+      'loan_deductions': echoOf('loan_deductions') ?? {},
+      'advance_deductions': echoOf('advance_deductions') ?? {},
       'outstanding_deductions_for_current_month':
-          copyOf('outstanding_deductions_for_current_month') ?? {},
+          echoOf('outstanding_deductions_for_current_month') ?? {},
       'employee_payroll_location_id': json['employee_payroll_location_id'],
       'remarks': remarks,
     };
@@ -710,7 +753,7 @@ String _dayText(double v) =>
 bool payrollIsUnpaidAttendanceCell(PayrollSheetRecord r, String key) =>
     r.isEarned &&
     key != 'Late Deduction' &&
-    key != 'Absent Deduction' &&
+    !payrollEditableUnpaid.contains(key) &&
     !r.hasKey('attendance_deductions', key);
 
 /// Every column of the sheet for these rows, in order. Frozen (pinned) and
@@ -941,7 +984,7 @@ List<PayrollSheetColumn> buildPayrollSheetColumns(
     ),
   );
 
-  // The Absent Deduction is the one unpaid amount an operator can type; every
+  // The [payrollEditableUnpaid] amounts and the late penalty are typed; any
   // other attendance amount on an earned row is information only.
   for (final k in keys.attendanceDeductions) {
     columns.add(
@@ -951,13 +994,13 @@ List<PayrollSheetColumn> buildPayrollSheetColumns(
         category: 'attendance_deductions',
         width: 122,
         kind: PayrollColumnKind.input,
-        field: k == 'Absent Deduction'
+        field: payrollEditableUnpaid.contains(k)
             ? 'unpaid_attendance'
             : 'attendance_deductions',
         subkey: k,
         staticFor: (r) => payrollIsUnpaidAttendanceCell(r, k),
         read: (r) {
-          if (k == 'Absent Deduction') {
+          if (payrollEditableUnpaid.contains(k)) {
             return r.isEarned
                 ? r.blobValue('unpaid_attendance', k)
                 : (r.hasKey('attendance_deductions', k)

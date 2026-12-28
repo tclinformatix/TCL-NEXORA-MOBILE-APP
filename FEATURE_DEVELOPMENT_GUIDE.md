@@ -64,7 +64,8 @@ paginated sub-lists) gets its *own* separate provider rather than reusing the li
 `BackendSource.erp`), passed through to every `ApiService` call. HRM-side domains (Attendance,
 Employees, Salary Advance, Payroll…) default to `.hrm`; ERP-side domains (Requisition, Accounting,
 Asset Management, Project Management…) default to `.erp`. Check the API doc's base URL if unsure —
-`/api/service_attendance/...` etc. is `.hrm`, most other prefixes are `.erp`.
+`/api/service_attendance/...` etc. is `.hrm`, most other prefixes are `.erp`. `BackendSource.ai` is the Nexora AI microservice
+(`/api/nexora-ai/...`, port 8100); see the [Nexora AI](#nexora-ai-libscreensnexoraai-built-2026-12-03) case study.
 
 **Folder/naming conventions** — follow these exactly, they're what let you find things by pattern-matching:
 
@@ -100,28 +101,25 @@ optionally a tabbed details page). This is the exact sequence used to build the 
    `modals/` + `utils/` sub-folder split from the start rather than piling everything into one
    `<feature>_screen.dart` — see [§8](#8-screen-file-organization-splitting-large-screens).
 7. **Permissions:** check `lib/utils/permission_registry.dart` for an existing `PermissionFeature`
-   constant; add one if missing. Also check `lib/models/feature_models.dart` for the sidebar nav
-   entry — it's usually already there if the feature is visible in the sidebar. **You don't need to
-   touch `app_shell.dart`** — the sidebar is driven entirely by `PermissionsProvider.features`
-   (fetched from the backend), so adding a `PermissionFeature` + routing is all that's needed for a
-   feature to become reachable.
-8. **Sidebar priority / label:** the `featurePriorities` map in `lib/models/feature_models.dart`
-   controls which backend feature keys are actually rendered in the sidebar and in what order — a
-   `(group, feature)` pair the backend returns is only shown if it appears under
-   `featurePriorities[<groupKey>]['children'][<featureName>]` (with a `priority` int and a `label`).
-   **When adding a new sidebar-visible feature, add its entry here** under the right group, giving it
-   the next `priority` in that group (or renumbering siblings if it belongs in the middle). A feature
-   with a `PermissionFeature` + route but no `featurePriorities` entry will never appear in the
-   sidebar. `PrimaryFeatureModel.fromJsonWithKey` / `SecondaryFeatureModel.fromJson` read this map
-   directly. The sidebar shows the **server's** label; the map's `label` only stands in when the server
-   sends none (and names the entries a superuser's locally built list shows). To show the app's own name
-   instead, add `'useLocalLabel': true` to the entry, group or feature (`dashboards` → `analytics` is
-   *Employee Workspace*). Screen app-bar titles are written in each screen, so rename those too.
-9. **Routing:** add a route constant + `routes` map entry in `lib/routes/app_routes.dart`. If the
-   feature is reachable from the sidebar, also add a case to `resolveRoute()` for its
-   group/feature-name pair. A details screen reached only by pushing from a list card (never from
-   the sidebar) only needs the routes-map entry, not a `resolveRoute` case — see how
-   `requisitionDetails` / `attendanceWorkshiftDetails` are wired.
+   constant; add one if missing. **You don't need to touch `app_shell.dart`** — the sidebar is driven
+   entirely by `PermissionsProvider.features` (fetched from the backend) filtered through the feature
+   catalog (next item).
+8. **The feature catalog (the one place a feature is described):** `lib/routes/feature_catalog.dart`
+   lists every group and feature of the app, in drawer order. **A new page is one `FeatureSpec` entry**
+   under its group; the drawer, the route table, `resolveRoute`, web/notification deep links, the
+   permission list, the page finder and the labels all read it (`FeatureRegistry`, `feature_registry.dart`).
+   See [The feature catalog](#the-feature-catalog-one-entry-per-feature) for the fields. A backend
+   `(group, feature)` pair is only shown in the sidebar if the catalog lists it, in the catalog's order.
+   The sidebar shows the **server's** label; the entry's `label` only stands in when the server sends none
+   (and names the entries a superuser's locally built list shows); `useLocalLabel: true` shows the app's own
+   name instead (`dashboards` → `analytics` is *Employee Workspace*). Screen app-bar titles are written in
+   each screen, so rename those too.
+9. **Routing:** add a route constant in `lib/routes/app_routes.dart` (needed only if another screen
+   navigates to it by name; otherwise the catalog derives `/<group>/<slug>`). Put the screen builder in the
+   catalog entry's `screen:`. A details screen reached only by pushing from a list card (never from the
+   sidebar) is not a feature: give it a constant and a builder in `AppRoutes`' screen table (see
+   `requisitionDetails` / `attendanceWorkshiftDetails`), and name it from its list's entry with `record:` if
+   a link should open it.
 10. **Register** the Repository (`Provider`) and Provider (`ChangeNotifierProvider`) in `lib/main.dart`.
 11. **Verify:** run `flutter analyze --no-pub` and `dart format` on every touched file. Compare the
     issue count to the current baseline (see the note at the top of your session, or just re-run
@@ -141,6 +139,10 @@ optionally a tabbed details page). This is the exact sequence used to build the 
   (or `checkPermissions` on details providers) that does one `PermissionsProvider.bulkCheckPermissions`
   call with a `PermissionCheckRequest(feature, action)` per action needed, then a `switch` over the
   results setting one bool field per permission, then `notifyListeners()`.
+- **Even for a single permission, use `bulkCheckPermissions`.** `PermissionsProvider.checkPermission` (and the unused
+  `PermissionGuard` built on it) calls `permission-check/check-permission/`. That endpoint only answers signed sibling services and
+  reads `user_id`, so a user's token is refused. Every non-superuser got "no" from it, which hid the Nexora AI button until
+  2026-12-03. Pass no `companyId` either, as the other screens do: a different one resets the shared permission cache.
 - Screens call this in `initState`'s post-frame callback, `await`ed, before fetching any data — and
   again in pull-to-refresh. Always pass `forceRefresh: true` from screens: with the live channel up (below)
   it is served from the cache, and without it it asks the server.
@@ -154,7 +156,7 @@ optionally a tabbed details page). This is the exact sequence used to build the 
   provider (`loading` at the start of `checkPermissions`, `loaded` at the end), and have `build()`
   check `permissionStatus == initial || loading` first (show a spinner) before checking
   `hasViewPermission`. See `WorkshiftDetailsProvider`/`WorkshiftDetailsScreen` for the fix — several
-  older list screens (`WorkshiftsScreen`, `AttendanceSettingsScreen`, `RequisitionListScreen`) still
+  older list screens (`WorkshiftsScreen`, `AttendanceSettingsScreen`) still
   have the un-gated version and *may* exhibit the same flash; fix it if you touch one of them, don't
   go out of your way to fix others proactively.
 
@@ -182,15 +184,17 @@ optionally a tabbed details page). This is the exact sequence used to build the 
 
 ## 4. Routing & Navigation
 
-- `lib/routes/app_routes.dart`: one `static const String` route constant per screen, a
-  `Map<String, WidgetBuilder> routes` with one entry per route, and a `resolveRoute(groupKey, featureName)`
-  function that maps a backend `(group, feature)` pair to a route constant (falls back to a generic
-  `featureRoute()` composed path if no explicit case exists).
+- `lib/routes/app_routes.dart`: one `static const String` route constant per screen and the table of
+  **non-feature** screens (auth, details, forms, modal-like pages); `AppRoutes.routes` is that table plus the
+  screens of every catalog entry. `resolveRoute(groupKey, featureName)` is a thin call to
+  `FeatureRegistry.routeFor` (a pair the catalog does not know gets a generic `featureRoute()` path no screen
+  answers). Feature screens live in `lib/routes/feature_catalog.dart`, see
+  [The feature catalog](#the-feature-catalog-one-entry-per-feature).
 - The sidebar (built inside `AppShell`, driven by `PermissionsProvider.features`) calls
   `AppRoutes.resolveRoute(groupKey, featureName)` to get the route for each nav item and opens it
   with `AppNavigation.switchTo(route)` (never `pushReplacementNamed` / `pushNamed` — see
-  [Navigation history](#navigation-history-appnavigation)). You only need to add a `resolveRoute` case for
-  sidebar-reachable screens.
+  [Navigation history](#navigation-history-appnavigation)). Sidebar-reachable screens need only their
+  catalog entry.
 - Screens pushed by tapping something (a list card → its details screen) use
   `AppRoutes.navigatorKey.currentState?.pushNamed(AppRoutes.xDetails, arguments: item.id)` and the
   routes-map builder reads the argument back out:
@@ -284,7 +288,7 @@ Advances) already keeps its filters and needs nothing.
   that is loaded in full (companies, statuses) need nothing.
 - **Validate on load.** A restored company or option that no longer exists must fall back to the default
   once the utils load (most `fetchUtils` already re-select the first company when the chosen one is not in
-  the list); the employee list also drops a page that no longer exists and retries page one.
+  the list).
 - **Several lists under one route** (tabs in one screen, the holidays and overtime pages) give each list its
   own `slot: 'name'` in `bindRestorable`; each gets back only its own snapshot.
 - **Shared list screens** wrapped by an "employee" management screen (resignations, working-location
@@ -292,19 +296,104 @@ Advances) already keeps its filters and needs nothing.
   dropdowns' controllers; the subclass provider overrides capture/restore and extends `super`'s map.
 - **Not worth it for** screens pushed on top of a hub (tax / hierarchy / report sub-views: back pops to the
   hub, which is never rebuilt), forms, calculators, details pages and the signatory-layer wizard.
-- **Page number:** every paged list restores it. The snapshot carries `'page': currentPage ?? _restoredPage`;
-  `restoreNavigationState` stores it in `_restoredPage`; and the provider's list fetch
-  (`fetchX({int? page})`) starts with `final restoredPage = _takeRestoredPage();` and, when called with no
-  page, fetches the saved one first (once; every later fetch is an ordinary first page) and falls back to
-  page one if that fails (the data shrank). `resetDataAndState()` clears an unused `_restoredPage`. A list
-  that is not paged by a `fetchX(page:)` (payroll run / disbursement cards, bank advice) restores filters
-  only. Known edge: if the restored company no longer exists the provider falls back to its default company
-  and the saved page may land on a different list (the page-one fallback only covers a page that is gone).
+- **No page number.** A list scrolls, so there is no page to restore: the snapshot holds the filters and search
+  only, with no `'page'` key, and the restored provider's first `fetchX()` reads the list from the start.
+  `resetDataAndState()` calls `list.reset()`. A list with nothing to restore (payroll run / disbursement cards,
+  bank advice) restores filters only. Known edge: if the restored company no longer exists the provider falls
+  back to its default company and shows that company's rows.
 - **Screens that reset a personal portfolio** (My Loans, My Advances) call `resetState()` on entry, like
   every other list, so the last visit's or last user's data is never shown while the new load runs.
 - **Tests:** `test/providers/navigation_restorable_providers_test.dart` (capture → reset → restore →
   capture) and `test/widgets/employee_list_navigation_state_test.dart` (the whole back journey) are the
   references; `test/widgets/navigation_state_test.dart` covers the mechanism.
+
+### The feature catalog (one entry per feature)
+
+`lib/routes/feature_catalog.dart` returns the app's `FeatureGroupSpec`s, each a drawer group holding
+`FeatureSpec`s in the order the drawer shows them. `FeatureRegistry` (`feature_registry.dart`) builds lookups
+over it once. **Adding a page to the app is one more `FeatureSpec`:**
+
+```dart
+FeatureSpec(
+  'my-loans',                       // the backend's feature slug (permission list key)
+  'My Loans',                       // label (server's wins unless useLocalLabel: true)
+  screen: (context) => const MyLoansScreen(),
+  record: RecordLink(               // a link /loan/my-loans/12 opens the details screen
+    AppRoutes.myLoanDetails,
+    args: (id, companyId) => MyLoanDetailsArgs(loanId: id, companyId: companyId),
+  ),
+),
+```
+
+What each field gives you, and what it defaults to:
+
+- **Order and priority** = position in the list (groups and features alike); no numbers to renumber.
+- **Route** = `/<group>/<slug>` for a built feature. Pass `route: AppRoutes.x` only when the path must differ
+  (the web's name for it, or a constant other screens navigate to). Without a `screen` and a `route` the entry is
+  "not built yet": the drawer opens "not found" and the page finder leaves it out.
+- **Screen** = `screen:`; it is wrapped in `PermissionReload` like every signed-in screen. One entry per route:
+  a second entry for the same route (an alias such as `role-permissions`) names `route:` and has no `screen`.
+- **Web links** = a listed, built feature answers to its slug. If the web calls it something else, or it has
+  several names, say `web: ['my-regularization-request']`. A page the drawer does not list is reachable by a
+  link only when it says `web:`. `record:` names the details page a link to one record opens (`stringId: true`
+  for ERP UUIDs; its own `web:` when the record's name differs from the page's). `listArguments:` pre-fills a
+  list from the link's query (My Early Payouts).
+- **Other names the server uses** = `aliases: ['employee']`. The server may send a feature under a different key than
+  its slug (`employee` for Employee List, whose slug stays `employee-list` for older servers); the catalog answers to
+  all of them (`answersTo`). If a server sends **both** names, `PrimaryFeatureModel.fromJsonWithKey` lists the feature once
+  (the permitted one wins) — two drawer rows resolving to one route would share a `GlobalKey` and fail with "Duplicate
+  keys found".
+- **Hidden** = `listed: false` on a feature or group: the app can open it (`resolveRoute` answers) but the
+  drawer and the finder do not show it. The ERP groups are hidden this way until they are shown.
+- **Drawer section** = the group's `section:` (`DrawerSection.hrm` default, `.erp`, `.system`).
+
+A feature that is **not** in the catalog is not in the drawer, even if the server returns it. A details screen
+that a list pushes to is not a feature: keep its builder in `AppRoutes`' table and reference it from `record:`.
+`test/routes/feature_registry_test.dart` fails if a listed feature opens no screen, two features open one
+screen, two features claim a web segment, or a `record:` route is not registered.
+
+### Page finder (search for a page)
+
+Built 2026-12-06, after the web's top-bar page search (`HRM-SITE/.../TopNavigationBar/components/PageSearch.jsx`).
+The drawer's search icon opens `PageFinderScreen` (`lib/screens/pageFinder/`): a search bar; with it empty, **Recent**
+(last 8 opened) and **Frequently used** (top 6 by frecency, 2+ visits); typing lists matches grouped by drawer
+group. Picking one pops the finder with the `FinderPage`; **`AppDrawer._openPageFinder` then opens it** (after the
+same `confirmLeave` question a drawer tap asks, and doing nothing for the page already shown). The finder is a
+pushed page, like Nexora AI, not a destination in the navigation history.
+
+- **No list of its own.** `PageFinderIndex.fromFeatures` (`lib/models/pageFinder/page_finder_models.dart`) walks
+  `PermissionsProvider.features` and asks `AppRoutes.resolveRoute` — exactly what the drawer does — so a new
+  catalog entry makes a page searchable with no further step. Left out: features the user may not see, and
+  features with no screen (`AppRoutes.isUnknownRoute`; the drawer shows those as "not found", search should not).
+  Two features opening one screen are one page (first in drawer order). Four account pages (My Profile, Change
+  Password, Notifications, Settings) are added because they are not features.
+- **Identity is the route**, not the slug or label: visits are stored by route, so renaming a label loses nothing,
+  and a route that no longer resolves to a page is silently dropped from the lists.
+- **Ranking** is the web's: whole query = label 100 / label prefix 60 / label contains 40, each query word found
+  in label + group + feature name as words +15 (+10 in the label, +5 in the group), **every word must match**; ties
+  go to the page used more lately, then drawer order. Frecency = visits × (3 within 24 h, 2 within 3 days, 1.5
+  within a week, 1, 0.5 beyond 30 days).
+- **Recording** hooks one place: `AppNavigation.destinationObserver`, called by `switchTo` only (not back, launch or
+  `replaceCurrent`, which are not the user choosing a page). So drawer taps, notification links and finder picks
+  all count. `PageFinderProvider` registers itself (`lazy: false` in `main.dart`) and unregisters only if the
+  observer is still its own, as a rebuilt `SessionScope` registers the new one first.
+- **Storage:** one JSON value per user in `flutter_secure_storage` (`page_finder_visits_<userId>`, capped at 100
+  pages by last visit), through `PageVisitStore` so tests use a memory fake. No SQL package: it is a hundred small
+  records read whole. The provider exists before sign-in, so it loads the user's history on first use
+  (`ensureLoaded`) and keeps a separate history per user id.
+- **Not covered: tabs.** The web also finds a tab inside a page (a hand-written `QUICK_SUPPLEMENTARY_ITEMS` list of
+  ~200 entries). Only four screens take an initial tab (`employee_details`, `asset_details`, `role_details`,
+  `employee_access_details`), and tabs are not in any feature list here, so there is nothing to derive them from.
+  When a screen can open on a given tab, add it as another `FinderPage` source (route + arguments) rather than a
+  second list in the finder.
+
+**Where a feature's name lives.** In one place: `lib/routes/feature_catalog.dart`
+([below](#the-feature-catalog-one-entry-per-feature)). The finder, the drawer, the route table and the links all
+read it, so they cannot drift; `test/routes/feature_registry_test.dart` checks that every entry is consistent.
+
+Tests: `test/models/page_finder_models_test.dart` (index, ranking, frecency), `test/providers/page_finder_provider_test.dart`
+(history, per-user, load race, observer, store), `test/widgets/page_finder_screen_test.dart` (the screen and the
+whole drawer → finder → page flow).
 
 ### Push notifications and the notifications screen
 
@@ -381,17 +470,20 @@ the page a notification's web link names. Backend: `HRM-API/notification/` (`uti
   read. A Filters icon (badge = dates set) opens the end drawer (`FeatureFilterDrawer`: Start Date, End Date, Reset
   Filters) like other list pages. Style mapping (icon/colour by type and title wording) is the web's, in
   `notification_widgets.dart`.
-- Entry points: the drawer's icon row under the branding header (theme switcher, settings, notifications, in
-  that order; `AppDrawer._buildQuickActions`, providers read nullable so it works wherever the drawer does) and a
+- Entry points: the drawer's icon row under the branding header (theme switcher, find-a-page, Nexora AI when
+  allowed, settings, notifications, in that order; `AppDrawer._buildQuickActions`, providers read nullable so it
+  works wherever the drawer does) and a
   bell with the unread badge beside the approvals button in `WorkspaceTopBar`.
 
 **Link mapping.** `AppLinks.resolve(link, apiHost:)` (`lib/routes/app_links.dart`) is the one mapper, shared
 with the Employee Workspace (`workspaceLink` is now a thin wrapper). Only path and query are read (the web host
 is irrelevant); the last segment is the record id and the one before it the page, a lone page name opens that
 list. Only `http(s)` or relative links are accepted (never `javascript:`/`intent:`/`file:`), links over 2048 chars
-are refused, and a `download-temp` link is followed **only** when it points at the app's own API host. To
-support a new notification link add its page to `_record` (detail, with the typed `*DetailsArgs` if the route
-takes one) and `_lists` (list) and extend `test/routes/app_links_test.dart`. Links the app cannot map
+are refused, and a `download-temp` link is followed **only** when it points at the app's own API host. Which
+segment names which page is **not** in `AppLinks`: it reads the catalog (`FeatureSpec.web`, `.record`,
+`.listArguments`). To support a new notification link, say so on the feature's entry (a `record:` for a details
+page, with `args:` building the typed `*DetailsArgs` if the route takes one) and extend
+`test/routes/app_links_test.dart`. Links the app cannot map
 (`payroll/payroll-approval?id=`, the working-location-transfer ones that are sent blank) fall back to opening the
 notifications screen.
 
@@ -424,6 +516,83 @@ socket), `test/widgets/live_sync_test.dart`;
 `FakeNotificationRepository` / `FakeThemeProvider` in `test/helpers/notification_fixtures.dart`, and
 `WorkspaceHarness` now provides a `NotificationsProvider` and theme. A real device with a real Firebase project
 is the only way to test the tray itself; it was not done.
+
+### Forced store update (built 2026-12-08)
+
+An outdated app cannot be used. `ForceUpdateGate` (`lib/widgets/general/force_update_gate.dart`) sits in
+`MaterialApp.builder`, above the navigator, and asks the store at start and on every resume. While there is a newer
+version the navigator is **not in the tree**, so no route, back press or notification tap gets past it. New screens
+need nothing.
+
+| | Android (`PlayStoreUpdater`) | iOS (`AppStoreUpdater`) |
+|---|---|---|
+| Source of truth | Play In-App Updates, through `AppUpdateChannel.kt` | Apple's public lookup, `itunes.apple.com/lookup?bundleId=…` |
+| Compared | Version code (the `+N` in `pubspec.yaml`) | Version name (`1.2.0`); only a **newer** store version blocks |
+| What the user sees | Play's full-screen immediate update; an "Update required" screen if closed | An iOS-style alert with only "Update", which opens the store page |
+
+- **Off in debug builds**, on web and on desktop (`AppUpdater.forPlatform`). Release and profile builds check.
+- **A failed check lets the user in** (offline, sideloaded, store error), but never lifts a block already shown.
+- It is all or nothing: every newer release is mandatory. There is no optional update or minimum-version setting.
+- A build without the gate cannot be forced; it covers installs from the first release that contains it.
+- Not the `in_app_update` plugin: it had a reported AGP 9 build failure. The dependency is
+  `com.google.android.play:app-update` in `android/app/build.gradle.kts`.
+
+**Every release:** raise the version code (Android) and the version name (iOS) in `pubspec.yaml`. A release that
+raises only `+N` is not seen by iOS. A Play staged rollout forces only the users it has reached.
+
+**Testing on Android** (needs a Play install; not yet done as of 2026-12-08): upload version code N to a test track
+and install it from Play with a tester account, upload N+1, wait until Play offers it to that account, then reopen
+the app. Internal app sharing also works: install N from its link, open the N+1 link without tapping Update, then
+open the app.
+
+#### Turning it on for iOS (once the App Store page exists)
+
+Nothing has been built or run on iOS yet, and the app is not on the App Store, so the lookup finds nothing and
+blocks nothing. **There is no placeholder URL or app ID to fill in:** the bundle ID is read from the installed app,
+and the store page address comes back from the lookup (`trackViewUrl`).
+
+1. Create the App Store Connect record with the bundle ID **`com.tclinformatix.nexora`** (what
+   `ios/Runner.xcodeproj` uses). A different ID in either place means the lookup never finds the app.
+2. Build the first iOS release from code that contains the gate, and publish it. TestFlight alone is not enough:
+   the lookup only knows released versions.
+3. **Check the countries the app is sold in** (App Store Connect → Pricing and Availability). The lookup asks the
+   store of the device's region, then the US store. If the app is not available everywhere, a device whose region
+   does not carry it and is not served by the US fallback is never blocked. In that case fix the storefront in
+   `AppUpdater.forPlatform`, e.g. `AppStoreUpdater(countryCode: 'BD')`.
+4. Once released, open `https://itunes.apple.com/lookup?bundleId=com.tclinformatix.nexora&country=bd` (use a country
+   you sell in). Expect `"resultCount":1` with the released `version`. It can lag behind a release for a while.
+5. Test on a **real iPhone** with a build older than the store: `flutter run --release --build-name=0.9.0` (any
+   name lower than the released one). Expect the alert at start, "Update" opening the store page, and the alert
+   still there on return. Then run with the released version name: no alert.
+
+Keep in mind afterwards:
+
+- TestFlight and App Review builds are ahead of the store, so they are not blocked.
+- Phased release does not soften the block: everyone is asked as soon as the lookup shows the new version.
+- **Before raising the minimum iOS version:** the lookup's `minimumOsVersion` is not checked, so a user whose iOS is
+  too old for the newest release would be blocked with no way to update. Add that check to `AppStoreUpdater` first.
+
+**Test:** `test/widgets/force_update_gate_test.dart` (a fake updater for the gate, a mock client for the lookup).
+
+### Adaptive layout (phone, tablet, desktop)
+
+Layouts pick their shape from the window size classes in `lib/theme/breakpoints.dart` (`context.windowClass`,
+`context.isCompact`), never from the device type. Compact (under 600) is the only one with a drawer; a wider window
+has a rail beside the page, and a large one (1200+) the permanent sidebar. **The default test surface is 800×600, so
+a widget test sees the rail and dialogs unless it sets a phone size.** Every new screen uses these, and
+`test/app/adaptive_calls_guard_test.dart` fails on the raw calls:
+
+| Instead of | Use | Why |
+|---|---|---|
+| `showModalBottomSheet` | `showAppSheet` (`widgets/dialogs/app_sheet.dart`) | A sheet on a phone, a centred dialog (at most 720 wide) otherwise. Same arguments. `forceSheet: true` for content that only works as a sheet (`DraggableScrollableSheet`). |
+| `showDialog` with an `AlertDialog`, `DeleteDialog` or `ActionConfirmationDialog` | `showAppDialog` (`widgets/dialogs/app_dialog.dart`) | Cupertino route on iOS / macOS. Custom `Dialog` bodies keep `showDialog`. |
+| `showDatePicker` / `showTimePicker` / `showDateRangePicker` | `showAppDatePicker` / `showAppTimePicker` / `showAppDateRangePicker` (`widgets/general/app_pickers.dart`) | Typed entry on desktop (day first), a wheel on iOS. |
+| `Switch` / `SwitchListTile` | `.adaptive` | Cupertino switch on Apple platforms. |
+
+`dart run tool/migrate_sheets.dart` and `tool/migrate_pickers.dart` (with `--check` to preview) rename calls brought
+in from an older branch. The menu all three layouts show is `buildNavDestinations` (`screens/shell/`), sectioned by
+the feature catalog. The drawer's header actions (find a page, Nexora AI, notifications, theme) are in the drawer and
+sidebar only; the rail reaches them through its menu button.
 
 ---
 
@@ -468,6 +637,12 @@ write-up) that every new feature's utils endpoint follows:
   (`WorkshiftsProvider._loadCompanyScopedData`) still `Future.wait` separate calls — migrate if you
   touch them. Note the initial company-scoped load has no filter selected yet, so even a normally
   location-scoped list (department) can be batched with the rest in that first call.
+- **ERP utils follow the same contract, but not on the deployed ERP yet.** The refactor (shared
+  `MetadataBuilder`: `static`, one flag per key, `<key>_search`, `<key>_page`) is on ERP-API branch
+  `sakib2186_utils_refactor` and covers accounting, asset, inventory, procurement, project,
+  requisition and system manager; it was not in `production` as of 2026-12-10. The deployed ERP
+  answers the same keys with bare arrays and ignores the flags and the search. An ERP feature must
+  read both until the merge — see `requisitionUtilsPage` and `RequisitionRepository.fetchUtilsPage`.
 
 ---
 
@@ -541,18 +716,19 @@ period report is a smaller `AppBarChart` example.
 |---|---|
 | `InfoCard` + `InfoRow` | Read-only "detail" display sections (icon+title header, divider, list of label/value rows). `InfoRow` auto-distributes label/value column width based on relative text length (clamped 30/70) when both are plain text; pass `valueWidget` instead of `value` for a custom widget (badge, chip, etc.) in the value slot. `InfoCard.margin` is optional — omit it if you're spacing cards via an outer `Row`/`Column`, set it if cards stack in a plain vertical list. |
 | `OutlinedInfoCard` / `OutlinedErrorCard` | Bordered info/error banners — used inside `FeatureFilterDrawer` for the utils-error state, and standalone elsewhere. |
+| `StandardListCard` (`standard_list_card.dart`) | The **list card layout**, so a new list card is data, not layout. Status = `SolidColorChip` (labelLarge) **top right**; top left is a `GenericChip` `tag` for the one other thing worth a chip, or, with none, the primary `title` (with a tag the title comes under it); `subtitle` = what immediately relates to the title, plain labelLarge; `details` (`CardDetail`s → `TitleValueText` in a `Wrap`) on a translucent blue-grey panel; `footer` = plain "Created …" line **only if the item carries it and the web table has that column**; `footerChips` for flags; `menu` is the popup menu. `ErpCard` (asset module) and `RequisitionCard` / `TopSheetCard` are thin wrappers. Details are rich text: tests find them with `find.text('Qty: 2', findRichText: true)`. |
 
 ### General — `lib/widgets/general/`
 
 | Widget | Use for |
 |---|---|
 | `CustomSliverAppBar` | The app bar for every list/details screen — `title`, `subtitle`, `appBarBottomWidget` (search field, or a `TabBar` for details screens), `actions` (on a details screen build them with `buildDetailsAppBarActions`). |
-| `ModalHeaderSliverAppBar` | The header inside every `showModalBottomSheet` form/modal — icon, title (or `titleWidget`), close button. |
+| `ModalHeaderSliverAppBar` | The header inside every `showAppSheet` form/modal — icon, title (or `titleWidget`), close button. |
 | `buildDetailsAppBarActions` + `DetailsBarAction` (`details_app_bar_actions.dart`) | The `actions` of every details screen's `CustomSliverAppBar`: Signatories icon first, then the screen's other actions, collapsing by count (>3 → overflow menu, 3 → compact icons, <3 → normal). See [App bar actions](#app-bar-actions-on-a-details-screen). || `SignatoryDetailsSection` + `showSignatoryModal` (`lib/widgets/sections/`) | The signatory chain of any record, opened as a modal from an app-bar icon — layers, decisions, overall-status chip, and a history page inside the same modal. See [Signatory approval modal](#signatory-approval-modal). |
 | `TimelineEntry` | Timeline row with an optional expandable body and connector. Pass `nodeChild` for a number, icon, or short text inside the circular node; it is padded and scaled down to stay inside the node. |
 | `LeavePolicyApprovalWorkflow` (`lib/widgets/sections/`) | Shared responsive approval-hierarchy editor/viewer used by Leave Policy forms and details. It renders optional line-manager/department-lead stages, signatory-skip rules, the mandatory final-sanction stage, and a live flow preview. Omit callbacks for read-only details mode. |
 | `PayrollBreakdownView` (`lib/widgets/sections/`) + `PayrollBreakdownModel` (`lib/models/payroll_breakdown_models.dart`) | The approved payroll snapshot (`payroll_breakdown` in a payroll-record-backed response): an Earnings & Additions / Deductions & Recoveries ledger (side by side from 640px wide, stacked below), payment-status chip, settlement strip ending in net payable, plus "Outstanding Brought Forward" (only when non-empty) and "Outstanding Deductions (Carried Forward)" cards. Mirrors the web `PayrollBreakdownView`; the model's getters take each figure from its section first and fall back to `totals`. Pass `breakdown: null` for the "no snapshot" card and `requestedAmount` to add a "Requested Early Payout" figure; `projected: true` swaps the payment status for an "Estimate" chip (the advance forms' projected payslip). Earned-basis payrolls (`totals.salary_basis == 'EARNED'`) start from "Earned Salary" and list the unpaid days in brackets, as the web does. |
-| `PaginationNavigationWidget` | The `bottomNavigationBar` for every main paginated list — first/previous/next/last navigation, a page-size selector, and a compact current/total-page display that expands into the jump-to-page field. Pass the provider's `currentPage`, `totalPages`, `pageSize`, navigation callbacks, `onPageSizeChanged`, and a `jumpController`. |
+| `InfiniteScroll` / `PagedListFooter` | (`infinite_scroll.dart`) How every main list scrolls; they replace the removed `PaginationNavigationWidget` page bar. Wrap the list's `CustomScrollView` in `InfiniteScroll(list: provider.list, child: …)` where the provider is watched, and end its slivers with `PagedListFooter(list: provider.list)`: a spinner while the next page is read, a Retry when that failed, "All N loaded" at the end. `InfiniteScroll` reads the next page when the user is within two screens of the end **and again whenever the list changes**, so a page too short to fill the screen brings the next by itself; it draws a thin progress line while `list.isSaving`. The footer clears a FAB with 88px of bottom padding (`bottomPadding:`); `loadedCount:` is for lists whose items are not one row each. See [Main-list pagination](#main-list-pagination). |
 | `ExpandableFab` + `ActionButton` | Multi-action FAB (edit/delete/history/etc.) — pass 2+ `ActionButton`s as `children`. For exactly one available action, use a plain `FloatingActionButton` instead (see any `_buildFab` in the codebase for the "1 action → plain FAB, 2+ → ExpandableFab" branch). **Don't pass `distance`**: it follows the number of buttons (`ExpandableFab.distanceFor`: 1 → 50, 2 → 55, 3 → 70, 4 → 95, 5+ → 120), and a given value overrides it. The steps are sized for the 44px `ActionButton` (padding 10): changing its size means revisiting them. Six or more buttons would overlap at 120; no menu shows more than four today. |
 | `selection_mode_widgets.dart` (`SelectionModeBar`, `SelectableListItem`, `BulkActionBar`) | The UI half of the [selection-mode bulk-action pattern](#list-screen-with-selection-mode-bulk-actions) — pairs with the `SelectionModeMixin` provider mixin ([§9](#9-provider-patterns)). `SelectableListItem` wraps a list card to add its checkbox/long-press/tap-to-toggle from the *outside*, so the card itself never needs to know selection mode exists. |
 | `NoPermissionDialog` | See [§3](#3-permissions). |
@@ -569,6 +745,30 @@ period report is a smaller `AppBarChart` example.
 | `DeleteDialog` / `ActionConfirmationDialog` (`lib/widgets/dialogs/confirmation_dialogs.dart`) | Delete confirmation and generic confirm-with-optional-form dialogs. |
 | `CupertinoSlidingSegmentedControl<T>` (`package:cupertino_ui/cupertino_ui.dart`) | **Always preferred over Material's `SegmentedButton`** for choosing one of a few options (view mode, number format, alignment, theme). `SegmentedButton` is not used anywhere in the app — don't introduce it. Wrap it in `SizedBox(width: double.infinity)`, give each segment a `Padding(vertical: 8, horizontal: 8)` + `Text` (`bodySmall`, `w600`, white in dark mode — the control's own text colour vanishes into the thumb), and guard `onValueChanged` against `null` and against read-only mode. Examples: `settings_screen.dart`, `template_block_form.dart` (alignment, with icons), `bank_advice_template_editor_screen.dart` (number format). |
 
+#### Autofill and saved passwords (auth screens)
+
+Added 2026-12-06. Credentials only autofill and save when **three** things are in place; a `AutofillGroup` alone does
+nothing, which is why the first attempt (group + `finishAutofillContext`, no hints) showed no prompt.
+
+- **Hints on every field** — `CustomTextFormField(autofillHints: const [AutofillHints.x])`. Login / sign-up / reset
+  identifier = `username` (**not** `email`: an Employee ID is accepted too); Login password = `password`; Sign-up and
+  Change Password new + confirm = `newPassword`; Change Password current = `password`; Verify Email code = `oneTimeCode`.
+- **One `AutofillGroup` around the `Form`** on Login, Sign-up and Change Password, with
+  `onDisposeAction: AutofillContextAction.cancel`. The default (`commit`) saves whenever the screen is disposed —
+  including after a refused password, or on the forced-change path, where the credential is the default password.
+- **An explicit `TextInput.finishAutofillContext()` on success only** (`import 'package:flutter/services.dart'`; it is
+  not re-exported by `material_ui`), called **before** navigating away or clearing the controllers
+  (`ChangePasswordScreen._resetForm`).
+
+Emulator checks: Android needs an autofill service enabled (Settings → System → Languages & input → Autofill
+service; Google's needs a signed-in account) or nothing ever prompts; use a cold run, not a hot restart. iOS saves
+through the keychain prompt, but cross-app suggestions need an Associated Domains `webcredentials` entitlement (not
+set up). The forced-change screen has no username field, so a saved entry from it can lack the ID.
+
+Test: `test/widgets/auth_autofill_test.dart` — reads `tester.testTextInput.log` for `TextInput.finishAutofillContext`
+(`true` = save, `false` = cancel) and the `TextField.autofillHints`. Assert `contains(true)` / `isNot(contains(true))`,
+never "no call": the group's cancel-on-dispose always sends a `false`.
+
 ### Audit History — `lib/modals/`
 
 | Widget | Use for |
@@ -582,7 +782,7 @@ period report is a smaller `AppBarChart` example.
 
 ### List screen
 
-Shape (see `workshifts_screen.dart` / `attendance_settings_screen.dart` / `requisition_list_screen.dart`):
+Shape (see `workshifts_screen.dart` / `attendance_settings_screen.dart` / `requisition_list_view.dart`):
 
 - `StatefulWidget` with a search `TextEditingController` (+ debounce `Timer`, ~800ms) and one
   `TextEditingController` per filter that has a search box. Declare these as `State` fields (disposed in
@@ -590,7 +790,7 @@ Shape (see `workshifts_screen.dart` / `attendance_settings_screen.dart` / `requi
   two dropdowns** — `EntityFilterDropdown` keys its remembered selection on that controller.
 - `initState`'s post-frame callback: `provider.resetDataAndState()` → `checkActionPermissions(forceRefresh: true)`
   → bail if `!hasViewPermission` → `fetchUtils()`.
-- `build()`: `AppShell(currentRoute:, endDrawer: _buildFilters(), bottomNavBar: <PaginationNavigationWidget if non-empty>, floatingActionButton: _buildFab(), child: RefreshIndicator(child: CustomScrollView(slivers: [CustomSliverAppBar(...), ...status-driven sliver...])))`.
+- `build()`: `AppShell(currentRoute:, endDrawer: _buildFilters(), floatingActionButton: _buildFab(), child: RefreshIndicator(child: InfiniteScroll(list: provider.list, child: CustomScrollView(slivers: [CustomSliverAppBar(...), ...status-driven sliver..., PagedListFooter(list: provider.list)]))))`. The rows' `SliverPadding` is `top: 4` only: the footer carries the room for the FAB. There is no `bottomNavBar` and no page-jump controller.
 - The status-driven sliver is an `if/else if` chain over provider status fields, roughly in this
   order: `!hasViewPermission` → `NoPermissionDialog`; `utilsStatus == loading` → skeleton;
   `utilsStatus == error` → error text; (feature-specific: `selectedCompany == null` → prompt);
@@ -645,7 +845,10 @@ options match on code or name); a catalogue filter of type `boolean` renders as 
 position is the filter's `default` (`ReportFilterDefinition.defaultValue`). The provider keeps a boolean
 in `selectedFilters` **only while it differs from the default** — `setBooleanFilter` drops the entry when
 the user flips back — so the preview/PDF/Excel calls send `<key>=true|false` only for a non-default
-choice, and Reset returns every toggle to its default; a filter with `required: true` (in practice a `select`) gets
+choice, and Reset returns every toggle to its default; a filter of type `multiselect` (the procurement reports'
+vendors / projects / categories) renders as a `MultiSelectSearchableDropdown` over the utils' list for its `source`
+(`ReportProvider.selectedOptions` / `setMultiFilter`; searched on the device, the picks are chips and the panel lists
+only what is not yet picked) and is kept in `selectedFilters` as the **comma-separated ids** the API reads; a filter with `required: true` (in practice a `select`) gets
 the `*` marker, and while any required filter has no value (`ReportProvider.missingRequiredFilters`) the
 provider does **not** call preview/PDF/Excel — the API would reject it, and a "Try again" error card would
 misrepresent a prerequisite as a failure. The body instead shows a neutral "Choose A, B, and C to run this
@@ -654,11 +857,25 @@ a required filter was cleared is discarded;
 therefore it and its filter button remain available even when the catalogue declares no other
 filters. Treat company as this implicit page-level filter and suppress any duplicate catalogue
 definition keyed as `company`/`company_id` or sourced from `companies`. Changing company clears
-search and all report-specific filters, returns pagination to page one, and reloads both
+search and all report-specific filters, reads the rows again from the start, and reloads both
 company-scoped utils and preview data. Resetting filters does not change the selected company. PDF
 view and Excel download belong in the report app-bar overflow menu, use
 `.../reports/<slug>/pdf/` and `.../reports/<slug>/excel/`, pass the same filters, and are gated by
 `export`. Surface backend errors (including PDF row-limit 404 responses) verbatim where practical.
+
+A catalogue may also declare these, all handled by `ReportScreen` / `ReportProvider`:
+
+- `remote: true` + `lookupPath`: a `select` searched on the server a page at a time
+  (`{results: [{id, label}], next: bool}`). The wrapper passes `lookupEndpoint(path)`.
+- `dependsOn` (+ `dependsOnParam`): disabled until the parent filter has a value, cleared when it
+  changes. The value goes to the lookup, or for a utils `source` list refetches the utils with it.
+- A `default` on a `date` filter: shown and sent until the user picks another.
+- A backend with its own company ids (ERP): pass `companyReference` (the HRM company id) with
+  `companyId: null`; the id is found in the utils `companies` by `reference_id`.
+- `grouped_bar` / `stacked_bar` charts take `series: [[column, label], ...]`.
+- Percentages arrive as 0–100 (`0.8` is 0.8%); never rescale them.
+- A module with no `export` action passes `exportAction: PermissionAction.view` to `ReportScreen`
+  (Emergency Payout Reports).
 
 Leave Reports is the reference integration: `LeaveReportsScreen` configures the HRM backend,
 `PermissionFeature.leaveReports`, `AppRoutes.leaveReports`, and
@@ -682,7 +899,7 @@ both breakdowns and record tables. It honors API column order, `fmt`, `align`, `
 `share_column`, and `totals`; supports `__group__` rows with `__meta__` and `__subtotal__` rows;
 computes serial offsets, shares, and requested sums; formats null/text/date/datetime/int/number/
 currency/percentage/boolean values; and provides horizontal scrolling for wide reports. Preview
-pagination uses the app's `PaginationNavigationWidget`; on-screen repeat headers are unnecessary in
+rows load as the table scrolls (the report provider holds a `rows` `PagedList`; the header shows the server's full total); on-screen repeat headers are unnecessary in
 one continuous table, while the API's `repeat_header` remains available for document exporters.
 
 `LeaveReportScreen` is the feature wrapper and obtains the current `company_id` from
@@ -696,7 +913,7 @@ utils/preview, and PDF/Excel actions expose busy state and user-visible backend 
 
 The filter icon lives in the search bar's `suffixIcon`, not the app bar's `actions` — see
 `salary_advance_management.dart` for the reference shape, now applied across the plain (non-tabbed)
-list screens (`requisition_list_screen.dart`, `asset_screen.dart`, `workshifts_screen.dart`, etc.):
+list screens (`requisition_list_view.dart`, `asset_screen.dart`, `workshifts_screen.dart`, etc.):
 
 ```dart
 appBarBottomWidget: PreferredSize(
@@ -765,24 +982,69 @@ elsewhere, on purpose:
 
 #### Main-list pagination
 
-- Use `PaginationNavigationWidget` and the options in `PaginationUtils.pageSizeOptions`
-  (`5`, `10`, `20`, `50`, `100`, `500`, `1000`, `2000`; the three large ones since 2026-11-30, web
-  `2459f60f1`); new provider/repository code should use
-  `PaginationUtils.defaultPageSize` rather than repeating the default value. The widget `assert`s the
-  size it is given is one of these, so a new option goes in **both** `pagination_utils.dart` and
-  `pagination_navigation_widget.dart`.
-- **The server caps the size, and the two backends differ.** HRM allows 2000 (`96dd0f7e`); ERP still
-  caps at 100 (500 on one requisition paginator), so on an ERP-backed list (accounting, asset, project,
-  requisition screens) picking 500+ returns at most the cap. Paging still works; the page is just shorter.
-- Main-list repositories accept `page` and `pageSize`, and always send `page_size` with the request.
-  Keep paginated utils/dropdown "Load More" handling separate — it follows the `next` URL/query-param
+Every main list **scrolls**: there is no page bar, page-size selector or jump field. The page-number bar
+(`PaginationNavigationWidget`, `PaginationUtils.pageSizeOptions`, the provider's `currentPage` / `totalPages` /
+`pageSize` / `changePageSize` / `jumpToPage` / `goTo…Page`) was removed in the `farhan` merge (2026-12-20), and
+the asset and requisition lists were ported the same day. A list is a `PagedList<T>`
+(`lib/providers/common/paged_list.dart`) held by its provider and shown with `InfiniteScroll` +
+`PagedListFooter` (`lib/widgets/general/infinite_scroll.dart`, see [General widgets](#general--libwidgetsgeneral)).
+
+```dart
+// Provider
+late final list = PagedList<Row>(
+  fetch: _fetchPage,
+  idOf: (row) => row.id,                 // drops a row that came twice because the pages shifted
+  notify: notifyListeners,
+  failure: 'Failed to load rows',        // said when the server refuses without a reason
+);
+List<Row> get rows => list.items;
+DataUiStatus get listStatus => list.status;   // thin getters: the screen's status chain is unchanged
+Future<void> fetchRows({bool silent = false}) => list.refresh(silent: silent);
+
+Future<PageResult<Row>> _fetchPage(int page, int pageSize, CancelToken cancel) async {
+  final r = await repository.fetchRows(
+    search: _searchQuery, page: page, pageSize: pageSize, cancelToken: cancel);
+  return (items: r.results, count: r.count, totalPages: r.totalPages);
+}
+```
+
+- **What `PagedList` owns:** `items`, `status` (the first page's; later pages leave it `loaded`), `error`,
+  `count` (the server's total), `hasMore`, `isLoadingMore`, `moreError`, `isSaving`. The page size is
+  `PagedList.defaultPageSize` (30). The provider has no page fields of its own; a screen that needs the total
+  reads `list.count`. Where an endpoint gives no total (requisitions) the provider passes the loaded length.
+- **`refresh()` vs `refresh(silent: true)`.** A first load, a search and a filter change call `list.refresh()`: it
+  clears the rows and shows the skeleton. After an edit, a delete, or a change made on a details page, call
+  `refresh(silent: true)`: it keeps the rows and the scroll position and swaps in the new ones when they arrive
+  (it asks for page 1 sized to the rows already loaded, up to 2000; if the server caps an answer lower it carries on
+  after the last full page that came). So a delete no longer steps back a page, and `refreshList()` on a list
+  provider is silent. `loadMore()` is called by `InfiniteScroll`; `retryMore()` by the footer's Retry.
+- **Stale answers and cancelling.** A new `refresh()` cancels the request still in flight (the `CancelToken` is
+  passed to `fetch`), and an answer that arrives after a `reset()` is dropped, so no `_listToken` of your own.
+  Call `list.reset()` from `resetDataAndState()` and `dispose()`.
+- **Repositories take the token.** Every list method accepts an optional `CancelToken? cancelToken` and passes it
+  to `ApiService.get(..., cancelToken:)`. A fake `ApiService` in a test must accept `cancelToken` on
+  get/post/put/patch/delete.
+- **Saving.** Set `list.isSaving = true` for the length of an add / change / delete (then `false`) and the list
+  stays on screen under `InfiniteScroll`'s progress line instead of blanking.
+- **Screen.** Keep the `RefreshIndicator` outside, put `InfiniteScroll(list: provider.list, child: CustomScrollView(…))`
+  inside it, end the slivers with `PagedListFooter(list: provider.list)`, and drop `bottomNavBar`, the page
+  `jumpController` and the pagination imports. A tab hosting a list has its own `InfiniteScroll` (the footer belongs
+  to the tab that shows the list). After returning from a details page call `fetch…(silent: true)`.
+- **Several lists in one provider** (a details page's tabs, the step-by-step list, the analytics integrity sections)
+  are one `PagedList` each; `PagedList<Object?>` is what `InfiniteScroll` and the footer take, so a getter can hand out
+  "the list of the step on screen".
+- **The server caps the size, and the two backends differ.** HRM allows 2000 (`96dd0f7e`); ERP still caps at 100
+  (500 on one requisition paginator). With the default of 30 this only shows in a silent refresh of a long list,
+  which `PagedList` handles by continuing from the last full page that came.
+- Main-list repositories accept `page` and `pageSize`, and always send `page_size` with the request. Keep
+  paginated utils/dropdown "Load More" handling separate (`PagedOptionList`) — it follows the `next` URL/query-param
   convention in [§5](#5-the-utils--filter-convention).
-- The provider owns and exposes `pageSize`, passes it to every list fetch, and implements
-  `changePageSize(int value)` by updating the value and fetching page 1. Page navigation, search,
-  filters, refreshes, and post-mutation reloads must retain the selected page size.
-- Paginated response models parse `count`, `total_pages`, `current_page`, `page_size`, `next`,
-  `previous`, and `results`. The screen passes `pageSize` and `onPageSizeChanged` alongside the
-  existing page-navigation callbacks.
+- Paginated response models parse `count`, `total_pages`, `current_page`, `page_size`, `next`, `previous`, and
+  `results`.
+- **Testing.** There is no "next page" button to tap. A page too short to fill the screen loads the next one by
+  itself, so a widget test asserts the page-2 request (`api.callsTo(endpoint).map((c) => c.query['page'])`); a
+  provider test calls `provider.list.loadMore()` and checks it stops at the last page. A page golden shows the
+  footer ("All N loaded") where the bar was.
 
 ### List screen with selection mode (bulk actions)
 
@@ -795,7 +1057,7 @@ export, …), so it's built as reusable pieces rather than a one-off — the fir
 study for the concrete wiring alongside this general shape.
 
 - **State**: `SelectionModeMixin<T>` (`lib/providers/selection_mode_mixin.dart`), mixed into the
-  feature's existing list provider (`class XProvider extends ChangeNotifier with
+  feature's existing list provider (`class XProvider extends SafeChangeNotifier with
   SelectionModeMixin<int> { ... }` — `T` is the selected items' id type). It owns `isSelectionMode`,
   `selectedIds`/`selectedCount`/`isSelected(id)`, and `enterSelectionMode([initialId])` /
   `exitSelectionMode()` / `toggleSelection(id)` / `selectAll(ids)` / `deselectAll()` /
@@ -845,7 +1107,7 @@ study for the concrete wiring alongside this general shape.
 When a paginated list is one of several tabs on a bigger screen — not a standalone routed screen — see
 the [Overtime case study](#overtime). The shape above still applies (own `resetDataAndState()` →
 `checkActionPermissions` → `fetchUtils()` in `initState`, own status-driven sliver chain, own FAB, own
-`PaginationNavigationWidget`, each tab as its own nested `Scaffold` per
+`InfiniteScroll` + `PagedListFooter`, each tab as its own nested `Scaffold` per
 [Details screen (with tabs)](#details-screen-with-tabs)) with **one difference: filters use a modal
 bottom sheet, not an end drawer.**
 
@@ -892,9 +1154,10 @@ For a feature whose main list endpoint has **several mandatory scope params** (e
 sequence of paginated lists — one per param — each step's pick feeding the next, ending on the real list.
 Reference: `signatory_layers_screen.dart` + `SignatoryLayersProvider`.
 
-- **One provider, one shared status/pagination/search state.** Only one step is ever on screen, so a single
-  `listStatus`/`currentPage`/`totalPages`/`searchQuery` (plus one item list per step and the selected item of
-  each step) is enough. `enum XStep { … }` names the steps. `_enterStep(step)` resets search/page/filters,
+- **One provider, one `PagedList` per step, one shared search.** Only one step is ever on screen, so the provider
+  keeps a `PagedList` per step (`companiesList`, `locationsList`, …), hands out the one on screen as `list`
+  (`_lists[_step.index]`) and a single `searchQuery`, and the screen scrolls it with `InfiniteScroll`. Add the selected
+  item of each step. `enum XStep { … }` names the steps. `_enterStep(step)` resets search/page/filters,
   clears the lists from that step on, sets `listStatus = loading` **synchronously** (so the screen never
   renders the new step with the previous step's status), then fetches.
 - **Guard against out-of-order responses** with a `_fetchToken` incremented per fetch and re-checked after
@@ -911,7 +1174,7 @@ Reference: `signatory_layers_screen.dart` + `SignatoryLayersProvider`.
 
 ### Details screen (with tabs)
 
-Shape (see `workshift_details_screen.dart`, or `asset_details_screen.dart` for a version with
+Shape (see `workshift_details_screen.dart`, or `employee_details_screen.dart` for a version with
 permission/data-driven *dynamic* tabs instead of a fixed set):
 
 - Own `StatefulWidget` + own `ChangeNotifier` provider (separate from the list provider — even if it
@@ -922,7 +1185,7 @@ permission/data-driven *dynamic* tabs instead of a fixed set):
   if tabs are dynamic), permission-status gate (see [§3](#3-permissions)), then
   `Scaffold(body: NestedScrollView(headerSliverBuilder: [CustomSliverAppBar(..., appBarBottomWidget: TabBar(...))], body: TabBarView(children: [...])))`.
 - Each tab is its **own** `Scaffold` (its own `floatingActionButton`/`bottomNavigationBar`) nested
-  inside the `TabBarView` — this is the standard, working pattern for per-tab FABs/pagination bars in
+  inside the `TabBarView` — this is the standard, working pattern for per-tab FABs and bottom bars in
   this codebase, not a hack.
 - **A tab with a fixed search field or controls above its list can't sit under that `NestedScrollView`:**
   it has no overlap handling, so the body (search field and all) scrolls under the pinned header, and a
@@ -935,7 +1198,7 @@ permission/data-driven *dynamic* tabs instead of a fixed set):
 - "Details" tab: read-only `InfoCard`/`InfoRow` sections + a FAB for Edit/Delete/Audit History (each
   gated on its own permission). Edit reuses the list screen's create/update form modal.
 - A paginated related-list tab (e.g. "Assigned Employees"): identical shape to a list screen's body —
-  search field, `PaginationNavigationWidget`, skeleton/error/empty states, `SliverList.builder`.
+  search field, skeleton/error/empty states, `SliverList.builder`, `PagedListFooter` (inside its own `InfiniteScroll`).
 - After a mutating action (edit/delete) on the details screen, also refresh the **list** provider
   (`context.read<XProvider>().fetchX()`) so the list isn't stale if the user navigates back — the two
   providers don't share state, so this has to be explicit.
@@ -1044,7 +1307,8 @@ If removing the Signatories tab leaves a screen with a single tab, drop the `Tab
 Shape (see `WorkshiftFormModal` in `workshifts_screen.dart`, `AttendanceSettingsFormModal`,
 `RequisitionFormModal`):
 
-- `showModalBottomSheet<Map<String, dynamic>>(useSafeArea: true, isScrollControlled: true, requestFocus: false, builder: ...)`.
+- `showAppSheet<Map<String, dynamic>>(useSafeArea: true, isScrollControlled: true, requestFocus: false, builder: ...)`
+  (see [Adaptive layout](#adaptive-layout-phone-tablet-desktop)).
   The modal itself does **not** call the create/update API — it validates locally and
   `Navigator.pop(context, payloadMap)`; the *caller* awaits the result and calls
   `provider.createX(result)` / `provider.updateX(id, result)`.
@@ -1207,8 +1471,13 @@ app starts at the splash on a new navigator.
   disk has to be cleared in `AuthRepository.signOut`, which also ends the login on the server (that is what stops
   pushes to the device) and `restart()` clears the notification tray.
 - **`AppRoutes.navigatorKey` is replaced** on restart: read it where you use it, don't keep it in a field.
-- A request still in flight at sign-out can finish after its provider is disposed; in debug builds that can log a
-  "used after being disposed" error. Its answer goes nowhere.
+- A request still in flight at sign-out can finish after its provider is disposed. **Every provider extends
+  `SafeChangeNotifier`** (`lib/providers/safe_change_notifier.dart`), never `ChangeNotifier`: it ignores
+  `notifyListeners()` once disposed, so that answer goes nowhere instead of throwing "used after being disposed"
+  (seen at launch after the app sat closed for days: the splash's common-properties fetch got a 401, the refresh
+  failed, the forced logout disposed the providers, then the fetch finished). `isDisposed` is there for code that
+  does more than notify after an `await`. `test/providers/safe_change_notifier_test.dart` fails if a class in `lib`
+  extends `ChangeNotifier` directly.
 
 Test: `test/widgets/session_scope_test.dart`.
 
@@ -1268,7 +1537,7 @@ Test: `test/widgets/required_password_change_test.dart`.
   extracting a shared mixin is the logical next step.
 - **Selection mode (bulk actions):** unlike the above, this *is* a shared mixin —
   `SelectionModeMixin<T>` (`lib/providers/selection_mode_mixin.dart`). Mix it into a list provider
-  (`class XProvider extends ChangeNotifier with SelectionModeMixin<int> { ... }`) rather than
+  (`class XProvider extends SafeChangeNotifier with SelectionModeMixin<int> { ... }`) rather than
   hand-rolling `isSelectionMode`/`selectedIds` state again. See
   [§7 → List screen with selection mode](#list-screen-with-selection-mode-bulk-actions) for the full
   pattern including its UI half, and the Salary Advance Management case study for a worked example.
@@ -1277,6 +1546,11 @@ Test: `test/widgets/required_password_change_test.dart`.
   abstract repository getter — `SalaryAdvanceErpPickersMixin` is the reference — and the shared widget
   takes the mixin type as a parameter and listens to it. Prefer that to copying the block into the
   second provider, and to a base class (these providers already mix in `SelectionModeMixin`).
+- **Main-list state:** `PagedList<T>` (`lib/providers/common/paged_list.dart`) bundles the rows, status, total, the
+  next-page read, its error and Retry, stale-answer dropping and request cancelling of one server-paginated list. A
+  provider holds one per list and passes its own `notifyListeners`; the screen shows it with `InfiniteScroll` and
+  `PagedListFooter`. Reuse it before hand-rolling `_page` / `_totalPages` / `_pageSize` or a fetch token — see
+  [Main-list pagination](#main-list-pagination). It is the main-list counterpart of the dropdown `PagedOptionList` below.
 - **Paginated utils dropdown state:** `PagedOptionList<T>`
   (`lib/providers/leaveManagementProviders/paged_option_list.dart`) bundles one paginated `utils` list with
   its server-side search text, "Load More" flag and stale-response handling (a search/page that lands after a
@@ -1638,24 +1912,720 @@ Used by My Profile and by the Basic Info header of Employee Details.
 
 ### Requisition Management (`lib/screens/requisitionManagement/`)
 
-- Predates the `FeatureFilterDrawer`/`EntityFilterDropdown`/`CompanyFilterDropdown` widgets — still
-  uses its own hand-rolled filter drawer (more filters than most features: project/status/priority/
-  createdBy/date-range), and its own hand-rolled company-match logic. Worth migrating if you touch
-  this file, but it's a bigger lift than the single-company-filter migrations already done.
-- Has a genuinely separate `requisitionList` vs `requisitionDetails` `PermissionFeature` (most
-  features, including Workshifts, use one feature key for both list and details) — check the actual
-  permission registry rather than assuming one pattern.
-- `RequisitionDetailsProvider` is the reference example for a details provider with *many* more
-  action permissions than the standard six (approve/reject/override/submit/export/excelExport) and
-  for PDF/Excel export via a `DownloadManager`.
+Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the web's
+`requisition-management/` pages (behaviour). The first ERP module on the current patterns.
 
-### Asset Management (`lib/screens/assetManagement/asset_details_screen.dart`)
+- **Both list pages are one widget.** `RequisitionListView<P>` is generic over its provider;
+  `ApprovedRequisitionListProvider` only overrides `viewFeature` and `fixedStatus`.
+- **There is no company filter.** The ERP always lists the signed-in user's own company, whatever
+  the query says, so the provider picks that company (matched on `User.companyId` against the
+  utils' `reference_id`) to scope the pickers and new records.
+- **Permissions are all under `requisition-list`** (line items and details included); the approved
+  list also accepts `approved-requisitions`, and raising for a purchase order needs
+  `raised-requisitions-for-purchase` create. Signatory and quantity-adjustment buttons follow the
+  server's `can_*` answers, not a permission.
+- **Line items:** a budgeted item is reached by project work → BOQ → BOQ line → item
+  (`RequisitionLineFormProvider`); the item cannot be changed once added. A unit price of zero is
+  refused on create but accepted on update. Each line can be raised for a purchase order only once.
+- `RequisitionDetailsProvider` is created by its route, so sheets are handed the instance.
+- **Both lists and the item history scroll.** `RequisitionListProvider` (and `ApprovedRequisitionListProvider`, which only
+  fixes the status) and `RequisitionItemHistoryProvider` each hold a `PagedList`. The list's KPI `statistics` arrive
+  with every page and describe the whole filtered set. The API gives no total, so `count` is the loaded length.
+  `refreshList()` after a change on the details page is silent: the list keeps its rows and place, with no step back a page.
+- **The details page is five tabs** (Overview, Line Items, Purchase Orders, Material Issues, Stock
+  Transfers) under `PermissionTabsView`. Each linked list is its own `RequisitionSection<T>`, so one
+  failing stays in its tab. Tabs are not kept alive (two would put two FABs with one hero tag on
+  screen), so anything that must survive a tab switch, like the line search, lives in the provider.
+- **Bulk line actions** are selection mode on the Line Items tab. "Add to Summary" needs
+  `daily-site-requisitions` create and skips lines whose `can_add_to_summary` is false; "Raise for PO"
+  sends `raise_entire` when every line is ticked. The list pages have no lines loaded, so their
+  "Raise for PO" fetches them into `RequisitionLinePickerModal` first.
+- **Item history** (`RequisitionItemHistoryScreen`) is opened from a line's menu; its filter choices
+  come from the summary endpoint's `facets`.
+- List cards (`RequisitionCard`, `TopSheetCard`) are on `StandardListCard`; `RequisitionCardText` (`cardTitle` / `cardValue` / `cardDetail`) remains for the line cards and daily-site blocks.
+- Tests: `test/widgets/requisition_*_test.dart` over `test/helpers/requisition_fixtures.dart` (fake
+  ERP; `failures[endpoint]` makes one call fail) and `requisition_test_app.dart`.
+- **Daily Site Requisitions** (`DailySiteRequisitionScreen`) is one day's sheet, not a paged list:
+  the server groups it by project, then header type, and the totals are summed from the lines. New
+  lines always land on *today's* sheet whatever day is on screen, so adding one switches to today.
+  Its utils are `summary-lines/informations/utils/` and its permissions `daily-site-requisitions`.
+  An edit re-prices the line (`DailySiteLine.amountFor` mirrors the server's rule), and bulk delete is
+  all or nothing, at most 500 lines. The export covers the day and project, not the header type or
+  search. Tests: `test/widgets/daily_site_requisition_test.dart` over `daily_site_fixtures.dart`.
+- **Requisition Summarizer** (`RequisitionSummarizerScreen`) is the day's *top sheet*: one written
+  summary per project. The drawer entry is `requisition-summarizer`; everything on the page is
+  `top-sheet` (`create` generates, and is also what the run's status endpoint asks for). Projects not
+  yet summarized are only counted (`unsummarized_count`), never listed.
+- **Generating is a background run that is polled** (`summarize/`, then `summarize-status/`): 1.5s
+  while it moves, backing off to 5s, paused while the app is in the background, dropped when the page
+  closes or the day changes. Read `state` and `is_running`; `status` only says PENDING or SUCCESS.
+  A hand-edited summary survives every date-wide run, so replacing one means naming it in
+  `header_ids` (the app asks first).
+- Insights are a sheet behind an app-bar icon (`SummarizerInsightsModal`). The two pages link to each
+  other with the day as the route argument (`openOn`). `SheetExportModal` and `RequisitionDayBar` are
+  shared by both. Tests: `test/widgets/requisition_summarizer_test.dart` over
+  `summarizer_fixtures.dart`; a running progress bar never settles, so those pump by hand.
+- **Linked documents:** the Purchase Orders tab's order cards open the order (`purchase-order:view`) and its
+  "Raised for Purchase" cards the raised requisition (`raised-requisitions-for-purchase:view`); raising for a PO (list
+  card or lines tab) goes on to the raised requisition when the server answers its `id`, as the web does
+  (`lastRaisedId` on the providers; the repository's `raiseForPo` answers that id).
+- **Requisition Reports** is the shared catalogue flow on the ERP (`requisition_reports_screen.dart`,
+  see "Reports catalogue and report screens").
+- Not exercised against a live backend.
 
-- Reference example for a details screen with **dynamic** tabs (only shows the Meter/Fuel/Work Log
-  tabs the asset's category actually requires, plus Maintenance Plans if the user has that
-  permission) instead of the fixed-tab-count approach Workshifts uses — needs
-  `TickerProviderStateMixin` (not `SingleTickerProviderStateMixin`) and a `_rebuildTabs()` that
-  recreates the `TabController` when the tab count changes.
+### Asset setup (`lib/screens/assetManagement/`: Categories, Sub Categories, Signatories)
+
+- Categories and sub categories are one list view and one details page; `AssetClassKind` (in
+  `asset_setup_repository.dart`) holds what differs. Providers are owned by their screens.
+- Field rules come back with the field's **label**, not its key, and the level as either
+  "Required" or `REQUIRED`.
+- The two create calls name the company differently: `company` for a category, `company_id` for a
+  sub category. A sub category never changes category.
+- An approval chain cannot skip a level, so a new level takes the next number and only the last
+  one can be deleted. The permission is `asset-subcategory-signatory`.
+- Utils follow the ERP flag contract and tolerate the old bare arrays.
+- Details: each tab is its own `Scaffold`; Overview has the edit / history / delete FAB, Field Rules
+  and Sub Categories a create FAB. Empty states are centred. Signatories picks the sub category in
+  the filter drawer and names it in the app bar subtitle.
+- Tests: `test/widgets/asset_setup_test.dart` with `test/helpers/asset_setup_fixtures.dart`.
+- Not exercised against a live backend.
+
+### Shared ERP kit (`lib/widgets/erp/`, `providers/common/`, `repositories/common/`, `models/common/`)
+
+What every ERP-microservice module (assets, procurement, and the ones still to come) builds its pages from. **Nothing
+here is named for, or lives in, a module**: a class used by more than one feature belongs here under a generic name,
+and a module's own folder keeps only what is about that module.
+
+| Piece | Where | What it is |
+|---|---|---|
+| `ErpApiRepository`, `ErpPage<T>` | `repositories/common/erp_api_repository.dart` | The base of every ERP repository: `getJson` / `postJson` / `putJson` / `patchJson` / `deleteAt`, `fetchStatic`, `fetchUtilsPage` (reads the bare array of an ERP without the utils refactor too) and `fetchHistory`. `ErpPage.raw` is the whole list response, for totals and `statistics`. |
+| `ErpFeatureProvider`, `ErpCompanyProvider`, `erpErrorText` | `providers/common/erp_feature_provider.dart` | Permission check, `can(...)`, `save(...)` and the user's company from the utils' `companies`. |
+| `ErpPagedListProvider<T>` | `providers/common/erp_paged_list_provider.dart` | A company's paged list with search and filters over a `PagedList`; a subclass gives `fetchPage`, `idOf`, `loadOptions`, and may use `onPageLoaded` for totals. |
+| `ErpPicker<T>`, `ErpOptionSource`, `erpLocationOption`, `erpEmployeeOption` | `providers/common/erp_pickers.dart` | A server-paged, server-searched dropdown over a utils list. A module's option set extends `ErpOptionSource` (assets: `AssetOptions`; procurement: `RaisedRequisitionOptions`). |
+| `ErpStatic`, `ErpOption`, `ErpEmployee` | `models/common/erp_utils_models.dart` | The `static=true` answer: companies and **every** `key -> label` map under its own key (`choice(key)`, `statuses` = `status` or the first `*_status`). A module names the lists it reads with an extension (`AssetChoices` in `asset_choices.dart`). |
+| `erpText`, `erpInt`, `erpRowsOf`, ... | `models/common/erp_json.dart` | Tolerant JSON reads for the ERP's habits (ids as numbers or text, decimals as strings, bare or `results` lists). |
+| `ErpPagedListView<T, P>` | `widgets/erp/erp_paged_list_view.dart` | The list page: app bar with search and `appBarActions`, filter drawer, cards on an `InfiniteScroll`, FAB `actions`, an optional `header`. |
+| `ErpRecordPage`, `ErpTabbedRecordPage`, `erpRecordGuard` | `widgets/erp/erp_record_page.dart`, `erp_tabbed_record_page.dart` | A details page of cards, or of tabs (`ErpRecordTab`: title, icon, sliver, **its own FAB**; laid out by `CollapsingTabsView`); both wait for the permission check and the record. `ErpTextCard`, `erpCardMargin`, `erpChipValue`, `erpOrDash` build its cards. |
+| `ErpFormSheet`, `showErpSheet`, `ErpPickerField`, `ErpChoiceField`, `ErpDateField` | `widgets/erp/erp_widgets.dart`, `erp_date_field.dart` | Bottom-sheet forms and their fields. |
+| `ErpTabbedFormSheet`, `ErpFormTab` | `widgets/erp/erp_tabbed_form_sheet.dart` | A large form over tabs, as tall as the window allows from the first frame; the caller owns the `TabController` (to jump to the tab a refusal is about), tab bodies are kept alive, a `summary` sits above the submit button. |
+| `RichTextEditor`, `RichTextController`, `RichTextView`, `RichDocument` | `widgets/rich_text/` | HTML text fields (terms, remarks, descriptions): editing with bold / italic / underline / strike / headings / quote / lists / links, and read-only display. `htmlForSaving` keeps the original HTML until edited. |
+| `ErpCard`, `ErpAction`, `ErpMessage`, `ErpDetailTab`, `erpFab`, `showErpHistory`, `showAllErpHistory`, `confirmErpDelete`, `confirmErpAction` | `widgets/erp/erp_widgets.dart` | A `StandardListCard` with a popup menu, the empty / error message, a tab with its own FAB, one-or-expandable FAB, audit history sheets and confirmations. |
+| `erpDate`, `erpDateTime`, `erpMoney`, `erpQuantity`, `erpAmount`, `erpApiDate`, `erpCount`, `erpChoiceLabel` | `widgets/erp/erp_widgets.dart` | The ERP formatters. |
+
+**A details page with tabs collapses its app bar**: scrolling a tab down leaves only the tab headers, as on Salary
+Advance details. Use `CollapsingTabsView` (`widgets/general/collapsing_tabs_view.dart`, a `NestedScrollView`) or, for an
+ERP record, `ErpTabbedRecordPage`. Not `PermissionTabsView`, which keeps its header fixed on purpose for the permission
+editors. Each tab scrolls without a controller of its own, or the header will not move with it, and the wrapping
+`SafeArea` has `top: false`. Test it with `expectAppBarCollapsesOnEveryTab` (`test/helpers/collapsing_header.dart`).
+
+A summary of a list goes in a **modal opened by an app-bar icon** (`appBarActions`), built from `AnalyticsKpiTile`s in a
+`KpiGrid`, not above the list.
+
+### Assets (`lib/screens/assetManagement/asset_screen.dart`, `asset_details_screen.dart`)
+
+- Every asset repository extends `ErpApiRepository`, the shared ERP kit (see "Shared ERP kit" below). `AssetOptions`
+  (`asset_options.dart`) is the asset pages' set of `ErpPicker` dropdowns; reuse it for other asset pages.
+- Which fields a form or details page shows comes from field rules: the sub category's own plus the
+  ones inherited from the category (the category's win). Rules name fields by label;
+  `assetFieldLabels` maps them to the keys the API takes.
+- Edit sends only changed fields. `assetStatusMoves` mirrors the server's allowed status changes.
+- The server decides `can_edit` / `can_delete`; the buttons need that and the permission.
+- Backend bug (not fixed in the app): ERP `update_asset` checks the class's `status` instead of the
+  asset's, so every edit is refused until it is fixed there.
+- Tests: `test/widgets/asset_test.dart` with `test/helpers/asset_fixtures.dart`.
+- Meter readings, fuel logs, work logs and maintenance plans are rebuilt too: see "Asset Logs" below.
+  Not exercised against a live backend.
+
+### Asset Requests (`asset_request_screens.dart`, `asset_request_details_screen.dart`)
+
+- My and All are one list and one details page; `AssetRequestScope` (in
+  `asset_request_repository.dart`) holds what differs: permission, routes, utils endpoint.
+- A new paged list with search and a filter drawer: extend `ErpPagedListProvider` and build it with
+  `ErpPagedListView`. The provider holds a `PagedList` (`list`); a subclass implements `fetchPage(…, required CancelToken cancel)`
+  (pass it to the repository) and `idOf(row)`, and the view is an `InfiniteScroll` over the cards with no page bar. A details page that is one column of cards: `ErpRecordPage`.
+- The requester writes, submits and resubmits (the server's `can_*` flags plus the permission), and
+  sees the signatories read-only. Approving happens on the All page (`SignatoryTaskType.assetrequest`).
+- An approved request is "Waiting for Stock" until an asset is assigned. Removing an assignment posts
+  the **assignment's** id to the `asset-request` route.
+- The backend ignores a requester filter on the All list, so the app does not offer one.
+- Backend bug: submit and resubmit look up a hard-coded line manager (`TCL10095`).
+- Tests: `test/widgets/asset_request_test.dart`. Not exercised against a live backend.
+
+### Asset Assignments (`asset_assignment_screen.dart`, `asset_assignment_details_screen.dart`)
+
+- List, details, create, edit and remove, on `ErpPagedListView` and `ErpRecordPage`. Remove is a
+  `PATCH` that ends the assignment today and frees the asset.
+- An edit can change dates, location, project, condition and notes, not the asset or the operator
+  (the server ignores them).
+- The record names its location without an id, so the edit form shows the name as the placeholder and
+  sends `location` only when another is picked. It also does not name its company: the edit form takes
+  the asset's company, else the user's own.
+- No asset filter: the utils' asset list holds only unassigned assets. Search covers asset name/code.
+- Backend bug: the history of an assignment made without a request fails (it reads the requester
+  unchecked).
+- Tests: `test/widgets/asset_assignment_test.dart`. Not exercised against a live backend.
+
+### Asset Return Requests (`asset_return_screens.dart`, `asset_return_details_screen.dart`)
+
+- Same shape as Asset Requests: `AssetReturnScope` splits My and All.
+- The requester sends one for an asset they hold, either from the My list (category, then sub
+  category, then asset: the utils needs both ids) or with "Return Asset" on their asset request,
+  which has the asset already chosen. Edit and delete only while pending.
+- Approval is on the All page (`SignatoryTaskType.assetreturnrequest`); the server then removes the
+  assignment and frees the asset.
+- The All page's permission is `asset-return-request` while the web calls the page
+  `all-asset-return-requests`; the catalog entry lists both as web segments.
+- Backend bugs: a single record's history always fails (it filters on a `company` field the model
+  does not have), and the approve/reject notification links to the asset request page.
+- Tests: `test/widgets/asset_return_test.dart`. Not exercised against a live backend.
+
+### Asset Logs: Meter Readings, Fuel Logs, Work Logs, Maintenance Plans (`asset_{meter_reading,fuel_log,work_log,maintenance_plan}_screen.dart` and `_details_screen.dart`)
+
+- Four company-scoped record pages on one small kit. `asset_log_providers.dart` has `AssetLogListProvider<T>` /
+  `AssetLogDetailsProvider<T>` (permissions, delete, update, load) and `AssetLogOptions` (the `assets` picker, whose rows
+  key the asset as `id`, unlike the Assets page); `utils/asset_log_details_view.dart` is the whole details page
+  (`ErpRecordPage` plus an `ExpandableFab` of history / edit / delete) and takes only the cards, the history endpoint
+  and the form; `utils/asset_log_form.dart` has the refuse toast, number and time fields and `showAssetLogCreate`;
+  `utils/asset_log_totals.dart` is the totals card above the Fuel and Work lists.
+- Lists use `ErpCard` (`StandardListCard`): asset code as the tag, asset name as the title, meter / fuel type or
+  Active-Inactive as the status chip, the rest as details. No created/updated footer: none of the four web tables has
+  that column. `ErpPagedListView` gained a `header` slot and `ErpPagedListProvider` an `onPageLoaded` hook
+  (`ErpPage.raw` is the whole response) for the totals the Fuel (`grand_total_cost` / `filtered_total_cost`) and
+  Work (`grand_total_run_hours` / `filtered_total_run_hours`) lists send; the filtered figure shows only while filters
+  are set.
+- Create sends the asset and the fields; edit sends only what changed and never the asset. A meter reading or fuel log
+  a work log uses cannot be deleted (`can_delete`); work logs and plans carry no such flag.
+- Work log: the form first needs the asset, then offers that asset's meter readings and fuel logs
+  (`fetchReadings`: the work log utils with `asset_id`, `asset_meter_reading=true`, `asset_fuel_log=true`, which come back
+  as bare lists, not pages). Both are required, as on the web. Run hours are computed by the server (past midnight when
+  the end is not after the start); the form previews them. The details page needs `companyId` to list readings on edit
+  (the record does not carry it), so the list passes `{id, companyId}` as the route argument; opened by id alone
+  (deep link), edit keeps the readings and hides the project / cost centre / operator pickers.
+- Maintenance plan: exactly one of interval days or hours (a `CupertinoSlidingSegmentedControl` picks which; switching on
+  edit sends both keys, the unused one as null). The list has no `status`, so its chip is Active / Inactive and the
+  filters offer status and active state; the details page shows the computed status (On Track / Due / Overdue /
+  Inactive). The status choices come from `asset_maintainance_plan_status` (the server's typo).
+- Fuel log: supplier and slip number are required (web parity; the API treats the supplier as optional); the form shows
+  quantity x rate as the total, which the server recomputes.
+- Backend: the create endpoints save before checking the company permission (rolled back by the transaction, so
+  harmless); the maintenance-plan and meter routes spell "maintainance" / "meter-log".
+- Tests: `test/widgets/asset_log_test.dart` with `test/helpers/asset_log_fixtures.dart` (`FakeAssetLogApi`). Not
+  exercised against a live backend.
+
+### Procurement Management (`lib/screens/procurementManagement/`)
+
+Started 2026-12-20 against ERP-API `sakib2186_utils_refactor` (contract) and the web's
+`procurement-management/` pages on HRM-SITE's branch of the same name (behaviour, and the ERP repo's
+`.documentation/procurement/frontend/` notes). **Raised Requisitions For Purchase**, **Request For
+Quotation**, **Supplier Quotation**, **Comparative Statement**, **Purchase Order**, **Terms & Conditions**, **Procurement Accounting Config**, **Vendor Bill**, **Vendor Adjustment** and **Procurement Reports** are
+built. The web's inventory pages are migrated too, and the app has none of them.
+
+#### Raised Requisitions For Purchase
+
+- Group key `procurement-management`; routes `/procurement-management/<feature>` (constants
+  `AppRoutes.raisedRequisitions` / `raisedRequisitionDetails`). Permission feature
+  `raised-requisitions-for-purchase` (`PermissionFeature.raisedRequisitionsForPurchase`).
+- Built on the shared ERP kit (above): `RaisedRequisitionRepository` is an `ErpApiRepository`, the list an
+  `ErpPagedListProvider` / `ErpPagedListView`, the details an `ErpTabbedRecordPage`, the sheets `ErpFormSheet`. Only
+  `raisedStatusColor`, the raise / remarks / summary modals and the models are procurement's own.
+- Utils: `procurement/utils/requisition-raised-for-po/utils/` (`static`, `requisitions`, `requisitions_search`,
+  `requisition_lines` + `requisition_id`). The status choices come as `raised_for_po_status`, which
+  `ErpStatic.statuses` reads. The utils are gated by the raise pages **and** `requisition-list` view.
+- The list's `statistics` (`total_count`, `status_breakdown`) arrive with every page and describe the filtered set. They
+  are **not** above the list: an app-bar icon (`Raised Requisition Summary`) opens `RaisedSummarySheet`, one
+  `AnalyticsKpiTile` for the total and one per status. Tapping a status closes the sheet and sets the `status` filter
+  (the web's stats card does the same); the chosen tile is `isSelected`, and tapping it again lifts the filter. The list
+  serializer has no `can_*` flags: only a `PENDING` row offers Delete.
+- The details page has two tabs: **Overview** (overview, requisition and remarks cards; the history / edit-remarks /
+  delete FAB) and **Raised Line Items** (one `ErpCard` per item as in any list, the total in a card after the last one;
+  the history FAB only).
+- **Raising** (`RaiseRequisitionModal`): approved requisition, entire or selected items (lines come from the utils'
+  `requisition_lines`, zero-quantity ones are dropped as the server skips them), remarks. The server **merges** into the
+  requisition's open raise when there is one (a line can be raised once), so the app opens whatever record comes back
+  and says "Raised as RFP-0009" with the server's skipped-lines note in the same toast.
+- Only a `PENDING` raise can be edited or deleted (`can_edit` / `can_delete` plus the permission). The app edits the
+  **remarks only**, as the web does; the API also takes `line_item_ids` to change the selection (non-empty), unbuilt.
+- No signatory chain and no cancel endpoint: it is a master record, not an approval document.
+- History: the record's is `status-history/` (the usual `history` list plus a `status_timeline`, which the app does not
+  show separately), the model's `get-requisition-raised-for-po-model-history/`.
+- **Raise RFQ** is on a `PENDING` raise's page (`request-for-quotation:create`), with the raise fixed; it opens the new
+  RFQ. Purchase Order's *From Raised PO* create mode picks a raise; the raise's page has no shortcut to it.
+- A page another page opens takes `ErpRecordArgs` (`lib/routes/erp_record_args.dart`): the record's id and, when the
+  opener knows it, the company. A bare id still works (deep links).
+- Tests, at the level of the other features: `test/widgets/raised_requisition_test.dart` with
+  `test/helpers/raised_requisition_fixtures.dart` (`FakeRaisedApi`, `openRaisedPage`);
+  `test/repositories/procurement/raised_requisition_repository_test.dart` (every endpoint's request and answer);
+  `test/providers/world/raised_requisition_providers_test.dart` (sample data and a failing server); the models in
+  `server_answers_with_missing_fields_test.dart`; the two pages in `pages_golden_test.dart`; the routes in
+  `route_arguments.dart`; and the endpoints in `test/fixtures/sample_backend.json` and `test/contract/app_endpoints.json`
+  (merged by hand: a full rebuild of those files rewrites every other feature's entries). Not exercised against a live
+  backend.
+
+#### Request For Quotation
+
+- Route `/procurement-management/request-for-quotation`; permission feature `request-for-quotation` (`view`, `create`,
+  `update`, `publish`, `cancel`, `audit-view`, `audit-view-model`). Statuses `DRAFT` → `PUBLISHED` / `CANCELLED`.
+- Endpoints `procurement/rfq/rfqs/…` and `procurement/rfq/rfq-line-items/…`; utils `procurement/utils/rfq/utils/`
+  (`suppliers`, `raised_requisitions_for_po`, `purchase_orders`, `terms_and_conditions`; static `companies`, `status`)
+  and `procurement/utils/rfq/capable-vendors/` (`raised_for_po_id`, `po_id` or `rfq_id`). A supplier is a vendor: the
+  ids are the same. The detail answer is wrapped in `data`.
+- **The flow is the web's** (HRM-SITE `sakib2186_utils_refactor` at `1cdc5702b`, ERP-API same branch at `eefbde91`),
+  including the parts the server currently fails on; see "Waiting on fixes" below.
+- **Creating:** a creation mode first ("Request from Raised Requisitions for PO" / "Request from Purchase Orders"),
+  nothing else until one is chosen, and changing it starts the form again. A purchase order also needs a terms template
+  and the date the items are required. "Auto-populate line items from source" is on by default. From a raise's page
+  the mode and the raise are fixed.
+- **Suppliers** (`RfqSupplierField`): the capable-vendors ranking, each with the items it covers. A new RFQ has the
+  switch that leaves out those covering none, and warns when ranking fails; editing has neither, as on the web. Either
+  way the utils' plain list stands in.
+- A draft edits its suppliers, deadline, delivery location and notes (and, for a purchase order, the terms and item
+  date), and each line's quantity and description. Saving asks first (`ErpFormSheet.confirmSaveOf`, before the form is
+  checked, the web's order), as does the raise's remarks edit. Publish and Cancel are confirmed.
+- Each supplier with a quotation leads to it (`supplier_quotation_pk`, `supplier-quotation:view`), and the page
+  counts those submitted ("1 of 2"). The web's purchase order page also has Raise RFQ (`can_raise_for_rfq`) and
+  links to quotations: add both with that page.
+
+##### Waiting on fixes (review the ERP and web commits, then sync)
+
+None of these has handling on the web beyond showing what the server says, and the app does the same unless noted.
+
+- **RFQs for a purchase order:** the list filters by the raise's company, so they never appear in it (nor under the
+  Purchase Order filter), and the details endpoint fails on them (`requisition_no` reads the missing raise). Creating
+  one succeeds, then its page shows the server's error with Retry.
+- **`po_no` is not sent** by the RFQ serializers, so an RFQ for a purchase order shows "—" for it.
+- **Pending raises are missing from the raise picker** (`raised_requisitions_for_po` lists `RFQ`, `PO_CREATED`,
+  `PO_APPROVED`), though raising accepts them; the picker also offers ones it refuses. *Temporary, app only:* a note
+  under the picker saying a pending raise gets its first RFQ from its own page (`RaiseRfqModal._source`, with the
+  comment on `RfqOptions.raisedRequisitions`). Remove both once the list has pending raises.
+- **Unticking auto-populate** makes an RFQ without lines that cannot be published from the web or the app: neither
+  offers adding a line, though the server has `rfq-line-items/create/`. Publish shows the server's refusal.
+
+- Tests: `test/widgets/rfq_test.dart` with `test/helpers/rfq_fixtures.dart` (`FakeRfqApi`, opened through
+  `openRaisedPage`), `test/repositories/procurement/rfq_repository_test.dart`,
+  `test/providers/world/rfq_providers_test.dart`, `integration_test/flows/rfq_flow.dart`, and the shared lists as
+  above. Not exercised against a live backend.
+
+#### Supplier Quotation
+
+- Route `/procurement-management/supplier-quotation`; permission feature `supplier-quotation` (`view`, `update`,
+  `submit`, `cancel`, `audit-view`, `audit-view-model`). Statuses `PENDING` → `VIEWED` → `SUBMITTED` / `CANCELLED`.
+- **None is created here:** the server makes one for each supplier of an RFQ. Reading a `PENDING` one marks it
+  `VIEWED`, so the list is read again on coming back.
+- Endpoints `procurement/rfq/supplier-quotations/…` and `procurement/rfq/supplier-quotation-line-items/…`; utils
+  `procurement/utils/supplier-quotation/utils/` (`suppliers`, `rfqs`; static `companies`, `status`) and
+  `procurement/utils/supplier-quotation-line-item/utils/` (`rfq_lines` + `rfq_id` + `supplier_quotation_id`: the items
+  with no price yet). The detail answer is wrapped in `data`.
+- **The flow is the web's** (same commits as the RFQ above). List filters: status, RFQ, supplier, created from / until.
+- The details page has **Overview** (overview, taxes & discount, record and notes cards; history / edit / submit /
+  cancel FAB) and **Line Items** (one `ErpCard` per item, totals in a card after them; history / add FAB).
+- While `PENDING` or `VIEWED`: VAT %, AIT % and discount on the whole quotation (asks before saving), and each item's
+  unit price, VAT %, AIT %, discount and notes (add, edit, delete). As on the web, `update` shows all of these.
+- **Submit** shows on the server's `can_submit`; it refuses until the RFQ is published and every item is priced, and
+  its message is what the user sees. **Cancel** shows on `can_cancel`.
+- A line's total is quantity × price + VAT − AIT − discount, both rates on quantity × price, which is what the server
+  stores. The web's two previews differ from it (one adds AIT, the other takes it on price + VAT); the app's preview
+  (`QuotationPrices.total`) does not copy them.
+- `ErpRecordCompany` (`providers/common/`) finds the company a record's forms pick from; the raise and RFQ pages use
+  it too.
+
+##### Waiting on fixes (review the ERP and web commits, then sync)
+
+The web shows what the server says and nothing more, and so does the app. Checked 2026-12-21: the server faults,
+here and under the RFQ, are also in ERP-API `production` (`03eef56e`), which the refactor branch contains. The web's
+`staging` (`11fbf684d`) has rebuilt these pages, with the same buttons and the same two previews; review it at the
+next sync.
+
+- **`can_cancel` is backwards:** it is true only for a quotation already cancelled. So an open one offers no Cancel,
+  and a cancelled one offers it and is refused ("Quotation is already cancelled.").
+- **The header discount is not saved:** `update/` takes `discount` into `grand_total` but leaves `discount_amount`, so
+  the page goes on showing the old figure. Changing any item afterwards recomputes the totals from the items, dropping
+  the header's VAT, AIT and discount from them.
+- **Quotations for a purchase order's RFQ** are filtered out with their RFQ (see above): not listed, and their items
+  cannot be priced.
+- **Permissions differ:** adding and deleting an item need `create` and `delete` on the server, while both web and app
+  show them on `update`.
+- **No company check** on `update/`, `submit/`, `cancel/` and the line item `update/` and `delete/`: they fetch by id
+  alone, so a user with the permission can change another company's quotation. A backend matter; nothing to do here.
+
+- Tests: `test/widgets/supplier_quotation_test.dart` with `test/helpers/supplier_quotation_fixtures.dart`
+  (`FakeQuotationApi`), `test/repositories/procurement/supplier_quotation_repository_test.dart`,
+  `test/providers/world/supplier_quotation_providers_test.dart`,
+  `integration_test/flows/supplier_quotation_flow.dart`, and the shared lists as above. Not exercised against a live
+  backend.
+
+#### Comparative Statement
+
+Built 2026-12-22 against ERP-API `sakib2186_utils_refactor` (`eefbde91`) and HRM-SITE's `1cdc5702b` (`refact:
+procurement`); nothing newer upstream then. The server calls it a *comparison* (`SupplierQuotationComparison`).
+
+- Route `/procurement-management/comparative-statement` (`AppRoutes.comparativeStatements` / `comparativeStatementDetails`);
+  permission feature `comparative-statement` (`view`, `create`, `update`, `submit`, `cancel`, `export`, `audit-view`,
+  `audit-view-model`; `approve` and `reject` exist but belong to the signatories). Statuses `DRAFT` →
+  `PENDING_APPROVAL` → `APPROVED`, or `REJECTED` / `CANCELLED`.
+- Endpoints `procurement/rfq/comparisons/…` (`fetch`, `{id}/detail`, `create`, `{id}/award-line`,
+  `{id}/award-all-to-supplier`, `{id}/submit`, `{id}/re-draft`, `{id}/cancel`, `{id}/get-comparision-history`,
+  `get-comparision-model-history`); utils `procurement/utils/comparision-cs/utils/` (static `companies`, `status`;
+  paged `request_for_quotations` = the published RFQs; paged `supplier_quotations` with `rfq_id` = that RFQ's *submitted*
+  quotations); PDF `procurement/reports/comparative-statement-export/pdf/?comparison_id=` (permission `export`).
+  The detail answer is wrapped in `data`.
+- **List** (`ComparativeStatementScreen`): filters status, RFQ, created from / until; search on number, RFQ number and
+  status. **Create** (app-bar `+`, `create`) is a sheet: the RFQ, the quotations to compare (a multi-select over that RFQ's
+  submitted quotations, empty until the RFQ is chosen, restarted when it changes), recommendation notes. Its refusals are
+  the web's words ("RFQ selection is required", "Please select at least one supplier quotation to compare."). Creating
+  opens the new statement, as on the web. `ComparativeStatementOptions.rfqId` is what the quotations picker asks for.
+- **Details** (`ComparativeStatementDetailsScreen`, three tabs, app bar folds away): **Overview** (overview with links to
+  the RFQ and requisition, awards and each supplier's total, record, notes, rejection reason; history / submit /
+  return-to-draft / cancel FAB), **Comparison** (one `ErpCard` per RFQ item: a row per supplier with unit price and total,
+  marked *Lowest* and *Awarded*; the status chip says who has it or *Unawarded*; the card's menu gives *Award to
+  <supplier>* for every supplier that priced it and *Remove Award*; *Award All Items* FAB) and **Quotations** (grand
+  total of each). The web draws a table with a supplier column each; the app has cards, since a phone cannot hold that
+  table. *Lowest* is the web's rule: the smallest unit price above zero, the first of equal ones
+  (`ComparisonLine.lowestSupplierId`).
+- **Awarding** needs `update` and a `DRAFT`. Each award asks for notes in a sheet; removing one asks to confirm. The
+  body is `{rfq_line_item_id, supplier_quotation_line_id, award_notes}` (ids sent as numbers; `null` takes the award back)
+  and `{supplier_quotation_id, award_notes}` for all. The backend view's docstring says `awarded_quotation_line_id`;
+  the code, and the web, use `supplier_quotation_line_id`.
+- **Submit** shows on `submit` and the server's `can_submit`. The server only needs one item awarded; **approval** needs
+  all, so the confirm says how many items have no award. **Approving and rejecting is the signatories'**: the Signatories
+  icon opens the shared modal (`SignatoryDetailsSection.erp`, `SignatoryTaskType.supplierquotationcomparison`, the ERP
+  content-type model name the web uses), and the buttons are the server's call. A decision refetches the details.
+  Approval makes the purchase orders; their numbers show under *Purchase Orders* on the overview.
+- **Return To Draft** (`create` + `can_re_draft`, a rejected statement) and **Cancel** (`cancel`, a draft or one awaiting
+  approval) are in the app but **not on the web**, whose header never offers them (it reads `can_resubmit`, which the
+  server does not send; the field is `can_re_submit`), leaving a rejected statement with no way back. The ERP's frontend
+  notes ask for both buttons. Remove them if the web's flow is meant to be final.
+- **Export PDF** is an app-bar icon (`export`), through `DownloadManager`.
+- `ErpApiRepository.absoluteUrl` (shared kit) builds a download URL; `erpSignatoryLayers` (`signatory_details_model.dart`)
+  reads an ERP record's layer map.
+
+##### Waiting on fixes (review the ERP and web commits, then sync)
+
+Checked 2026-12-22: each fault below is in ERP-API `production` (`03eef56e`) as well as the refactor branch.
+
+- **A second statement for an RFQ answers with a server error, not a message:** `create/` looks at the latest PO of the
+  RFQ to see whether the active statement may be replaced, and with an active statement and no PO yet it reads
+  `.status` of `None`, outside its `try`. The user sees the failure toast.
+- **Award notes are dropped:** both award calls accept `award_notes` (the web sends it, so does the app) and neither
+  stores it; `award_notes` on the award serializer is always empty.
+- **A partly awarded statement can be submitted**, and the last signatory's approval then fails: `post_approval_logic` →
+  `_generate_pos_from_cs` reads the quotation of an award that has none. Only the direct `approve/` endpoint (not used)
+  checks first. The app warns before submitting; it does not block, as the web does not.
+- **No signatory engine for the company:** `submit/` does `ERPSignatoryEngine.objects.get(...)` and so fails with a server
+  error when the company has none configured.
+- **The signatory rejection** (`post_rejection_logic`) saves no `rejection_reason` and no `rejected_by`, so the overview's
+  *Rejection Reason* is empty for a statement a signatory rejected.
+- **PO links:** each generated order's number in *View Purchase Orders* opens the order's page (`purchase-order:view`;
+  without it the numbers are plain text).
+
+- Tests: `test/widgets/comparative_statement_test.dart` with `test/helpers/comparative_statement_fixtures.dart`
+  (`FakeComparisonApi`), `test/repositories/procurement/comparative_statement_repository_test.dart`,
+  `test/providers/world/comparative_statement_providers_test.dart` (the PDF export is left to the widget tests: the real
+  `DownloadManager` would download), `integration_test/flows/comparative_statement_flow.dart`, and the shared lists as
+  above. Not exercised against a live backend.
+
+#### Purchase Order
+
+Built 2026-12-22 against ERP-API `sakib2186_utils_refactor` (`eefbde91`, production `03eef56e`) and HRM-SITE's
+`1cdc5702b`, with the features the staging branch (`11fbf684d`) added (assign supplier). It is the page the other
+four feed: a statement's approval makes orders, a raised requisition or an RFQ can start one, and an order can start an
+RFQ.
+
+- Route `/procurement-management/purchase-order` (`AppRoutes.purchaseOrders` / `purchaseOrderDetails`, `ErpRecordArgs`);
+  permission feature `purchase-order` (`view`, `create`, `update`, `submit`, `resubmit`, `cancel`, `export`,
+  `excel_export`, `audit-view`, `audit-view-model`; approval belongs to the signatories). Statuses `DRAFT` →
+  `PENDING_APPROVAL` → `APPROVED`, or `REJECTED` / `CANCELLED`, plus the receiving statuses the server moves on.
+- Endpoints `procurement/purchase-order/purchase-orders/…` (`fetch`, `{id}/detail` wrapped in `data`, `create`,
+  `{id}/update` PATCH, `{id}/submit`, `{id}/assign-supplier`, `{id}/cancel`, `{id}/status-history`,
+  `{id}/get-po-history`, `get-po-model-history`), lines `procurement/purchase-order/line-items/…` (`create`,
+  `bulk-create`, `{id}/update`, `{id}/delete`, and their histories); utils `procurement/utils/po/utils/` (static
+  `purchase_order_status`, `po_creation_type`; paged `suppliers`, `rfq`, `raised_for_po`, `requisitions`, `currencies`,
+  `employees`, `terms_and_conditions`, `items` (search param `item_search`, hence `searchParam` on `ErpOptionSource`),
+  `uom`; `requisition_lines=true` answers the source lines); PDF / Excel
+  `procurement/reports/purchase-order-export/{pdf,excel}/?po_id=` (permissions `export` / `excel_export`).
+- **List** (`PurchaseOrderScreen`): filters status, supplier, RFQ, raised requisition, creation mode, created from /
+  until; the card's tag is the PO number, the title the supplier ("Paid by …" for an employee-paid order, "No supplier
+  yet" for an order waiting for one). **Create** (app-bar `+`) is a full-height tabbed sheet
+  (`ErpTabbedFormSheet`, `widgets/erp/erp_tabbed_form_sheet.dart`: it takes the height the window allows from the first
+  frame, so it never jumps; the caller owns the `TabController` and a refused form moves to the tab that holds the
+  problem) in three modes - *Direct Purchase*, *From Requisition*, *From Raised PO* - the web's. Tabs: **Details**
+  (mode, source, *Who pays the shops?*, supplier or buyer, delivery, currencies, default VAT / AIT, recovery, remarks),
+  **Terms & Conditions** (template + the rich text editor), **Shop Bills** (only for employee-paid), **Line Items**,
+  **Adjustments**, **Summary** (the waterfall); "How the total is built" is a dialog from a header button, and the
+  bottom bar always shows the net payable (or "Settle with X"). A mode that starts from a source fills the lines from it
+  (`requisition_lines=true`) and each line can be dropped or have its quantity changed; a direct purchase starts empty.
+  The supplier is required in every mode but employee-paid (the server insists; see below).
+- **Employee-paid purchases** (direct mode, *Employee paid cash at local shops*): no supplier, no advance recovery, AIT
+  fixed at 0 (switching back to a supplier does not restore it, as on the web); the buyer defaults to the signed-in
+  employee (the server also defaults it); one or more **shop bills** (shop from the `suppliers` picker, challan / invoice
+  number, date; *Shop not listed? Add it* posts `vendor-management/vendors/quick-create-local-shop/`), every line
+  names the bill it was bought on (`shop_bill_ref`; on an existing order `challan_id`). The web has no UI to add, change
+  or delete a bill on an existing order, so neither has the app (the endpoints are defined, `purchaseOrderShopBill*`).
+  Text sizes of these screens come from `purchase_order_text.dart` (one step under the theme's scale).
+- **Money is worked in whole thousandths** (`poRound`, `PoLineFigures.of`, `PoTotals.of`), half up, as the server does,
+  so a line, a total and the preview agree to the last digit. Adjustments (freight, handling, insurance, additional
+  discount, rebate, custom: *Add* or *Deduct*, with an *in item cost* switch) are `PoAdjustment`; `poAdjustmentProblems`
+  is the web's refusals (a name, an amount above zero, deductions that would make the grand total or the stock cost
+  negative). A line's own refusals are `PoLineDraft.problem`, in the web's words.
+- **Details** (`PurchaseOrderDetailsScreen`, four tabs, app bar folds away): **Overview** (status, mode, supplier or
+  who pays, the inter-company twin, links to the requisition and RFQ, dates, delivery, rates, shop bills, terms,
+  remarks), **Line Items** (one card per line with its stock cost and stock unit cost, tax codes, the shop bill; tap a
+  line for the receipt of its total and cost; a *Price History* action; a Totals card; a draft's cards have Edit /
+  Delete / History, a draft from a requisition also lists *Not On This Order (N)*), **Financial Summary** (mismatch
+  warning, stat tiles, *Where the money goes*, *Rates used on lines*, the waterfall) and **Analytics** (fulfilment once
+  the order cannot be edited; budget variance, price intelligence with a Compare sheet, accounting - GRNs, vendor bills,
+  payment progress -, employee settlement, material issues, stock transfers). The analytics panels load once, when the
+  tab is first shown (`openAnalytics`), each on its own so one failing shows a Retry and leaves the others; they reload
+  with the order afterwards. In the accounting panel a vendor bill opens its page (`vendor-bill:view`) and a voucher chip
+opens the accounting voucher page (`voucher-management:view`, `openVoucher`); GRN numbers stay text (no inventory pages).
+  FABs: Audit History, Status History (the server's status log), Edit, Assign Supplier, Raise RFQ, Submit / Resubmit,
+  Cancel, *How Totals Work*; on Line Items *Include Requisition Lines* and *Add Line Item*.
+  App bar: Signatories, Export PDF, Export Excel. "Open RFQ" needs `request-for-quotation:view` (`canOpenRfq`), "Open
+  Requisition" the requisition list's `view`.
+- **Editing the header** (`EditPurchaseOrderModal`, a draft or rejected order): terms, delivery, contact, currency and
+  rate, default VAT / AIT, advance recovery, adjustments. Two switches apply the new default VAT / AIT to the lines
+  already on the order (one request per line, `updateLineRates`; a failure is named in the toast, the header is already
+  saved). **Lines** are added (one), included from the requisition (many, `bulk-create`), edited and deleted while the
+  order is editable.
+- **Including requisition lines** defaults each quantity to what is *left* (requisition quantity less what other orders
+  took). The web defaults to the full quantity, which over-orders a requisition that is part way through; the user can
+  still raise it.
+- **Terms and conditions are HTML** on the server, shown and edited as such with the app's own rich text kit
+  (`lib/widgets/rich_text/`, no package: the app uses `material_ui`, which third-party editors do not build against):
+  `RichDocument` (reads and writes the Quill-style HTML - paragraphs, two heading levels, quotes, bullet / numbered
+  lists, bold / italic / underline / strike, links; anything else is kept as its text), `RichTextController` (a
+  `TextEditingController` that keeps the formats per character; `htmlForSaving` returns the **original HTML untouched**
+  until the text is edited), `RichTextEditor` (toolbar + field, `label` / `isRequired` / `errorText`) and `RichTextView`
+  (read-only). Reuse these for any HTML field (the Terms & Conditions feature, remarks...). `poTerms*` in the model are
+  the old plain-text helpers, kept for their tests.
+- **Assign Supplier** (`needsSupplier`: an order with no supplier that is not employee-paid) picks a supplier from the
+  paged `suppliers` and posts `{supplier}`; it shows on `update`. **Submit / Resubmit / Cancel** are the status
+  transitions, each confirmed; the server's `can_submit` / `can_resubmit` / `can_cancel` decide, with the permission.
+  **Raise RFQ** opens the shared `showRaiseRfq` with the order fixed (`purchaseOrderId` / `purchaseOrderNo`: the mode picker
+  hidden, the terms picker loaded at once) and opens the new RFQ.
+- **Approving and rejecting is the signatories'** (`SignatoryDetailsSection.erp`, `SignatoryTaskType.purchaseorder`, the
+  content-type model name `purchaseorder`); a decision refetches the details.
+- **Not built:** the `violations[]` list a refused submit can answer (the web ignores it too; the app shows the
+  message), and adding / changing / deleting a shop bill of an existing order (the web has no UI for it either).
+- Shared kit changes: `ErpApiRepository.fetchUtilsPage(searchParam:)` and `erpPicker(searchParam:)`;
+  `ErpFeatureProvider.save(done:)` is optional; `PermissionFeature.purchaseOrder`; `ComparisonOrdersModal.onOpen`.
+
+##### Waiting on fixes (review the ERP and web commits, then sync)
+
+Checked 2026-12-22 against the production API (`03eef56e`).
+
+- **The raised-requisition filter** (`raised_for_po` on the list) compares against `raise_no`, while the picker hands
+  out the primary key, so choosing a raise filters to nothing. The app sends what the web sends.
+- **Supplier is required on create in every mode but employee-paid**, even where the RFQ or the statement already names
+  one; the web's form looks as though it were optional in *From Requisition*.
+- **A line's server permission** is checked against a different feature from the order's own `update`, so a user who may
+  edit the order can still be refused on a line. The app shows the toast the server sends.
+- **Submitting needs a signatory engine** for the company, and so does assigning a supplier; with none the server
+  answers 500.
+- **`violations[]`** on a refused submit is never shown by the web; the app shows the message only.
+- **Excluded lines** on the web start at the quantity *already ordered* where the app starts at the quantity *left*
+  (see above): if the web is meant to be the rule, the default is `PoSourceLine.suggestedQuantity`.
+
+- Tests: `test/widgets/purchase_order_test.dart` with `test/helpers/purchase_order_fixtures.dart`
+  (`FakePurchaseOrderApi`), `test/repositories/procurement/purchase_order_repository_test.dart`,
+  `test/models/purchase_order_models_test.dart` (the money, the adjustments, the terms),
+  `test/models/purchase_order_analytics_models_test.dart` (budget, price history, accounting, stock, settlement, shop
+  bills, cost allocation, inter-company), `test/widgets/rich_text_test.dart`,
+  `test/widgets/erp_tabbed_form_sheet_test.dart`,
+  `test/providers/world/purchase_order_providers_test.dart` (the exports are left to the widget tests: the real
+  `DownloadManager` would download), `integration_test/flows/purchase_order_flow.dart`, and the shared lists as
+  above. Not exercised against a live backend.
+
+#### Terms & Conditions
+
+Built 2026-12-23 against ERP-API `sakib2186_utils_refactor` (`eefbde91`) and HRM-SITE `1cdc5702b`
+(`procurement-management/terms-and-conditions/`).
+
+- Route `/procurement-management/terms-and-conditions` (`AppRoutes.termsAndConditions` / `termsAndConditionsDetails`,
+  `ErpRecordArgs`); permission feature `terms-and-conditions` (`view`, `create`, `update`, `delete`, `audit-view`,
+  `audit-view-model`). A plain master record: no status machine, no signatories.
+- Endpoints `procurement/terms-and-conditions/…`: `utility-informations/` (`static=true` companies, `suppliers=true`
+  paged and searched by `suppliers_search`, both need `company_id`), `list/` (`company_id`, `search` on title and text,
+  `is_active`), `{id}/details/`, `create/` (POST, body takes `company`, not the doc's `company_id`), `{id}/update/`
+  (PATCH), `{id}/delete/`, `{id}/history/`, `model-history/`.
+- **List** (`TermsAndConditionsScreen`): company chosen as on every ERP list, search, a Status filter (Active /
+  Inactive); a card is the title, an Active / Inactive chip, the company and the created line; menu: history, delete. FAB:
+  all history, create. **Create** is `TermsFormModal` (title, the rich text editor, suppliers, active switch) and, as on
+  the web, opens the new template afterwards.
+- **Details** (`TermsAndConditionsDetailsScreen`, one column of cards: specifications, the text through `RichTextView`,
+  assigned suppliers; FAB history / edit / delete). Edit is the same `TermsFormModal`, confirmed before saving, with a
+  note that orders already made keep their own copy (a purchase order snapshots the text).
+- The text is HTML, written and read with the shared rich text kit (`lib/widgets/rich_text/`); an unedited text goes
+  back byte for byte (`htmlForSaving`). Both web forms refuse an empty title or an empty text (tags stripped): the app
+  uses the web's words. `for_supplier` ids go as numbers when they look like numbers, as the web sends them.
+- **Server behaviour to know:** an **inactive** template and a template's **supplier scoping** are not enforced: the PO
+  form's `terms_and_conditions` list shows every template of the company, active or not, for any supplier (the ERP's own
+  doc calls scoping advisory). Delete is refused by the server when a purchase order used the template (the message is
+  shown); the doc suggests "set inactive" instead. The web's edit sends `company` too, which the update serializer
+  ignores, so the app leaves it out.
+- Kit: `TermsOptions` (suppliers picker), the form builds its own so the details page needs no company hint.
+- Tests: `test/widgets/terms_and_conditions_test.dart` with `test/helpers/terms_fixtures.dart` (`FakeTermsApi`,
+  `openTermsPage`), `test/repositories/procurement/terms_and_conditions_repository_test.dart`,
+  `test/models/terms_and_conditions_models_test.dart` (and the missing-fields list),
+  `test/providers/world/terms_and_conditions_providers_test.dart`, `integration_test/flows/terms_and_conditions_flow.dart`,
+  the page goldens (12 images) and the sample backend / endpoint contract entries. Flow trap: an open expandable FAB
+  puts a full-screen backdrop over the page (also over the app bar's back button), so close it with a tap beside it
+  before tapping anything else. Not exercised against a live backend.
+
+#### Procurement Accounting Config
+
+- Permission feature `procurement-accounting-config`; route `AppRoutes.procurementAccountingConfig`; a sidebar page (no
+  details route), built after Asset Signatory: `AppShell`, company in the end drawer's filter, `ErpCompanyProvider`.
+- Tests: `test/widgets/procurement_accounting_config_test.dart` (45) with `test/helpers/procurement_config_fixtures.dart`
+  (`FakeConfigApi`, `openConfigPage`, `withoutConfig()`, `noAccounting`, `configBroken`),
+  `test/repositories/procurement/procurement_accounting_config_repository_test.dart`,
+  `test/models/procurement_accounting_config_models_test.dart` (and the missing-fields list),
+  `test/providers/world/procurement_accounting_config_providers_test.dart`,
+  `integration_test/flows/procurement_accounting_config_flow.dart`, 6 page goldens, sample backend / endpoint contract.
+  Not exercised against a live backend.
+- **One record per company**, read by `get-config/?company_id=` and written by `set-config/` (creates or updates, always
+  sends `company`). The grouped `set-procurement-config` / `-inventory-` / `-tax-` routes are not used, as the web.
+- An unconfigured company answers **400** (the utils raise a validation error before the view's 404), so
+  `fetchConfig` maps 400 and 404 to "not configured", as the web's `treat400AsEmpty`. The cost: a real 400 (no company
+  access) reads as "not set up" too.
+- Page: Configuration card (status, company, last update), AP & Purchase Accounts, Tax & VAT, Journals, Controls &
+  Tolerances. Empty state has an Initialize button; FAB: View All History, Audit History, Edit / Initialize.
+- **Sentinel:** a company with no base Accounting Configuration gets one fake account row `{id: '-1'}`. The options class
+  strips it and sets `noAccountingConfig`; the page shows the warning card (link to Accounting Configuration) and the
+  form refuses to save with the web's message.
+- Sub-ledger card from `employee_purchase_account_subledger_ready` (true green / false red / null nothing).
+- Form: 13 server-searched pickers, **one `ErpPicker` per field** (a search narrows the list it is made on), each loaded
+  when its menu opens (`ErpPickerField.onOpen`, added for this). Ten required, three optional (cleared = `null`). Tolerance
+  0 to 100, sent rounded **up** to three decimals on whole thousandths (`0.057` stays `0.057`).
+- Form look (the user's brief): each section header is a full-width translucent blue-grey band, smaller text with a little
+  letter spacing; the first section's note is a translucent teal box with an info icon and the web's bold / italic parts
+  (`_marked` reads `**bold**` and `__italic__`, also used for the Employee Purchase help). The FAB's all-history action is
+  labelled **Feature Audit History**.
+- **Traps found by the tests:** a form that owns `ErpPicker`s must listen to the options source and `setState` when a list
+  arrives, or an opened dropdown stays empty (T&C wraps its supplier field in a `ListenableBuilder` for the same reason).
+  `ErpPicker.search` now invalidates a first page still in flight, which could otherwise land over the search results. In
+  tests the dropdown menu builds only the rows in view, so narrow it by typing the code first; in a phone-sized flow the
+  menu of a field that already has a value has no room for a second row, so the flow changes that field through
+  `ErpPickerField.onChanged`.
+- Judgement calls: no auto-opening form for an empty company (the web does; the app shows the Initialize button).
+
+#### Vendor Bill
+
+Built 2026-12-23 against ERP-API `sakib2186_utils_refactor` (`bee86553`) and HRM-SITE `staging` (`11fbf684d`,
+`procurement-management/vendor-bill/`; the older refactor branch lacks bill types, PO adjustments, payment hold and
+settlement). Tests: `test/widgets/vendor_bill_test.dart` (list, details, Run Match, actions, create, edit; fake API in
+`test/helpers/vendor_bill_fixtures.dart`), `test/repositories/procurement/vendor_bill_repository_test.dart`,
+`test/models/vendor_bill_models_test.dart` (and the models in the missing-fields registry),
+`test/providers/world/vendor_bill_providers_test.dart`, the flow `integration_test/flows/vendor_bill_flow.dart`, and page
+goldens for both routes. The number fields take only digits and a dot, so a negative cannot be typed: the "negative"
+refusals are reached by a malformed number such as `1.2.3`.
+
+- Route `/procurement-management/vendor-bill` (`AppRoutes.vendorBills` / `vendorBillDetails`); permission feature
+  `vendor-bill` (`view`, `create`, `update`, `submit`, `reject`, `reverse`, `hold`, `audit-view`, `audit-view-model`).
+  Statuses `DRAFT` -> `PENDING_APPROVAL` -> `POSTED` (by the signatories' approval), or `REJECTED` / `REVERSED`; match
+  results `MATCHED` / `VARIANCE` / `EXCEPTION`. The server sends no status lists, so `vendorBillStatuses`,
+  `vendorBillMatchStatuses` and `vendorBillTypes` in the model are the web's.
+- Endpoints `procurement/vendor-bill/…`: `fetch/`, `{id}/detail/` (wrapped in `data`), `create/`, `{id}/update/` (PUT),
+  `{id}/match/`, `billable-grns/?supplier=`, `{id}/submit-approval/`, `{id}/reject/` (`rejection_reason`),
+  `{id}/reverse/` (`reason`; the web also sends `reversal_date`, which the server ignores), `{id}/payment-hold/`
+  (`hold`, `reason`), `{id}/get-history/`, `get-model-history/`, and the module's own lookups
+  `lookups/companies/` and `lookups/suppliers/?company_id=&search=` (both `{results: [{id, label}]}`, not paged).
+  There is **no `utils/` endpoint**: `VendorBillRepository.fetchStatic` stands in for it (companies from the lookup, the
+  three fixed lists), so the list provider's `utilsEndpoint` is the companies lookup. The lookup does not say which
+  company is the user's own, so the page starts on the first one (alphabetically); the user changes it in the drawer.
+- **The list is not company-scoped**: `fetch/` ignores `company_id` and answers the bills of every company the user has
+  (the web does the same). The drawer's company only scopes the supplier filter and the new-bill form.
+- **List** (`VendorBillScreen`): filters status, match status, supplier, invoice from / until; search on bill no,
+  invoice no and PO no. The card's tag is the bill number, the title the supplier; menu: Edit Draft Bill, Submit for
+  Approval (confirmed), View History. FAB: **Feature Audit History** (all history), Create.
+- **Create** (`CreateVendorBillModal`, `ErpTabbedFormSheet`: *Details*, *GRN Lines*, *Adjustments*): supplier (lookup),
+  then the PO (only those with something left to bill: derived from `billable-grns` of the supplier, which is all the
+  web loads too), type, invoice no / date / received date, exchange rate, unplanned charges, remarks. Lines: tick the
+  GRN lines to bill; each takes quantity (defaults to what is available), invoice price (defaults to the PO's),
+  discount (blank follows the PO's share for the quantity), VAT % and AIT % (blank follows the PO line). Adjustments:
+  the PO's charges and deductions for the billed quantity, the invoiced amount typed only when it differs. The bottom bar
+  shows the estimate before tax (goods - discount +/- adjustments + unplanned charges); VAT and AIT are the server's.
+  The web's refusals are its words, in its order (header, then "Select at least one GRN line to bill.", quantity,
+  adjustments). Creating opens the new bill. `FREIGHT` can be chosen as on the web, though the lines still come from
+  `billable-grns` (the web never uses `billable-landed-grns` either).
+- **Edit** (`EditVendorBillModal`, a draft, confirmed before saving): invoice details, each line's quantity / price /
+  discount / VAT / AIT, and each PO charge's invoiced amount. `vendorBillEditBody` sends only what changed (a blank
+  line field is left alone, a blank adjustment goes back to following the PO with `reset: true`); no change is
+  refused with "Nothing has changed.". The lines themselves are fixed: to bill another receipt, reject the draft.
+- **Details** (`VendorBillDetailsScreen`, three tabs): **Overview** (details, the amounts,
+  remarks, record), **Lines** (one card per line with its match chip, the charges'
+  shares, taxes and net payable; then PO charges & deductions and the tax breakdown) and **Settlement** (the bill's
+  events with the running balance, payments awaiting posting, the hold). *Run Match* shows the three-way result at once in
+  a sheet of its own (rows only, no card: the sheet has the title; the card at the end of the Overview was below the fold
+  with nothing to say it had arrived). `InfoRow` has an optional `verticalPadding` for such a list. FABs: Audit History, Run Match, Edit Draft
+  Bill, Submit for Approval, **Reject Bill**, Reverse Bill; Hold Payment / Release Payment Hold on the settlement tab.
+  App bar: Signatories (`SignatoryTaskType.vendorbill`; approving posts the bill, and is the signatories' to do).
+- **Reject Bill is not in the web's staging page** (the server has `reject/` and the web's edit note tells the user to
+  reject a draft, but no button calls it); the app offers it on a draft or pending bill with `reject`. **Reverse**
+  needs `reverse` (the web accepts `update` too, which the server refuses). **Submit** needs `submit` (the web's list
+  also shows it for `update`). **Hold** needs `hold` and a reason.
+- An *Open Purchase Order* button (`purchase-order:view`) and an *Open Voucher* button under the Accounting Voucher row
+  (`voucher-management:view`, `openVoucher` in `procurement_links.dart`). In Settlement, an `ADJUSTMENT` event (or a
+  `REVERSAL` whose description starts "Adjustment") opens the vendor adjustment (`vendor-adjustment:view`, as the web's
+  `docLink`); a payment stays unlinked, the app has no payment pages.
+- Not built: the *Accounting Trace* card, the freight bill flow.
+
+#### Procurement Reports
+
+- Route `/procurement-management/procurement-reports` (+ `.../report`, the catalogue item as argument); permission
+  feature `procurement-reports` (`view`, `export`). ERP backend `procurement/reports/`
+  (`ApiEndpoints.procurementReports*`), built on the same `report_engine` as Requisition Reports, so the screens are
+  the shared kit (see "Reports catalogue and report screens"): `procurement_reports_screen.dart` only supplies the
+  endpoints and `PermissionFeature.procurementReports` (company = the user's own, by `reference_id`, as for
+  requisitions).
+- 20 reports in four groups (Purchase Orders & Pipeline, Vendors & Payables, Receiving & Invoicing, Spend &
+  Analysis). Four of them (vendor statement, bill payment history, delivery & bill statement, vendor advance
+  register) filter by **several** vendors / projects / categories: the catalogue sends those as `type: multiselect`,
+  which the kit gained for this (comma-separated ids; see the filter paragraph there). The cost center narrows by the
+  project through `dependsOn`, the sub-category by the category (`dependsOnParam: category`), as for requisitions;
+  `vendor_required` / `item_required` selects hold the report back until chosen.
+- Tests: `test/widgets/procurement_reports_test.dart` over `test/helpers/procurement_report_fixtures.dart`
+  (`FakeProcurementReportApi`): catalogue, run, the multi-select (picks, chips, search, reset, export URLs), required
+  filter, permissions. `routeArguments` covers the report route. Not exercised against a live backend; the web's
+  Excel/PDF for the multi-select filters was not compared byte for byte.
+
+#### Vendor Adjustment
+
+Built and tested 2026-12-24 against ERP-API `sakib2186_utils_refactor` (`bee86553`, module
+`procurement/vendor_advance/`) and HRM-SITE `staging` (`procurement-management/vendor-adjustment/`). Tests:
+`test/widgets/vendor_adjustment_test.dart` (list, details, every action, create, edit; fake API in
+`test/helpers/vendor_adjustment_fixtures.dart`), `test/repositories/procurement/vendor_adjustment_repository_test.dart`,
+`test/models/vendor_adjustment_models_test.dart` (and the models in the missing-fields registry),
+`test/providers/world/vendor_adjustment_providers_test.dart`, the flow `integration_test/flows/vendor_adjustment_flow.dart`
+(registered in both flow runners), and page goldens for both routes. The amount fields take only digits and a dot, so
+the "not a number" refusal is reached with `1.2.3`.
+
+- Route `/procurement-management/vendor-adjustment` (`AppRoutes.vendorAdjustments` / `vendorAdjustmentDetails`);
+  permission feature `vendor-adjustment` (`view`, `create`, `submit`, `approve`, `reject`, `cancel`, `post`, `reverse`,
+  `audit-view`; `PermissionAction.post` was added). Statuses `DRAFT` -> `SUBMITTED` -> `APPROVED` -> `POSTED`, or `REJECTED` /
+  `CANCELLED` / `REVERSED`; the server sends no list, so `vendorAdjustmentStatuses` is the web's. Credit kinds `ADVANCE` /
+  `AP_CREDIT`.
+- Endpoints `procurement/vendor-adjustment/…`: `fetch/` (paged; filters `company`, `supplier`, `status`, `date_from`,
+  `date_to`; the server ignores `search`), `{id}/detail/` (**not** wrapped in `data`), `create/`, `{id}/update/` (**POST**,
+  not PUT; draft only; the lines are written afresh), `{id}/submit|approve|reject|cancel|post|reverse/` (all POST),
+  `{id}/get-history/`, and the lookups `lookups/companies|suppliers|open-bills|open-credits/` (`{results: [{id, label}]}`)
+  and `suggest/?bill=`. There is no `utils/` endpoint (`fetchStatic` stands in: companies from the lookup, the fixed
+  status list) and **no model-history endpoint**, so the list has no *Feature Audit History* action, only the per-record
+  history (`audit-view`).
+- **List** (`VendorAdjustmentScreen`): filters status, supplier, from / to date. Card tag = adjustment no, title = supplier,
+  "Suggested by system" for system-made ones; menu: Edit Draft (the `create` permission, as on the web), View History.
+- **Form** (`VendorAdjustmentFormModal`, tabs *Details*, *Open Bills*, *Lines*): supplier (only those holding an open
+  advance or credit; fixed when editing), date, narration. *Open Bills* lists the supplier's posted bills with something
+  left to settle, each with **Suggest** (replaces that bill's lines with the server's proposal; "No advance or credit can
+  be used on that bill." when none). *Lines*: credit, bill, amount, per line. The bar shows the total used. The web's
+  client check for a credit over-used is kept (`<advance no> only has N available.`).
+- **Details** (three tabs): *Overview* (adjustment, amounts, narration, rejection reason, record), *Lines* (a card per
+  line, opens the bill; totals) and *Status History*. FABs: Audit History, Edit Draft, Submit, Approve, Post to Ledger,
+  Reject, Cancel, Reverse. While `signatory_details` is present the checker buttons (submit/approve/reject) are hidden:
+  the signatories decide (app bar *Signatories*, `SignatoryTaskType.vendoradjustment`).
+- **Differences from the web**: the web's Reject confirm says "Send this adjustment back to draft?" but the server sets
+  `REJECTED` (final), so the app says so. **Reverse** asks for a reason as well as the date, as the server requires.
+  An *Open Voucher* button under the Voucher row opens the accounting voucher page (`voucher-management:view`).
+- `procurement_form_widgets.dart` holds `FormNote` / `FormLineCard`, shared with the Vendor Bill form.
 
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 
@@ -1746,7 +2716,7 @@ since bulk disburse + overview pushed this past three modals):
 | `salary_advance_details_screen.dart` | `SalaryAdvanceDetailsScreen` (route-scoped provider wrapper) + its view, the Details tab and the void / submit / delete dialogs |
 | `modals/salary_advance_form_modal.dart` | `SalaryAdvanceFormModal` (create **and** edit): employee → pay period → advance headroom card, HR's loan installment choices and the limit-aware amount field |
 | `utils/salary_advance_headroom_widgets.dart` | `SalaryAdvanceHeadroomPanel` (loading / error / the card; remembers whether the projected payslip is open across re-projections), `AdvanceAmountField` (slider + 25/50/75/Max picks; shared with the Emergency Advance forms via `label` / `capMessage`), `SalaryAdvanceLoanAdjustmentsEditor` + `LoanInstallmentChoice` / `loanAdjustmentsPayload` / `loanChoicesFromSaved` |
-| `modals/salary_advance_disburse_modal.dart` | `SalaryAdvanceBulkDisburseModal` (list) and `SalaryAdvanceDisburseModal` (details, one advance) — both thin shells over `SalaryAdvancePaymentSection` |
+| `modals/salary_advance_disburse_modal.dart` | `SalaryAdvanceBulkDisburseModal` (list, and Emergency Advances' bulk disburse) and `SalaryAdvanceDisburseModal` (details, one advance) — both thin shells over `SalaryAdvancePaymentSection`, taking `pickers` and `onSubmit` |
 | `modals/salary_advance_pay_period_modal.dart` | `SalaryAdvancePayPeriodModal` ("Pay Period Detail", `company-statistics`) |
 | `modals/salary_advance_overview_modal.dart` | `SalaryAdvanceOverviewModal` + its private KPI tile/section-card/list-row widgets |
 | `utils/salary_advance_utils.dart` | `formatDate`/`formatDateTime`/`formatAmount`/`salaryAdvanceStatusColor`/`salaryAdvanceStatusLabel`/`overviewVariantColor`/`employeeOptionDisplay`/`payPeriodOptionDisplay` + `SalaryAdvanceDetailsArgs` (route arguments) |
@@ -1789,6 +2759,18 @@ state shared by both disburse flows lives in `SalaryAdvanceErpPickersMixin`
 - Status colors (`salaryAdvanceStatusColor`) are a fresh judgment-call palette (no design reference
   given): DRAFT=blueGrey, PENDING=orange, APPROVED=teal, PARTIALLY_DISBURSED=orange (`salaryAdvanceStatusLabel`: "Partially Disbursed"), DISBURSED=blue, PAID=green,
   RECOVERED=`AppTheme.primaryColor`, REJECTED=`AppTheme.dangerColor`, CANCELLED=grey.
+
+#### Cheque pages (loan and advance disbursements)
+
+A cheque disbursement names the page(s) it is written on (2026-12-14; web `65965cec1`, API `ce0976d8`). It applies to every sheet built on
+`SalaryAdvancePaymentSection`: advance single and bulk, loan single and bulk, and Emergency Advances' disburse.
+
+- Once a book is chosen the section shows `PayrollChequeLeafPicker` (from `erp-cheque-leaves/?company_id=&cheque_book_id=` on the feature's own
+  base), multiple when a batch writes more than one cheque. It seeds the book's next free pages.
+- **One cheque per item, lowest page to the first item.** `SalaryAdvancePaymentController.chequePageFields(index)` gives each item's
+  `{cheque_number, cheque_leaf_id}`; the batch's own `cheque` object names the book only. `validate(cheques: n)` refuses fewer than `n` pages.
+- `SalaryAdvanceChequeRecipients` lists "name • page N" under the picker. Changing method, bank or book drops the picks.
+- **Loan disbursements open on Cash** (web `defaultMethod="CASH"`); advances still open on Bank.
 
 #### Selection mode + Bulk Disburse
 
@@ -2245,6 +3227,12 @@ for the next lending-shaped module rather than copying the 650-line modal.
   client-side; the server works it out.
 - **The rate is never typed.** Picking a type sets it (shown read-only; sent on create only — the web's edit payload
   omits it).
+- **A reason is mandatory** (since 2026-12-09, API `c3f75204`, web `f5c286bef`). `EmployeeLoanSerializer` refuses a
+  create without a non-blank `reason` (*Reason is required.*) and an update that sends a blank one; an update that
+  leaves the key out still passes. Both forms send it trimmed, so a draft saved before the rule has to be given a
+  reason when it is next edited. As on the web, HR's form has **Reason and Remarks**, while the employee's has
+  **Reason only**: it sends no `remarks` key, so the PATCH keeps whatever is saved. `LoanTermsFields` takes the hint
+  (`reasonHint`) and leaves Remarks out when `remarksController` is null.
 - **Suggested repayment start.** Picking an employee **and** a type asks `suggestive-recovery/` and fills the date. The
   web calls a helper that doesn't exist in its API file, so it silently never fills it; the app does. Only on create
   (an edit keeps the saved date); a token drops an answer for a pick since changed. My Loan's twin has no employee
@@ -2252,6 +3240,7 @@ for the next lending-shaped module rather than copying the 650-line modal.
 - **The list filters on a pay period server-side**, and the pay period *overrides* `start_date`/`end_date`. So
   (unlike advances, where the period fills the dates) a pay period and a date range are **alternatives**: picking
   one clears the other, in the provider, and the screen mirrors that into the drawer's date fields.
+- **Disbursing opens on Cash**, and a cheque names its pages — see [Cheque pages](#cheque-pages-loan-and-advance-disbursements).
 - **PATCH, not PUT**, for update. Update failures come back as 404 `{"error"}` (the message is shown, not "not found").
 - **Disbursable = APPROVED, DISBURSED or ACTIVE** (a part-paid loan is ACTIVE). Compared upper-cased: two serializers
   disagree on casing. The details page also needs `outstanding_to_disburse > 0`, and — like advances — shows Disburse
@@ -2342,7 +3331,7 @@ permission gate, `TabBar`), `utils/loan_calculator_tabs.dart` (Installment, Sche
 - **Apply for This Loan is the loan form, seeded** — not a second creation path. `LoanFormModal(seed: LoanFormSeed(…))`
   opens the create form pre-filled (employee, type, recommended amount, tenure), without the company dropdown (the
   calculator's company is decided), then fills the type's rate and asks for the suggested repayment start like a
-  hand-picked create. The calculator provider posts the popped payload to `LoanManagementRepository.createLoan` itself
+  hand-picked create. The mandatory reason is the one thing the user still has to type. The calculator provider posts the popped payload to `LoanManagementRepository.createLoan` itself
   (not via `LoanManagementProvider.createLoan`, which re-fetches a list that may never have been opened) and toasts; it
   needs `loan-management → create`, checked in the same permission call — without it the eligible result says so.
 - **Money arrives as strings.** The calculator returns raw `Decimal`s through the plain JSON encoder (the serializer-backed
@@ -2747,6 +3736,50 @@ and can be passed in.
 >   creating a record (it becomes a `warnings` entry, which the create sheet already shows); an open early payout request **no longer blocks**
 >   `PAY_FROM_PAYROLL` (its hint says paying here closes the request too); a payroll reversal now reopens a fully-paid record at once.
 
+> **2026-12-07 update (API `abb01fd5`, web `ac2aab311`) — an edit can move the record to another pay period.**
+> - `PATCH {id}/update/` takes `pay_period`. A changed one is checked **as a new record there**: blocked periods are refused, an amount above
+>   the prediction needs `acknowledge_over_cap`, an open salary advance of that period is taken over, and payroll run, suggested amount, basis
+>   and the over-cap flag are reset. **Always send `amount` with it** — without one the server takes that period's suggested amount.
+> - `creation-state/` takes `record_id` so the edited record doesn't block a period itself.
+> - The edit sheet shows the employee read-only and a **Pay Period** dropdown (the record's own period is put first if the lookup lacks it). On
+>   its own period nothing changed (limit from `resolution`, no `creation-state/` call, so a reason-only edit is never blocked). Another period
+>   shows *Moving from …*, the same route chips / payable or headroom card / amount / warnings as the create sheet, starts the amount from
+>   `suggested_amount`, and disables Save while loading, on an error or when blocked. The two sheets share these through
+>   `_periodDropdown` / `_periodStateSection` and `EmergencyAdvancePayoutFormProvider.edit`.
+> - Both sheets now refuse an amount below what a taken-over advance has already paid out (`adopt_advance.disbursed_amount`).
+
+> **2026-12-14 update (API `224de289`, web `2687ceb27`, both labelled "refact" but new behaviour) — several requests can be resolved from the
+> list.**
+> - **The Next Step filter is the action.** Bulk exists only while the filter is `PAY_FROM_PAYROLL`, `START_ADVANCE` or `DISBURSE_ADVANCE`
+>   *and* the user has `resolve` plus that flow's permission (`mark-as-pay` / `create` / `disburse`). Then the app bar shows **Select to Pay /
+>   Raise / Disburse** and a long press selects; only rows whose `next_action.key` equals the filter can be ticked.
+>   `EmergencyAdvanceBulkResolveMixin` (on the list provider, with `SelectionModeMixin<int>`) holds the rules and the three runs.
+> - **The selection is never stale or hidden.** Changing the step or company (or resetting the filters) ends selection mode, and every list fetch prunes ticks
+>   that are no longer on screen (`pruneSelection`), so a page or search change can't leave invisible rows to be paid.
+> - **Live state first.** The button calls `GET bulk-resolution/?company_id&ids=` (max 100) and drops records that moved on or are gone, with a
+>   toast naming them; with none left it just refetches.
+> - **Pay** — one payroll run per batch (one voucher): ticks spanning runs (`payroll.run_id`, now on the list item) disable the button with a
+>   warning. It opens `PayrollLockedBatchPayModal` (the run pay form without the Employees step) and posts `POST bulk-resolve/payroll/`
+>   `{ids, payment_date, amounts, disbursement}` — all or nothing; a refusal's `rows: [{id, error}]` are named in the toast and the window
+>   stays.
+> - **Send an amount for every employee.** The server pays anyone missing from `amounts` that record's `resolution.pay_amount`, not the balance
+>   owed. The run's pay form sends only part-payments; doing that here would pay less than the Review step shows after *Pay everyone in full*
+>   (the web has this bug). The window starts on `pay_amount` where it is below what is owed.
+> - For a record confirmed above the balance, paying the balance also raises an advance for the rest, as on a single payment.
+> - **Raise** — `EmergencyAdvanceBulkRaiseModal`, `POST bulk-resolve/advance/` `{items: [{id, amount}], remarks}`. Each opens on the smaller of
+>   requested and `headroom.max_requestable` (no limit when `over_cap_acknowledged`). **Each record stands alone**, so a 200 can hold
+>   refusals: the sheet stays open and shows each row's outcome.
+> - **Disburse** — the records' advances through the existing `salary-advances/disburse-batch/`, in `SalaryAdvanceBulkDisburseModal` (now takes
+>   rows, pickers and `onSubmit`, so it no longer depends on the Salary Advance Management provider).
+> - **Not mirrored (user's choice, 2026-12-14):** attaching a bank advice in the bulk pay window. The server pays the ticked requests whatever the form says, so the
+>   form's advice mode (which swaps the people and amounts for the letter's lines) would show a review the server ignores, and it refuses a
+>   payment where a ticked person is missing from the letter. The reference can still be typed (`bank_advice_ref`, narration only); an existing
+>   advice is paid from the run's page. That resolves a request only once the salary is **fully** paid (a part-payment letter leaves it open),
+>   and it raises no advance for an amount confirmed above the balance. An attach limited to letters listing every ticked person, at the
+>   amounts their requests pay, would work.
+> - The bulk disbursement picks cheque pages like every other disburse sheet ([Cheque pages](#cheque-pages-loan-and-advance-disbursements)).
+> - Tests: `test/widgets/emergency_advance_bulk_resolve_test.dart`.
+
 Requests for money an employee needs before payday (`emergency-advance-payouts/` endpoints, HRM backend, permission feature
 `emergency-advance-payout` = `PermissionFeature.emergencyAdvancePayout`, sidebar entry under `salary-advance`, priority 8). **Record first,
 resolve after.** Creating a request moves no money; it starts `UNRESOLVED`. It is resolved from its own page by one of the two real payment
@@ -2754,7 +3787,7 @@ flows — **payroll disbursement** when the employee's payroll for the period is
 its status (`UNRESOLVED` / `IN_PROGRESS` / `RESOLVED`) is *derived by the server* from those flows, which also keep an event trail. The route
 is never the client's choice: `creation-state/` (create form) and `resolution` (details) say which is open. Files:
 `models/salaryAdvance/emergency_advance_payout_models.dart`, `EmergencyAdvancePayoutRepository`, `EmergencyAdvancePayoutsProvider` (list +
-KPI summary), `EmergencyAdvancePayoutDetailsProvider` (resolving steps), `EmergencyAdvancePayoutFormProvider` (owned by the create sheet),
+KPI summary), `EmergencyAdvancePayoutDetailsProvider` (resolving steps), `EmergencyAdvancePayoutFormProvider` (owned by the create and edit sheets),
 `EmergencyAdvanceHistoryMixin`, `modals/emergency_advance_payout_form_modal.dart` (create, edit **and** raise-advance sheets),
 `modals/emergency_advance_summary_modal.dart` (KPI tiles), `utils/emergency_advance_payout_widgets.dart`. Tests: `test/models/…_models_test`,
 `test/providers/emergency_advance_payouts_provider_test` (list, summary and details providers), `…_form_provider_test`,
@@ -2794,7 +3827,8 @@ KPI summary), `EmergencyAdvancePayoutDetailsProvider` (resolving steps), `Emerge
   it — and blocks saving above it; the web's edit modal has neither (a deliberate addition). On success the list
   toasts, refetches page one and **opens the new record** (resolving it is the next thing anyone does).
 - **Edit sends only what changed.** The server re-checks a sent `amount` against what the route can pay today, so an unchanged amount could
-  refuse an edit to the reason alone. The screen diffs against the loaded record and does nothing if nothing changed. Edit and delete stay
+  refuse an edit to the reason alone. The screen diffs against the loaded record and does nothing if nothing changed (a moved pay period is
+  the exception that always sends the amount, see the 2026-12-07 update). Edit and delete stay
   details-page-only, gated by their permission **and** `can_edit` / `can_delete` (true only while unresolved with no live advance).
 - **Resolving steps live on the details page** and follow `resolution.next_action.key`: `PAY_FROM_PAYROLL` → the **single pay window**
   (`PayrollSinglePayModal`, see *The single pay window* under Payroll Disbursement), then `resolve/payroll/` with its `{payment_date,
@@ -2807,8 +3841,8 @@ KPI summary), `EmergencyAdvancePayoutDetailsProvider` (resolving steps), `Emerge
 - **Permissions per step** (checked together in one bulk call, keyed `feature:action` because the actions repeat across features): `resolve`
   **plus** the flow's own — payroll: `mark-as-pay` on `payroll-disbursement` *or* `payroll-run-management`; advance: `create` / `submit` /
   `disburse` on `salary-advance-management`. A user who can't take the step still sees it with a "someone with the resolve permission has to"
-  note. Page permissions: list — view, create, audit-view, audit-view-model; details — view, update, delete, resolve, audit-view
-  (model-wide history is list-only).
+  note. Page permissions: list — view, create, audit-view, audit-view-model, plus `resolve` and the three flows' own for the bulk steps (see
+  the 2026-12-14 update); details — view, update, delete, resolve, audit-view (model-wide history is list-only).
 - **Details layout**: Resolution card (vertical `EmergencyAdvanceStepper` from `resolution.steps`, then the next-step or resolved panel),
   Request, Payroll for the Period, Reason, Remarks, Activity (`EmergencyAdvanceTimeline` from `events`, newest first), Record. `InfoRow`
   places a `valueWidget` unwrapped — wrap long ones in `Flexible` or they overflow.
@@ -3242,7 +4276,8 @@ app-wide), `SalaryAppraisalEmployeePickerProvider` (owned by the sheet); screens
 - **Validation mirrors the serializer:** policy ≥ 0 (the form also caps it at 100, the web's input `max`); month 1–12; day within the
   month — **February counts as 28** (`salaryAppraisalDaysInMonth`); skip employees must belong to the company. A second setting for a
   company is refused ("Settings already exist…"); creating returns the new id and the list follows the company it was made for.
-- **Delete** is refused once increment requests belong to the setting; the dialog says so and the backend's message is toasted.
+- **Delete** is no longer refused when increment requests exist (API `4dd17874`, 2026-12-07; increments no longer need settings at all).
+  A refusal's message is still toasted.
 - **Test traps met here:** a non-scrollable two-tab `TabBar` overflows in the test font — the details screen uses a scrollable bar like
   Salary Structures; `DeleteDialog` has **two** `ElevatedButton`s (tap its `Delete` text), `ActionConfirmationDialog` has one
   (`Cancel` is an `OutlinedButton`); a `MultiSelectSearchableDropdown` panel stays open after a pick and covers the submit button —
@@ -3340,17 +4375,25 @@ current-salary / options-utils models are the **increment** models', imported); 
 Tests: `test/helpers/salary_appraisal_record_fixtures.dart` (a `FakeAppraisalApi` mixin behind both fake repositories),
 `test/providers/salary_appraisal_record_providers_test.dart`, `test/widgets/salary_appraisal_record_screens_test.dart`.
 
-- **There is no draft and no signatory chain.** An HR appraisal is saved **and scheduled** by `create/` (applied on its effective date by a
-  task); there is no submit / cancel and no Signatories icon. An automated one is `Pending` until HR `PATCH approve/` (which applies it
-  **at once**, optionally with a new `change_by` and final placement) or `PATCH reject/`. `can_edit` = not auto-created and not applied;
-  `can_delete` = not applied and (not auto-created or pending); `can_approve` / `can_reject` = auto-created and pending. Every action is
-  gated on its permission *and* its flag. (The web's HR api file has `approve`/`reject` on `hr-salary-appraisal` too — the viewset has none.)
+- **An HR appraisal is a draft, then goes through the ERP signatory chain** (API `4dd17874`, web `3876b15a4`, ERP `b77aa6e3`;
+  2026-12-07). `create/` saves a **draft** and schedules nothing; only a draft can be updated; `POST {pk}/submit/` (permission `submit`,
+  task type `salary_appraisal`) sends it for approval; after approval it applies on its effective date. Two server fields say where it is:
+  `approval_status` (`draft` / `pending` / `approved` / `rejected`; **null** for automated appraisals and those older than the step) and
+  `workflow_status` (`applied` / `scheduled`; null until approved). The model calls them `signatoryStatus` / `workflowStatus`, because
+  `approvalStatus` already holds `auto_created_approval_status`. `can_edit` = draft, `can_submit` = draft, `can_delete` = not applied and
+  approval status null or draft. Details add `signatory_details` / `signatory_history` (null for a draft): the app-bar **Signatories** icon
+  opens `SignatoryDetailsSection.hrm`, and a decision refetches the record and the list (`onSignatoryChange`). The record is a deep link
+  (`salary-appraisal/hr-salary-appraisal/{id}`). The server also refuses rejecting an appraisal or increment that is already applied.
+- **Automated appraisals have no draft and no chain.** One is `Pending` until HR `PATCH approve/` (which applies it **at once**, optionally
+  with a new `change_by` and final placement) or `PATCH reject/`. `can_delete` = not applied and pending; `can_approve` / `can_reject` =
+  pending. Every action is gated on its permission *and* its flag.
 - **One list screen, config + hooks** (`SalaryAppraisalRecordsScreen<P extends SalaryAppraisalRecordsProviderBase>`): the config names the
   title, routes, model-history endpoint and what the status filter means; the hooks add what only HR has (`appBarActions` = the report
-  menu, `extraFabActions` / `emptyAction` = create). The status filter is `is_applied` (Applied / Scheduled, values `true` / `false`) for HR
-  and `approval_status` (`Pending` / `Approved` / `Rejected`, from utils) for the automated list — one `status` in the provider,
-  `SalaryAppraisalRecordEndpoints.statusParam` picks the query name. The card shows the approval chip for automated rows (plus an
-  "Applied" chip once applied) and Applied / Scheduled for HR's.
+  menu, `extraFabActions` / `emptyAction` = create). The status filter is `status` for HR (`draft` / `pending` / `approved` / `rejected` /
+  `applied` / `scheduled`; the server answers 400 to anything else) and `approval_status` (`Pending` / `Approved` / `Rejected`, from utils)
+  for the automated list — one `status` in the provider, `SalaryAppraisalRecordEndpoints.statusParam` picks the query name. The card shows
+  the approval chip for automated rows (plus an "Applied" chip once applied). HR's shows the approval status (or, without one, the workflow
+  status) on top and the workflow status below when both exist.
 - **The record carries its company** (`company_details.id`), so the details route argument is a **bare record id** — unlike the increment
   details, which need `SalaryIncrementDetailsArgs`. The edit and approve forms read the company from the loaded record.
 - **The form provider is reused through two small interfaces** (`SalaryIncrementOptionsSource`, `SalaryIncrementCurrentSalarySource` in
@@ -3386,9 +4429,9 @@ Tests: `test/helpers/salary_appraisal_record_fixtures.dart` (a `FakeAppraisalApi
 - **Labels follow the web per page:** `appraisal_type` (increment / decrement / no change) is **Salary Change** on HR's list filter and
   details, and **Appraisal Type** on the automated pages (`config.automated` / the details view's `automated`). `action_type` is **Action
   Type** (HR only in the filter).
-- **`exclude` is the company's skip list**, not an eligibility check (the web's helper text says otherwise): `true` adds the employee to
-  `CompanySalaryAppraisalSettings.skip_employees` (a 400 if the company has no settings), `false` removes them. Create and update both send it;
-  edit starts from the detail's `is_skipped_from_policy`.
+- **`exclude` is the company's skip list**, not an eligibility check (the web's helper text says otherwise): `true` (a 400 if the company has
+  no settings) takes effect **when the appraisal is approved**, not when it is saved. Create and update both send it; edit starts from the
+  detail's `is_skipped_from_policy`, which reports the recorded choice until then.
 - **The PDF / Excel report is HR's only** (`generate-report/export-pdf|excel/`, permissions `export` / `excel_export` **of `hr-salary-appraisal`**).
   It lists `SalaryChangeHistory` (the *applied* changes), reads `company_id` and — of the list's filters — only `employee_id` (it also takes
   `location`, `department`, `start_date`, `end_date`, `fiscal_year`, which the app doesn't offer), ignores search / type / status, and answers 400
@@ -3457,6 +4500,10 @@ tab providers over `MessFoodingEntryProviderBase<T>`, three form-owned option pr
 - **The header list carries totals and per-row flags.** `mess-fooding-header/list/` returns `total_disbursed`, `total_collectable`,
   `total_collected`, `net_balance`, `can_submit` (DRAFT) and `can_finalize` (SUBMITTED); the card shows the figures and has no tap target of its own
   (the card menu / selection mode drive it).
+- **Pay period summary PDF** (2026-12-14; web `3c608a41f`, API `9c8bb855`): app-bar "More" → Export Summary PDF, offered once a pay period is
+  filtered and with `export` on `mess-fooding-management`. `MessFoodingSummaryExportModal` lists every header of the period (whatever the other
+  filters, up to 500) ticked; `GET mess-fooding-header/export-summary-pdf/?company_id=&pay_period_id=&mess_fooding_header_ids=` downloads it.
+  **With everything ticked no ids are sent**, so a header added since the list loaded is included.
 - **Multi-select and bulk submit / finalize** (`MessFoodingHeaderProvider` mixes in `SelectionModeMixin<int>`): app-bar "More" → Multi-Select,
   long press also starts it. As on the web it needs a **pay period filter** (else a toast asks for one) and works per page; only headers whose
   `can_submit` / `can_finalize` allows the action are selectable. `POST bulk-submit/` / `bulk-finalize/` (`{company_id, ids}`, max 500) is never
@@ -3704,9 +4751,9 @@ audit-view-model); sidebar entry existed. Backend: `HRM-API/employee/` (`employe
   all draw from `HierarchyGraphMixin` (graph, focus, direction, depth, orientation, collapsed branches).
 - **Analytics & Integrity**: the only thing either depends on is the company, so the app-bar filter is company only.
   `CupertinoSlidingSegmentedControl` in `appBarBottomWidget` (Analytics / Integrity); with Integrity a `TabBar` is added under it and the
-  body is a `TabBarView` of one paginated list per problem (each tab its own `Scaffold` + `PaginationNavigationWidget`) plus Loops. The
-  endpoint answers **every** section in each response, each at its own `<key>_page` and all `issue_page_size` long, so paging one section
-  re-asks with every section's current page and a page size change puts all back on page 1.
+  body is a `TabBarView` of one scrolling `PagedList` per problem (each tab its own `Scaffold` + `InfiniteScroll`) plus Loops. The
+  endpoint answers **every** section in each response, each at its own `<key>_page` and all `issue_page_size` long, so reading on in one section
+  re-asks with every section's current page, and a refresh puts all back on page 1.
 - **The chart's layout** (`utils/org_chart_layout.dart`, pure Dart, no package): longest-path layering, dummy cards for lines that skip a
   row, barycentre ordering, least-squares placement with minimum gaps. The web's lines overlap because each is a "smooth step" whose
   horizontal run is half way between the rows, so lines of different managers lie on one another. Here the lines of one manager share a
@@ -4328,7 +5375,7 @@ record / network / update / delete / history), `company_relationship_screen.dart
   snapping (an `Expansible` would need a discrete trigger; the tab animation tracks the finger). The discrete `_tab` (the half-way point)
   still drives the app bar action, the end drawer, pagination and `setViewMode`. The list tab's
   filter is the search field's suffix icon (company / type / validity drawer); the hierarchy tab has a **filter icon button in the app bar**
-  whose end drawer holds only the **Root Company** dropdown. Pagination is the list tab's (`bottomNavBar` is null on the other).
+  whose end drawer holds only the **Root Company** dropdown. Scrolling (`InfiniteScroll`) is the list tab's.
   The provider's `viewMode` is "the tab showing": only that tab's data is fetched, the other is marked stale (`_listStale` /
   `_hierarchyStale`) and fetched when its tab opens. States before the feature can be used (permission, utils, no company) have no tabs.
 - **Refresh is one `RefreshIndicator` around the whole `NestedScrollView`** — *not* one per tab: a pull-down on a tab is taken by the header's
@@ -4512,9 +5559,10 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
 (a fake repository holding a run of people that pages, filters and pays), `test/{models,providers,widgets}/payroll_disbursement_*` and
 `payroll_batch_controller_test.dart`.
 
-- **`PayrollPagedList<T>`** (`payroll_paged_list.dart`) is the state of one server-paginated list (rows, status, search, page, a stale-response
-  token) that a provider holds one of per list and drives with its own `notifyListeners` — the run page has four, the queue one. It is the
-  paged counterpart of `PagedOptionList` and the thing to reuse before hand-rolling `_page` / `_totalPages` / `_pageSize` again.
+- **`PagedList<T>`** (`lib/providers/common/paged_list.dart`; see [Main-list pagination](#main-list-pagination)) is the state of one
+  server-paginated list (rows, status, total, the next-page read, stale-answer and cancel handling) that a provider holds
+  one of per list and drives with its own `notifyListeners`. It replaced the payroll-only `PayrollPagedList`. It is the
+  paged counterpart of `PagedOptionList`; reuse it before hand-rolling `_page` / `_totalPages` / `_pageSize` again.
 - **One shared run-page provider, so guard it.** `PayrollDisbursementDetailsProvider` is app-wide, so what it holds belongs to the *previous* run
   until the new page resets it. The screen calls `resetDataAndState()` then `startRun(id)` (which sets the id before the permission check, so a
   tab built early already knows its run) and renders a spinner while `provider.runId != widget.runId`. It then loads the run, the advices and
@@ -4775,6 +5823,13 @@ disbursement settings, with its own ERP pickers over **`PayrollDisbursementRepos
 `onSubmit` gets `buildPayload()` **without `employee_ids` / `amounts`** — who and how much are the server's — and returns whether it went
 through; a refusal keeps the sheet open. Not offered: attaching a bank advice (the run's pay form does that). A widget test of a page that
 opens it must provide a `FakePayrollDisbursementRepository`.
+
+**The locked batch** (`payroll_locked_batch_pay_modal.dart`, `PayrollLockedBatchPayModal`, 2026-12-14) is the same idea for **several** salaries
+of one run chosen elsewhere: `PayrollBatchController(lockSelection: true, initialSelection:, initialAmounts:)` drops the Employees step, leaving
+Amounts → Payment → Exceptions → Review. It shares `PayrollBatchStepRail` and `payrollAmountsSlivers` (`payroll_disbursement_amounts_step.dart`)
+with the run's pay window, the pickers (`PayrollPayPickers`) with the single one, and passes `PayrollPaymentStep(hideAdvice: true)` (no advice
+to attach, only the typed Bank Advice Reference). Its
+`onSubmit` payload has an amount for **every** employee, unlike `buildPayload()`; see the Emergency Advance 2026-12-14 update for why.
 
 ### Payroll Groups (`lib/screens/payroll/payroll_group_screen.dart`)
 
@@ -5116,9 +6171,14 @@ Focusing a cell scrolls the outer view, which slides the app bar away — swipe 
 
 **Edits are server-authoritative.** The web replays the deduction waterfall in the browser; the app does not. `update/` recomputes gross, tax, the waterfall and net and
 answers with the row, so the sheet sends the **whole row** (`PayrollSheetRecord.savePayload`: day counts as ints, the stored loan / advance / attendance dicts with
-the one edited key, **no gross / net**) and replaces the row with the answer. Rules that fall out of the server:
+only the typed keys on top, **no gross / net**) and replaces the row with the answer. Rules that fall out of the server:
 - the server reads a loan / advance / attendance figure that **equals the stored one as an echo and drops it** — only a changed figure is an instruction;
-- an **earned-pay** row edits only the Absent Deduction (`unpaid_attendance`) and penalties; a full-salary row copies a typed Absent Deduction into `attendance_deductions`;
+- so those dicts are built from the row **as the server last answered it** (`savePayload(stored:, typed:)`), never from the row on screen, which still holds
+  older figures when an edit is made during a save. A typed unpaid amount followed by a day count or salary edit is dropped (the days re-price it), except
+  *Unpaid Days (Not Employed)*;
+- an **earned-pay** row edits the penalties and three unpaid amounts (`payrollEditableUnpaid`: *Unpaid Days (Not Employed)*, *Absent Deduction*,
+  *Unrecorded Deduction*, in `unpaid_attendance`); a full-salary row copies a typed one into `attendance_deductions`. The server keeps a typed figure
+  (its line item's formula ends `(manual)`) until the salary or a day count changes;
 - `remaining_amount_after_company_tax_policy` is not read back, so those columns are read-only here (the web lets you type them);
 - a changed **Monthly Salary** needs `edit-monthly-salary` on top of `update`; the run must not be APPROVED / PAID.
 `PayrollRunSheetProvider` saves **one row at a time**: an edit made while its row is saving goes out right after, a refused save puts the row back (and drops the
@@ -5192,7 +6252,7 @@ from the web's `permissions/role-management/` pages and `permissions/components/
   has history (the usual `AuditHistoryByIdModal`), edit and delete. No refresh button: each tab pulls to refresh. Grant
   all is green, revoke all red.
 - **Bulk Operations and Access Change Log are screens**, pushed from the list's app bar menu and shaped like list screens
-  (`AppShell`, back arrow, `PaginationNavigationWidget`, own permission check). The log has search, and its action
+  (`AppShell`, back arrow, `InfiniteScroll`, own permission check). The log has search, and its action
   dropdown and "Changed By" field are in the end drawer. The operations endpoint has no search or filters.
 - **Field changes outside audit history** use `AuditHistoryChangesTable` (`widgets/general/audit_history_timeline_list.dart`).
 - **Route-scoped providers** (details, matrix, members, scope) are created by the screen; the repository and the three
@@ -5375,6 +6435,143 @@ Heads after this sync: HRM-API `980d620b`, HRM-SITE `aab00970b`, ERP-API `bbd608
 profile, business-company, leave, investment, attendance-settings, accounting and salary modules rebuilt with tests, up to `2f6ac375a` on
 12-03); HRM-API `sifat_hrm` (a merge of the dashboard branch); ERP-API `sifat_erp`. Identified by title, not reviewed for contract changes.
 
+### Web / backend sync of 2026-12-06 → 12-07
+
+Checked 2026-12-07 across `origin/production` of HRM-API, HRM-SITE and ERP-API (nine commits since the heads above).
+
+| Change | In the app |
+|---|---|
+| Emergency record edit can move the pay period (API `abb01fd5`, web `ac2aab311`) | [Emergency Advance & Early Payouts](#emergency-advance--early-payouts-libscreenssalaryadvanceemergency_advance_payouts_screendart-emergency_advance_payout_details_screendart) (2026-12-07 update) |
+| HR appraisals: draft → submit → signatory chain; settings delete no longer refused (API `4dd17874`, web `3876b15a4`) | [Employee Promotion and Appraisals](#employee-promotion-and-appraisals--automated-salary-appraisals-libscreenssalaryappraisal) |
+| ERP task type `salary_appraisal`, Approval Center links and dashboard fix (ERP-API `b77aa6e3`) | Server-only; the links open through the feature catalog |
+| Leave carry forward is a percentage (API `b5a1d75a`, `78cbb8ab`; web `6fce9bdb1`, `645c540c6`) | Below |
+| Leave preview adds `expected_carry_forward` and a `next_year_commitment` reason | Nothing: the app shows the server's `blocking_reason` |
+
+**Leave carry forward.** `max_carry_forward_days` is now **`max_carry_forward_percentage`** (0-100) on the policy and in a balance's
+`leave_policy`: the share of the unused days (available less pending), rounded half up. Only **special** leave is forced to 0; earned leave may
+now carry (the server caps it at the maximum balance), so ticking *Include Earned Leave* no longer clears the field. The server runs the carry
+forward itself at 23:59 on 31 December, and a balance edit refuses a carry above 0 only for a policy that carries nothing. The same pass fixed
+the single carry-forward confirmation, which named the same year twice ("from 2026 to 2026").
+
+Heads after this sync: HRM-API `78cbb8ab`, HRM-SITE `645c540c6`, ERP-API `b77aa6e3`. Not exercised against a live backend.
+
+### Web / backend sync of 2026-12-07 → 12-08
+
+Checked 2026-12-08 across `origin/production` of HRM-API, HRM-SITE, ERP-API and TCL-AGENTIC-AI. Most of the window is CI, staging and deploy
+tooling (and a migration / test fix), none of which the app sees.
+
+| Change | In the app |
+|---|---|
+| *Unpaid Days (Not Employed)* and *Unrecorded Deduction* are typeable like *Absent Deduction*, and a typed figure is kept across saves (API `9138750c`, web `e208f66c7`) | [Payroll Run Records](#payroll-run-records). The same pass fixed an edit made during a save sending old figures back as typed ones |
+| Accounting configuration: a slow answer for the previous company is dropped (web `67a64cc51`; its URL-loop fix is web-only) | `AccountingConfigurationProvider` drops such answers for the configuration, currencies, fiscal years and fiscal periods. A load keyed by a selected company should do the same |
+| Emergency advances now get an ERP signatory chain: one layer, already approved, with no actor or time, which the final signatory can still reject. Rejecting is refused once money has moved; a replaced or edited record's rejected advance cannot be re-approved (API `9138750c`) | Nothing: the shared signatory modal shows the layer (time reads *N/A*) and the server's refusals. Older advances get a chain only if `backfill_emergency_signatories` is run on the server |
+| Payroll statement export covers `APPROVED` and `PAID` runs (API `f337db83`) | Server-only; `export-payroll-doc/` benefits as it is |
+| ERP account create / update / delete follow the selected company (ERP-API `37f9fdce`) | Nothing: the app has no chart-of-accounts editing |
+| Asset sub-category approval levels accept `search` (ERP-API `3744777f`) | Nothing: the app has no screen for them |
+| Guidance book chapter list (web), AI service Redis config | Web / server only |
+
+Heads after this sync: HRM-API `9138750c`, HRM-SITE `67a64cc51`, ERP-API `554bc348`, TCL-AGENTIC-AI `274667c`. Not exercised against a live
+backend.
+
+### Web / backend sync of 2026-12-08 → 12-10
+
+Checked 2026-12-10 across `origin/production` of HRM-API, HRM-SITE, ERP-API and TCL-AGENTIC-AI. One commit each in HRM-API and HRM-SITE;
+ERP-API and TCL-AGENTIC-AI had nothing new.
+
+| Change | In the app |
+|---|---|
+| A loan needs a reason, on create and on any edit that sends one (API `c3f75204`, web `f5c286bef`) | [Loan Management & My Loans](#loan-management--my-loans-libscreensloan): a required *Reason* field on both loan forms, including the one the Loan Calculator opens |
+
+Heads after this sync: HRM-API `c3f75204`, HRM-SITE `f5c286bef`, ERP-API `554bc348`, TCL-AGENTIC-AI `274667c`. Not exercised against a live
+backend.
+
+### Web / backend sync of 2026-12-10 → 12-14
+
+Checked 2026-12-14 across `origin/production` of HRM-API, HRM-SITE and ERP-API (TCL-AGENTIC-AI was not checked). Most commits are CI/CD.
+
+| Change | In the app |
+|---|---|
+| Emergency requests resolved in bulk: pay from payroll, raise advances, disburse (API `224de289`, web `2687ceb27`) | [Emergency Advance & Early Payouts](#emergency-advance--early-payouts-libscreenssalaryadvanceemergency_advance_payouts_screendart-emergency_advance_payout_details_screendart) |
+| Mess fooding pay-period summary PDF, `mess-fooding-header/export-summary-pdf/` (API `9c8bb855`, web `3c608a41f`) | [Mess Fooding Config & Management](#mess-fooding-config--management-libscreensmessfooding) |
+| Cheque-page choice on loan and salary advance disbursement, and loans opening on Cash (API `ce0976d8`, web `65965cec1`, ERP `0e90bff8`) | [Cheque pages](#cheque-pages-loan-and-advance-disbursements) |
+| Company scoping / project visibility fixes (ERP `b3d0cbb8`, `9ac00acb`; web `a0abf0b81`) | Server and web routing; no app change made |
+
+Heads after this sync: HRM-API `bbb14a34`, HRM-SITE `745295934`, ERP-API `03eef56e`. Not exercised against a live backend.
+
+### Web / backend sync of 2026-12-14 → 12-24
+
+Checked 2026-12-24 across `origin/production` of HRM-API and HRM-SITE (ERP-API had no new commits; TCL-AGENTIC-AI was not checked).
+
+| Change | In the app |
+|---|---|
+| Payroll export: a **Payment Status** filter (Paid / Unpaid, both by default, part-paid counts as unpaid) and, with several locations ticked, a question whether to print a table per location or everyone in one (`group_by=none`, with a Location column; web `e4f8a1010`, `26e1398e6`, API `e9d143a6`) | `PayrollRunExportModal`: payment-status checkboxes narrow the Employees list, and the export is sent against *everyone in the ticked locations* so hidden employees are left out; an `AlertDialog` (`_LayoutChoiceDialog`, sliding segmented control) asks the layout and `buildRunExportUrl(singleTable:)` sends `group_by=none` only for the single table. The roster's `is_paid` is read into `PayrollRunRosterEmployee.isPaid`. The app checks the blockers first, then asks the layout (the web asks first). |
+| Payment collection and early-payout application PDFs reworked, new placeholders `pay_period_month`, `pay_period_year`, `bank_details` (API `e7a1493e`, `35237277`) | Server-rendered; the template editor's placeholder list comes from the API, so nothing to change |
+| Attendance updates now re-sync payroll records (API `f7fef913`); payroll PDF signatories on one page (`890d91c6`); Bengali text handler loop (`25f77a2d`) | Server only |
+| Eligible leave policies carry `available_leave_days` (API `70652b60`) | Not used by the web yet; no app change made |
+| Company detail answers `can_edit` / `can_delete` (always true) and the group serializer takes `""` as a null `founded_date` (API `04a4cc62`, `c8fa5f7a`) | No app change made (permissions decide; the app already omits a blank date) |
+
+Heads after this sync: HRM-API `f7fef913`, HRM-SITE `26e1398e6`, ERP-API `03eef56e`. Tests: `payroll_run_screens_test.dart` (group *Export Payroll Data*), `payroll_run_export_url_test.dart`, roster model test. Not exercised against a live backend.
+
+### Nexora AI (`lib/screens/nexoraAi/`, built 2026-12-03)
+
+A chat with the assistant. The backend is its own microservice, **TCL-AGENTIC-AI** (Django + Celery, beside HRM and ERP). The
+contract is `Nexora_AI_Guide.txt` (repo root, from the backend devs), which matches web `src/components/nexora-ai/` +
+`context/NexoraAIContext.jsx` and the service's `conversations/` app.
+
+- **Backend:** `BackendSource.ai`. Port 8100 in debug, `https://ai-api.tclinformatix.com` in release (the service's
+  `PROD_ALLOWED_HOSTS`). It takes the **HRM access token**, so `ApiService`'s interceptor (and its refresh on 401) covers it.
+  Endpoints are under `/nexora-ai/` in `ApiEndpoints`. On a physical device the service has to listen on the LAN address, not only
+  on 127.0.0.1.
+- **Access:** feature `nexora-ai`, action `view` (`PermissionFeature.nexoraAi`), declared by the AI service and not part of the
+  sidebar. The drawer's quick-action row shows the ✨ button only when it is allowed (`nexora_ai_access.dart`, through
+  `bulk-check/`, not `check-permission/`: see §3). HRM keeps `nexora-ai` under a parent feature `nexora_ai`, and the parent needs a
+  registered `view` permission, though the check itself only looks at the exact `nexora-ai:view` pair. That was missing on 2026-12-03 and was added through the Django admin.
+  **Deleting** the `nexora_ai` Feature row would cascade (`parent_feature` is `on_delete=CASCADE`) and remove `nexora-ai` with every
+  grant of it. Re-parent the child first. Grants and revokes show live: the drawer reads the permission cache on every build,
+  and the chat route is wrapped in `PermissionReload`.
+  `PermissionsProvider.cachedPermission` answers from the cache, so the button doesn't pop in after a request. The AI service checks
+  again on every request.
+- **Navigation:** the drawer **pushes** `AppRoutes.nexoraAi` over the current page (not `switchTo`), so back returns to where the user
+  was. Links in replies are also pushed over the chat, so back returns to the conversation.
+- **Streaming:** `POST conversations/{id}/stream/` and `…/interactions/{id}/respond/` answer with Server-Sent Events. They are read
+  with Dio `ResponseType.stream` and parsed by `nexoraAiSseEvents`, which buffers a frame split across chunks and a UTF-8
+  character split across chunks. A replayed idempotency key on `respond/` answers with plain JSON instead, which becomes an
+  `interaction_resolved`. Stop cancels the `CancelToken`; the server keeps the partial reply.
+- **What a reply can carry (there are no charts):**
+  - text: plain only, never Markdown or HTML;
+  - `findings`: a table when `display.rows` is non-empty, otherwise a text box; `show: false` is skipped. Tables collapse after 8
+    rows and text after 6 lines, and a wide table scrolls sideways with a faded edge;
+  - `facts`: chips;
+  - `references`: link chips;
+  - `assumed`: a note;
+  - `boq_ingest`: only a note saying to review it on the web;
+  - interaction cards.
+- **Cards:**
+  - Kinds: `confirm`, `input`, `form`, `choice` (each row answers), `multi_choice` (ticks, then a button).
+  - Field types: text, textarea, number, date (`YYYY-MM-DD`), select. A select sends option ids.
+  - A card closes the moment it is tapped (`sending`) and reopens if the request never landed.
+  - The closed label reads **`outcome` before `status`**: a write HRM refused still ends `answered`.
+- **State:** `NexoraAiProvider` is registered in `main.dart`, so leaving the chat and coming back resumes the thread. Sign-out starts a
+  new chat, as the web does after sign-in.
+  - "New chat" creates nothing on the server until the first message or file.
+  - Text deltas are gathered for 40 ms before a repaint.
+  - A rate limit (`retry_after` in the body or header, or in an `error` frame) disables the composer and counts down in the banner.
+- **UI:** the transcript is a **reversed** `ListView`, so a growing reply and the opening keyboard stay in view with no scroll code.
+  - `findChildIndexCallback` keeps each turn's state (a half-filled card, an opened table) when a new turn arrives.
+  - Live turns fade and slide in; a reopened thread doesn't animate.
+  - A jump-to-latest button appears once the user scrolls up.
+  - Conversations (open, rename, remove) are in the end drawer.
+  - A card body needs its own transparent `Material`: the card's background is a `DecoratedBox`, and `CheckboxListTile` ink would
+    otherwise be hidden (an assertion in tests).
+- **`AppLinks`** gained the AI's list paths: leave balance and policy, the three report catalogues (a `?report=` link opens the
+  catalogue), project, project works, BOQ, budget, requisition list. Anything else gives a "not in the app yet" toast.
+- **Not built:** BOQ review and import (an ERP desk job; the guide marks it optional), and an in-app viewer for attachments (they
+  open through `DownloadManager.openRemoteFile`).
+
+Tests: `test/models/nexora_ai_models_test.dart` (SSE framing, errors, findings, labels, history parsing) and
+`test/widgets/nexora_ai_screen_test.dart` (stream → table, chips and card; required fields; multi-choice; refused write; stop; error
+frame; rate limit; history). Rendered to PNG and checked by eye, but not yet run against the live service.
+
 ## 13. Exemplar File Map
 
 For a grouped, API-driven reports landing page shared across features, use
@@ -5386,7 +6583,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A new list screen from scratch | `lib/screens/attendance/workshifts_screen.dart` |
 | A new details screen with fixed tabs | `lib/screens/attendance/workshift_details_screen.dart` |
 | Editing many rows on a phone and saving them all-or-nothing, with an error per row | `lib/screens/attendance/employee_attendance_edit_screen.dart` — see [Attendance report editing](#attendance-report-editing-libscreensattendance) |
-| A new details screen with dynamic/conditional tabs | `lib/screens/assetManagement/asset_details_screen.dart` |
+| A new details screen with dynamic/conditional tabs | `lib/screens/employees/employee_details_screen.dart` (`_syncTabs`) |
 | A create/update form modal | `WorkshiftFormModal` in `workshifts_screen.dart`, or `AttendanceSettingsFormModal` in `attendance_settings_screen.dart` |
 | A provider with many action permissions + file export | `lib/providers/requisitionManagementProviders/requisition_details_provider.dart` |
 | A singular-record-per-company (not list) feature | `lib/providers/attendanceProviders/attendance_settings_provider.dart` + its screen |
@@ -5462,4 +6659,5 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A list + details feature whose details page folds the web's above-the-tabs block into its Overview tab (FAB = edit / delete / history, everything else in the app bar), polls while the record is processing, and reuses one include / exclude employee scope for several forms | `PayrollRunScreen` + `PayrollRunDetailsScreen` + `payroll_run_overview_tab.dart` + `PayrollRunDetailsProvider` + `payroll_run_form_providers.dart` — see the [Payroll Run case study](#payroll-run-libscreenspayroll) |
 | A spreadsheet-style editor: a virtualized two-way grid inside a `NestedScrollView` (frozen first column by painting it at the scroll offset, pinch zoom from a raw `Listener`, inline cell editor that commits on blur), whole-row saves the server recalculates, undo / redo, and a draggable summary sheet | `payroll_sheet_grid.dart` + `PayrollRunSheetProvider` + `payroll_sheet_breakdown_panel.dart` — see [Payroll Run Records](#payroll-run-records) |
 | A multi-step form whose batch can be **swapped for another document's contents and put back exactly** (snapshot taken only on the way in, current step kept when a step drops out), and that can raise that document from the very selection it is building and attach it | `PayrollBatchController.attachAdvice` / `detachAdvice` + `PayrollPaymentStep._adviceSection` + `PayrollDisbursementPayModal._createAdvice` — see the [Payroll Disbursement case study](#payroll-disbursement-libscreenspayroll) |
+| Bulk actions where **the list's filter picks the action** (only rows on that step can be ticked, the live state is re-read before acting, ticks are pruned on every fetch) and a shared multi-step pay form is reused with the batch **locked** | `EmergencyAdvanceBulkResolveMixin` + `PayrollLockedBatchPayModal` (`PayrollBatchController.lockSelection`, `payrollAmountsSlivers`, `PayrollBatchStepRail`) — see [Emergency Advance & Early Payouts](#emergency-advance--early-payouts-libscreenssalaryadvanceemergency_advance_payouts_screendart-emergency_advance_payout_details_screendart) |
 | A picker whose options belong to a parent choice (a cheque book's free pages): loads on the parent, **seeds a default only when the parent / mode / count changes, never on the user's own edit**, ignores a stale answer, shows the server's refusal beside the field, one widget for one-or-many | `PayrollChequeLeafPicker` + the pure rules in `payroll_cheque_leaves.dart`, tested in `payroll_cheque_leaf_picker_test.dart` |

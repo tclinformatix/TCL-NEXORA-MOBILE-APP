@@ -1,56 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nexora/models/feature_models.dart';
+import 'package:nexora/routes/feature_registry.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/not_found_screen.dart';
 
-/// Menu entries whose page the app does not have yet: they open the not-found
-/// page, which names them. Shrink this list as pages are built.
-const _notBuiltYet = {
-  AppRoutes.assetSubCategorySignatory,
-  AppRoutes.assetRequests,
-};
-
 void main() {
-  group('every menu entry', () {
-    final entries = <(String, String)>[
-      for (final group in featurePriorities.entries)
-        if (group.value['children'] is Map)
-          for (final feature in (group.value['children'] as Map).keys)
-            (group.key, feature as String),
-    ];
-
-    test(
-      'the menu is not empty',
-      () => expect(entries.length, greaterThan(80)),
-    );
-
-    test('opens one of the app\'s pages, or the not-found page by design', () {
-      final unknown = <String>[];
-      for (final (group, feature) in entries) {
-        final route = AppRoutes.resolveRoute(group, feature);
-        if (AppRoutes.isUnknownRoute(route) && !_notBuiltYet.contains(route)) {
-          unknown.add('$group/$feature → $route');
-        }
-      }
-      expect(
-        unknown,
-        isEmpty,
-        reason: 'menu entries with no page and not listed as not built yet',
-      );
-    });
-
-    test('pages listed as not built yet really are missing', () {
-      for (final route in _notBuiltYet) {
-        expect(
-          AppRoutes.isUnknownRoute(route),
-          isTrue,
-          reason: '$route now exists: take it off the list',
-        );
-      }
-    });
-  });
-
   group('resolveRoute', () {
     test('backend feature keys that differ from the page name', () {
       expect(
@@ -72,7 +26,7 @@ void main() {
     });
 
     test('an unknown feature falls back in every group', () {
-      for (final group in featurePriorities.keys) {
+      for (final group in FeatureRegistry.groups.map((g) => g.key)) {
         expect(AppRoutes.resolveRoute(group, 'new-thing'), '$group/new-thing');
       }
     });

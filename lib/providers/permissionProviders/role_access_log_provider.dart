@@ -5,23 +5,20 @@ import 'package:provider/provider.dart';
 import '../../models/audit_history_models.dart';
 import '../../models/permission_models.dart';
 import '../../repositories/permissionRepositories/role_management_repository.dart';
-import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Who changed access recently, across the whole permission module: search,
 /// an action filter, a "changed by" filter and pagination.
-class RoleAccessLogProvider extends ChangeNotifier {
+class RoleAccessLogProvider extends SafeChangeNotifier {
   final RoleManagementRepository _repository;
 
   RoleAccessLogProvider({required RoleManagementRepository repository})
     : _repository = repository;
-
-  static const String _networkError =
-      'Network error. Please check your connection and try again.';
 
   /// The actions the log records.
   static const Map<String, String> actionLabels = {

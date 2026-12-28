@@ -1,10 +1,10 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../models/signatory_details_model.dart';
 import '../repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import '../services/api_service.dart';
 import '../utils/api_exception.dart';
 import '../widgets/general/show_toast_message.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Runs one of a signatory's decisions on an entry; true once it went through.
 /// The implementation reports its own failures to the user.
@@ -92,7 +92,7 @@ class SignatoryDecisions {
   }
 }
 
-class SignatoryDetailsProvider extends ChangeNotifier {
+class SignatoryDetailsProvider extends SafeChangeNotifier {
   final ErpSignatoryApprovalsRepository _repository;
 
   SignatoryDetailsProvider({

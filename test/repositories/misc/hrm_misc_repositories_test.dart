@@ -663,4 +663,93 @@ void main() {
       ],
     );
   });
+
+  // The ERP's own report catalogues (procurement, requisition): the same
+  // repository, another backend. Keeping them here puts their routes in the
+  // contract snapshot.
+  group('ReportCatalogueRepository on the ERP', () {
+    for (final (name, catalogue, utils, preview, lookup, slug) in [
+      (
+        'procurement',
+        ApiEndpoints.procurementReportsCatalogue,
+        ApiEndpoints.procurementReportsUtils,
+        ApiEndpoints.procurementReportPreview('abc-analysis'),
+        ApiEndpoints.procurementReportLookup('employees'),
+        'abc-analysis',
+      ),
+      (
+        'requisition',
+        ApiEndpoints.requisitionReportsCatalogue,
+        ApiEndpoints.requisitionReportsUtils,
+        ApiEndpoints.requisitionReportPreview('approval-status'),
+        ApiEndpoints.requisitionReportLookup('employees'),
+        'approval-status',
+      ),
+    ]) {
+      testRepository<ReportCatalogueRepository>(
+        (api) => ReportCatalogueRepository(
+          apiService: api,
+          downloadManager: _downloads(api),
+        ),
+        [
+          ApiCase(
+            '$name fetchCatalogue',
+            (r) => r.fetchCatalogue(
+              endpoint: catalogue,
+              backend: BackendSource.erp,
+            ),
+            method: 'GET',
+            path: catalogue,
+            backend: BackendSource.erp,
+          ),
+          ApiCase(
+            '$name fetchUtils',
+            (r) => r.fetchUtils(
+              endpoint: utils,
+              backend: BackendSource.erp,
+              companyId: 3,
+            ),
+            method: 'GET',
+            path: utils,
+            query: {'company_id': '3'},
+            backend: BackendSource.erp,
+          ),
+          ApiCase(
+            '$name fetchPreview ($slug)',
+            (r) => r.fetchPreview(
+              endpoint: preview,
+              backend: BackendSource.erp,
+              companyId: 3,
+              page: 1,
+              pageSize: 25,
+              filters: {'status': 'APPROVED'},
+            ),
+            method: 'GET',
+            path: preview,
+            query: {
+              'company_id': '3',
+              'page': '1',
+              'page_size': '25',
+              'status': 'APPROVED',
+            },
+            backend: BackendSource.erp,
+          ),
+          ApiCase(
+            '$name fetchLookup',
+            (r) => r.fetchLookup(
+              endpoint: lookup,
+              backend: BackendSource.erp,
+              companyId: 3,
+              page: 2,
+              search: 'ra',
+            ),
+            method: 'GET',
+            path: lookup,
+            query: {'company_id': '3', 'page': '2', 'search': 'ra'},
+            backend: BackendSource.erp,
+          ),
+        ],
+      );
+    }
+  });
 }

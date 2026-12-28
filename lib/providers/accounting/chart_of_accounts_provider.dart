@@ -12,10 +12,11 @@ import '../../utils/error_message.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The chart of accounts as a lazily filled tree: roots first, each node's
 /// children fetched the first time it is opened and kept after that.
-class ChartOfAccountsProvider extends ChangeNotifier {
+class ChartOfAccountsProvider extends SafeChangeNotifier {
   final ChartOfAccountsRepository _repository;
 
   ChartOfAccountsProvider({required ChartOfAccountsRepository repository})

@@ -1,6 +1,7 @@
 /// Models of the Pay Period feature (`pay-period`, service_payroll): the list
 /// and detail rows, the utils response, and the dashboard the details page is
 /// built from.
+library;
 
 int _asInt(dynamic v, [int fallback = 0]) {
   if (v is int) return v;

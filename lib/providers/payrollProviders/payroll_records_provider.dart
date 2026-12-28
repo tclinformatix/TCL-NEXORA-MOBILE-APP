@@ -11,9 +11,10 @@ import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../common/paged_list.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The runs the Payroll Records page starts from.
-class PayrollRecordsProvider extends ChangeNotifier {
+class PayrollRecordsProvider extends SafeChangeNotifier {
   final PayrollRecordRepository _repository;
 
   PayrollRecordsProvider({required PayrollRecordRepository repository})
@@ -88,7 +89,7 @@ class PayrollRecordsProvider extends ChangeNotifier {
 }
 
 /// One run's records.
-class PayrollRunRecordListProvider extends ChangeNotifier {
+class PayrollRunRecordListProvider extends SafeChangeNotifier {
   final PayrollRecordRepository _repository;
   final int runId;
 

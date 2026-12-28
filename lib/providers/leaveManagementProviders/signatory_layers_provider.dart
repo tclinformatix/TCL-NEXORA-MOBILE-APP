@@ -13,6 +13,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import 'paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State of the step-by-step Signatory Layers screen.
 ///
@@ -21,7 +22,7 @@ import 'paged_option_list.dart';
 /// Layers. Only one step is on screen at a time, so a single status /
 /// pagination / search state is shared by all four lists and reset whenever
 /// the step changes.
-class SignatoryLayersProvider extends ChangeNotifier {
+class SignatoryLayersProvider extends SafeChangeNotifier {
   final SignatoryLayerRepository _repository;
 
   SignatoryLayersProvider({required SignatoryLayerRepository repository})

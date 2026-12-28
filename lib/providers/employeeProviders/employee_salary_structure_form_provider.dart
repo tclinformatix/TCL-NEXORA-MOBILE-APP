@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/employee/add_employee_models.dart'
     show EmployeeSalaryStructureOption;
@@ -9,6 +8,7 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import 'employee_provider_mixins.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The option lists of the assignment form. Owned by the form sheet (created
 /// with it, disposed with it) rather than registered app-wide, so the same form
@@ -19,7 +19,7 @@ import 'employee_provider_mixins.dart';
 /// utils call; [selectCompany] switches the company and starts them over. When
 /// the employee is already known ([employeeFixed], the edit form) the employee
 /// list is not loaded at all.
-class EmployeeSalaryStructureFormProvider extends ChangeNotifier {
+class EmployeeSalaryStructureFormProvider extends SafeChangeNotifier {
   final EmployeeSalaryStructureRepository _repository;
   final bool employeeFixed;
   int _companyId;

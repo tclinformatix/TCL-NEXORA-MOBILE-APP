@@ -9,11 +9,9 @@ import 'investment_repository_base.dart';
 /// payload and has no audit history.
 class MyInvestmentRepository extends InvestmentRepositoryBase {
   MyInvestmentRepository({
-    required ApiService apiService,
-    BackendSource backend = BackendSource.hrm,
+    required super.apiService,
+    super.backend = BackendSource.hrm,
   }) : super(
-         apiService: apiService,
          endpoints: InvestmentEndpoints.self,
-         backend: backend,
        );
 }

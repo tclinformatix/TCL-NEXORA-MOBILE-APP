@@ -12,6 +12,12 @@ void main() {
           .where((p) => p.endsWith('.dart'))
           .where((p) => !p.endsWith('.g.dart') && !p.endsWith('.freezed.dart'))
           .where((p) => !p.contains('/firebase_options'))
+          // A part cannot be imported; its library brings it in.
+          .where(
+            (p) => !File(
+              p,
+            ).readAsLinesSync().any((line) => line.startsWith('part of')),
+          )
           .toList()
         ..sort();
   final out = StringBuffer()

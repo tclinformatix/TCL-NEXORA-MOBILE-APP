@@ -85,15 +85,16 @@ void main() {
     expect(tester.getSize(find.byType(KpiGrid)).height, desktop.height);
   });
 
-  testWidgets('tiles in a row are equal, and a short last row keeps its width', (
-    tester,
-  ) async {
-    await _pump(tester, pixelRatio: 1);
-    final sizes = [
-      for (var i = 0; i < _labels.length; i++)
-        tester.getSize(find.byType(AnalyticsKpiTile).at(i)),
-    ];
-    expect(sizes[0], sizes[1]);
-    expect(sizes.last.width, closeTo(sizes.first.width, 0.01));
-  });
+  testWidgets(
+    'tiles in a row are equal, and a short last row keeps its width',
+    (tester) async {
+      await _pump(tester, pixelRatio: 1);
+      final sizes = [
+        for (var i = 0; i < _labels.length; i++)
+          tester.getSize(find.byType(AnalyticsKpiTile).at(i)),
+      ];
+      expect(sizes[0], sizes[1]);
+      expect(sizes.last.width, closeTo(sizes.first.width, 0.01));
+    },
+  );
 }

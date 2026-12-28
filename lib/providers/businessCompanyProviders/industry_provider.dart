@@ -14,8 +14,9 @@ import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class IndustryProvider extends ChangeNotifier implements NavigationRestorable {
+class IndustryProvider extends SafeChangeNotifier implements NavigationRestorable {
   final IndustryRepository _repository;
 
   IndustryProvider({required IndustryRepository repository})

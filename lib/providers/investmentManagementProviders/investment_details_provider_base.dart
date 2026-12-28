@@ -10,6 +10,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// State shared by the two investment details pages (My Investment Requests and
 /// Employee Investment Management): its own permission check, the record and the
@@ -19,7 +20,7 @@ import '../permissions_provider.dart';
 /// A subclass names the permission feature and may ask for extra permission
 /// actions (read them with [hasPermission]) and add actions of its own, run
 /// through [runMutation].
-abstract class InvestmentDetailsProviderBase extends ChangeNotifier {
+abstract class InvestmentDetailsProviderBase extends SafeChangeNotifier {
   final InvestmentRepositoryBase _repository;
   final String permissionFeature;
   final List<String> _permissionActions;

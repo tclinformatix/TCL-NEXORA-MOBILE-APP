@@ -1,10 +1,10 @@
-import 'package:flutter/foundation.dart';
 
 import '../../models/salaryAdvance/emergency_advance_payout_models.dart';
 import '../../repositories/salaryAdvanceRepositories/emergency_advance_payout_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// One line of the bulk sheet: an employee, the pay period the request is
 /// against, and optionally an amount and remarks. The period list is the
@@ -42,7 +42,7 @@ class EmergencyAdvanceBulkLine {
 /// cannot be recorded) and saves nothing; **Record** then saves all lines or
 /// none. Any edit after a check makes it stale: the sheet asks to check again
 /// before it will record, so what is recorded is what was shown.
-class EmergencyAdvanceBulkProvider extends ChangeNotifier {
+class EmergencyAdvanceBulkProvider extends SafeChangeNotifier {
   final EmergencyAdvancePayoutRepository _repository;
   final int companyId;
 

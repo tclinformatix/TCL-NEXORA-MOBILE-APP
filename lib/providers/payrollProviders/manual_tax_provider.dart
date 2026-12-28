@@ -15,8 +15,9 @@ import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class ManualTaxProvider extends ChangeNotifier {
+class ManualTaxProvider extends SafeChangeNotifier {
   final ManualTaxRepository _repository;
 
   ManualTaxProvider({required ManualTaxRepository repository})

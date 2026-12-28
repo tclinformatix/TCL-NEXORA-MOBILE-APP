@@ -55,7 +55,10 @@ Future<T?> showAppDialog<T>({
     case TargetPlatform.iOS:
     case TargetPlatform.macOS:
       final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
-      final themes = InheritedTheme.capture(from: context, to: navigator.context);
+      final themes = InheritedTheme.capture(
+        from: context,
+        to: navigator.context,
+      );
       return navigator.push<T>(
         CupertinoDialogRoute<T>(
           context: context,

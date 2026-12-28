@@ -582,6 +582,87 @@ void main() {
     });
   });
 
+  group('edit: another pay period', () {
+    const december = EmergencyAdvancePayPeriodOption(
+      id: 27,
+      periodName: 'December 2026',
+    );
+
+    Future<void> moveToDecember(
+      WidgetTester tester,
+      FakeEmergencyAdvanceRepository repository,
+    ) async {
+      repository.periodResults = const [emergencyPayPeriod, december];
+      await _open<EmergencyAdvanceEditResult>(
+        tester,
+        EmergencyAdvancePayoutEditModal(
+          details: EmergencyAdvancePayoutDetail.fromJson(emergencyRecordJson()),
+        ),
+        repository: repository,
+      );
+      await tester.tap(find.text('November 2026'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('December 2026'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('asks about it for this record and starts the amount from it', (
+      tester,
+    ) async {
+      final repository = FakeEmergencyAdvanceRepository();
+      await moveToDecember(tester, repository);
+
+      expect(repository.stateCalls.single['payPeriodId'], 27);
+      expect(repository.stateCalls.single['recordId'], 8);
+      expect(find.textContaining('Moving from November 2026'), findsOneWidget);
+      expect(find.text('48500'), findsOneWidget);
+
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+
+      final result = _result<EmergencyAdvanceEditResult>(tester)!;
+      expect(result.payPeriodId, 27);
+      expect(result.amount, 48500);
+      expect(result.acknowledgeOverCap, isFalse);
+    });
+
+    testWidgets('a blocked period cannot be moved to', (tester) async {
+      final repository = _repositoryWith(
+        creationStateJson(blockedReason: 'That salary has already been paid.'),
+      );
+      await moveToDecember(tester, repository);
+
+      expect(
+        find.text('The record cannot be moved to this period'),
+        findsOneWidget,
+      );
+      expect(find.text('That salary has already been paid.'), findsOneWidget);
+      expect(_button(tester, 'Save Changes').onPressed, isNull);
+    });
+
+    testWidgets('not for less than an advance taken over has paid out', (
+      tester,
+    ) async {
+      final repository = _repositoryWith({
+        ...creationStateJson(route: 'ADVANCE'),
+        'adopt_advance': {
+          'id': 7,
+          'status': 'APPROVED',
+          'status_display': 'Approved',
+          'advance_amount': '30000.00',
+          'disbursed_amount': '10000.00',
+        },
+      });
+      await moveToDecember(tester, repository);
+
+      await tester.enterText(find.text('48500'), '5000');
+      await tester.pump();
+
+      expect(find.textContaining('has already paid out'), findsOneWidget);
+      expect(_button(tester, 'Save Changes').onPressed, isNull);
+    });
+  });
+
   group('raise a salary advance', () {
     EmergencyAdvancePayoutDetail details() =>
         EmergencyAdvancePayoutDetail.fromJson(

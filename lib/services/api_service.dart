@@ -18,6 +18,10 @@ import 'push/device_registration.dart';
 enum BackendSource {
   hrm,
   erp,
+
+  /// Nexora AI, a microservice of its own beside HRM and ERP. It takes the
+  /// same HRM access token; there is no second login.
+  ai,
 }
 
 // const releaseHost = 'https://hrm-api.tclinformatix.com/';
@@ -45,17 +49,21 @@ class BackendConfig {
     final configured = switch (source) {
       BackendSource.hrm => AppConfig.hrmApiOrigin,
       BackendSource.erp => AppConfig.erpApiOrigin,
+      BackendSource.ai => AppConfig.aiApiOrigin,
     };
     if (configured.isNotEmpty) return '$configured/api';
 
     final int port = switch (source) {
       BackendSource.hrm => 8000,
       BackendSource.erp => 4000,
+      BackendSource.ai => 8100,
     };
 
     final releaseHost = switch (source) {
       BackendSource.hrm => 'https://hrm-api.tclinformatix.com',
       BackendSource.erp => 'https://erp-api.tclinformatix.com',
+      // The AI service's PROD_ALLOWED_HOSTS (TCL-AGENTIC-AI `.env.example`).
+      BackendSource.ai => 'https://ai-api.tclinformatix.com',
     };
 
     final host = kReleaseMode ? releaseHost

@@ -12,6 +12,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// One company department's details page: the record, update, delete, history,
 /// and the employees assigned to it (assign more, remove some).
@@ -21,7 +22,7 @@ import '../selection_mode_mixin.dart';
 /// is no endpoint for them and no pagination — so the Assigned Employees tab
 /// searches them on the device, and removal is a selection mode over that list
 /// (ids are employee codes).
-class CompanyDepartmentDetailsProvider extends ChangeNotifier
+class CompanyDepartmentDetailsProvider extends SafeChangeNotifier
     with SelectionModeMixin<String> {
   final CompanyDepartmentRepository _repository;
 

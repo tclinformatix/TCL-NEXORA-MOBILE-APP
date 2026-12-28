@@ -36,7 +36,7 @@ void main() {
       'company_name': 'Example Company',
       'leave_type': 'Earned Leave',
       'leave_days_per_year': 0,
-      'max_carry_forward_days': 0,
+      'max_carry_forward_percentage': 50,
       'is_paid': true,
       'terms_and_conditions': 'Policy terms',
       'include_holidays': true,
@@ -58,6 +58,7 @@ void main() {
     });
 
     expect(details.companyId, 1);
+    expect(details.maxCarryForwardPercentage, 50);
     expect(details.employeeEligibility, 12);
     expect(details.encashmentPolicy, 10);
     expect(details.isLineManagerFirstSignatory, isTrue);

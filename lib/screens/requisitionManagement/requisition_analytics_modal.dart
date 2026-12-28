@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:nexora/utils/color_resolver.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/requisitionManagement/requisition_list_models.dart';
+import '../../models/requisitionManagement/requisition_models.dart';
 import '../../providers/requisitionManagementProviders/approved_requisition_list_provider.dart';
 import '../../providers/requisitionManagementProviders/requisition_list_provider.dart';
 import '../../routes/app_routes.dart';
@@ -566,8 +566,9 @@ class AnalyticsDetailListSection extends StatelessWidget {
   Widget _statusPriorityHeader(BuildContext context, String label, int count) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
+      child: Wrap(
         spacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           SolidColorChip(
             label: label,
@@ -588,8 +589,10 @@ class AnalyticsDetailListSection extends StatelessWidget {
   Widget _poFulfillmentHeader(BuildContext context, bool isRaised, int count) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
+      child: Wrap(
         spacing: 12,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           SolidColorChip(
             label: isRaised ? 'PO RAISED' : 'PENDING PO',
@@ -621,8 +624,53 @@ class AnalyticsDetailListSection extends StatelessWidget {
     }
   }
 
+  /// What the category says when there is nothing to break down.
+  (IconData, String)? get _emptyState {
+    final po = statistics.poStats;
+    return switch (heroTag) {
+      'total-requisitions' when statistics.projectBreakdowns.isEmpty => (
+          Icons.rule_folder_outlined,
+          'No requisitions to break down by project.',
+        ),
+      'po-fulfillment'
+          when po.raisedForPo.count + po.notRaisedForPo.count == 0 =>
+        (
+          Icons.shopping_cart_outlined,
+          'No approved requisitions to raise for purchase yet.',
+        ),
+      'total-value'
+          when statistics.statusBreakdown.every((s) => s.count == 0) =>
+        (Icons.money_off_rounded, 'No requisition value to break down yet.'),
+      'overdue-deliveries'
+          when statistics.overdueStats.projectBreakdowns.isEmpty =>
+        (Icons.task_alt_rounded, 'Nothing is overdue.'),
+      'priority-scale'
+          when statistics.priorityBreakdown.every((p) => p.count == 0) =>
+        (Icons.low_priority_rounded, 'No requisitions to rank by priority.'),
+      _ => null,
+    };
+  }
+
+  Widget _empty(BuildContext context, IconData icon, String text) => Center(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              Icon(icon, size: 36, color: Theme.of(context).colorScheme.outline),
+              Text(
+                text,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
+    final empty = _emptyState;
     final int itemCount;
     if (heroTag == 'total-requisitions') {
       itemCount = statistics.projectBreakdowns.length;
@@ -641,7 +689,9 @@ class AnalyticsDetailListSection extends StatelessWidget {
         _listSectionTitle(context),
         const SizedBox(height: 24),
         Expanded(
-          child: ListView.separated(
+          child: empty != null
+              ? _empty(context, empty.$1, empty.$2)
+              : ListView.separated(
             itemCount: itemCount,
             separatorBuilder: (context, index) => const Divider(height: 16),
             itemBuilder: (context, index) {

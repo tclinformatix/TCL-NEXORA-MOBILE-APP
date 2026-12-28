@@ -15,12 +15,10 @@ import 'investment_repository_base.dart';
 /// audit history.
 class EmployeeInvestmentRepository extends InvestmentRepositoryBase {
   EmployeeInvestmentRepository({
-    required ApiService apiService,
-    BackendSource backend = BackendSource.hrm,
+    required super.apiService,
+    super.backend = BackendSource.hrm,
   }) : super(
-         apiService: apiService,
          endpoints: InvestmentEndpoints.management,
-         backend: backend,
        );
 
   /// `utils/?company_id=…&employee=true` — one page of [companyId]'s employees.

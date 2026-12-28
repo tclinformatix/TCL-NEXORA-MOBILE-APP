@@ -13,8 +13,9 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class WorkshiftDetailsProvider extends ChangeNotifier {
+class WorkshiftDetailsProvider extends SafeChangeNotifier {
   final WorkshiftsRepository _repository;
 
   WorkshiftDetailsProvider({required WorkshiftsRepository repository})

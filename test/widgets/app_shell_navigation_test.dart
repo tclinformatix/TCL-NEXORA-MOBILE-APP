@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/feature_models.dart';
+import 'package:nexora/models/user_model.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/common_properties_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
@@ -25,6 +26,15 @@ class _FakeCommonRepository extends Fake
 
 /// The drawer's user tile reads the signed-in user's name.
 class _TestAuthProvider extends FakeAuthProvider {
+  /// A superuser, so the sidebar offers Nexora AI too.
+  @override
+  User get currentUser => User.fromJson({
+    'id': '1',
+    'username': 'tester',
+    'super_user': true,
+    'date_joined': '2026-01-01T00:00:00Z',
+  });
+
   @override
   String? get userName => 'Tester';
 }
@@ -437,6 +447,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Dashboard'), findsOneWidget);
     });
+
+    // The drawer closes itself before opening these; a sidebar has nothing to
+    // close, and popping there would take the page instead.
+    for (final (tooltip, route) in [
+      ('Find a page', AppRoutes.pageFinder),
+      ('Nexora AI', AppRoutes.nexoraAi),
+    ]) {
+      testWidgets('desktop: $tooltip in the sidebar opens over the page, '
+          'which is still there on the way back', (tester) async {
+        extra[route] = (_) => Scaffold(body: Text('$tooltip page'));
+        addTearDown(() => extra.remove(route));
+        await pump(tester, FormFactor.desktop.size);
+
+        await tester.tap(find.byTooltip(tooltip));
+        await tester.pumpAndSettle();
+        expect(find.text('$tooltip page'), findsOneWidget);
+
+        AppRoutes.navigatorKey.currentState!.pop();
+        await tester.pumpAndSettle();
+        expect(find.text('Dashboard'), findsOneWidget);
+      });
+    }
 
     testWidgets('phone: no back arrow on a top-level screen', (tester) async {
       await pump(tester, FormFactor.phone.size);

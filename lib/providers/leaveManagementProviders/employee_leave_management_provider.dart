@@ -18,8 +18,9 @@ import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
 import '../../routes/navigation_restorable.dart';
 import '../common/paged_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class EmployeeLeaveManagementProvider extends ChangeNotifier
+class EmployeeLeaveManagementProvider extends SafeChangeNotifier
     with SelectionModeMixin<int>
     implements NavigationRestorable {
   final EmployeeLeaveManagementRepository _repository;

@@ -10,8 +10,9 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
-class ReportCatalogueProvider extends ChangeNotifier {
+class ReportCatalogueProvider extends SafeChangeNotifier {
   final ReportCatalogueRepository _repository;
   final String permissionFeature;
   final String catalogueEndpoint;

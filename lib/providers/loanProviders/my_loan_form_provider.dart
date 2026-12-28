@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/loan/loan_management_models.dart';
 import '../../models/utils_paginated_list_model.dart';
@@ -6,6 +5,7 @@ import '../../repositories/loanRepositories/my_loan_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The loan types of the loan request form, and the repayment start date to
 /// suggest once one is picked. Owned by the form modal (created with it,
@@ -16,7 +16,7 @@ import '../leaveManagementProviders/paged_option_list.dart';
 /// The loan type's ceilings (`max_loan_amount`, `max_repayment_period_months`)
 /// come from the selected option: that is what the form warns against before
 /// the server would refuse.
-class MyLoanFormProvider extends ChangeNotifier {
+class MyLoanFormProvider extends SafeChangeNotifier {
   final MyLoanRepository _repository;
   final int companyId;
 

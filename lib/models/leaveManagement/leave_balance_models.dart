@@ -250,7 +250,7 @@ class LeaveBalancePolicyDetailModel {
   final int id;
   final String leaveType;
   final double leaveDaysPerYear;
-  final double maxCarryForwardDays;
+  final int maxCarryForwardPercentage;
   final bool includeEarnedLeave;
   final bool isSpecialLeave;
   final bool isActive;
@@ -259,7 +259,7 @@ class LeaveBalancePolicyDetailModel {
     required this.id,
     required this.leaveType,
     required this.leaveDaysPerYear,
-    required this.maxCarryForwardDays,
+    required this.maxCarryForwardPercentage,
     required this.includeEarnedLeave,
     required this.isSpecialLeave,
     required this.isActive,
@@ -270,7 +270,7 @@ class LeaveBalancePolicyDetailModel {
       id: _asInt(json['id']),
       leaveType: json['leave_type']?.toString() ?? '',
       leaveDaysPerYear: _asDouble(json['leave_days_per_year']),
-      maxCarryForwardDays: _asDouble(json['max_carry_forward_days']),
+      maxCarryForwardPercentage: _asInt(json['max_carry_forward_percentage']),
       includeEarnedLeave: json['include_earned_leave'] as bool? ?? false,
       isSpecialLeave: json['is_special_leave'] as bool? ?? false,
       isActive: json['is_active'] as bool? ?? false,

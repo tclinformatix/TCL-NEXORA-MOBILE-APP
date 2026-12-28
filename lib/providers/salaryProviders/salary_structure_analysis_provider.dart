@@ -1,9 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 
 import '../../models/salary/salary_structure_models.dart';
 import '../../repositories/salaryRepositories/salary_structure_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -16,7 +16,7 @@ const String _networkError =
 /// the list and the details page both open these and nothing here has to
 /// outlive the sheet. Each tool has its own status and error, and a response
 /// that lands after a newer request for the same tool is discarded.
-class SalaryStructureAnalysisProvider extends ChangeNotifier {
+class SalaryStructureAnalysisProvider extends SafeChangeNotifier {
   final SalaryStructureRepository _repository;
 
   SalaryStructureAnalysisProvider({

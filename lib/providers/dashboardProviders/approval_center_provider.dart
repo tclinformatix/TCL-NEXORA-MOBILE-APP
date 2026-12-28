@@ -1,23 +1,29 @@
-import 'package:flutter/foundation.dart';
 
 import '../../models/dashboards/approval_center_models.dart';
 import '../../repositories/dashboardRepositories/workspace_repository.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// Everything waiting on the signed-in user, from both services, in one list of
 /// workflows and the queue of the selected one.
 ///
 /// The two summaries are read independently and merged here, so a slow or failed
 /// ERP costs its own rows and a warning, never HRM's.
-class ApprovalCenterProvider extends ChangeNotifier {
+class ApprovalCenterProvider extends SafeChangeNotifier {
   ApprovalCenterProvider({required WorkspaceRepository repository})
     : _repository = repository;
 
   final WorkspaceRepository _repository;
 
   static const int pageSize = 5;
+
+  /// The backends with an approval queue; the AI service has none.
+  static const List<BackendSource> _sources = [
+    BackendSource.hrm,
+    BackendSource.erp,
+  ];
 
   final Map<BackendSource, List<ApprovalGroup>> _groupsBySource = {};
   final Set<BackendSource> _pending = {};
@@ -75,10 +81,10 @@ class ApprovalCenterProvider extends ChangeNotifier {
   /// Reads both summaries, then the selected workflow's first page.
   Future<void> load() async {
     final serial = ++_summarySerial;
-    _pending.addAll(BackendSource.values);
+    _pending.addAll(_sources);
     _notify();
     await Future.wait([
-      for (final source in BackendSource.values) _loadSource(source, serial),
+      for (final source in _sources) _loadSource(source, serial),
     ]);
   }
 

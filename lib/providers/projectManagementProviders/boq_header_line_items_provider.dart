@@ -18,9 +18,10 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 import '../common/paged_list.dart';
 
-class BoqHeaderLineItemsProvider extends ChangeNotifier {
+class BoqHeaderLineItemsProvider extends SafeChangeNotifier {
   final BoqManagementRepository _repository;
   final BudgetRepository _budgetRepository;
 
@@ -632,17 +633,17 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  selectWorkBreakdownForModal(int? id) {
+  void selectWorkBreakdownForModal(int? id) {
     _selectedWorkBreakdownIdForModal = id;
     notifyListeners();
   }
 
-  selectUnitForModal(String? id) {
+  void selectUnitForModal(String? id) {
     _selectedUnitIdForModal = id;
     notifyListeners();
   }
 
-  resetModalSelections() {
+  void resetModalSelections() {
     _selectedProjectCodeForModal = null;
     _selectedBoqHeaderIdForModal = null;
     _selectedWorkBreakdownIdForModal = null;

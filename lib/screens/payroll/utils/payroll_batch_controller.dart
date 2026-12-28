@@ -5,6 +5,7 @@ import '../../../models/payroll/payroll_disbursement_settings_models.dart';
 import '../../salaryAdvance/utils/salary_advance_payment_section.dart';
 import 'payroll_cheque_leaves.dart';
 import 'payroll_disbursement_utils.dart';
+import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The steps of the pay form, in the order the decisions actually get made.
 enum PayrollBatchStep { employees, amounts, payment, exceptions, review }
@@ -93,7 +94,7 @@ typedef _BatchSnapshot = ({
 /// once the records are marked paid the only way back is a full reversal. The
 /// totals shown are computed from the same selection that is submitted, so what
 /// is confirmed is what happens.
-class PayrollBatchController extends ChangeNotifier {
+class PayrollBatchController extends SafeChangeNotifier {
   final int companyId;
 
   /// Everyone on the run (the form builds the batch from the whole run, not
@@ -111,6 +112,10 @@ class PayrollBatchController extends ChangeNotifier {
   /// Offer the Amounts step; off pays everyone their whole balance.
   final bool allowPartial;
 
+  /// Who is paid was decided before the form opened (emergency requests ticked
+  /// on their list), so there is no Employees step.
+  final bool lockSelection;
+
   final PayrollDisbursementSettingsModel? settings;
 
   PayrollBatchController({
@@ -119,8 +124,10 @@ class PayrollBatchController extends ChangeNotifier {
     this.payableAdvices = const [],
     this.settings,
     this.allowPartial = true,
+    this.lockSelection = false,
     Set<String>? initialSelection,
     int? initialAdviceId,
+    Map<String, String>? initialAmounts,
   }) : allowOverride = settings?.allowMethodOverride ?? true {
     // PER_EMPLOYEE is a real setting meaning "no batch-wide method", but it is
     // not a method the picker can show, so the form opens on BANK and says so.
@@ -144,6 +151,7 @@ class PayrollBatchController extends ChangeNotifier {
           : initialSelection.contains(row.employeeId);
       if (row.isPayable && wanted) selectedIds.add(row.employeeId);
     }
+    amounts.addAll(initialAmounts ?? const {});
     if (initialAdviceId != null) {
       sourceMode = PayrollBatchSource.advice;
       adviceId = initialAdviceId;
@@ -163,7 +171,7 @@ class PayrollBatchController extends ChangeNotifier {
   /// overrides are off (a step that cannot do anything is worse than none), and
   /// a payment against an advice pays exactly what the letter says.
   List<PayrollBatchStep> get steps => [
-    PayrollBatchStep.employees,
+    if (!lockSelection) PayrollBatchStep.employees,
     if (allowPartial && sourceMode != PayrollBatchSource.advice)
       PayrollBatchStep.amounts,
     PayrollBatchStep.payment,
