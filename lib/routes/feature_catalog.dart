@@ -92,6 +92,7 @@ import '../screens/procurementManagement/procurement_accounting_config_screen.da
 import '../screens/procurementManagement/terms_and_conditions_screen.dart';
 import '../screens/procurementManagement/vendor_adjustment_screen.dart';
 import '../screens/procurementManagement/vendor_bill_screen.dart';
+import '../screens/inventoryManagement/uom_conversion_screen.dart';
 import '../screens/inventoryManagement/uom_screen.dart';
 import '../screens/requisitionManagement/approved_requisition_list_screen.dart';
 import '../screens/requisitionManagement/daily_site_requisition_screen.dart';
@@ -1045,6 +1046,12 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
         'Unit of Measurement',
         screen: (context) => const UomScreen(),
         record: RecordLink(AppRoutes.unitOfMeasurementDetails, stringId: true),
+      ),
+      FeatureSpec(
+        'uom-conversion',
+        'UoM Conversion',
+        screen: (context) => const UomConversionScreen(),
+        record: RecordLink(AppRoutes.uomConversionDetails, stringId: true),
       ),
     ],
   ),

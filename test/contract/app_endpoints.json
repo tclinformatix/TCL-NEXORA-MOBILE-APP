@@ -141,6 +141,11 @@
  },
  {
   "method": "DELETE",
+  "path": "/api/inventory-management/uom-conversion/7d2b1c40-3e55-4a91-8f02-6b7c8d9e0f12/delete-conversion/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
   "path": "/api/inventory-management/uom/5c0a9e31-7b24-4f6a-9d8c-1a2b3c4d5e6f/delete-uom/",
   "backend": "erp"
  },
@@ -1193,6 +1198,31 @@
   "method": "GET",
   "path": "/api/employee/employee/salary-structure/utils/",
   "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/uom-conversion/fetch-conversions/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/uom-conversion/get-conversion-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/uom-conversion/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/uom-conversion/7d2b1c40-3e55-4a91-8f02-6b7c8d9e0f12/details/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/uom-conversion/7d2b1c40-3e55-4a91-8f02-6b7c8d9e0f12/get-conversion-history/",
+  "backend": "erp"
  },
  {
   "method": "GET",
@@ -3501,6 +3531,11 @@
  },
  {
   "method": "PATCH",
+  "path": "/api/inventory-management/uom-conversion/7d2b1c40-3e55-4a91-8f02-6b7c8d9e0f12/update-conversion/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
   "path": "/api/inventory-management/uom/5c0a9e31-7b24-4f6a-9d8c-1a2b3c4d5e6f/update-uom/",
   "backend": "erp"
  },
@@ -4228,6 +4263,11 @@
   "method": "POST",
   "path": "/api/employee/employee/employee-working-location-transfer-requests/8/submit/",
   "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/inventory-management/uom-conversion/create-conversion/",
+  "backend": "erp"
  },
  {
   "method": "POST",

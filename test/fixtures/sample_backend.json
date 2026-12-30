@@ -5887,5 +5887,85 @@
  },
  "GET /api/inventory-management/uom/bulk/history/": {
   "data": []
+ },
+ "DELETE /api/inventory-management/uom-conversion/{id}/delete-conversion/": {},
+ "GET /api/inventory-management/uom-conversion/fetch-conversions/": {
+  "count": 11,
+  "next": "http://erp/next",
+  "results": [
+   {
+    "id": "7d2b1c40-3e55-4a91-8f02-6b7c8d9e0f12",
+    "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+    "company_name": "Tanvir Ltd",
+    "from_uom": "uom-kg",
+    "from_uom_name": "Kilogram",
+    "from_uom_symbol": "kg",
+    "to_uom": "uom-g",
+    "to_uom_name": "Gram",
+    "to_uom_symbol": "g",
+    "conversion_type": "FACTOR",
+    "conversion_type_display": "Linear factor",
+    "factor": "1000.000",
+    "formula": "",
+    "inverse_formula": "",
+    "is_active": true
+   }
+  ]
+ },
+ "GET /api/inventory-management/uom-conversion/get-conversion-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/inventory-management/uom-conversion/utils/": {
+  "conversion_type": {
+   "FACTOR": "Linear factor",
+   "FORMULA": "Algebraic formula"
+  },
+  "companies": [
+   {
+    "id": "C1",
+    "reference_id": 7,
+    "company_name": "Tanvir Ltd"
+   }
+  ]
+ },
+ "GET /api/inventory-management/uom-conversion/{id}/details/": {
+  "id": "conv-2",
+  "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "company_name": "Tanvir Ltd",
+  "from_uom": "uom-c",
+  "from_uom_name": "Celsius",
+  "from_uom_symbol": "C",
+  "to_uom": "uom-f",
+  "to_uom_name": "Fahrenheit",
+  "to_uom_symbol": "F",
+  "conversion_type": "FORMULA",
+  "conversion_type_display": "Algebraic formula",
+  "factor": null,
+  "formula": "x * 1.8 + 32",
+  "inverse_formula": "(x - 32) / 1.8",
+  "is_active": false
+ },
+ "GET /api/inventory-management/uom-conversion/{id}/get-conversion-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "PATCH /api/inventory-management/uom-conversion/{id}/update-conversion/": {},
+ "POST /api/inventory-management/uom-conversion/create-conversion/": {
+  "id": "conv-9",
+  "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "company_name": "Tanvir Ltd",
+  "from_uom": "uom-kg",
+  "from_uom_name": "Kilogram",
+  "from_uom_symbol": "kg",
+  "to_uom": "uom-g",
+  "to_uom_name": "Gram",
+  "to_uom_symbol": "g",
+  "conversion_type": "FACTOR",
+  "conversion_type_display": "Linear factor",
+  "factor": "1000.000",
+  "formula": "",
+  "inverse_formula": "",
+  "is_active": true
  }
 }

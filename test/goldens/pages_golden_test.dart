@@ -82,6 +82,8 @@ const _pages = [
   AppRoutes.termsAndConditionsDetails,
   AppRoutes.unitOfMeasurement,
   AppRoutes.unitOfMeasurementDetails,
+  AppRoutes.uomConversion,
+  AppRoutes.uomConversionDetails,
   AppRoutes.procurementAccountingConfig,
   AppRoutes.vendorBills,
   AppRoutes.vendorBillDetails,

@@ -122,7 +122,8 @@ Object? Function(Object?) recordState(String status, {required bool flag}) {
   return walk;
 }
 
-/// Crawls the named pages whose index falls in [shard] of [shards].
+/// Crawls the named pages whose index falls in [shard] of [shards], of those
+/// whose route contains one of [only] (every page when it is empty).
 ///
 /// A phone by default; [tablet] lays pages out as a tablet does, where many
 /// show their wide layout.
@@ -136,10 +137,14 @@ void crawlPages({
   bool forms = false,
   String? state,
   Object? Function(Object? answer)? answers,
+  List<String> only = const [],
 }) {
-  final names =
-      AppRoutes.routes.keys.where((n) => !notOpenedByName.contains(n)).toList()
-        ..sort();
+  final names = [
+    for (final n in AppRoutes.routes.keys)
+      if (!notOpenedByName.contains(n) &&
+          (only.isEmpty || only.any(n.contains)))
+        n,
+  ]..sort();
   final mine = [
     for (var i = 0; i < names.length; i++)
       if (i % shards == shard) names[i],
@@ -171,7 +176,14 @@ void crawlPages({
       // throwaway one instead of the missing plugin.
       final folders = Directory.systemTemp.createTempSync('crawl');
       PathProviderPlatform.instance = TempFolders(folders.path);
-      addTearDown(() => folders.deleteSync(recursive: true));
+      addTearDown(() {
+        try {
+          folders.deleteSync(recursive: true);
+        } on FileSystemException {
+          // Windows: something still holds a file in it. It is only a
+          // throwaway folder under the system's temporary one.
+        }
+      });
       tester.view.physicalSize = tablet
           ? const Size(2048, 2732)
           : const Size(1170, 2532);
@@ -503,4 +515,3 @@ void crawlPages({
     timeout: const Timeout(Duration(minutes: 30)),
   );
 }
-

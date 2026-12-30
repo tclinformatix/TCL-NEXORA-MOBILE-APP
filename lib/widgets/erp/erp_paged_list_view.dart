@@ -26,7 +26,10 @@ class ErpPagedListView<T, P extends ErpPagedListProvider<T>>
     extends StatefulWidget {
   final String route;
   final String title;
-  final String searchHint;
+
+  /// Null for a list the server cannot search: there is then no search box,
+  /// and the filters open from the app bar.
+  final String? searchHint;
   final IconData emptyIcon;
   final String emptyText;
   final String filteredEmptyText;
@@ -136,9 +139,39 @@ class _ErpPagedListViewState<T, P extends ErpPagedListProvider<T>>
     }
   }
 
+  Widget _filterIcon(P provider) => Badge(
+    isLabelVisible: provider.activeFilterCount > 0,
+    label: Text('${provider.activeFilterCount}'),
+    child: const Icon(Icons.filter_alt_rounded),
+  );
+
+  Widget _searchBox(BuildContext context, P provider) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+    child: CustomTextFormField(
+      controller: _searchController,
+      hint: widget.searchHint,
+      prefixIcon: const Icon(Icons.search_rounded),
+      suffix: _searchController.text.isNotEmpty
+          ? IconButton(
+              tooltip: 'Clear search',
+              onPressed: _clearSearch,
+              icon: const Icon(Icons.close_rounded),
+            )
+          : null,
+      suffixIcon: IconButton(
+        tooltip: 'Filters',
+        onPressed: () => Scaffold.of(context).openEndDrawer(),
+        icon: _filterIcon(provider),
+      ),
+      onChanged: (v) => _onSearchChanged(v ?? ''),
+      maxLines: 1,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<P>();
+    final searchable = widget.searchHint != null;
 
     return AppShell(
       currentRoute: widget.route,
@@ -159,36 +192,23 @@ class _ErpPagedListViewState<T, P extends ErpPagedListProvider<T>>
                   pinned: true,
                   title: widget.title,
                   subtitle: provider.company?.companyName,
-                  actions: widget.appBarActions?.call(provider),
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: widget.searchHint,
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                tooltip: 'Clear search',
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: 'Filters',
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: Badge(
-                            isLabelVisible: provider.activeFilterCount > 0,
-                            label: Text('${provider.activeFilterCount}'),
-                            child: const Icon(Icons.filter_alt_rounded),
-                          ),
-                        ),
-                        onChanged: (v) => _onSearchChanged(v ?? ''),
-                        maxLines: 1,
+                  actions: [
+                    ...?widget.appBarActions?.call(provider),
+                    if (!searchable && widget.canView(provider))
+                      IconButton(
+                        tooltip: 'Filters',
+                        onPressed: () => Scaffold.of(context).openEndDrawer(),
+                        icon: _filterIcon(provider),
                       ),
-                    ),
-                  ),
+                  ],
+                  appBarBottomWidget: searchable
+                      ? PreferredSize(
+                          preferredSize: const Size.fromHeight(
+                            kToolbarHeight + 6,
+                          ),
+                          child: _searchBox(context, provider),
+                        )
+                      : null,
                 ),
                 ..._body(provider),
               ],

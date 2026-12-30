@@ -125,6 +125,13 @@ optionally a tabbed details page). This is the exact sequence used to build the 
     issue count to the current baseline (see the note at the top of your session, or just re-run
     analyze before your changes to get a fresh baseline) rather than expecting exactly 0 — there are
     pre-existing unrelated warnings across the app. The bar is: introduce 0 *new* issues.
+12. **Crawl the new pages and the ones tied to them**, not the whole app:
+    `CRAWL_ONLY=<part of each route> flutter test --enable-vmservice test/crawl/scoped_crawl.dart`
+    presses everything on those pages in every mode the full crawl has, in under a minute per couple of
+    pages. Tied means pages that open them, that they open, or that show the same records. A change to
+    code other pages share (a common widget, an app-wide provider, `ApiService`, the theme) needs the pages
+    that use it too, or the whole of `test/crawl`. CI does not crawl: `tool/full_check.sh` runs the full
+    crawl before a production merge.
 
 ---
 
@@ -2009,7 +2016,7 @@ and a module's own folder keeps only what is about that module.
 | `ErpPicker<T>`, `ErpOptionSource`, `erpLocationOption`, `erpEmployeeOption` | `providers/common/erp_pickers.dart` | A server-paged, server-searched dropdown over a utils list. A module's option set extends `ErpOptionSource` (assets: `AssetOptions`; procurement: `RaisedRequisitionOptions`). |
 | `ErpStatic`, `ErpOption`, `ErpEmployee` | `models/common/erp_utils_models.dart` | The `static=true` answer: companies and **every** `key -> label` map under its own key (`choice(key)`, `statuses` = `status` or the first `*_status`). A module names the lists it reads with an extension (`AssetChoices` in `asset_choices.dart`). |
 | `erpText`, `erpInt`, `erpRowsOf`, ... | `models/common/erp_json.dart` | Tolerant JSON reads for the ERP's habits (ids as numbers or text, decimals as strings, bare or `results` lists). |
-| `ErpPagedListView<T, P>` | `widgets/erp/erp_paged_list_view.dart` | The list page: app bar with search and `appBarActions`, filter drawer, cards on an `InfiniteScroll`, FAB `actions`, an optional `header`. |
+| `ErpPagedListView<T, P>` | `widgets/erp/erp_paged_list_view.dart` | The list page: app bar with search and `appBarActions` (`searchHint: null` for a list the server cannot search: no box, and the filters button moves to the app bar), filter drawer, cards on an `InfiniteScroll`, FAB `actions`, an optional `header`. |
 | `ErpRecordPage`, `ErpTabbedRecordPage`, `erpRecordGuard` | `widgets/erp/erp_record_page.dart`, `erp_tabbed_record_page.dart` | A details page of cards, or of tabs (`ErpRecordTab`: title, icon, sliver, **its own FAB**; laid out by `CollapsingTabsView`); both wait for the permission check and the record. `ErpTextCard`, `erpCardMargin`, `erpChipValue`, `erpOrDash` build its cards. |
 | `ErpFormSheet`, `showErpSheet`, `ErpPickerField`, `ErpChoiceField`, `ErpDateField` | `widgets/erp/erp_widgets.dart`, `erp_date_field.dart` | Bottom-sheet forms and their fields. |
 | `ErpTabbedFormSheet`, `ErpFormTab` | `widgets/erp/erp_tabbed_form_sheet.dart` | A large form over tabs, as tall as the window allows from the first frame; the caller owns the `TabController` (to jump to the tab a refusal is about), tab bodies are kept alive, a `summary` sits above the submit button. |
@@ -2640,8 +2647,8 @@ the "not a number" refusal is reached with `1.2.3`.
 ### Inventory Management (`lib/screens/inventoryManagement/`)
 
 Started 2026-12-30 against ERP-API `sakib2186_utils_refactor` (contract) and the web's `inventory-management/` pages on
-HRM-SITE's branch of the same name (behaviour). Built: **Unit of Measurement**. Still to come, in the web menu's order:
-UoM Conversion, Item Category, Item Sub Category, Item, Warehouse Management, Material Received, QC Inspection, Opening
+HRM-SITE's branch of the same name (behaviour). Built: **Unit of Measurement**, **UoM Conversion**. Still to come, in
+the web menu's order: Item Category, Item Sub Category, Item, Warehouse Management, Material Received, QC Inspection, Opening
 Stock, Stock Management, Stock Adjustment, Material Issue, Stock Transfer, Adjustment Reason Accounts, Inventory
 Reports and GL Reconciliation. The catalog group `inventory-management` lists only built pages.
 
@@ -2670,6 +2677,39 @@ The pattern for the other inventory masters: the smallest list + details + creat
   list), `test/providers/world/uom_providers_test.dart`, `integration_test/flows/unit_of_measurement_flow.dart`, the page
   goldens and the sample backend / endpoint contract entries. Flow traps: an open expandable FAB covers the page after
   the sheet it opened closes, and a real upload reads the file outside the test's clock (`tester.runAsync`). Not
+  exercised against a live backend.
+
+#### UoM Conversion (`uom_conversion_screen.dart`, `uom_conversion_details_screen.dart`, `modals/uom_conversion_modals.dart`, `utils/uom_formula_editor.dart`)
+
+A company's rules for turning a quantity in one unit into another, by a factor or by a formula each way.
+
+- **Routes** `uom-conversion/utils/` (static: types, variables, operators, functions, companies; `uom=true` +
+  `uom_search` for the units), `fetch-conversions/` (`company_id`, `from_uom`, `to_uom`, `page`; **no text search**),
+  `create-conversion/` (returns the new rule), `{id}/details/` (not wrapped), `{id}/update-conversion/` (PATCH),
+  `{id}/delete-conversion/`, `{id}/get-conversion-history/`, `get-conversion-model-history/`. No bulk upload and no export
+  of its own; the UoM report includes a conversions section.
+- **Permissions** `uom-conversion`: view, create, update, delete, audit-view, audit-view-model.
+- **List** filters by From and To unit (the units stay pickable after a search moves them off the page: the screen keeps
+  the chosen `UomOption`). Card: type chip, "From → To", factor or both formulas, active chip; menu history / delete.
+- **Create** starts from the list's filters, and the new rule opens. **Edit** (details page, confirmed) changes type,
+  factor or formulas and the active switch; units and company are fixed, as the server has it. Only the fields of the
+  chosen type are sent.
+- **Toolbox.** Keycaps (not chips) faintly coloured by kind: variables teal, operators amber, functions violet; brackets and
+  the comma stay grey. `FormulaTextController` colours the text in the two fields the same way (splitting it with
+  `Formula.token`). Tests find a key by `ValueKey('formula-key:<label>')`, e.g. `formula-key:min()`.
+- **Formulas.** `lib/utils/formula_evaluator.dart` (`Formula.parse` / `evaluate`) mirrors the ERP's `uom_formula.py`, so
+  the form can say what is wrong and try both directions with sample values without a server call: `x` and `qty` are the
+  quantity, `item_*` the item's measurements; `+ - * / // % **` (exponent a plain number up to 100), `min`, `max`, `abs`,
+  `round`; `//` and `%` round towards zero and `round` goes to the even neighbour, as Python decimals do. `round(x, 2)` is
+  refused, because the server cannot do it. The form blocks a formula it cannot **read**; one that only fails for the
+  sample values (a division by zero) is left to the server, which checks with every variable at 1.
+  The web previews in JavaScript and differs from its own server on `qty` and rounding; the app follows the server.
+- **Connected:** a unit's page counts the rules from and to it, and a unit with rules cannot be deleted.
+- Tests: `test/widgets/uom_conversion_screens_test.dart` with `test/helpers/uom_conversion_fixtures.dart`
+  (`FakeUomConversionApi`; pages open with `openUomPage`), `test/utils/formula_evaluator_test.dart`,
+  `test/repositories/inventory/uom_conversion_repository_test.dart`, `test/models/uom_conversion_models_test.dart`,
+  `test/providers/world/uom_conversion_providers_test.dart`, `integration_test/flows/uom_conversion_flow.dart`. Flow trap:
+  the create sheet is taller than the window, so scroll it (`scrollUntilVisible`) before tapping its submit button. Not
   exercised against a live backend.
 
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)

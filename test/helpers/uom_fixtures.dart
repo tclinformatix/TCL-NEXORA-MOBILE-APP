@@ -4,6 +4,7 @@ import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/repositories/common/report_file_repository.dart';
 import 'package:nexora/repositories/inventoryManagementRepositories/uom_bulk_repository.dart';
+import 'package:nexora/repositories/inventoryManagementRepositories/uom_conversion_repository.dart';
 import 'package:nexora/repositories/inventoryManagementRepositories/uom_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/services/api_service.dart';
@@ -116,11 +117,11 @@ class FakeUomApi extends FakeAssetApi {
   }) => '${backend.name}:$endpoint';
 }
 
-/// Pumps [home] on a phone-wide, very tall screen, signed in to the company
+/// Pumps an inventory page [home] on a phone-wide, very tall screen, signed in to the company
 /// with reference 7. Pushed named routes show their name and argument.
 Future<void> openUomPage(
   WidgetTester tester,
-  FakeUomApi api,
+  FakeAssetApi api,
   Widget home, {
   Set<String> denied = const {},
   FakeDownloadManager? downloads,
@@ -139,6 +140,7 @@ Future<void> openUomPage(
         ),
         Provider<ApiService>.value(value: api),
         Provider(create: (_) => UomRepository(apiService: api)),
+        Provider(create: (_) => UomConversionRepository(apiService: api)),
         Provider(
           create: (_) =>
               UomBulkRepository(apiService: api, downloadManager: downloader),

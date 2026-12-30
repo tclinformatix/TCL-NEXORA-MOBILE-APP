@@ -69,6 +69,8 @@ import 'package:nexora/models/procurementManagement/vendor_bill_models.dart'
     as nvb;
 import 'package:nexora/models/procurementManagement/supplier_quotation_models.dart'
     as nsq;
+import 'package:nexora/models/inventoryManagement/uom_conversion_models.dart'
+    as nuomc;
 import 'package:nexora/models/inventoryManagement/uom_models.dart' as nuom;
 import 'package:nexora/models/requisitionManagement/daily_site_models.dart'
     as n9;
@@ -213,6 +215,8 @@ final _models = <String, Object? Function(Map<String, dynamic> json)>{
   'TermsRecord': ntc.TermsRecord.fromJson,
   'UomRow': nuom.UomRow.fromJson,
   'UomRecord': nuom.UomRecord.fromJson,
+  'UomConversion': nuomc.UomConversion.fromJson,
+  'UomOption': nuomc.UomOption.fromJson,
   'AccountingConfigRecord': npc.AccountingConfigRecord.fromJson,
   'VendorBillRow': nvb.VendorBillRow.fromJson,
   'VendorBillLine': nvb.VendorBillLine.fromJson,

@@ -13,6 +13,7 @@ import 'flows/procurement_reports_flow.dart';
 import 'flows/terms_and_conditions_flow.dart';
 import 'flows/vendor_adjustment_flow.dart';
 import 'flows/vendor_bill_flow.dart';
+import 'flows/uom_conversion_flow.dart';
 import 'flows/unit_of_measurement_flow.dart';
 
 /// The app's main journeys on a device or emulator, against the fake server:
@@ -35,5 +36,6 @@ void main() {
   vendorBillFlows();
   vendorAdjustmentFlows();
   unitOfMeasurementFlows();
+  uomConversionFlows();
   procurementAccountingConfigFlows();
 }

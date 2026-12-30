@@ -2822,6 +2822,24 @@ class ApiEndpoints {
   static const String uomHistory = '$uomBaseUrl/get-uom-model-history/';
   static const String uomBulkBaseUrl = '$uomBaseUrl/bulk';
 
+  static const String uomConversionBaseUrl =
+      '$inventoryManagementBaseUrl/uom-conversion';
+  static const String uomConversionUtils = '$uomConversionBaseUrl/utils/';
+  static const String uomConversionList =
+      '$uomConversionBaseUrl/fetch-conversions/';
+  static String uomConversionDetails(String pk) =>
+      '$uomConversionBaseUrl/$pk/details/';
+  static const String uomConversionCreate =
+      '$uomConversionBaseUrl/create-conversion/';
+  static String uomConversionUpdate(String pk) =>
+      '$uomConversionBaseUrl/$pk/update-conversion/';
+  static String uomConversionDelete(String pk) =>
+      '$uomConversionBaseUrl/$pk/delete-conversion/';
+  static String uomConversionHistoryById(String pk) =>
+      '$uomConversionBaseUrl/$pk/get-conversion-history/';
+  static const String uomConversionHistory =
+      '$uomConversionBaseUrl/get-conversion-model-history/';
+
   // System Manager
   static const String systemManagerBaseUrl = '/system-manager';
 
