@@ -14,12 +14,13 @@ import 'package:toastification/toastification.dart';
 import '../helpers/my_advance_fixtures.dart'
     show FakeAuthProvider, FakePermissionsProvider;
 import '../providers/chart_of_accounts_provider_test.dart'
-    show FakeCoaRepository, company;
+    show FakeCoaRepository, FakeDownloadManager, company;
 
 Future<FakeCoaRepository> _open(
   WidgetTester tester, {
   FakeCoaRepository? repository,
   Set<String> denied = const {},
+  FakeDownloadManager? downloads,
 }) async {
   tester.view.physicalSize = const Size(1260, 2800);
   tester.view.devicePixelRatio = 3;
@@ -33,7 +34,10 @@ Future<FakeCoaRepository> _open(
           value: FakePermissionsProvider(denied: denied),
         ),
         ChangeNotifierProvider(
-          create: (_) => ChartOfAccountsProvider(repository: repo),
+          create: (_) => ChartOfAccountsProvider(
+            repository: repo,
+            downloadManager: downloads ?? FakeDownloadManager(),
+          ),
         ),
       ],
       child: ToastificationWrapper(
@@ -90,6 +94,57 @@ void main() {
     await tester.tap(find.byTooltip('Chart of Accounts Filters'));
     await tester.pumpAndSettle();
     expect(find.text('Chart of Accounts Filters'), findsWidgets);
+  });
+
+  testWidgets('the export menu saves the chart with the search', (
+    tester,
+  ) async {
+    final downloads = FakeDownloadManager();
+    await _open(tester, downloads: downloads);
+    await tester.enterText(find.byType(TextField), 'cash');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Export Chart of Accounts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Export PDF'), findsOneWidget);
+    expect(find.text('Export JSON'), findsOneWidget);
+    await tester.tap(find.text('Export Excel'));
+    // The success toast runs on timers.
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(seconds: 3));
+    }
+    expect(downloads.downloads.single.url, 'excel c1 null false cash');
+  });
+
+  testWidgets('JSON needs its own permission', (tester) async {
+    await _open(tester, denied: {PermissionAction.exportJson});
+    await tester.tap(find.byTooltip('Export Chart of Accounts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Export Excel'), findsOneWidget);
+    expect(find.text('Export JSON'), findsNothing);
+  });
+
+  testWidgets('without the export permission there is no menu', (tester) async {
+    await _open(tester, denied: {PermissionAction.export});
+    expect(find.byTooltip('Export Chart of Accounts'), findsNothing);
+  });
+
+  testWidgets('the drawer filters the tree and resets it', (tester) async {
+    final repo = await _open(tester);
+    await tester.tap(find.byTooltip('Chart of Accounts Filters'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All Account Types'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Liability').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show Inactive Accounts'));
+    await tester.pumpAndSettle();
+    expect(repo.filterCalls.last, (type: 'LIABILITY', inactive: true));
+
+    await tester.tap(find.text('Reset Filters'));
+    await tester.pumpAndSettle();
+    expect(repo.filterCalls.last, (type: null, inactive: false));
   });
 
   testWidgets('a failing server shows the error', (tester) async {

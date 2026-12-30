@@ -1,29 +1,59 @@
 import 'dart:developer';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:file_saver/file_saver.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/accounting/chart_of_accounts_models.dart';
 import '../../models/accounting/configuration/accounting_config_company_model.dart';
 import '../../models/permission_models.dart';
 import '../../repositories/accountingRepositories/chart_of_accounts_repository.dart';
+import '../../services/download_manager.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/error_message.dart';
 import '../../utils/permission_registry.dart';
+import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
 
 /// The chart of accounts as a lazily filled tree: roots first, each node's
-/// children fetched the first time it is opened and kept after that.
+/// children fetched the first time it is opened and kept after that. The
+/// account type and "show inactive" filters apply to the tree and the export;
+/// a search ignores them, as the web's does.
 class ChartOfAccountsProvider extends SafeChangeNotifier {
   final ChartOfAccountsRepository _repository;
+  final DownloadManager? _downloadManager;
 
-  ChartOfAccountsProvider({required ChartOfAccountsRepository repository})
-    : _repository = repository;
+  ChartOfAccountsProvider({
+    required ChartOfAccountsRepository repository,
+    DownloadManager? downloadManager,
+  }) : _repository = repository,
+       _downloadManager = downloadManager;
 
   bool _hasViewPermission = false;
   bool get hasViewPermission => _hasViewPermission;
+
+  bool _canExport = false;
+  bool _canExportJson = false;
+
+  /// JSON is the raw data, so it needs `export-json` on top of `export`.
+  List<ChartOfAccountsExportFormat> get exportFormats => [
+    if (_canExport)
+      for (final format in ChartOfAccountsExportFormat.values)
+        if (format != ChartOfAccountsExportFormat.json || _canExportJson)
+          format,
+  ];
+
+  List<String> _accountTypes = const [];
+  List<String> get accountTypes => _accountTypes;
+  String? _accountType;
+
+  /// The type filtered by, as the server spells it (`ASSET`).
+  String? get accountType => _accountType;
+  bool _showInactive = false;
+  bool get showInactive => _showInactive;
+  bool get hasFilters => _accountType != null || _showInactive || searchMode;
 
   DataUiStatus _companiesStatus = DataUiStatus.initial;
   String? _companiesError;
@@ -64,6 +94,9 @@ class ChartOfAccountsProvider extends SafeChangeNotifier {
   String get query => _query;
   bool get searchMode => _query.isNotEmpty;
 
+  /// Moves on whenever the tree is replaced, so a late answer is dropped.
+  int _generation = 0;
+
   Future<void> checkPermissions({
     required BuildContext context,
     bool forceRefresh = false,
@@ -75,15 +108,25 @@ class ChartOfAccountsProvider extends SafeChangeNotifier {
           PermissionFeature.chartOfAccounts,
           PermissionAction.view,
         ),
+        PermissionCheckRequest(
+          PermissionFeature.chartOfAccounts,
+          PermissionAction.export,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.chartOfAccounts,
+          PermissionAction.exportJson,
+        ),
       ],
       userId:
           permissions.loadedUserId ??
           context.read<AuthProvider>().currentUser!.username,
       forceRefresh: forceRefresh,
     );
-    _hasViewPermission = results.any(
-      (r) => r.action == PermissionAction.view && r.allowed,
-    );
+    bool allowed(String action) =>
+        results.any((r) => r.action == action && r.allowed);
+    _hasViewPermission = allowed(PermissionAction.view);
+    _canExport = allowed(PermissionAction.export);
+    _canExportJson = allowed(PermissionAction.exportJson);
     notifyListeners();
   }
 
@@ -94,7 +137,9 @@ class ChartOfAccountsProvider extends SafeChangeNotifier {
     _companiesError = null;
     notifyListeners();
     try {
-      _companies = await _repository.fetchCompanies();
+      final utils = await _repository.fetchUtils();
+      _companies = utils.companies;
+      _accountTypes = utils.accountTypes;
       _companiesStatus = _companies.isEmpty
           ? DataUiStatus.empty
           : DataUiStatus.loaded;
@@ -119,7 +164,35 @@ class ChartOfAccountsProvider extends SafeChangeNotifier {
     if (uuid != null) await fetchTree();
   }
 
+  Future<void> setAccountType(String? type) async {
+    if (type == _accountType) return;
+    _accountType = type;
+    await _applyFilters();
+  }
+
+  Future<void> setShowInactive(bool value) async {
+    if (value == _showInactive) return;
+    _showInactive = value;
+    await _applyFilters();
+  }
+
+  /// Back to every type, active accounts only, and no search.
+  Future<void> resetFilters() async {
+    _accountType = null;
+    _showInactive = false;
+    _query = '';
+    notifyListeners();
+    await fetchTree();
+  }
+
+  /// Search results do not depend on the filters; they apply once it is cleared.
+  Future<void> _applyFilters() async {
+    notifyListeners();
+    if (!searchMode) await fetchTree();
+  }
+
   void _resetTree() {
+    _generation++;
     _roots = const AccountTreeRoots();
     _children.clear();
     _expanded.clear();
@@ -136,13 +209,18 @@ class ChartOfAccountsProvider extends SafeChangeNotifier {
     _query = '';
     _treeStatus = DataUiStatus.loading;
     notifyListeners();
+    final generation = _generation;
     try {
-      final roots = await _repository.fetchRoots(companyUuid: company);
-      if (company != _selectedCompanyUuid) return;
+      final roots = await _repository.fetchRoots(
+        companyUuid: company,
+        accountType: _accountType,
+        showInactive: _showInactive,
+      );
+      if (generation != _generation) return;
       _roots = roots;
       _treeStatus = roots.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
     } catch (e) {
-      if (company != _selectedCompanyUuid) return;
+      if (generation != _generation) return;
       log(e.toString(), name: 'ChartOfAccountsProvider.fetchTree');
       _treeStatus = DataUiStatus.error;
       _treeError = describeError(e);
@@ -164,21 +242,23 @@ class ChartOfAccountsProvider extends SafeChangeNotifier {
     _loadingChildren.add(node.id);
     _childErrors.remove(node.id);
     notifyListeners();
+    final generation = _generation;
     try {
       final children = await _repository.fetchChildren(
         companyUuid: company,
         parentId: node.id,
+        accountType: _accountType,
+        showInactive: _showInactive,
       );
-      if (company != _selectedCompanyUuid) return;
+      if (generation != _generation) return;
       _children[node.id] = children;
     } catch (e) {
-      if (company != _selectedCompanyUuid) return;
+      if (generation != _generation) return;
       log(e.toString(), name: 'ChartOfAccountsProvider.toggle');
       _childErrors[node.id] = describeError(e);
       _expanded.remove(node.id);
-    } finally {
-      _loadingChildren.remove(node.id);
     }
+    _loadingChildren.remove(node.id);
     notifyListeners();
   }
 
@@ -193,6 +273,7 @@ class ChartOfAccountsProvider extends SafeChangeNotifier {
       return;
     }
     _query = q;
+    _generation++;
     _treeStatus = DataUiStatus.loading;
     _treeError = null;
     notifyListeners();
@@ -216,6 +297,7 @@ class ChartOfAccountsProvider extends SafeChangeNotifier {
   void _applySearch(List<AccountTreeNode> found) {
     _children.clear();
     _expanded.clear();
+    _loadingChildren.clear();
     _childErrors.clear();
     final ids = {for (final n in found) n.id};
     final mother = <AccountTreeNode>[];
@@ -232,5 +314,58 @@ class ChartOfAccountsProvider extends SafeChangeNotifier {
       }
     }
     _roots = AccountTreeRoots(motherCoa: mother, entityCoa: entity);
+  }
+
+  bool _exporting = false;
+  bool get isExporting => _exporting;
+
+  /// The selected company's chart with the filters and [search]: a PDF opens
+  /// in the device's viewer, Excel and JSON are saved to Downloads.
+  Future<void> export(
+    ChartOfAccountsExportFormat format, {
+    String search = '',
+  }) async {
+    final company = _selectedCompanyUuid;
+    final downloads = _downloadManager;
+    if (_exporting || company == null || downloads == null) return;
+    _exporting = true;
+    notifyListeners();
+    final url = _repository.exportUrl(
+      format: format,
+      companyUuid: company,
+      accountType: _accountType,
+      showInactive: _showInactive,
+      search: search,
+    );
+    final fileName =
+        'Chart_of_Accounts_${DateTime.now().millisecondsSinceEpoch}'
+        '.${format.extension}';
+    try {
+      if (format == ChartOfAccountsExportFormat.pdf) {
+        await downloads.openRemoteFile(url: url, fileName: fileName);
+      } else {
+        final result = await downloads.downloadToDownloads(
+          url: url,
+          fileName: fileName,
+          mimeType: format == ChartOfAccountsExportFormat.excel
+              ? MimeType.microsoftExcel
+              : MimeType.json,
+        );
+        CustomToast.showToast(
+          'Exported: ${result.fileName}',
+          type: ToastType.success,
+        );
+      }
+    } catch (e) {
+      log(e.toString(), name: 'ChartOfAccountsProvider.export');
+      CustomToast.showToast(
+        format == ChartOfAccountsExportFormat.pdf
+            ? 'Failed to open the PDF.'
+            : 'Failed to export the chart of accounts.',
+        type: ToastType.error,
+      );
+    }
+    _exporting = false;
+    notifyListeners();
   }
 }

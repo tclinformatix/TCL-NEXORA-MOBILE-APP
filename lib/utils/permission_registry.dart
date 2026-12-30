@@ -231,6 +231,9 @@ class PermissionAction {
   static const update = "update";
   static const delete = "delete";
   static const export = "export";
+
+  /// Chart of Accounts only: the raw-data JSON file, on top of `export`.
+  static const exportJson = "export-json";
   static const import = "import";
   static const approve = "approve";
   static const finalize = "finalize";

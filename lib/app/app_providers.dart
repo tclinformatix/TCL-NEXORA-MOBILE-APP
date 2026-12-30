@@ -845,9 +845,8 @@ List<SingleChildWidget> appProviders({
         SupplierQuotationRepository(apiService: context.read<ApiService>()),
   ),
   Provider(
-    create: (context) => ComparativeStatementRepository(
-      apiService: context.read<ApiService>(),
-    ),
+    create: (context) =>
+        ComparativeStatementRepository(apiService: context.read<ApiService>()),
   ),
   Provider(
     create: (context) =>
@@ -1639,6 +1638,7 @@ List<SingleChildWidget> appProviders({
   ChangeNotifierProvider(
     create: (context) => ChartOfAccountsProvider(
       repository: context.read<ChartOfAccountsRepository>(),
+      downloadManager: context.read<DownloadManager>(),
     ),
   ),
   ChangeNotifierProvider(

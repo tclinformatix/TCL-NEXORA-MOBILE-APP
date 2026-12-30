@@ -37,7 +37,8 @@ class ApiEndpoints {
       '$authBaseUrl/service/service-validate-token/';
 
   // The signed-in user's notifications (the web's bell and /notifications).
-  static const String notificationBaseUrl = '/service_notification/notification';
+  static const String notificationBaseUrl =
+      '/service_notification/notification';
   static const String userNotifications =
       '$notificationBaseUrl/fetch-user-notifications/';
   static const String userUnreadNotifications =
@@ -1267,7 +1268,8 @@ class ApiEndpoints {
   // designations and employees together (it takes no per-list flag).
   static const String employeeHierarchyBaseUrl =
       '$employeeBaseUrl/employee-hierarchy';
-  static const String employeeHierarchyUtils = '$employeeHierarchyBaseUrl/utils/';
+  static const String employeeHierarchyUtils =
+      '$employeeHierarchyBaseUrl/utils/';
   static const String employeeHierarchyFetch =
       '$employeeHierarchyBaseUrl/fetch-all/';
   static const String employeeHierarchyCreate =
@@ -1826,6 +1828,10 @@ class ApiEndpoints {
       '$accountingAccountBaseUrl/get-accounts/';
   static const String accountingAccountSearchAccounts =
       '$accountingAccountBaseUrl/search-accounts/';
+
+  /// [format] is `pdf`, `excel` or `json`.
+  static String accountingAccountExport(String format) =>
+      '$accountingAccountBaseUrl/export/$format/';
   static const String accountingAccountUtils =
       '$accountingUtilsBaseUrl/account/utils/';
   // Accounting Configuration
@@ -2574,8 +2580,7 @@ class ApiEndpoints {
   static String rfqDetails(String pk) => '$rfqBaseUrl/$pk/detail/';
   static const String rfqRaiseFromRequisition =
       '$rfqBaseUrl/raise-from-requisition/';
-  static const String rfqRaiseFromPo =
-      '$rfqBaseUrl/raise-from-po/';
+  static const String rfqRaiseFromPo = '$rfqBaseUrl/raise-from-po/';
   static String rfqUpdate(String pk) => '$rfqBaseUrl/$pk/update/';
   static String rfqPublish(String pk) => '$rfqBaseUrl/$pk/publish/';
   static String rfqCancel(String pk) => '$rfqBaseUrl/$pk/cancel/';
@@ -2594,7 +2599,8 @@ class ApiEndpoints {
   // Procurement Management: Supplier Quotation
   static const String supplierQuotationBaseUrl =
       '$procurementBaseUrl/rfq/supplier-quotations';
-  static const String supplierQuotationList = '$supplierQuotationBaseUrl/fetch/';
+  static const String supplierQuotationList =
+      '$supplierQuotationBaseUrl/fetch/';
   static String supplierQuotationDetails(String pk) =>
       '$supplierQuotationBaseUrl/$pk/detail/';
   static String supplierQuotationUpdate(String pk) =>
@@ -2627,7 +2633,8 @@ class ApiEndpoints {
   // Procurement: Comparative Statement (the server calls it a "comparison")
   static const String comparisonBaseUrl = '$procurementBaseUrl/rfq/comparisons';
   static const String comparisonList = '$comparisonBaseUrl/fetch/';
-  static String comparisonDetails(String pk) => '$comparisonBaseUrl/$pk/detail/';
+  static String comparisonDetails(String pk) =>
+      '$comparisonBaseUrl/$pk/detail/';
   static const String comparisonCreate = '$comparisonBaseUrl/create/';
   static String comparisonAwardLine(String pk) =>
       '$comparisonBaseUrl/$pk/award-line/';
@@ -2701,7 +2708,8 @@ class ApiEndpoints {
       '$purchaseOrderLineBaseUrl/$pk/get-po-line-item-history/';
   static const String purchaseOrderLineHistory =
       '$purchaseOrderLineBaseUrl/get-po-line-item-model-history/';
-  static const String purchaseOrderUtils = '$procurementBaseUrl/utils/po/utils/';
+  static const String purchaseOrderUtils =
+      '$procurementBaseUrl/utils/po/utils/';
   static const String purchaseOrderExportPdf =
       '$procurementBaseUrl/reports/purchase-order-export/pdf/';
   static const String purchaseOrderExportExcel =
@@ -2745,13 +2753,11 @@ class ApiEndpoints {
   static const String vendorBillCreate = '$vendorBillBaseUrl/create/';
   static String vendorBillDetails(String pk) =>
       '$vendorBillBaseUrl/$pk/detail/';
-  static String vendorBillUpdate(String pk) =>
-      '$vendorBillBaseUrl/$pk/update/';
+  static String vendorBillUpdate(String pk) => '$vendorBillBaseUrl/$pk/update/';
   static String vendorBillMatch(String pk) => '$vendorBillBaseUrl/$pk/match/';
   static String vendorBillSubmit(String pk) =>
       '$vendorBillBaseUrl/$pk/submit-approval/';
-  static String vendorBillReject(String pk) =>
-      '$vendorBillBaseUrl/$pk/reject/';
+  static String vendorBillReject(String pk) => '$vendorBillBaseUrl/$pk/reject/';
   static String vendorBillReverse(String pk) =>
       '$vendorBillBaseUrl/$pk/reverse/';
   static String vendorBillPaymentHold(String pk) =>
@@ -3001,7 +3007,8 @@ class ApiEndpoints {
   // Payroll Settings (`payroll-settings`, service_payroll). One row per
   // company; `company-payroll-settings/` is the read (the others of the old
   // read routes are slated for removal on the backend).
-  static const String payrollSettingsBaseUrl = '/service_payroll/payroll-settings';
+  static const String payrollSettingsBaseUrl =
+      '/service_payroll/payroll-settings';
   static const String payrollSettingsUtils = '$payrollSettingsBaseUrl/utils/';
   static const String payrollSettingsFetch =
       '$payrollSettingsBaseUrl/company-payroll-settings/';
@@ -3113,7 +3120,8 @@ class ApiEndpoints {
       '/service_payroll/payroll-runs/erp-accounting-status/';
   // The salary advice letters raised against a run (`?payroll_run_id=`), and
   // one letter with its lines.
-  static const String bankAdviceBaseUrl = '/service_payroll/payroll/bank-advice';
+  static const String bankAdviceBaseUrl =
+      '/service_payroll/payroll/bank-advice';
   static const String bankAdviceList = '$bankAdviceBaseUrl/';
   static String bankAdviceDetail(String pk) => '$bankAdviceBaseUrl/$pk/';
 
@@ -3238,8 +3246,7 @@ class ApiEndpoints {
   static const String payrollRecordsUpdate = '$payrollRecordsBaseUrl/update/';
   static String payrollRecordDelete(String pk) =>
       '$payrollRecordsBaseUrl/$pk/delete/';
-  static const String payrollRecordsBulkBaseUrl =
-      '$payrollRecordsBaseUrl/bulk';
+  static const String payrollRecordsBulkBaseUrl = '$payrollRecordsBaseUrl/bulk';
   // The run export's "Summary of Salary" page as JSON, and the add-employees
   // pair (who could still join an already-calculated run, then adding them).
   static String payrollRunSummary(String pk) =>
@@ -3308,7 +3315,8 @@ class ApiEndpoints {
   static const String manualTaxCreate = '$manualTaxBaseUrl/create/';
   static String manualTaxUpdate(String pk) => '$manualTaxBaseUrl/$pk/update/';
   static String manualTaxDelete(String pk) => '$manualTaxBaseUrl/$pk/delete/';
-  static const String manualTaxModelHistory = '$manualTaxBaseUrl/model-history/';
+  static const String manualTaxModelHistory =
+      '$manualTaxBaseUrl/model-history/';
   static String manualTaxHistoryById(String pk) =>
       '$manualTaxBaseUrl/$pk/history/';
 

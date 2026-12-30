@@ -91,6 +91,8 @@ class DownloadManager {
         return 'application/vnd.ms-excel';
       case 'csv':
         return 'text/csv';
+      case 'json':
+        return 'application/json';
       default:
         return null;
     }

@@ -6512,6 +6512,24 @@ Checked 2026-12-24 across `origin/production` of HRM-API and HRM-SITE (ERP-API h
 
 Heads after this sync: HRM-API `f7fef913`, HRM-SITE `26e1398e6`, ERP-API `03eef56e`. Tests: `payroll_run_screens_test.dart` (group *Export Payroll Data*), `payroll_run_export_url_test.dart`, roster model test. Not exercised against a live backend.
 
+### Web / backend sync of 2026-12-24 → 12-30
+
+Checked 2026-12-30 across `origin/production` of HRM-API, HRM-SITE, ERP-API and TCL-AGENTIC-AI.
+
+| Change | In the app |
+|---|---|
+| Chart of Accounts **export**: PDF, Excel, JSON (ERP-API `0de65392`, web `029238627`). `GET accounting/account/export/{pdf,excel,json}/?company_id=&account_type=&show_inactive=&search=`; permission `export`, JSON also `export-json` | An app bar menu on the Chart of Accounts page. The PDF opens in the device's viewer (the web opens a tab); Excel and JSON are saved to Downloads |
+| The export follows the page's **Account Type** and **Show Inactive Accounts** filters, which the app did not have | Added to the filter drawer with *Reset Filters*. They go to the lazy tree as `account_type` and `is_active=true`, so inactive accounts are now **hidden by default**, as on the web. A search ignores both, as the web's does |
+| Leave: special leave is checked against every year the range charges, never-used policies count at full entitlement, and year-end opens next year's balances (API `8d40af3f`) | Server only: the request preview's `blocking_reason` is already shown |
+| AI service: CI and deploy workflows (`b8c7690`, `3d82328`) | Nothing |
+
+A failed download shows the app's own message, not the server's: `DownloadManager` streams to a file, so the error body is not
+read. This is so for every export in the app.
+
+Heads after this sync: HRM-API `8d40af3f`, HRM-SITE `029238627`, ERP-API `0de65392`, TCL-AGENTIC-AI `3d82328`. Tests: the
+`chart_of_accounts_*` tests and the `ChartOfAccountsRepository` group in `erp_repositories_test.dart`. `erp_routes.json` had the
+six export routes added by hand. Not exercised against a live backend.
+
 ### Nexora AI (`lib/screens/nexoraAi/`, built 2026-12-03)
 
 A chat with the assistant. The backend is its own microservice, **TCL-AGENTIC-AI** (Django + Celery, beside HRM and ERP). The

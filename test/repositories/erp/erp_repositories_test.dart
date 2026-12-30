@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexora/models/accounting/configuration/accounting_config_company_model.dart';
 import 'package:nexora/models/accounting/configuration/accounting_config_fiscal_models.dart';
 import 'package:nexora/models/accounting/configuration/accounting_config_fxrate_model.dart';
 import 'package:nexora/models/accounting/configuration/accounting_config_model.dart';
@@ -240,8 +241,8 @@ void main() {
       (api) => ChartOfAccountsRepository(apiService: api),
       [
         ApiCase(
-          'fetchCompanies',
-          (r) => r.fetchCompanies(),
+          'fetchUtils',
+          (r) => r.fetchUtils(),
           method: 'GET',
           path: ApiEndpoints.accountingAccountUtils,
           backend: _erp,
@@ -249,8 +250,18 @@ void main() {
             'companies': [
               {'id': 'C1', 'company_name': 'TCL'},
             ],
+            'account_types': ['Asset', 'Liability'],
           },
-          expect: (result) => expect((result as List).single.name, 'TCL'),
+          expect: (result) {
+            final utils =
+                result
+                    as ({
+                      List<AccountingConfigCompanyModel> companies,
+                      List<String> accountTypes,
+                    });
+            expect(utils.companies.single.name, 'TCL');
+            expect(utils.accountTypes, ['Asset', 'Liability']);
+          },
         ),
         ApiCase(
           'fetchRoots',
@@ -258,7 +269,7 @@ void main() {
           method: 'GET',
           path: ApiEndpoints.accountingAccountGetAccounts,
           backend: _erp,
-          query: {'lazy': 'true', 'company_uuid': 'C1'},
+          query: {'lazy': 'true', 'company_uuid': 'C1', 'is_active': 'true'},
           ok: {
             'mother_coa': [node],
             'entity_coa': {
@@ -275,11 +286,21 @@ void main() {
         ),
         ApiCase(
           'fetchChildren',
-          (r) => r.fetchChildren(companyUuid: 'C1', parentId: 'A1'),
+          (r) => r.fetchChildren(
+            companyUuid: 'C1',
+            parentId: 'A1',
+            accountType: 'ASSET',
+            showInactive: true,
+          ),
           method: 'GET',
           path: ApiEndpoints.accountingAccountGetAccounts,
           backend: _erp,
-          query: {'lazy': 'true', 'company_uuid': 'C1', 'parent_id': 'A1'},
+          query: {
+            'lazy': 'true',
+            'company_uuid': 'C1',
+            'parent_id': 'A1',
+            'account_type': 'ASSET',
+          },
           ok: [
             {...node, 'id': 'A2', 'parent': 'A1', 'has_children': false},
           ],
@@ -1140,7 +1161,11 @@ void main() {
         ),
         ApiCase(
           'adjustQuantities',
-          (r) => r.adjustQuantities(id: 'R1', quantities: {'L1': 2}, reason: 'Stock'),
+          (r) => r.adjustQuantities(
+            id: 'R1',
+            quantities: {'L1': 2},
+            reason: 'Stock',
+          ),
           method: 'POST',
           path: ApiEndpoints.requisitionAdjustQuantities('R1'),
           backend: _erp,
@@ -1222,7 +1247,11 @@ void main() {
         ),
         ApiCase(
           'fetchDailySiteLineOptions',
-          (r) => r.fetchDailySiteLineOptions(companyId: 'C1', projectCode: 'P1', requisitionId: 'R1'),
+          (r) => r.fetchDailySiteLineOptions(
+            companyId: 'C1',
+            projectCode: 'P1',
+            requisitionId: 'R1',
+          ),
           method: 'GET',
           path: ApiEndpoints.dailySiteUtils,
           backend: _erp,
@@ -1311,7 +1340,8 @@ void main() {
         ),
         ApiCase(
           'fetchSummarizerAnalytics',
-          (r) => r.fetchSummarizerAnalytics(companyId: 'C1', date: '2026-12-01'),
+          (r) =>
+              r.fetchSummarizerAnalytics(companyId: 'C1', date: '2026-12-01'),
           method: 'GET',
           path: ApiEndpoints.summarizerAnalytics,
           backend: _erp,

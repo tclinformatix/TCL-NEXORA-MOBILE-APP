@@ -10,17 +10,17 @@ import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
-import '../../widgets/cards/outlined_cards.dart';
+import '../../widgets/filters/feature_filter_drawer.dart';
 import '../../widgets/filters/searchable_dropdown.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 
 /// The chart of accounts of one company, read-only: the mother COA and each
-/// entity's COA as trees that open one level at a time.
+/// entity's COA as trees that open one level at a time, with its PDF, Excel
+/// and JSON export.
 class ChartOfAccounts extends StatefulWidget {
   const ChartOfAccounts({super.key});
 
@@ -117,6 +117,10 @@ class _ChartOfAccountsState extends State<ChartOfAccounts> {
                 title: 'Chart of Accounts',
                 subtitle: provider.selectedCompany?.name,
                 actions: [
+                  if (provider.hasViewPermission &&
+                      provider.selectedCompanyUuid != null &&
+                      provider.exportFormats.isNotEmpty)
+                    _exportMenu(provider),
                   IconButton(
                     tooltip: 'Chart of Accounts Filters',
                     onPressed: () => Scaffold.of(context).openEndDrawer(),
@@ -142,6 +146,27 @@ class _ChartOfAccountsState extends State<ChartOfAccounts> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _exportMenu(ChartOfAccountsProvider provider) {
+    if (provider.isExporting) {
+      return const Padding(
+        padding: EdgeInsets.all(14),
+        child: SizedBox.square(
+          dimension: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+    return PopupMenuButton<ChartOfAccountsExportFormat>(
+      tooltip: 'Export Chart of Accounts',
+      icon: const Icon(Icons.file_download_outlined),
+      onSelected: (format) => provider.export(format, search: _search.text),
+      itemBuilder: (context) => [
+        for (final format in provider.exportFormats)
+          PopupMenuItem(value: format, child: Text(format.label)),
+      ],
     );
   }
 
@@ -215,11 +240,13 @@ class _ChartOfAccountsState extends State<ChartOfAccounts> {
     }
     if (provider.treeStatus == DataUiStatus.empty) {
       return [
-        provider.searchMode
+        provider.searchMode || provider.accountType != null
             ? _message(
                 Icons.search_off_rounded,
                 'No Matching Accounts',
-                'No account name or code contains "${provider.query}".',
+                provider.searchMode
+                    ? 'No account name or code contains "${provider.query}".'
+                    : 'No account is of the selected type.',
               )
             : _message(
                 Icons.account_tree_rounded,
@@ -288,6 +315,7 @@ class _ChartOfAccountsState extends State<ChartOfAccounts> {
   }
 
   Widget _buildFilters() {
+    const allTypes = 'All Account Types';
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth > 600 ? 300.0 : constraints.maxWidth;
@@ -299,60 +327,68 @@ class _ChartOfAccountsState extends State<ChartOfAccounts> {
                     .where((e) => e.isNotEmpty)
                     .toList()
                   ..sort();
-            return ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: constraints.maxHeight,
-                maxWidth: width,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  DrawerHeader(
-                    padding: const EdgeInsetsGeometry.only(top: 30),
-                    child: Row(
-                      children: [
-                        const Expanded(
-                          child: Text('Chart of Accounts Filters'),
-                        ),
-                        IconButton(
-                          tooltip: 'Close',
-                          onPressed: () =>
-                              Scaffold.of(context).closeEndDrawer(),
-                          icon: const Icon(Icons.close),
-                        ),
-                      ],
-                    ),
+            final types = provider.accountTypes.where(
+              (t) => t.toUpperCase() == provider.accountType,
+            );
+            final hasCompany = provider.selectedCompanyUuid != null;
+            return FeatureFilterDrawer(
+              title: 'Chart of Accounts Filters',
+              width: width,
+              maxHeight: constraints.maxHeight,
+              utilsStatus: provider.companiesStatus,
+              utilsError: provider.companiesError ?? 'Failed to load companies',
+              onReset: provider.hasFilters
+                  ? () {
+                      _debounce?.cancel();
+                      _search.clear();
+                      provider.resetFilters();
+                    }
+                  : null,
+              children: [
+                SearchableDropdown(
+                  isDense: false,
+                  label: 'Company',
+                  icon: Icons.apartment_rounded,
+                  width: width,
+                  defaultValue: 'Select Company',
+                  selectedValue: provider.selectedCompany?.name,
+                  values: names,
+                  onChanged: (value) {
+                    _debounce?.cancel();
+                    _search.clear();
+                    final match = provider.companies.where(
+                      (c) => c.name == value,
+                    );
+                    provider.selectCompany(
+                      match.isEmpty ? null : match.first.id,
+                    );
+                  },
+                ),
+                SearchableDropdown(
+                  isDense: false,
+                  label: 'Account Type',
+                  icon: Icons.category_outlined,
+                  width: width,
+                  enabled: hasCompany,
+                  defaultValue: allTypes,
+                  selectedValue: types.isEmpty ? null : types.first,
+                  values: provider.accountTypes,
+                  onChanged: (value) => provider.setAccountType(
+                    value == null || value == allTypes
+                        ? null
+                        : value.toUpperCase(),
                   ),
-                  if (provider.companiesStatus == DataUiStatus.loading)
-                    const FiltersListSkeletonLoader(itemCount: 1)
-                  else if (provider.companiesStatus == DataUiStatus.error)
-                    OutlinedErrorCard(
-                      title: 'Filter Data Error',
-                      message:
-                          provider.companiesError ?? 'Failed to load companies',
-                      isExpanded: true,
-                    )
-                  else
-                    SearchableDropdown(
-                      isDense: false,
-                      label: 'Company',
-                      icon: Icons.apartment_rounded,
-                      width: width,
-                      defaultValue: 'Select Company',
-                      selectedValue: provider.selectedCompany?.name,
-                      values: names,
-                      onChanged: (value) {
-                        _search.clear();
-                        final match = provider.companies.where(
-                          (c) => c.name == value,
-                        );
-                        provider.selectCompany(
-                          match.isEmpty ? null : match.first.id,
-                        );
-                      },
-                    ),
-                ],
-              ),
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    'Show Inactive Accounts',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  value: provider.showInactive,
+                  onChanged: hasCompany ? provider.setShowInactive : null,
+                ),
+              ],
             );
           },
         );

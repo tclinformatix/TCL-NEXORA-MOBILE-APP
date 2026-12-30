@@ -1,3 +1,15 @@
+/// The files the chart of accounts exports to; [name] is the server's route.
+enum ChartOfAccountsExportFormat {
+  pdf('Export PDF', 'pdf'),
+  excel('Export Excel', 'xlsx'),
+  json('Export JSON', 'json');
+
+  final String label;
+  final String extension;
+
+  const ChartOfAccountsExportFormat(this.label, this.extension);
+}
+
 /// One account in the chart of accounts, as the ERP's lazy tree sends it
 /// (`AccountTreeNodeSerializer`): children are fetched on demand when
 /// [hasChildren] is true.
