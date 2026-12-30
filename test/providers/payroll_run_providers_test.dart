@@ -990,6 +990,26 @@ void main() {
       expect(provider.selectedCount, 3);
     });
 
+    test('someone approved as cash stays off, even from a batch', () async {
+      final repo = FakeBankAdviceGenerateRepository()
+        ..eligibility = adviceEligibilityWithCashJson();
+      final provider = BankAdviceGenerateProvider(
+        repository: repo,
+        runId: 10,
+        companyId: 7,
+        initialSelection: {'EMP-001', 'EMP-002'},
+      );
+      addTearDown(provider.dispose);
+      await provider.load();
+
+      final cash = provider.employees[1];
+      expect(provider.isSelected('EMP-002'), isFalse);
+      provider.toggleEmployee(cash);
+      provider.selectAllVisible();
+      expect(provider.isSelected('EMP-002'), isFalse);
+      expect(provider.isSelected('EMP-001'), isTrue);
+    });
+
     test('a location ticks and clears its tickable rows', () async {
       final (provider, _) = await ready();
       provider.setShowFlagged(true);

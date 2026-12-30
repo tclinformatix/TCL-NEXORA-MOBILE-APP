@@ -1097,6 +1097,7 @@ Map<String, dynamic> adviceEligibilityJson({bool canGenerate = true}) => {
       'location_id': 1,
       'location_name': 'Head Office',
       'net_salary': '42000.00',
+      'eligible': true,
       'selectable': true,
       'flags': <dynamic>[],
       'flag_labels': <dynamic>[],
@@ -1107,6 +1108,7 @@ Map<String, dynamic> adviceEligibilityJson({bool canGenerate = true}) => {
       'location_id': 2,
       'location_name': 'Plant 2',
       'net_salary': '36000.00',
+      'eligible': true,
       'selectable': true,
       'flags': <dynamic>[],
       'flag_labels': <dynamic>[],
@@ -1117,6 +1119,7 @@ Map<String, dynamic> adviceEligibilityJson({bool canGenerate = true}) => {
       'location_id': 2,
       'location_name': 'Plant 2',
       'net_salary': '20000.00',
+      'eligible': false,
       'selectable': false,
       'flags': ['NO_ACCOUNT'],
       'flag_labels': ['No account number'],
@@ -1127,12 +1130,27 @@ Map<String, dynamic> adviceEligibilityJson({bool canGenerate = true}) => {
       'location_id': 1,
       'location_name': 'Head Office',
       'net_salary': '10000.00',
+      'eligible': true,
       'selectable': false,
       'flags': ['ON_ANOTHER_ADVICE'],
       'flag_labels': ['On another letter'],
     },
   ],
 };
+
+/// [adviceEligibilityJson] with EMP-002 approved as cash with the run, so the
+/// server no longer takes them on a letter.
+Map<String, dynamic> adviceEligibilityWithCashJson() {
+  final json = adviceEligibilityJson();
+  ((json['employees'] as List)[1] as Map<String, Object>).addAll({
+    'eligible': false,
+    'selectable': false,
+    'flags': ['APPROVED_AS_CASH'],
+    'flag_labels': ['Approved as cash in this run'],
+  });
+  json['totals'] = {'selectable_count': 1};
+  return json;
+}
 
 /// Only the calls the generate sheet makes.
 class FakeBankAdviceGenerateRepository extends Fake

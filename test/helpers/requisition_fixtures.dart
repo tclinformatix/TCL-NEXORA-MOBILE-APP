@@ -213,16 +213,6 @@ class FakeRequisitionApi extends Fake implements ApiService {
         },
       ];
     }
-    if (endpoint == ApiEndpoints.requisitionBudgetStatsForItem) {
-      return {
-        'budget_stats': {
-          'budget_quantity': '100.000',
-          'total_committed_quantity': '60.000',
-          'remaining_quantity_on_budget': '40.000',
-          'unit': 'bag',
-        },
-      };
-    }
     if (endpoint == ApiEndpoints.requisitionBoqHeaders) {
       return [
         {'id': 'bh-1', 'code': 'BOQ-1', 'title': 'Civil BOQ'},

@@ -2441,8 +2441,6 @@ class ApiEndpoints {
       '$requisitionsListBaseUrl/$pk/adjust-line-quantities/';
   static String requisitionQuantityAdjustments(String pk) =>
       '$requisitionsListBaseUrl/$pk/quantity-adjustments/';
-  static const String requisitionBudgetStatsForItem =
-      '$requisitionUtilsBaseUrl/budget-stats-for-item/';
   static String requisitionPurchaseOrders(String pk) =>
       '$requisitionsListBaseUrl/$pk/purchase-orders/';
   static String requisitionMaterialIssues(String pk) =>

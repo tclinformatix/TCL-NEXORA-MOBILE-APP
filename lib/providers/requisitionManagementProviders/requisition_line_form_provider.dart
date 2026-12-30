@@ -31,7 +31,25 @@ class RequisitionLineFormProvider extends SafeChangeNotifier {
   }) : _repository = repository,
        _itemType = line?.itemType ?? budgeted,
        _projectWorkId = line?.projectWorkId,
-       _unitId = line?.unitId;
+       _unitId = line?.unitId,
+       _lineBudget = _storedBudget(line);
+
+  /// A line carries what its budget allowed as of the requisition's last status
+  /// change. There is nothing live to ask for: a line does not say which BOQ
+  /// line it came from.
+  static RequisitionBudgetStats? _storedBudget(RequisitionLine? line) {
+    if (line == null || !line.isBudgeted) return null;
+    final planned = line.boqPlannedQuantity;
+    final committed = line.committedOnRequisitionDate;
+    final remaining = line.remainingOnRequisitionDate;
+    if (planned == null && committed == null && remaining == null) return null;
+    return RequisitionBudgetStats(
+      budgetQuantity: planned,
+      committedQuantity: committed,
+      remainingQuantity: remaining,
+      unit: line.unitSymbol.isEmpty ? null : line.unitSymbol,
+    );
+  }
 
   bool _disposed = false;
   String _itemType;
@@ -63,7 +81,7 @@ class RequisitionLineFormProvider extends SafeChangeNotifier {
   List<RequisitionItemOption> _items = const [];
   bool _loadingBoq = false;
   bool _loadingItems = false;
-  RequisitionBudgetStats? _editBudget;
+  final RequisitionBudgetStats? _lineBudget;
 
   List<RequisitionOption> get boqHeaders => _boqHeaders;
   List<RequisitionOption> get boqLines => _boqLines;
@@ -72,8 +90,8 @@ class RequisitionLineFormProvider extends SafeChangeNotifier {
   bool get loadingItems => _loadingItems;
 
   /// What the budget allows for the item in hand: the picked item's when
-  /// adding, the line's item's when editing.
-  RequisitionBudgetStats? get budget => isEdit ? _editBudget : _item?.budget;
+  /// adding, the line's own figures when editing.
+  RequisitionBudgetStats? get budget => isEdit ? _lineBudget : _item?.budget;
 
   Future<void> load() async {
     _status = DataUiStatus.loading;
@@ -100,27 +118,8 @@ class RequisitionLineFormProvider extends SafeChangeNotifier {
       _error = _message(e);
     }
     _notify();
-    if (isEdit) {
-      await _loadEditBudget();
-    } else if (!isBudgeted) {
-      await _loadItems();
-    }
-  }
-
-  /// Best effort: the line keeps its own figures if this fails.
-  Future<void> _loadEditBudget() async {
-    final current = line!;
-    final work = _projectWorkId;
-    if (!isBudgeted || work == null) return;
-    try {
-      _editBudget = await _repository.fetchBudgetStats(
-        projectWorkId: work,
-        itemId: current.itemId,
-      );
-      _notify();
-    } catch (_) {
-      // No live figures.
-    }
+    // An edited line keeps its item, so there is no item list to load.
+    if (!isEdit && !isBudgeted) await _loadItems();
   }
 
   Future<void> selectItemType(String type) async {

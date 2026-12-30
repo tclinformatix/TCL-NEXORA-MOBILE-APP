@@ -159,20 +159,6 @@ class RequisitionRepository {
     'boq_header_line_item': ?boqLineId,
   }, RequisitionItemOption.fromJson);
 
-  /// Null when the project work has no approved budget line for the item.
-  Future<RequisitionBudgetStats?> fetchBudgetStats({
-    required String projectWorkId,
-    required String itemId,
-  }) async {
-    final stats = _map(
-      await _get(ApiEndpoints.requisitionBudgetStatsForItem, {
-        'project_work_id': projectWorkId,
-        'item_id': itemId,
-      }),
-    )['budget_stats'];
-    return stats is Map ? RequisitionBudgetStats.fromJson(_map(stats)) : null;
-  }
-
   // ── Requisitions ──────────────────────────────────────────────────────────
 
   Future<RequisitionListResponse> fetchRequisitions({

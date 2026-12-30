@@ -133,6 +133,7 @@ class _DisbursementFormState extends State<_DisbursementForm> {
   late String _cashAccountId;
   late int? _templateId;
   late bool _allowOverride;
+  late bool _followsApproval;
 
   @override
   void initState() {
@@ -143,6 +144,7 @@ class _DisbursementFormState extends State<_DisbursementForm> {
     _cashAccountId = s.defaultCashAccountId;
     _templateId = s.defaultAdviceTemplate;
     _allowOverride = s.allowMethodOverride;
+    _followsApproval = s.bankAdviceFollowsApproval;
     _patternController = TextEditingController(text: s.bankAdviceRefPattern);
     _patternController.addListener(() => setState(() {}));
   }
@@ -164,6 +166,7 @@ class _DisbursementFormState extends State<_DisbursementForm> {
         _cashAccountId != s.defaultCashAccountId ||
         _templateId != s.defaultAdviceTemplate ||
         _allowOverride != s.allowMethodOverride ||
+        _followsApproval != s.bankAdviceFollowsApproval ||
         _patternController.text.trim() != s.bankAdviceRefPattern;
   }
 
@@ -175,6 +178,7 @@ class _DisbursementFormState extends State<_DisbursementForm> {
       'default_erp_bank_account_id': _bankAccountId,
       'default_cash_account_id': _cashAccountId,
       'allow_method_override': _allowOverride,
+      'bank_advice_follows_approval': _followsApproval,
       'bank_advice_ref_pattern': _patternController.text.trim(),
       // A blank layout posts null, where the FK wants it.
       'default_advice_template': _templateId,
@@ -404,6 +408,24 @@ class _DisbursementFormState extends State<_DisbursementForm> {
             'Off forces every payment through the defaults above, for the batch '
             'and for individual employees within it. A batch that tries to '
             'override is refused rather than quietly corrected.',
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+        ),
+        SwitchListTile.adaptive(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          value: _followsApproval,
+          onChanged: enabled
+              ? (value) => setState(() => _followsApproval = value)
+              : null,
+          title: const Text(
+            'Bank advice covers only employees approved as bank',
+          ),
+          subtitle: Text(
+            'On keeps a bank advice to the bank and cash split fixed when the '
+            'payroll run was approved: someone approved as cash stays off it, '
+            'even if their bank details are added later. Off allows anyone who '
+            'has a bank account when the advice is generated.',
             style: Theme.of(context).textTheme.labelLarge,
           ),
         ),

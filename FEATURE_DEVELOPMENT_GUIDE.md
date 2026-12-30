@@ -1927,6 +1927,11 @@ Rebuilt 2026-12-10 against ERP-API `sakib2186_utils_refactor` (contract) and the
 - **Line items:** a budgeted item is reached by project work → BOQ → BOQ line → item
   (`RequisitionLineFormProvider`); the item cannot be changed once added. A unit price of zero is
   refused on create but accepted on update. Each line can be raised for a purchase order only once.
+- **Budget figures on a line:** adding reads them from the picked item (`items-by-type/` sends
+  `budget_stats`). Editing shows the figures the line itself holds (planned, committed and remaining
+  as of the last status change) and fetches nothing: a line does not say which BOQ line it came from,
+  and `budget-stats-for-item/` has been removed from the API. Only drafts are edited, and their lines
+  are not counted as committed, so the over-budget warning is simply quantity > remaining.
 - `RequisitionDetailsProvider` is created by its route, so sheets are handed the instance.
 - **Both lists and the item history scroll.** `RequisitionListProvider` (and `ApprovedRequisitionListProvider`, which only
   fixes the status) and `RequisitionItemHistoryProvider` each hold a `PagedList`. The list's KPI `statistics` arrive
@@ -5525,6 +5530,10 @@ Tests: `test/helpers/payroll_settings_fixtures.dart` (three fake repositories), 
   **no `id`**, so create-vs-update is `settings.id == null`. `PER_EMPLOYEE` is not a payment method but the absence of a batch-wide one.
   Save needs `create` for an unconfigured company and `update` for a configured one (two backend routes), so the sheet takes both flags.
   Save stays disabled until something changes (as the web). A blank bank/cash account is **not** "unset" (ERP's payroll config decides).
+- **Bank advice follows approval** (`bank_advice_follows_approval`, API `23429531` / web `9c763a320`, 2026-12-30): off by
+  default. On, an advice covers only people approved as bank-paid with the run; the server flags the rest `APPROVED_AS_CASH`.
+  Raising a letter therefore blocks rows on the server's `eligible`, never on a local list of flag codes
+  (`BankAdviceCandidate.isBlocked`), so new rules need no app change.
 - **The bank / cash lists are gated on a different permission** than the settings: the app uses the payroll run's proxies
   (`payroll-runs/erp-bank-accounts/`, like the web) which need `mark-as-pay`, so a settings-only user gets a 403 — shown under the field
   with a Retry, and the form stays usable. A saved account / layout the list did not return is inserted as a "Saved account" item,

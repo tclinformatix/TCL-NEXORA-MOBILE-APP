@@ -1518,6 +1518,10 @@ class BankAdviceCandidate {
   final String locationName;
   final double netSalary;
 
+  /// False when the generator would refuse them. The server's verdict, so the
+  /// rules behind it (no account, on hold, approved as cash…) live there only.
+  final bool eligible;
+
   /// Eligible and carrying no flag: ticked for you.
   final bool selectable;
   final List<String> flags;
@@ -1529,6 +1533,7 @@ class BankAdviceCandidate {
     this.locationId,
     this.locationName = '',
     this.netSalary = 0,
+    this.eligible = true,
     this.selectable = false,
     this.flags = const [],
     this.flagLabels = const [],
@@ -1541,16 +1546,15 @@ class BankAdviceCandidate {
       locationId: _asIntOrNull(json['location_id']),
       locationName: _asString(json['location_name']),
       netSalary: _asDouble(json['net_salary']),
+      eligible: _asBool(json['eligible'], true),
       selectable: _asBool(json['selectable']),
       flags: _strings(json['flags']),
       flagLabels: _strings(json['flag_labels']),
     );
   }
 
-  static const _hardFlags = {'ALREADY_PAID', 'ZERO_NET', 'NO_ACCOUNT'};
-
   /// The generator refuses this person, so they cannot be ticked at all.
-  bool get isBlocked => flags.any(_hardFlags.contains);
+  bool get isBlocked => !eligible;
 
   bool matches(String search) {
     final term = search.trim().toLowerCase();

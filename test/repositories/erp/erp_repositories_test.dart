@@ -1101,13 +1101,6 @@ void main() {
           ok: const <dynamic>[],
         ),
         ApiCase(
-          'fetchBudgetStats',
-          (r) => r.fetchBudgetStats(projectWorkId: 'W1', itemId: 'I1'),
-          method: 'GET',
-          path: ApiEndpoints.requisitionBudgetStatsForItem,
-          backend: _erp,
-        ),
-        ApiCase(
           'fetchRequisitions',
           (r) => r.fetchRequisitions(status: 'Approved', pageSize: 20),
           method: 'GET',

@@ -325,6 +325,21 @@ void main() {
       expect(flagged.selectable, isFalse);
     });
 
+    test('blocks whom the server says is not eligible, whatever the flag', () {
+      BankAdviceCandidate row(String flag, {required bool eligible}) =>
+          BankAdviceCandidate.fromJson({
+            'employee_id': 'E1',
+            'flags': [flag],
+            'eligible': eligible,
+          });
+
+      for (final flag in ['APPROVED_AS_CASH', 'ON_HOLD', 'NO_ACCOUNT']) {
+        expect(row(flag, eligible: false).isBlocked, isTrue, reason: flag);
+      }
+      // A flag the app has not heard of is only a warning.
+      expect(row('SOMETHING_NEW', eligible: true).isBlocked, isFalse);
+    });
+
     test('accounts read either list key and build a label', () {
       final accounts = BankAdviceAccount.listOf({
         'results': [

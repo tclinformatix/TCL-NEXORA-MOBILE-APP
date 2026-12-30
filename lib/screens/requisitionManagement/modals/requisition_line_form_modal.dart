@@ -285,8 +285,6 @@ class _RequisitionLineFormModalState extends State<RequisitionLineFormModal> {
                     budget: _form.budget!,
                     quantity: double.tryParse(_quantity.text),
                     price: double.tryParse(_price.text),
-                    // An edited line is already counted in "committed".
-                    alreadyRequested: widget.line?.quantity ?? 0,
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -466,15 +464,11 @@ class RequisitionBudgetPanel extends StatelessWidget {
   final double? quantity;
   final double? price;
 
-  /// Quantity of this line already counted as committed.
-  final double alreadyRequested;
-
   const RequisitionBudgetPanel({
     super.key,
     required this.budget,
     this.quantity,
     this.price,
-    this.alreadyRequested = 0,
   });
 
   @override
@@ -485,9 +479,11 @@ class RequisitionBudgetPanel extends StatelessWidget {
         v == null ? '—' : '${requisitionQuantity(v)}$unit';
 
     final remaining = budget.remainingQuantity;
+    // Lines are only added or edited on a draft, whose quantities are not yet
+    // counted as committed.
     final overBy = remaining == null || quantity == null
         ? 0.0
-        : quantity! - alreadyRequested - remaining;
+        : quantity! - remaining;
     final rate = budget.plannedRate;
     final priceGap = rate == null || rate <= 0 || price == null
         ? null

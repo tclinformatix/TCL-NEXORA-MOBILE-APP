@@ -572,6 +572,7 @@ void main() {
       FakePayrollRunRepository? repository,
       Set<String> denied = const {},
       Map<String, WidgetBuilder> routes = const {},
+      FakeBankAdviceGenerateRepository? advice,
     }) async {
       final repo = repository ?? FakePayrollRunRepository();
       final centres = FakePayrollCostCenterRepository();
@@ -584,7 +585,7 @@ void main() {
           Provider<PayrollRunRepository>.value(value: repo),
           Provider<PayrollCostCenterRepository>.value(value: centres),
           Provider<BankAdviceRepository>.value(
-            value: FakeBankAdviceGenerateRepository(),
+            value: advice ?? FakeBankAdviceGenerateRepository(),
           ),
           ChangeNotifierProvider(
             create: (_) => PayrollRunProvider(
@@ -1035,6 +1036,41 @@ void main() {
       expect(
         tester.widget<TextField>(_field('Account to Debit')).controller!.text,
         '0011',
+      );
+    });
+
+    testWidgets('the letter cannot tick someone approved as cash', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        repository: FakePayrollRunRepository(
+          detailJson: payrollRunDetailJson(status: 'APPROVED'),
+        ),
+        advice: FakeBankAdviceGenerateRepository()
+          ..eligibility = adviceEligibilityWithCashJson(),
+      );
+      await tester.tap(find.text('Bank Advices').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Generate'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 of 1 employees selected'), findsOneWidget);
+      expect(find.text('Show flagged (3)'), findsOneWidget);
+      expect(find.text('Approved as cash in this run'), findsOneWidget);
+      final row = find
+          .ancestor(
+            of: find.text('Babul Mia (EMP-002)'),
+            matching: find.byType(Row),
+          )
+          .first;
+      expect(
+        tester
+            .widget<Checkbox>(
+              find.descendant(of: row, matching: find.byType(Checkbox)),
+            )
+            .onChanged,
+        isNull,
       );
     });
 

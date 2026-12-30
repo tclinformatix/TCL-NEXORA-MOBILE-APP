@@ -59,6 +59,10 @@ class PayrollDisbursementSettingsModel {
   final String defaultErpBankAccountId;
   final String defaultCashAccountId;
   final bool allowMethodOverride;
+
+  /// A bank advice covers only the people approved as bank-paid with the run,
+  /// whatever bank details someone approved as cash gains later.
+  final bool bankAdviceFollowsApproval;
   final String bankAdviceRefPattern;
 
   /// The last advice number issued (not the next one).
@@ -74,6 +78,7 @@ class PayrollDisbursementSettingsModel {
     this.defaultErpBankAccountId = '',
     this.defaultCashAccountId = '',
     this.allowMethodOverride = true,
+    this.bankAdviceFollowsApproval = false,
     this.bankAdviceRefPattern = '',
     this.bankAdviceSerial = 0,
     this.defaultAdviceTemplate,
@@ -93,6 +98,8 @@ class PayrollDisbursementSettingsModel {
           json['default_erp_bank_account_id']?.toString() ?? '',
       defaultCashAccountId: json['default_cash_account_id']?.toString() ?? '',
       allowMethodOverride: json['allow_method_override'] as bool? ?? true,
+      bankAdviceFollowsApproval:
+          json['bank_advice_follows_approval'] as bool? ?? false,
       bankAdviceRefPattern: json['bank_advice_ref_pattern']?.toString() ?? '',
       bankAdviceSerial: _asIntOrNull(json['bank_advice_serial']) ?? 0,
       defaultAdviceTemplate: _asIntOrNull(json['default_advice_template']),

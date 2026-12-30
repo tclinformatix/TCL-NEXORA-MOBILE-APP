@@ -106,6 +106,14 @@ void main() {
       expect(s.defaultAdviceTemplateName, 'Standard Letter');
     });
 
+    test('reads whether bank advices follow the approval', () {
+      final s = PayrollDisbursementSettingsModel.fromJson(
+        disbursementSettingsJson(followsApproval: true),
+      );
+
+      expect(s.bankAdviceFollowsApproval, isTrue);
+    });
+
     test('the defaults of an unconfigured company have no id', () {
       final s = PayrollDisbursementSettingsModel.fromJson(
         disbursementSettingsJson(
@@ -120,6 +128,7 @@ void main() {
       expect(s.defaultPaymentMethod, payrollDisbursementPerEmployee);
       expect(s.defaultAdviceTemplate, isNull);
       expect(s.allowMethodOverride, isTrue);
+      expect(s.bankAdviceFollowsApproval, isFalse);
     });
 
     test('a blank method falls back to "each employee\'s"', () {

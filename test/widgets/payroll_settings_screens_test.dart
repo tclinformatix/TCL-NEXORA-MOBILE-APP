@@ -588,10 +588,33 @@ void main() {
       expect(body['default_payment_method'], 'CASH');
       expect(body['default_erp_bank_account_id'], 'bank-1');
       expect(body['allow_method_override'], isTrue);
+      expect(body['bank_advice_follows_approval'], isFalse);
       expect(body['bank_advice_ref_pattern'], '{company_short}/{serial:04d}');
       expect(body['default_advice_template'], isNull);
       // Saved, so the sheet closes.
       expect(find.byType(PayrollDisbursementDefaultsSheet), findsNothing);
+    });
+
+    testWidgets('holds bank advices to the approved bank and cash split', (
+      tester,
+    ) async {
+      final repo = await open(tester);
+      final follows = find.widgetWithText(
+        SwitchListTile,
+        'Bank advice covers only employees approved as bank',
+      );
+      expect(tester.widget<SwitchListTile>(follows).value, isFalse);
+
+      await tester.ensureVisible(follows);
+      await tester.tap(follows);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(follows).value, isTrue);
+      await tester.ensureVisible(saveButton());
+      await tester.tap(saveButton());
+      await tester.pumpAndSettle();
+      await _settleToasts(tester);
+
+      expect(repo.saved.single.body['bank_advice_follows_approval'], isTrue);
     });
 
     testWidgets('an unconfigured company says so, and saves as a create', (

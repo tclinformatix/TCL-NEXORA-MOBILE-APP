@@ -392,7 +392,7 @@ void main() {
       }
     });
 
-    testWidgets('editing a budgeted line shows what its budget has left', (
+    testWidgets('editing a budgeted line shows the budget figures it holds', (
       tester,
     ) async {
       final api = FakeRequisitionApi(
@@ -402,6 +402,9 @@ void main() {
             'requisition_item_type': 'BUDGETED_BOQ_ITEMS',
             'project_work': 'pw-1',
             'project_work_name': 'Foundation',
+            'boq_planned_quantity': '100.000',
+            'total_committed_quantity_on_requisition_date': '95.000',
+            'remaining_quantity_on_requisition_date': '5.000',
           },
         ],
       );
@@ -409,12 +412,23 @@ void main() {
 
       await _lineAction(tester, 'Edit');
 
-      expect(find.byType(RequisitionBudgetPanel), findsOneWidget);
-      expect(find.text('40 bag'), findsOneWidget);
+      final panel = find.byType(RequisitionBudgetPanel);
+      for (final text in ['100 bag', '95 bag', '5 bag']) {
+        expect(
+          find.descendant(of: panel, matching: find.text(text)),
+          findsOneWidget,
+          reason: text,
+        );
+      }
+      // The line asks for 10 and, on a draft, is not among the committed.
       expect(
-        api.callsTo(ApiEndpoints.requisitionBudgetStatsForItem).single.query,
-        {'project_work_id': 'pw-1', 'item_id': 'i-1'},
+        find.text(
+          'Over the remaining budget by 5 bag. It can still be requested.',
+        ),
+        findsOneWidget,
       );
+      // A line does not say which BOQ line it is from, so nothing is fetched.
+      expect(api.callsTo(ApiEndpoints.requisitionItemsByType), isEmpty);
     });
 
     testWidgets('searches by name and SKU', (tester) async {
