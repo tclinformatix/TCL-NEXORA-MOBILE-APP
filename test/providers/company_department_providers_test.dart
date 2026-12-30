@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/businessCompany/company_department_models.dart';
-import 'package:nexora/models/employee/employee_bulk_models.dart';
+import 'package:nexora/models/common/bulk_upload_models.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/businessCompanyProviders/company_department_details_provider.dart';
 import 'package:nexora/providers/businessCompanyProviders/company_department_options.dart';
@@ -684,7 +684,7 @@ void main() {
       expect(provider.permissionStatus, DataUiStatus.loaded);
       expect(provider.hasViewPermission, isTrue);
       expect(provider.hasAssignPermission, isTrue);
-      expect(provider.bulkFormats, EmployeeBulkFormat.values);
+      expect(provider.bulkFormats, BulkUploadFormat.values);
       expect(provider.hasBulkUploadPermission, isTrue);
     });
 
@@ -701,7 +701,7 @@ void main() {
 
       await provider.checkActionPermissions(context: context);
 
-      expect(provider.bulkFormats, [EmployeeBulkFormat.xlsx]);
+      expect(provider.bulkFormats, [BulkUploadFormat.xlsx]);
     });
 
     testWidgets('without any bulk action there is no bulk upload', (

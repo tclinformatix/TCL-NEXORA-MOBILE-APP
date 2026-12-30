@@ -41,6 +41,25 @@ void main() {
     );
   });
 
+  test('text quoted with double quotes, as it holds a quote itself', () {
+    expect(
+      api.extractMessage({
+        'error':
+            'Validation error: {\'name\': [ErrorDetail(string="Unit of measure '
+            'with name \'kg\' already exists for this company.", '
+            "code='invalid')]}",
+      }),
+      "Unit of measure with name 'kg' already exists for this company.",
+    );
+  });
+
+  test('a message that only mentions string= is left whole', () {
+    expect(
+      api.extractMessage({'error': 'Bad query string= given'}),
+      'Bad query string= given',
+    );
+  });
+
   test("DRF's own refusals say `detail`", () {
     expect(
       api.extractMessage({

@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart' show CancelToken;
 
 import '../../models/audit_history_models.dart';
-import '../../models/employee/employee_bulk_models.dart';
+import '../../models/common/bulk_upload_models.dart';
 import '../../models/messFooding/mess_fooding_common_models.dart';
 import '../../models/messFooding/mess_fooding_entry_models.dart';
 import '../../repositories/messFoodingRepositories/mess_fooding_collection_repository.dart';
@@ -41,8 +41,8 @@ class MessFoodingCollectionProvider
   /// The formats the user may upload in. This backend's `bulk/options/` has no
   /// per-format list, so — as for the employee features — it is the permissions
   /// that decide.
-  List<EmployeeBulkFormat> get bulkFormats => [
-    for (final format in EmployeeBulkFormat.values)
+  List<BulkUploadFormat> get bulkFormats => [
+    for (final format in BulkUploadFormat.values)
       if (hasPermission(feature, PermissionAction.bulkUploadSnakeCase) ||
           hasPermission(feature, format.permissionAction))
         format,

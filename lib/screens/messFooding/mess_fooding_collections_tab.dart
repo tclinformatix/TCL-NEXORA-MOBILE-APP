@@ -5,12 +5,12 @@ import 'package:nexora/widgets/dialogs/app_sheet.dart';
 import '../../models/messFooding/mess_fooding_entry_models.dart';
 import '../../models/messFooding/mess_fooding_header_models.dart';
 import '../../providers/messFoodingProviders/mess_fooding_collection_provider.dart';
-import '../../repositories/employeeRepositories/employee_bulk_repository.dart';
+import '../../repositories/common/bulk_upload_repository.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
-import '../employees/modals/employee_bulk_modals.dart';
+import '../../widgets/bulk_upload/bulk_upload_modals.dart';
 import 'mess_fooding_entry_tab.dart';
 import 'modals/mess_fooding_entry_modals.dart';
 import 'utils/mess_fooding_utils.dart';
@@ -136,7 +136,7 @@ class MessFoodingCollectionsTab extends StatelessWidget {
           useSafeArea: true,
           isScrollControlled: true,
           requestFocus: false,
-          builder: (_) => EmployeeBulkUploadModal(
+          builder: (_) => BulkUploadModal(
             companyId: companyId,
             companyName: header.title,
             repository: repository,
@@ -154,7 +154,7 @@ class MessFoodingCollectionsTab extends StatelessWidget {
           useSafeArea: true,
           isScrollControlled: true,
           requestFocus: false,
-          builder: (_) => EmployeeBulkHistoryModal(
+          builder: (_) => BulkUploadHistoryModal(
             companyId: companyId,
             repository: repository,
             title: 'Collection Records Bulk Upload History',

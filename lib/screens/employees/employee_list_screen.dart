@@ -32,7 +32,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'employee_details_screen.dart';
 import 'modals/employee_attendance_reports_sheet.dart';
-import 'modals/employee_bulk_modals.dart';
+import '../../widgets/bulk_upload/bulk_upload_modals.dart';
 import 'modals/employee_export_modal.dart';
 import 'utils/employee_widgets.dart';
 
@@ -296,9 +296,12 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (_) => EmployeeBulkUploadModal(
+      builder: (_) => BulkUploadModal(
         companyId: company.id,
         companyName: company.name,
+        title: 'Bulk Upload Employees',
+        intro: 'Create or update employees of ',
+        rowNoun: 'employee',
         onCompleted: (_) {
           if (mounted) provider.fetchEmployees(silent: true);
         },
@@ -314,8 +317,9 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (_) => EmployeeBulkHistoryModal(
+      builder: (_) => BulkUploadHistoryModal(
         companyId: company.id,
+        title: 'Employee Bulk Upload History',
         onCompleted: (_) {
           if (mounted) provider.fetchEmployees(silent: true);
         },

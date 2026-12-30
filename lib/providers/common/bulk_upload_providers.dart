@@ -2,27 +2,29 @@ import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 
-import '../../models/employee/employee_bulk_models.dart';
-import '../../repositories/employeeRepositories/employee_bulk_repository.dart';
+import '../../models/common/bulk_upload_models.dart';
+import '../../repositories/common/bulk_upload_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/show_toast_message.dart';
-import 'employee_provider_mixins.dart';
 import 'package:nexora/providers/safe_change_notifier.dart';
+
+const _networkError =
+    'Network error. Please check your connection and try again.';
 
 /// The rows of one bulk job that need attention (rejected by the check, or
 /// failed on import), a page at a time. Created by the widget that lists them,
 /// for one job.
-class EmployeeBulkRowsProvider extends SafeChangeNotifier {
-  final EmployeeBulkRepository _repository;
+class BulkUploadRowsProvider extends SafeChangeNotifier {
+  final BulkUploadRepository _repository;
   final String jobId;
 
   /// Which rows: `invalid` (the default), `valid`, `committed`, `failed`, `all`.
   final String state;
   final int pageSize;
 
-  EmployeeBulkRowsProvider({
-    required EmployeeBulkRepository repository,
+  BulkUploadRowsProvider({
+    required BulkUploadRepository repository,
     required this.jobId,
     this.state = 'invalid',
     this.pageSize = 25,
@@ -30,7 +32,7 @@ class EmployeeBulkRowsProvider extends SafeChangeNotifier {
 
   DataUiStatus _status = DataUiStatus.initial;
   String? _error;
-  List<EmployeeBulkRow> _rows = const [];
+  List<BulkUploadRow> _rows = const [];
   int _page = 0;
   int _totalCount = 0;
   bool _hasMore = false;
@@ -39,7 +41,7 @@ class EmployeeBulkRowsProvider extends SafeChangeNotifier {
 
   DataUiStatus get status => _status;
   String? get error => _error;
-  List<EmployeeBulkRow> get rows => _rows;
+  List<BulkUploadRow> get rows => _rows;
   int get totalCount => _totalCount;
   bool get hasMore => _hasMore;
   bool get isLoadingMore => _loadingMore;
@@ -75,7 +77,7 @@ class EmployeeBulkRowsProvider extends SafeChangeNotifier {
       _error = e.message ?? 'Could not load the rows';
     } catch (_) {
       _status = DataUiStatus.error;
-      _error = employeeNetworkError;
+      _error = _networkError;
     }
     notifyListeners();
   }
@@ -105,15 +107,17 @@ class EmployeeBulkRowsProvider extends SafeChangeNotifier {
 /// The bulk upload dialog's state: the upload types the server offers, the file
 /// and the strict-mode choice, then the job — polled while the server works,
 /// reviewed, committed or discarded. The stage is the job's own
-/// ([EmployeeBulkJob.stage]), never kept separately, so the dialog cannot drift
+/// ([BulkUploadJob.stage]), never kept separately, so the dialog cannot drift
 /// from the server. Created with the dialog, for one company.
-class EmployeeBulkUploadProvider extends SafeChangeNotifier {
-  final EmployeeBulkRepository _repository;
-  final int companyId;
+class BulkUploadProvider extends SafeChangeNotifier {
+  final BulkUploadRepository _repository;
+
+  /// The HRM's number or the ERP's UUID.
+  final Object companyId;
 
   /// The formats the user may upload in (the ones they hold the permission
   /// for); employees only have Excel. Never empty.
-  final List<EmployeeBulkFormat> formats;
+  final List<BulkUploadFormat> formats;
 
   /// The record the upload is scoped to, when it has one (a mess fooding
   /// header): sent with the template request and with the upload.
@@ -121,16 +125,16 @@ class EmployeeBulkUploadProvider extends SafeChangeNotifier {
 
   /// Called once when a job finishes importing (completed or partial), so the
   /// list behind the dialog can reload.
-  final void Function(EmployeeBulkJob job)? onCompleted;
+  final void Function(BulkUploadJob job)? onCompleted;
 
   final Duration _fastInterval;
   final Duration _slowInterval;
   final Duration _backoffAfter;
 
-  EmployeeBulkUploadProvider({
-    required EmployeeBulkRepository repository,
+  BulkUploadProvider({
+    required BulkUploadRepository repository,
     required this.companyId,
-    this.formats = const [EmployeeBulkFormat.xlsx],
+    this.formats = const [BulkUploadFormat.xlsx],
     this.params = const {},
     this.onCompleted,
     Duration fastInterval = const Duration(milliseconds: 1500),
@@ -140,33 +144,33 @@ class EmployeeBulkUploadProvider extends SafeChangeNotifier {
        _fastInterval = fastInterval,
        _slowInterval = slowInterval,
        _backoffAfter = backoffAfter,
-       _format = formats.isEmpty ? EmployeeBulkFormat.xlsx : formats.first;
+       _format = formats.isEmpty ? BulkUploadFormat.xlsx : formats.first;
 
   // ── Options ───────────────────────────────────────────────────────────────
 
   DataUiStatus _optionsStatus = DataUiStatus.initial;
   String? _optionsError;
-  List<EmployeeBulkSpec> _specs = const [];
+  List<BulkUploadSpec> _specs = const [];
 
   DataUiStatus get optionsStatus => _optionsStatus;
   String? get optionsError => _optionsError;
-  List<EmployeeBulkSpec> get specs => _specs;
+  List<BulkUploadSpec> get specs => _specs;
 
   /// The upload type in use (the only one, for employees).
-  EmployeeBulkSpec? get spec => _specs.isEmpty ? null : _specs.first;
+  BulkUploadSpec? get spec => _specs.isEmpty ? null : _specs.first;
 
   // ── Choose ────────────────────────────────────────────────────────────────
 
   PlatformFile? _file;
   bool _strict = false;
   bool _downloadingTemplate = false;
-  EmployeeBulkFormat _format;
+  BulkUploadFormat _format;
 
   PlatformFile? get file => _file;
 
   /// The format being uploaded: it picks the template, the files the picker
   /// offers and the route the upload goes to.
-  EmployeeBulkFormat get format => _format;
+  BulkUploadFormat get format => _format;
 
   /// Refuse to import anything until every row is valid.
   bool get strict => _strict;
@@ -174,7 +178,7 @@ class EmployeeBulkUploadProvider extends SafeChangeNotifier {
 
   // ── Job ───────────────────────────────────────────────────────────────────
 
-  EmployeeBulkJob? _job;
+  BulkUploadJob? _job;
   String? _busyAction;
   String? _error;
   bool _completedReported = false;
@@ -183,14 +187,14 @@ class EmployeeBulkUploadProvider extends SafeChangeNotifier {
   Timer? _timer;
   DateTime? _pollStartedAt;
 
-  EmployeeBulkJob? get job => _job;
+  BulkUploadJob? get job => _job;
 
   /// Which action is in flight (`start`, `commit`, `cancel`), so only the
   /// button the user pressed shows a spinner.
   String? get busyAction => _busyAction;
   bool get isBusy => _busyAction != null;
   String? get error => _error;
-  EmployeeBulkStage get stage => _job?.stage ?? EmployeeBulkStage.choose;
+  BulkUploadStage get stage => _job?.stage ?? BulkUploadStage.choose;
   bool get isPolling => _timer != null;
 
   @override
@@ -217,7 +221,7 @@ class EmployeeBulkUploadProvider extends SafeChangeNotifier {
       _optionsError = e.message ?? 'Could not load the upload options';
     } catch (_) {
       _optionsStatus = DataUiStatus.error;
-      _optionsError = employeeNetworkError;
+      _optionsError = _networkError;
     }
     notifyListeners();
   }
@@ -229,7 +233,7 @@ class EmployeeBulkUploadProvider extends SafeChangeNotifier {
 
   /// Switches the format. A file picked for the other one no longer fits, so it
   /// is dropped.
-  void setFormat(EmployeeBulkFormat value) {
+  void setFormat(BulkUploadFormat value) {
     if (_format == value || !formats.contains(value)) return;
     _format = value;
     _file = null;
@@ -264,7 +268,7 @@ class EmployeeBulkUploadProvider extends SafeChangeNotifier {
         type: ToastType.error,
       );
     } catch (_) {
-      CustomToast.showToast(employeeNetworkError, type: ToastType.error);
+      CustomToast.showToast(_networkError, type: ToastType.error);
     }
     _downloadingTemplate = false;
     notifyListeners();
@@ -305,7 +309,7 @@ class EmployeeBulkUploadProvider extends SafeChangeNotifier {
     } on ApiException catch (e) {
       _fail(e.message ?? 'Upload failed');
     } catch (_) {
-      _fail(employeeNetworkError);
+      _fail(_networkError);
     }
     return false;
   }
@@ -327,7 +331,7 @@ class EmployeeBulkUploadProvider extends SafeChangeNotifier {
     } on ApiException catch (e) {
       _fail(e.message ?? 'Import failed');
     } catch (_) {
-      _fail(employeeNetworkError);
+      _fail(_networkError);
     }
     return false;
   }
@@ -348,7 +352,7 @@ class EmployeeBulkUploadProvider extends SafeChangeNotifier {
     } on ApiException catch (e) {
       _fail(e.message ?? 'Could not cancel');
     } catch (_) {
-      _fail(employeeNetworkError);
+      _fail(_networkError);
     }
     return false;
   }
@@ -369,7 +373,7 @@ class EmployeeBulkUploadProvider extends SafeChangeNotifier {
         type: ToastType.error,
       );
     } catch (_) {
-      CustomToast.showToast(employeeNetworkError, type: ToastType.error);
+      CustomToast.showToast(_networkError, type: ToastType.error);
     }
     return false;
   }
@@ -395,12 +399,12 @@ class EmployeeBulkUploadProvider extends SafeChangeNotifier {
 
   // ── Polling ───────────────────────────────────────────────────────────────
 
-  void _applyJob(EmployeeBulkJob next) {
+  void _applyJob(BulkUploadJob next) {
     _job = next;
     if (next.isTerminal || next.isAwaitingConfirmation) _stopPolling();
     final finished =
-        next.status == EmployeeBulkStatus.completed ||
-        next.status == EmployeeBulkStatus.partial;
+        next.status == BulkUploadStatus.completed ||
+        next.status == BulkUploadStatus.partial;
     if (finished && !_completedReported) {
       _completedReported = true;
       onCompleted?.call(next);
@@ -439,7 +443,7 @@ class EmployeeBulkUploadProvider extends SafeChangeNotifier {
       // because the job stops advancing.
       _fail(e.message ?? 'Lost contact with the server');
     } catch (_) {
-      _fail(employeeNetworkError);
+      _fail(_networkError);
     }
   }
 }
@@ -448,15 +452,17 @@ class EmployeeBulkUploadProvider extends SafeChangeNotifier {
 /// first. A job that is still working is re-read until it settles; a checked
 /// job that nobody imported can be imported from here, and a job's error report
 /// is downloadable days later. Created with the sheet, for one company.
-class EmployeeBulkHistoryProvider extends SafeChangeNotifier {
-  final EmployeeBulkRepository _repository;
-  final int companyId;
-  final void Function(EmployeeBulkJob job)? onCompleted;
+class BulkUploadHistoryProvider extends SafeChangeNotifier {
+  final BulkUploadRepository _repository;
+
+  /// The HRM's number or the ERP's UUID.
+  final Object companyId;
+  final void Function(BulkUploadJob job)? onCompleted;
   final Duration _pollInterval;
   static const int _pageSize = 10;
 
-  EmployeeBulkHistoryProvider({
-    required EmployeeBulkRepository repository,
+  BulkUploadHistoryProvider({
+    required BulkUploadRepository repository,
     required this.companyId,
     this.onCompleted,
     Duration pollInterval = const Duration(seconds: 2),
@@ -465,7 +471,7 @@ class EmployeeBulkHistoryProvider extends SafeChangeNotifier {
 
   DataUiStatus _status = DataUiStatus.initial;
   String? _error;
-  List<EmployeeBulkJob> _jobs = const [];
+  List<BulkUploadJob> _jobs = const [];
   int _page = 1;
   int _totalPages = 1;
   String? _committingId;
@@ -475,7 +481,7 @@ class EmployeeBulkHistoryProvider extends SafeChangeNotifier {
 
   DataUiStatus get status => _status;
   String? get error => _error;
-  List<EmployeeBulkJob> get jobs => _jobs;
+  List<BulkUploadJob> get jobs => _jobs;
   int get page => _page;
   int get totalPages => _totalPages;
   bool get canGoPrevious => _page > 1;
@@ -520,7 +526,7 @@ class EmployeeBulkHistoryProvider extends SafeChangeNotifier {
     } catch (_) {
       if (serial != _serial) return;
       _status = DataUiStatus.error;
-      _error = employeeNetworkError;
+      _error = _networkError;
     }
     notifyListeners();
     _pollWhileWorking();
@@ -546,10 +552,10 @@ class EmployeeBulkHistoryProvider extends SafeChangeNotifier {
       final before = {for (final job in _jobs) job.id: job.status};
       await _refreshQuietly();
       for (final job in _jobs) {
-        final wasWorking = EmployeeBulkStatus.working.contains(before[job.id]);
+        final wasWorking = BulkUploadStatus.working.contains(before[job.id]);
         final finished =
-            job.status == EmployeeBulkStatus.completed ||
-            job.status == EmployeeBulkStatus.partial;
+            job.status == BulkUploadStatus.completed ||
+            job.status == BulkUploadStatus.partial;
         if (wasWorking && finished) onCompleted?.call(job);
       }
       _pollWhileWorking();
@@ -573,7 +579,7 @@ class EmployeeBulkHistoryProvider extends SafeChangeNotifier {
   }
 
   /// Imports the valid rows of a checked job. True when the import started.
-  Future<bool> commitJob(EmployeeBulkJob job) async {
+  Future<bool> commitJob(BulkUploadJob job) async {
     _committingId = job.id;
     notifyListeners();
     var started = false;
@@ -590,7 +596,7 @@ class EmployeeBulkHistoryProvider extends SafeChangeNotifier {
         type: ToastType.error,
       );
     } catch (_) {
-      CustomToast.showToast(employeeNetworkError, type: ToastType.error);
+      CustomToast.showToast(_networkError, type: ToastType.error);
     }
     _committingId = null;
     notifyListeners();
@@ -598,7 +604,7 @@ class EmployeeBulkHistoryProvider extends SafeChangeNotifier {
     return started;
   }
 
-  Future<bool> downloadErrorReport(EmployeeBulkJob job) async {
+  Future<bool> downloadErrorReport(BulkUploadJob job) async {
     try {
       await _repository.downloadErrorReport(job.id);
       CustomToast.showToast(
@@ -612,7 +618,7 @@ class EmployeeBulkHistoryProvider extends SafeChangeNotifier {
         type: ToastType.error,
       );
     } catch (_) {
-      CustomToast.showToast(employeeNetworkError, type: ToastType.error);
+      CustomToast.showToast(_networkError, type: ToastType.error);
     }
     return false;
   }

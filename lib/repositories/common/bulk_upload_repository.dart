@@ -3,62 +3,68 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:file_saver/file_saver.dart';
 
-import '../../models/employee/employee_bulk_models.dart';
-import '../../models/employee/employee_common_models.dart';
+import '../../models/common/bulk_upload_models.dart';
 import '../../services/download_manager.dart';
 import '../../utils/api_endpoints.dart';
-import 'employee_repository_base.dart';
+import '../../utils/json_read.dart';
+import 'http_repository_base.dart';
 
 /// The routes of one feature's job-based bulk upload. Every feature that uses
 /// the framework mounts the same set under its own `…/bulk/` prefix.
-class EmployeeBulkEndpoints {
+class BulkUploadEndpoints {
   final String baseUrl;
 
-  const EmployeeBulkEndpoints(this.baseUrl);
+  /// What the downloaded template and error report are named after.
+  final String filePrefix;
+
+  const BulkUploadEndpoints(
+    this.baseUrl, {
+    this.filePrefix = 'employee_bulk_upload',
+  });
 
   /// The employee bulk upload (`/api/employee/employee/bulk/…`), Excel only.
-  static const employees = EmployeeBulkEndpoints(
+  static const employees = BulkUploadEndpoints(
     ApiEndpoints.employeeBulkBaseUrl,
   );
 
   /// Employee Benefits (`employee-allowances/bulk/…`).
-  static const benefits = EmployeeBulkEndpoints(
+  static const benefits = BulkUploadEndpoints(
     ApiEndpoints.employeeBenefitBulkBaseUrl,
   );
 
   /// Employee Deductions (`employee-deductions/bulk/…`).
-  static const deductions = EmployeeBulkEndpoints(
+  static const deductions = BulkUploadEndpoints(
     ApiEndpoints.employeeDeductionBulkBaseUrl,
   );
 
   /// Mess Fooding collection records (`mess-fooding-debited/bulk/…`). An upload
   /// belongs to one header, which travels as `mess_fooding_header_id`.
-  static const messFoodingCollections = EmployeeBulkEndpoints(
+  static const messFoodingCollections = BulkUploadEndpoints(
     ApiEndpoints.messFoodingCollectionBulkBaseUrl,
   );
 
   /// Company Departments (`company-department/…`): the routes sit directly
   /// under the feature's base URL, with no `bulk/` segment.
-  static const companyDepartments = EmployeeBulkEndpoints(
+  static const companyDepartments = BulkUploadEndpoints(
     ApiEndpoints.companyDepartmentBaseUrl,
   );
 
   /// Company Designations (`company-designation/…`): like the departments, the
   /// routes sit directly under the feature's base URL.
-  static const companyDesignations = EmployeeBulkEndpoints(
+  static const companyDesignations = BulkUploadEndpoints(
     ApiEndpoints.companyDesignationBaseUrl,
   );
 
   /// The run record sheet's bulk update (`payroll-records/bulk/…`). An upload
   /// belongs to one run, which travels as `payroll_run_id`.
-  static const payrollRecords = EmployeeBulkEndpoints(
+  static const payrollRecords = BulkUploadEndpoints(
     ApiEndpoints.payrollRecordsBulkBaseUrl,
   );
 
   String get options => '$baseUrl/options/';
-  String template(EmployeeBulkFormat format) =>
+  String template(BulkUploadFormat format) =>
       '$baseUrl/template/${format.segment}/';
-  String upload(EmployeeBulkFormat format) =>
+  String upload(BulkUploadFormat format) =>
       '$baseUrl/upload/${format.segment}/';
   String get history => '$baseUrl/history/';
   String status(String jobId) => '$baseUrl/$jobId/status/';
@@ -73,25 +79,28 @@ class EmployeeBulkEndpoints {
 /// checked in the background, the user reviews it, then commits or cancels it.
 /// Every route is guarded by the feature's `bulk-upload-<format>` actions;
 /// employees take Excel only, benefits and deductions all three formats.
-class EmployeeBulkRepository extends EmployeeDownloadingRepositoryBase {
-  final EmployeeBulkEndpoints endpoints;
+class BulkUploadRepository extends HttpRepositoryBase with RepositoryDownloads {
+  final BulkUploadEndpoints endpoints;
 
-  EmployeeBulkRepository({
+  @override
+  final DownloadManager downloadManager;
+
+  BulkUploadRepository({
     required super.apiService,
-    required super.downloadManager,
+    required this.downloadManager,
     super.backend,
-    this.endpoints = EmployeeBulkEndpoints.employees,
+    this.endpoints = BulkUploadEndpoints.employees,
   });
 
   /// `options/` — what can be uploaded (one spec for employees) and how it is
   /// filled in.
-  Future<List<EmployeeBulkSpec>> fetchOptions({required int companyId}) async {
+  Future<List<BulkUploadSpec>> fetchOptions({required Object companyId}) async {
     final json = await getJson(
       endpoints.options,
       queryParams: {'company_id': companyId},
       failureMessage: 'Could not load the upload options',
     );
-    return employeeBulkSpecs(json['data']);
+    return bulkUploadSpecs(json['data']);
   }
 
   /// `template/{format}/` — saves the template to the Downloads folder. A
@@ -99,9 +108,9 @@ class EmployeeBulkRepository extends EmployeeDownloadingRepositoryBase {
   /// in [params]; the server reads every query key but `spec`, `format` and
   /// `company_id` as one.
   Future<DownloadResult> downloadTemplate({
-    required int companyId,
+    required Object companyId,
     String? specKey,
-    EmployeeBulkFormat format = EmployeeBulkFormat.xlsx,
+    BulkUploadFormat format = BulkUploadFormat.xlsx,
     Map<String, String> params = const {},
   }) => download(
     endpoint: endpoints.template(format),
@@ -110,11 +119,11 @@ class EmployeeBulkRepository extends EmployeeDownloadingRepositoryBase {
       'company_id': '$companyId',
       if (specKey != null && specKey.isNotEmpty) 'spec': specKey,
     },
-    fileName: 'employee_bulk_upload_template.${format.templateExtension}',
+    fileName: '${endpoints.filePrefix}_template.${format.templateExtension}',
     mimeType: switch (format) {
-      EmployeeBulkFormat.xlsx => MimeType.microsoftExcel,
-      EmployeeBulkFormat.csv => MimeType.zip,
-      EmployeeBulkFormat.json => MimeType.json,
+      BulkUploadFormat.xlsx => MimeType.microsoftExcel,
+      BulkUploadFormat.csv => MimeType.zip,
+      BulkUploadFormat.json => MimeType.json,
     },
     failureMessage: 'Could not download the template',
   );
@@ -123,12 +132,12 @@ class EmployeeBulkRepository extends EmployeeDownloadingRepositoryBase {
   /// background; the answer is the new job (status `QUEUED`). [params] is the
   /// record the upload is scoped to, sent as the JSON `params` field the job
   /// keeps (the template was built from the same values).
-  Future<EmployeeBulkJob> upload({
-    required int companyId,
+  Future<BulkUploadJob> upload({
+    required Object companyId,
     required PlatformFile file,
     String? specKey,
     bool strictMode = false,
-    EmployeeBulkFormat format = EmployeeBulkFormat.xlsx,
+    BulkUploadFormat format = BulkUploadFormat.xlsx,
     Map<String, String> params = const {},
   }) async {
     final json = await postMultipart(
@@ -142,29 +151,29 @@ class EmployeeBulkRepository extends EmployeeDownloadingRepositoryBase {
       files: {'file': file},
       failureMessage: 'Upload failed',
     );
-    return EmployeeBulkJob.fromJson(employeeMap(json['data']));
+    return BulkUploadJob.fromJson(jsonMap(json['data']));
   }
 
   /// `{job}/status/` — the cheap polling payload.
-  Future<EmployeeBulkJob> fetchStatus(String jobId) async {
+  Future<BulkUploadJob> fetchStatus(String jobId) async {
     final json = await getJson(
       endpoints.status(jobId),
       failureMessage: 'Lost contact with the server',
     );
-    return EmployeeBulkJob.fromJson(employeeMap(json['data']));
+    return BulkUploadJob.fromJson(jsonMap(json['data']));
   }
 
   /// `{job}/rows/` — a page of the job's rows. [state] narrows them:
   /// `invalid` (rejected by the check or failed on import — the default),
   /// `valid`, `committed`, `failed` or `all`.
-  Future<EmployeeBulkPage<EmployeeBulkRow>> fetchRows(
+  Future<BulkUploadPage<BulkUploadRow>> fetchRows(
     String jobId, {
     String state = 'invalid',
     int page = 1,
     int pageSize = 25,
     String? search,
   }) async {
-    return EmployeeBulkPage.fromJson(
+    return BulkUploadPage.fromJson(
       await getJson(
         endpoints.rows(jobId),
         queryParams: {
@@ -175,31 +184,28 @@ class EmployeeBulkRepository extends EmployeeDownloadingRepositoryBase {
         },
         failureMessage: 'Could not load the rows',
       ),
-      EmployeeBulkRow.fromJson,
+      BulkUploadRow.fromJson,
     );
   }
 
   /// `{job}/commit/` — imports the valid rows. With [skipInvalid] off, the
   /// import refuses to start while any row is invalid.
-  Future<EmployeeBulkJob> commit(
-    String jobId, {
-    bool skipInvalid = true,
-  }) async {
+  Future<BulkUploadJob> commit(String jobId, {bool skipInvalid = true}) async {
     final json = await postJson(
       endpoints.commit(jobId),
       data: {'skip_invalid': skipInvalid},
       failureMessage: 'Import failed',
     );
-    return EmployeeBulkJob.fromJson(employeeMap(json['data']));
+    return BulkUploadJob.fromJson(jsonMap(json['data']));
   }
 
   /// `{job}/cancel/` — discards a job that has not been imported.
-  Future<EmployeeBulkJob> cancel(String jobId) async {
+  Future<BulkUploadJob> cancel(String jobId) async {
     final json = await postJson(
       endpoints.cancel(jobId),
       failureMessage: 'Could not cancel',
     );
-    return EmployeeBulkJob.fromJson(employeeMap(json['data']));
+    return BulkUploadJob.fromJson(jsonMap(json['data']));
   }
 
   /// `{job}/error-report/` — the rejected rows with their reasons, as a
@@ -209,19 +215,19 @@ class EmployeeBulkRepository extends EmployeeDownloadingRepositoryBase {
     // Asked for as a workbook whatever the file came in as, so the name below
     // is the file's real type.
     queryParams: const {'format': 'xlsx'},
-    fileName: 'employee_bulk_upload_errors.xlsx',
+    fileName: '${endpoints.filePrefix}_errors.xlsx',
     mimeType: MimeType.microsoftExcel,
     failureMessage: 'Could not download the error report',
   );
 
   /// `history/` — the company's past jobs, newest first. Results outlive the
   /// session, so an error report can still be downloaded days later.
-  Future<EmployeeBulkPage<EmployeeBulkJob>> fetchHistory({
-    required int companyId,
+  Future<BulkUploadPage<BulkUploadJob>> fetchHistory({
+    required Object companyId,
     int page = 1,
     int pageSize = 10,
   }) async {
-    return EmployeeBulkPage.fromJson(
+    return BulkUploadPage.fromJson(
       await getJson(
         endpoints.history,
         queryParams: {
@@ -231,68 +237,68 @@ class EmployeeBulkRepository extends EmployeeDownloadingRepositoryBase {
         },
         failureMessage: 'Could not load the upload history',
       ),
-      EmployeeBulkJob.fromJson,
+      BulkUploadJob.fromJson,
     );
   }
 }
 
 /// Employee Benefits' bulk upload. Its own type so it can be registered next to
 /// the employee one.
-class EmployeeBenefitBulkRepository extends EmployeeBulkRepository {
+class EmployeeBenefitBulkRepository extends BulkUploadRepository {
   EmployeeBenefitBulkRepository({
     required super.apiService,
     required super.downloadManager,
     super.backend,
-  }) : super(endpoints: EmployeeBulkEndpoints.benefits);
+  }) : super(endpoints: BulkUploadEndpoints.benefits);
 }
 
 /// Employee Deductions' bulk upload.
-class EmployeeDeductionBulkRepository extends EmployeeBulkRepository {
+class EmployeeDeductionBulkRepository extends BulkUploadRepository {
   EmployeeDeductionBulkRepository({
     required super.apiService,
     required super.downloadManager,
     super.backend,
-  }) : super(endpoints: EmployeeBulkEndpoints.deductions);
+  }) : super(endpoints: BulkUploadEndpoints.deductions);
 }
 
 /// Company Departments' bulk upload (Excel, CSV and JSON, each under its own
 /// `bulk-upload-<format>` action).
-class CompanyDepartmentBulkRepository extends EmployeeBulkRepository {
+class CompanyDepartmentBulkRepository extends BulkUploadRepository {
   CompanyDepartmentBulkRepository({
     required super.apiService,
     required super.downloadManager,
     super.backend,
-  }) : super(endpoints: EmployeeBulkEndpoints.companyDepartments);
+  }) : super(endpoints: BulkUploadEndpoints.companyDepartments);
 }
 
 /// Company Designations' bulk upload (Excel, CSV and JSON, each under its own
 /// `bulk-upload-<format>` action).
-class CompanyDesignationBulkRepository extends EmployeeBulkRepository {
+class CompanyDesignationBulkRepository extends BulkUploadRepository {
   CompanyDesignationBulkRepository({
     required super.apiService,
     required super.downloadManager,
     super.backend,
-  }) : super(endpoints: EmployeeBulkEndpoints.companyDesignations);
+  }) : super(endpoints: BulkUploadEndpoints.companyDesignations);
 }
 
 /// The Payroll Run record sheet's bulk update: the same framework, scoped to
 /// one run (`payroll_run_id`, passed as `params` with the template and upload).
-class PayrollRecordBulkRepository extends EmployeeBulkRepository {
+class PayrollRecordBulkRepository extends BulkUploadRepository {
   PayrollRecordBulkRepository({
     required super.apiService,
     required super.downloadManager,
     super.backend,
-  }) : super(endpoints: EmployeeBulkEndpoints.payrollRecords);
+  }) : super(endpoints: BulkUploadEndpoints.payrollRecords);
 }
 
 /// Mess Fooding collection records' bulk upload. It replaced the one-off
 /// `bulk-upload/` + `bulk-download-template/` pair, so it is the same framework
 /// as the employee features'; only the header it is opened from differs
 /// (`mess_fooding_header_id`, passed as `params`).
-class MessFoodingCollectionBulkRepository extends EmployeeBulkRepository {
+class MessFoodingCollectionBulkRepository extends BulkUploadRepository {
   MessFoodingCollectionBulkRepository({
     required super.apiService,
     required super.downloadManager,
     super.backend,
-  }) : super(endpoints: EmployeeBulkEndpoints.messFoodingCollections);
+  }) : super(endpoints: BulkUploadEndpoints.messFoodingCollections);
 }

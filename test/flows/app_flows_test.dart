@@ -11,6 +11,7 @@ import '../../integration_test/flows/procurement_reports_flow.dart';
 import '../../integration_test/flows/terms_and_conditions_flow.dart';
 import '../../integration_test/flows/vendor_adjustment_flow.dart';
 import '../../integration_test/flows/vendor_bill_flow.dart';
+import '../../integration_test/flows/unit_of_measurement_flow.dart';
 
 /// The app's main journeys on the host; integration_test/ runs the same on a
 /// device.
@@ -28,4 +29,5 @@ void main() {
   procurementAccountingConfigFlows();
   vendorBillFlows();
   vendorAdjustmentFlows();
+  unitOfMeasurementFlows();
 }

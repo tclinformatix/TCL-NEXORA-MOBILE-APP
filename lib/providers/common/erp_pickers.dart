@@ -127,3 +127,8 @@ abstract class ErpOptionSource extends SafeChangeNotifier {
     notify: notifyListeners,
   );
 }
+
+/// For a list whose only filter is the company: it has nothing to choose from.
+class ErpNoOptions extends ErpOptionSource {
+  ErpNoOptions(super.repository, super.endpoint);
+}

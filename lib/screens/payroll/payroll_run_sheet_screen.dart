@@ -12,7 +12,7 @@ import '../../providers/payrollProviders/payroll_run_details_provider.dart';
 import '../../providers/payrollProviders/payroll_run_provider.dart'
     show PayrollRunPermissions;
 import '../../providers/payrollProviders/payroll_run_records_provider.dart';
-import '../../repositories/employeeRepositories/employee_bulk_repository.dart';
+import '../../repositories/common/bulk_upload_repository.dart';
 import '../../repositories/payrollRepositories/payroll_run_repository.dart';
 import '../../repositories/payrollRepositories/tax_summary_repository.dart'
     show TaxExportFormat;
@@ -22,7 +22,7 @@ import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
-import '../employees/modals/employee_bulk_modals.dart';
+import '../../widgets/bulk_upload/bulk_upload_modals.dart';
 import 'modals/payroll_run_export_modal.dart';
 import 'modals/payroll_run_sheet_modals.dart';
 import 'modals/payroll_run_simulation_result.dart';
@@ -282,13 +282,13 @@ class _PayrollRunSheetViewState extends State<_PayrollRunSheetView> {
 
     _sheetModal<void>(
       history
-          ? EmployeeBulkHistoryModal(
+          ? BulkUploadHistoryModal(
               companyId: companyId,
               repository: repository,
               title: 'Payroll Records Bulk Upload History',
               onCompleted: (_) => refresh(),
             )
-          : EmployeeBulkUploadModal(
+          : BulkUploadModal(
               companyId: companyId,
               companyName: c.run.runName,
               repository: repository,

@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/employee/employee_pay_item_models.dart';
 import '../../providers/employeeProviders/employee_pay_item_details_provider.dart';
 import '../../providers/employeeProviders/employee_pay_items_provider.dart';
-import '../../repositories/employeeRepositories/employee_bulk_repository.dart';
+import '../../repositories/common/bulk_upload_repository.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';

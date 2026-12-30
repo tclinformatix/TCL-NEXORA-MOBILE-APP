@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/employee/add_employee_models.dart';
-import 'package:nexora/models/employee/employee_bulk_models.dart';
+import 'package:nexora/models/common/bulk_upload_models.dart';
 import 'package:nexora/models/employee/employee_common_models.dart';
 import 'package:nexora/models/employee/employee_export_models.dart';
 import 'package:nexora/models/employee/employee_list_models.dart';
 import 'package:nexora/providers/employeeProviders/add_employee_provider.dart';
-import 'package:nexora/providers/employeeProviders/employee_bulk_providers.dart';
+import 'package:nexora/providers/common/bulk_upload_providers.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_provider_mixins.dart';
 import 'package:nexora/providers/employeeProviders/employees_provider.dart';
@@ -663,10 +663,10 @@ void main() {
   });
 
   group('bulk upload', () {
-    EmployeeBulkUploadProvider make(
+    BulkUploadProvider make(
       FakeEmployeeBulkRepository repo, {
-      void Function(EmployeeBulkJob)? onCompleted,
-    }) => EmployeeBulkUploadProvider(
+      void Function(BulkUploadJob)? onCompleted,
+    }) => BulkUploadProvider(
       repository: repo,
       companyId: 7,
       onCompleted: onCompleted,
@@ -684,7 +684,7 @@ void main() {
       expect(repo.optionRequests, [7]);
       expect(provider.spec?.key, 'employee_create');
       expect(provider.spec?.instructions, hasLength(2));
-      expect(provider.stage, EmployeeBulkStage.choose);
+      expect(provider.stage, BulkUploadStage.choose);
     });
 
     test('options that fail say why', () async {
@@ -764,13 +764,13 @@ void main() {
       await provider.loadOptions();
 
       expect(await provider.upload(), isTrue);
-      expect(provider.stage, EmployeeBulkStage.working);
+      expect(provider.stage, BulkUploadStage.working);
       expect(provider.isPolling, isTrue);
       expect(repo.uploads.single.fileName, 'staff.xlsx');
       expect(repo.uploads.single.specKey, 'employee_create');
       expect(repo.uploads.single.strict, isFalse);
 
-      await _until(() => provider.stage == EmployeeBulkStage.review);
+      await _until(() => provider.stage == BulkUploadStage.review);
 
       expect(provider.job?.validRows, 4);
       expect(provider.job?.invalidRows, 1);
@@ -792,7 +792,7 @@ void main() {
       await provider.upload();
 
       expect(repo.uploads.single.strict, isTrue);
-      expect(provider.stage, EmployeeBulkStage.review);
+      expect(provider.stage, BulkUploadStage.review);
       expect(provider.isPolling, isFalse);
     });
 
@@ -806,7 +806,7 @@ void main() {
 
       expect(await provider.upload(), isFalse);
 
-      expect(provider.stage, EmployeeBulkStage.choose);
+      expect(provider.stage, BulkUploadStage.choose);
       expect(provider.isBusy, isFalse);
       expect(provider.error, 'The file is not a workbook');
       expect(provider.file, isNotNull);
@@ -816,7 +816,7 @@ void main() {
     });
 
     test('importing the valid rows skips the invalid ones', () async {
-      final completed = <EmployeeBulkJob>[];
+      final completed = <BulkUploadJob>[];
       final repo = FakeEmployeeBulkRepository()
         ..uploadResult = bulkJob(
           status: 'VALIDATED',
@@ -835,9 +835,9 @@ void main() {
 
       expect(await provider.commit(), isTrue);
       expect(repo.commits.single.skipInvalid, isTrue);
-      expect(provider.stage, EmployeeBulkStage.working);
+      expect(provider.stage, BulkUploadStage.working);
 
-      await _until(() => provider.stage == EmployeeBulkStage.done);
+      await _until(() => provider.stage == BulkUploadStage.done);
 
       expect(provider.job?.committedRows, 3);
       expect(provider.job?.failedRows, 1);
@@ -850,7 +850,7 @@ void main() {
       final repo = FakeEmployeeBulkRepository()
         ..uploadResult = bulkJob(status: 'VALIDATED', total: 5, valid: 5)
         ..statuses = [bulkJob(status: 'COMPLETED', committed: 5)];
-      final completed = <EmployeeBulkJob>[];
+      final completed = <BulkUploadJob>[];
       final provider = make(repo, onCompleted: completed.add)
         ..setFile(TestEmployeeFile('staff.xlsx'))
         ..setStrict(true);
@@ -859,12 +859,12 @@ void main() {
       await provider.commit();
 
       expect(repo.commits.single.skipInvalid, isFalse);
-      await _until(() => provider.stage == EmployeeBulkStage.done);
+      await _until(() => provider.stage == BulkUploadStage.done);
       expect(completed.single.status, 'COMPLETED');
     });
 
     test('completion is reported once however long the job lingers', () async {
-      final completed = <EmployeeBulkJob>[];
+      final completed = <BulkUploadJob>[];
       final repo = FakeEmployeeBulkRepository()
         ..uploadResult = bulkJob(status: 'VALIDATED', valid: 2)
         ..commitResult = bulkJob(status: 'COMPLETED', committed: 2);
@@ -875,7 +875,7 @@ void main() {
       await provider.commit();
       await Future<void>.delayed(const Duration(milliseconds: 40));
 
-      expect(provider.stage, EmployeeBulkStage.done);
+      expect(provider.stage, BulkUploadStage.done);
       expect(completed, hasLength(1));
     });
 
@@ -891,7 +891,7 @@ void main() {
 
       expect(await provider.commit(), isFalse);
 
-      expect(provider.stage, EmployeeBulkStage.review);
+      expect(provider.stage, BulkUploadStage.review);
       expect(provider.isBusy, isFalse);
       await _showToasts(tester);
       expect(find.text('Fix every row first'), findsOneWidget);
@@ -907,7 +907,7 @@ void main() {
       expect(await provider.cancel(), isTrue);
 
       expect(repo.cancelled, ['job-1']);
-      expect(provider.stage, EmployeeBulkStage.failed);
+      expect(provider.stage, BulkUploadStage.failed);
       expect(provider.job?.status, 'CANCELLED');
       expect(provider.isPolling, isFalse);
     });
@@ -921,7 +921,7 @@ void main() {
       final provider = make(repo)..setFile(TestEmployeeFile('staff.xlsx'));
 
       await provider.upload();
-      await _until(() => provider.stage == EmployeeBulkStage.failed);
+      await _until(() => provider.stage == BulkUploadStage.failed);
 
       expect(provider.job?.statusMessage, 'The workbook is empty');
       expect(provider.isPolling, isFalse);
@@ -956,7 +956,7 @@ void main() {
       expect(provider.job, isNull);
       expect(provider.file, isNull);
       expect(provider.strict, isFalse);
-      expect(provider.stage, EmployeeBulkStage.choose);
+      expect(provider.stage, BulkUploadStage.choose);
     });
 
     testWidgets('the error report is downloaded', (tester) async {
@@ -982,10 +982,7 @@ void main() {
     test('loads the rows that need attention', () async {
       final repo = FakeEmployeeBulkRepository()
         ..rows = [bulkRow(rowNumber: 2), bulkRow(id: 2, rowNumber: 5)];
-      final provider = EmployeeBulkRowsProvider(
-        repository: repo,
-        jobId: 'job-1',
-      );
+      final provider = BulkUploadRowsProvider(repository: repo, jobId: 'job-1');
 
       await provider.load();
 
@@ -997,7 +994,7 @@ void main() {
     });
 
     test('no rows is the empty state', () async {
-      final provider = EmployeeBulkRowsProvider(
+      final provider = BulkUploadRowsProvider(
         repository: FakeEmployeeBulkRepository(),
         jobId: 'job-1',
       );
@@ -1012,10 +1009,7 @@ void main() {
         ..rows = [
           for (var i = 1; i <= 30; i++) bulkRow(id: i, rowNumber: i + 1),
         ];
-      final provider = EmployeeBulkRowsProvider(
-        repository: repo,
-        jobId: 'job-1',
-      );
+      final provider = BulkUploadRowsProvider(repository: repo, jobId: 'job-1');
 
       await provider.load();
       expect(provider.rows, hasLength(25));
@@ -1030,10 +1024,10 @@ void main() {
   });
 
   group('bulk upload history', () {
-    EmployeeBulkHistoryProvider make(
+    BulkUploadHistoryProvider make(
       FakeEmployeeBulkRepository repo, {
-      void Function(EmployeeBulkJob)? onCompleted,
-    }) => EmployeeBulkHistoryProvider(
+      void Function(BulkUploadJob)? onCompleted,
+    }) => BulkUploadHistoryProvider(
       repository: repo,
       companyId: 7,
       onCompleted: onCompleted,
@@ -1101,7 +1095,7 @@ void main() {
     });
 
     test('a running job is watched until it finishes', () async {
-      final completed = <EmployeeBulkJob>[];
+      final completed = <BulkUploadJob>[];
       final repo = FakeEmployeeBulkRepository()
         ..history = [bulkJob(id: 'a', status: 'COMMITTING', progress: 40)];
       final provider = make(repo, onCompleted: completed.add);
@@ -1121,7 +1115,7 @@ void main() {
     });
 
     test('a job that was already finished is not reported', () async {
-      final completed = <EmployeeBulkJob>[];
+      final completed = <BulkUploadJob>[];
       final repo = FakeEmployeeBulkRepository()
         ..history = [bulkJob(id: 'a', status: 'COMPLETED')];
       final provider = make(repo, onCompleted: completed.add);
@@ -1910,8 +1904,8 @@ class _FailingExportRepository extends FakeEmployeeRepository {
 
 class _FailingHistoryRepository extends FakeEmployeeBulkRepository {
   @override
-  Future<EmployeeBulkPage<EmployeeBulkJob>> fetchHistory({
-    required int companyId,
+  Future<BulkUploadPage<BulkUploadJob>> fetchHistory({
+    required Object companyId,
     int page = 1,
     int pageSize = 10,
   }) async => throw employeeError('History is unavailable');

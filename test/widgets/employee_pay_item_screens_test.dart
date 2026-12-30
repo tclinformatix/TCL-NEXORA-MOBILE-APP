@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nexora/models/employee/employee_bulk_models.dart';
+import 'package:nexora/models/common/bulk_upload_models.dart';
 import 'package:nexora/models/employee/employee_pay_item_models.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_pay_item_details_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_pay_items_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
-import 'package:nexora/repositories/employeeRepositories/employee_bulk_repository.dart';
+import 'package:nexora/repositories/common/bulk_upload_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_pay_item_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/employees/employee_benefits_screen.dart';
@@ -399,7 +399,7 @@ void main() {
         await tester.tap(find.text('Download JSON Template'));
         await _showToasts(tester);
 
-        expect(env.bulk(c.kind).templateFormats, [EmployeeBulkFormat.json]);
+        expect(env.bulk(c.kind).templateFormats, [BulkUploadFormat.json]);
         await settleEmployeeToasts(tester);
       });
 

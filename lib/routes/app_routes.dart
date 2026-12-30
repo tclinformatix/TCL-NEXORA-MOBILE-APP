@@ -13,6 +13,7 @@ import 'package:nexora/screens/procurementManagement/purchase_order_details_scre
 import 'package:nexora/screens/procurementManagement/terms_and_conditions_details_screen.dart';
 import 'package:nexora/screens/procurementManagement/vendor_adjustment_details_screen.dart';
 import 'package:nexora/screens/procurementManagement/vendor_bill_details_screen.dart';
+import 'package:nexora/screens/inventoryManagement/uom_details_screen.dart';
 import 'erp_record_args.dart';
 import 'package:nexora/screens/assetManagement/asset_details_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_meter_reading_details_screen.dart';
@@ -188,20 +189,17 @@ class AppRoutes {
   // Permissions
   static const String roleManagement = '/permissions/role-management';
   static const String roleDetails = '/permissions/role-management/details';
-  static const String defaultPermissions =
-      '/permissions/default-permissions';
+  static const String defaultPermissions = '/permissions/default-permissions';
   static const String defaultPermissionOperations =
       '/permissions/default-permissions/operations';
-  static const String employeePermissions =
-      '/permissions/employee-permissions';
+  static const String employeePermissions = '/permissions/employee-permissions';
   static const String employeePermissionDetails =
       '/permissions/employee-permissions/details';
   static const String employeeBulkOperations =
       '/permissions/employee-permissions/bulk-operations';
   static const String roleBulkOperations =
       '/permissions/role-management/bulk-operations';
-  static const String roleAccessLog =
-      '/permissions/role-management/access-log';
+  static const String roleAccessLog = '/permissions/role-management/access-log';
 
   static const String companyRelationshipDetails =
       '/business-company/company-relationship/details';
@@ -490,6 +488,10 @@ class AppRoutes {
       '/requisition-management/requisition-reports/report';
 
   // Asset Management Routes
+  static const String unitOfMeasurement =
+      '/inventory-management/unit-of-measurement';
+  static const String unitOfMeasurementDetails =
+      '/inventory-management/unit-of-measurement/details';
   static const String assetCategory = '/asset-management/asset-category';
   static const String assetSubCategory = '/asset-management/asset-sub-category';
   static const String assetCategoryDetails =
@@ -507,8 +509,7 @@ class AppRoutes {
   static const String assetMaintenancePlan =
       '/asset-management/asset-maintenance-plan';
   static const String myAssetRequests = '/asset-management/my-asset-requests';
-  static const String allAssetRequests =
-      '/asset-management/all-asset-requests';
+  static const String allAssetRequests = '/asset-management/all-asset-requests';
   static const String myAssetRequestDetails =
       '/asset-management/my-asset-requests/details';
   static const String allAssetRequestDetails =
@@ -741,10 +742,8 @@ class AppRoutes {
       return CompanyRelationshipDetailsScreen(relationshipId: args);
     },
     roleBulkOperations: (context) => const RoleBulkOperationsScreen(),
-    defaultPermissionOperations: (context) =>
-        const DefaultOperationsScreen(),
-    employeeBulkOperations: (context) =>
-        const EmployeeBulkOperationsScreen(),
+    defaultPermissionOperations: (context) => const DefaultOperationsScreen(),
+    employeeBulkOperations: (context) => const EmployeeBulkOperationsScreen(),
     employeePermissionDetails: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments as EmployeeAccessArgs;
@@ -1028,8 +1027,6 @@ class AppRoutes {
       return VoucherDetails(voucherUuid: args);
     },
 
-
-
     attendanceWorkshiftDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return WorkshiftDetailsScreen(workshiftId: args);
@@ -1053,9 +1050,8 @@ class AppRoutes {
     attendanceReport: (context) => const AttendanceReportScreen(),
 
     // A web link gives the id as a number, the app as text.
-    assetDetails: (context) => AssetDetailsScreen(
-      id: '${ModalRoute.of(context)?.settings.arguments}',
-    ),
+    assetDetails: (context) =>
+        AssetDetailsScreen(id: '${ModalRoute.of(context)?.settings.arguments}'),
     myAssetRequestDetails: (context) =>
         _assetRequestDetails(context, AssetRequestScope.mine),
     allAssetRequestDetails: (context) =>
@@ -1105,6 +1101,9 @@ class AppRoutes {
     ),
     // Likewise: the adjustment carries its company.
     vendorAdjustmentDetails: (context) => VendorAdjustmentDetailsScreen(
+      id: erpRecordArgs(ModalRoute.of(context)?.settings.arguments).id,
+    ),
+    unitOfMeasurementDetails: (context) => UomDetailsScreen(
       id: erpRecordArgs(ModalRoute.of(context)?.settings.arguments).id,
     ),
     assetMeterReadingDetails: (context) => AssetMeterReadingDetailsScreen(

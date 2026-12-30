@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nexora/models/employee/employee_bulk_models.dart';
+import 'package:nexora/models/common/bulk_upload_models.dart';
 import 'package:nexora/models/employee/employee_details_models.dart';
 import 'package:nexora/models/employee/working_location_transfer_models.dart';
-import 'package:nexora/repositories/employeeRepositories/employee_bulk_repository.dart';
+import 'package:nexora/repositories/common/bulk_upload_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_details_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_form_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_hierarchy_repository.dart';
@@ -22,10 +22,10 @@ DownloadManager _downloads(ApiService api) =>
 
 /// The job-based bulk upload, run for every feature that has one: each must
 /// talk to its own endpoint family.
-void _bulk<R extends EmployeeBulkRepository>(
+void _bulk<R extends BulkUploadRepository>(
   String name,
   R Function(ApiService) create,
-  EmployeeBulkEndpoints endpoints,
+  BulkUploadEndpoints endpoints,
 ) {
   group(name, () {
     testRepository<R>(create, [
@@ -46,7 +46,7 @@ void _bulk<R extends EmployeeBulkRepository>(
           strictMode: true,
         ),
         method: 'POST',
-        path: endpoints.upload(EmployeeBulkFormat.xlsx),
+        path: endpoints.upload(BulkUploadFormat.xlsx),
         body: allOf(contains('rows.xlsx'), contains('strict_mode')),
         ok: {'data': <String, dynamic>{}},
       ),
@@ -101,12 +101,10 @@ void _bulk<R extends EmployeeBulkRepository>(
 
 void main() {
   _bulk(
-    'EmployeeBulkRepository',
-    (api) => EmployeeBulkRepository(
-      apiService: api,
-      downloadManager: _downloads(api),
-    ),
-    EmployeeBulkEndpoints.employees,
+    'BulkUploadRepository',
+    (api) =>
+        BulkUploadRepository(apiService: api, downloadManager: _downloads(api)),
+    BulkUploadEndpoints.employees,
   );
   _bulk(
     'EmployeeBenefitBulkRepository',
@@ -114,7 +112,7 @@ void main() {
       apiService: api,
       downloadManager: _downloads(api),
     ),
-    EmployeeBulkEndpoints.benefits,
+    BulkUploadEndpoints.benefits,
   );
   _bulk(
     'EmployeeDeductionBulkRepository',
@@ -122,7 +120,7 @@ void main() {
       apiService: api,
       downloadManager: _downloads(api),
     ),
-    EmployeeBulkEndpoints.deductions,
+    BulkUploadEndpoints.deductions,
   );
   _bulk(
     'CompanyDepartmentBulkRepository',
@@ -130,7 +128,7 @@ void main() {
       apiService: api,
       downloadManager: _downloads(api),
     ),
-    EmployeeBulkEndpoints.companyDepartments,
+    BulkUploadEndpoints.companyDepartments,
   );
   _bulk(
     'CompanyDesignationBulkRepository',
@@ -138,7 +136,7 @@ void main() {
       apiService: api,
       downloadManager: _downloads(api),
     ),
-    EmployeeBulkEndpoints.companyDesignations,
+    BulkUploadEndpoints.companyDesignations,
   );
   _bulk(
     'PayrollRecordBulkRepository',
@@ -146,7 +144,7 @@ void main() {
       apiService: api,
       downloadManager: _downloads(api),
     ),
-    EmployeeBulkEndpoints.payrollRecords,
+    BulkUploadEndpoints.payrollRecords,
   );
   _bulk(
     'MessFoodingCollectionBulkRepository',
@@ -154,7 +152,7 @@ void main() {
       apiService: api,
       downloadManager: _downloads(api),
     ),
-    EmployeeBulkEndpoints.messFoodingCollections,
+    BulkUploadEndpoints.messFoodingCollections,
   );
 
   group('EmployeeDetailsRepository', () {

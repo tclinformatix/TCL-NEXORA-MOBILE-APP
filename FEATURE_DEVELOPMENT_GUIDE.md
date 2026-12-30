@@ -2010,6 +2010,11 @@ and a module's own folder keeps only what is about that module.
 | `ErpTabbedFormSheet`, `ErpFormTab` | `widgets/erp/erp_tabbed_form_sheet.dart` | A large form over tabs, as tall as the window allows from the first frame; the caller owns the `TabController` (to jump to the tab a refusal is about), tab bodies are kept alive, a `summary` sits above the submit button. |
 | `RichTextEditor`, `RichTextController`, `RichTextView`, `RichDocument` | `widgets/rich_text/` | HTML text fields (terms, remarks, descriptions): editing with bold / italic / underline / strike / headings / quote / lists / links, and read-only display. `htmlForSaving` keeps the original HTML until edited. |
 | `ErpCard`, `ErpAction`, `ErpMessage`, `ErpDetailTab`, `erpFab`, `showErpHistory`, `showAllErpHistory`, `confirmErpDelete`, `confirmErpAction` | `widgets/erp/erp_widgets.dart` | A `StandardListCard` with a popup menu, the empty / error message, a tab with its own FAB, one-or-expandable FAB, audit history sheets and confirmations. |
+| `ErpNoOptions` | `providers/common/erp_pickers.dart` | The option set of a list whose only filter is the company. |
+| `ErpReportExport`, `ReportFileRepository`, `ReportFileFormat` | `providers/common/erp_report_export.dart`, `repositories/common/report_file_repository.dart` | Saving a module's `reports/{slug}/{pdf\|excel}/?company_id=` file to Downloads, with the toast either way. A refusal shows the server's words; a file the device cannot save says "Failed to export the report". |
+| `ErpExportMenu`, `ErpBulkMenu` | `widgets/erp/erp_list_tools.dart` | The app-bar "Export" (PDF / Excel) and "Bulk" (Bulk Upload / Upload History) menus of an ERP master's list; put them in `appBarActions`. |
+| `BulkUploadRepository`, `BulkUploadEndpoints`, `BulkUploadProvider`, `BulkUploadModal`, `BulkUploadHistoryModal` | `repositories/common/bulk_upload_repository.dart`, `providers/common/bulk_upload_providers.dart`, `widgets/bulk_upload/` | The job-based bulk upload of **both** backends (not ERP-only). An ERP feature subclasses the repository with its own endpoints, a `filePrefix` (what the template and error report are named) and `backend: BackendSource.erp`; `companyId` is an `Object` (HRM int, ERP UUID). |
+| `HttpRepositoryBase`, `RepositoryDownloads` | `repositories/common/http_repository_base.dart` | The HTTP plumbing under the employee, bulk and report repositories: JSON and multipart calls that throw the server's message, and `download(...)`. |
 | `erpDate`, `erpDateTime`, `erpMoney`, `erpQuantity`, `erpAmount`, `erpApiDate`, `erpCount`, `erpChoiceLabel` | `widgets/erp/erp_widgets.dart` | The ERP formatters. |
 
 **A details page with tabs collapses its app bar**: scrolling a tab down leaves only the tab headers, as on Salary
@@ -2118,7 +2123,7 @@ Started 2026-12-20 against ERP-API `sakib2186_utils_refactor` (contract) and the
 `procurement-management/` pages on HRM-SITE's branch of the same name (behaviour, and the ERP repo's
 `.documentation/procurement/frontend/` notes). **Raised Requisitions For Purchase**, **Request For
 Quotation**, **Supplier Quotation**, **Comparative Statement**, **Purchase Order**, **Terms & Conditions**, **Procurement Accounting Config**, **Vendor Bill**, **Vendor Adjustment** and **Procurement Reports** are
-built. The web's inventory pages are migrated too, and the app has none of them.
+built. The inventory pages are a module of their own: see "Inventory Management" below.
 
 #### Raised Requisitions For Purchase
 
@@ -2626,6 +2631,41 @@ the "not a number" refusal is reached with `1.2.3`.
   `REJECTED` (final), so the app says so. **Reverse** asks for a reason as well as the date, as the server requires.
   An *Open Voucher* button under the Voucher row opens the accounting voucher page (`voucher-management:view`).
 - `procurement_form_widgets.dart` holds `FormNote` / `FormLineCard`, shared with the Vendor Bill form.
+
+### Inventory Management (`lib/screens/inventoryManagement/`)
+
+Started 2026-12-30 against ERP-API `sakib2186_utils_refactor` (contract) and the web's `inventory-management/` pages on
+HRM-SITE's branch of the same name (behaviour). Built: **Unit of Measurement**. Still to come, in the web menu's order:
+UoM Conversion, Item Category, Item Sub Category, Item, Warehouse Management, Material Received, QC Inspection, Opening
+Stock, Stock Management, Stock Adjustment, Material Issue, Stock Transfer, Adjustment Reason Accounts, Inventory
+Reports and GL Reconciliation. The catalog group `inventory-management` lists only built pages.
+
+#### Unit of Measurement (`uom_screen.dart`, `uom_details_screen.dart`, `modals/uom_modals.dart`)
+
+The pattern for the other inventory masters: the smallest list + details + create / edit + delete + history + bulk upload
++ export page on the shared ERP kit.
+
+- **Routes** `uom/utils/` (static), `fetch-uoms/` (`company_id`, `search` over name and symbol, `page`), `create-uom/`
+  (`company`, `name`, `symbol`), `{id}/details/` (with the two conversion counts, not wrapped), `{id}/update-uom/`
+  (`name`, `symbol`; PATCH), `{id}/delete-uom/`, `{id}/get-uom-history/`, `get-uom-model-history/`, `bulk/…`, and the
+  report engine's `inventory-management/reports/uom/{pdf,excel}/`.
+- **Permissions** `unit-of-measurement`: view, create, update, delete, audit-view, audit-view-model,
+  `bulk-upload-{excel,csv,json}`. Export is `inventory-reports:export`, not a UoM action. "Upload History" shows to anyone
+  who sees the list, "Bulk Upload" only with a format permission (both as on the web).
+- **List** card: symbol chip, name; menu history / delete. FAB: model history, create (the new unit then opens, as on the
+  web). App bar: Export, Bulk.
+- **Details**: "UOM Specifications" and "Conversion Rules" cards; FAB history / edit / delete. Edit is confirmed before
+  saving (the app's convention; the web's page does not ask).
+- **Server behaviour to know:** name and symbol are each unique per company, ignoring case. A duplicate comes back as a
+  printed `ErrorDetail` quoted with `"` (the text holds a `'`), which `ApiService.extractMessage` now unwraps. A unit an
+  item uses cannot be deleted; the server says which case it is. The bulk router has no `fix/` route although the web's
+  client calls one, so the app has no "fix a row" step.
+- Tests: `test/widgets/uom_screens_test.dart` with `test/helpers/uom_fixtures.dart` (`FakeUomApi`, `openUomPage`),
+  `test/repositories/inventory/uom_repository_test.dart`, `test/models/uom_models_test.dart` (and the missing-fields
+  list), `test/providers/world/uom_providers_test.dart`, `integration_test/flows/unit_of_measurement_flow.dart`, the page
+  goldens and the sample backend / endpoint contract entries. Flow traps: an open expandable FAB covers the page after
+  the sheet it opened closes, and a real upload reads the file outside the test's clock (`tester.runAsync`). Not
+  exercised against a live backend.
 
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 
@@ -4459,7 +4499,7 @@ mounts four routers under `/api/mess-fooding/` — `mess-fooding` (Config), `mes
 
 **Files:** `models/messFooding/mess_fooding_{common,config,header,entry}_models.dart`; `repositories/messFoodingRepositories/`
 (`mess_fooding_repository_base.dart` — JSON helpers + history — then one repository per router; collection bulk upload goes through
-`EmployeeBulkRepository`'s `MessFoodingCollectionBulkRepository`);
+`BulkUploadRepository`'s `MessFoodingCollectionBulkRepository`);
 `providers/messFoodingProviders/` (`MessFoodingConfigProvider`, `MessFoodingHeaderProvider`, `MessFoodingHeaderDetailsProvider`, the two
 tab providers over `MessFoodingEntryProviderBase<T>`, three form-owned option providers, and the `MessFoodingPermissionsMixin` /
 `MessFoodingHistoryMixin`); screens `mess_fooding_config_screen.dart`, `mess_fooding_management_screen.dart`,
@@ -4491,11 +4531,11 @@ tab providers over `MessFoodingEntryProviderBase<T>`, three form-owned option pr
 - **Collection bulk upload is the shared, job-based bulk framework.** The old `bulk-upload/` / `bulk-download-template/` routes are gone (they
   404); the collections router now mounts `mess-fooding-debited/bulk/…` (`options`, `template/{excel,csv,json}`, `upload/{excel,csv,json}`,
   `history`, `{uuid}/status|rows|error-report|commit|cancel`), the same engine Employee Benefits & Deductions use, so the tab reuses
-  `EmployeeBulkUploadModal` / `EmployeeBulkHistoryModal` with `MessFoodingCollectionBulkRepository` (`EmployeeBulkEndpoints.messFoodingCollections`).
+  `BulkUploadModal` / `BulkUploadHistoryModal` with `MessFoodingCollectionBulkRepository` (`BulkUploadEndpoints.messFoodingCollections`).
   Excel, CSV and JSON are all supported for template and upload; which ones are offered comes from the user's permissions (umbrella `bulk_upload`
   grants all three, or `bulk-upload-excel|csv|json` one each — `MessFoodingCollectionProvider.bulkFormats`). The header scope travels as `params`:
   the template takes `mess_fooding_header_id` as a query param, the upload sends `params` as a JSON-string multipart field
-  (`EmployeeBulkUploadModal(params: …)` → `EmployeeBulkUploadProvider.params`). The tab has one FAB entry, "Bulk Operations", that opens a chooser
+  (`BulkUploadModal(params: …)` → `BulkUploadProvider.params`). The tab has one FAB entry, "Bulk Operations", that opens a chooser
   (Bulk Upload / Upload History); a finished job refreshes the list and the header's totals.
 - **The header list carries totals and per-row flags.** `mess-fooding-header/list/` returns `total_disbursed`, `total_collectable`,
   `total_collected`, `net_balance`, `can_submit` (DRAFT) and `can_finalize` (SUBMITTED); the card shows the figures and has no tap target of its own
@@ -4623,10 +4663,10 @@ audit-view-model / export / excel_export / `bulk-upload-excel`). The list card's
 **Files:** `models/employee/employee_{common,list,export,bulk}_models.dart`, `add_employee_models.dart` (the `AddEmployeeDraft`, every step's
 validation, the payload and `parseEmployeeCreateFailure`); `repositories/employeeRepositories/` (`employee_repository_base.dart` with the
 JSON / multipart / history / download helpers, then `employee_repository.dart`, `employee_form_repository.dart`,
-`employee_bulk_repository.dart`); `providers/employeeProviders/` (`employee_provider_mixins.dart`,
-`employees_provider.dart`, `employee_export_provider.dart`, `employee_bulk_providers.dart`,
+`bulk_upload_repository.dart`); `providers/employeeProviders/` (`employee_provider_mixins.dart`,
+`employees_provider.dart`, `employee_export_provider.dart`, `bulk_upload_providers.dart`,
 `add_employee_provider.dart`); screens `employee_list_screen.dart`, `add_employee_screen.dart`, `modals/` (export report,
-bulk upload + history in `employee_bulk_modals.dart`) and `utils/` (`employee_widgets.dart` for the card, avatar and slivers;
+bulk upload + history in `bulk_upload_modals.dart`) and `utils/` (`employee_widgets.dart` for the card, avatar and slivers;
 `add_employee_fields.dart` for the draft-backed fields; `add_employee_{required,optional}_steps.dart` for the eleven step bodies).
 Tests: `test/helpers/employee_{fixtures,app}.dart`, `test/models/employee_models_test.dart`,
 `test/providers/employee_providers_test.dart`, `test/widgets/employee_screens_test.dart`.
@@ -4648,7 +4688,7 @@ Tests: `test/helpers/employee_{fixtures,app}.dart`, `test/models/employee_models
 - **Export report:** report type, a custom-column picker (ordered chips, `max_columns`, fixed columns), location / department /
   status / hiring-date scope, PDF and Excel each behind its own permission. Starts on the list's current filters.
 - **Bulk upload:** job-based and Excel only (all the employee spec offers). Upload → poll `status/` (fast, then backing off) → review
-  invalid rows → import valid ones (or all, in strict mode) → poll again. `EmployeeBulkUploadProvider` derives its stage from the job, never
+  invalid rows → import valid ones (or all, in strict mode) → poll again. `BulkUploadProvider` derives its stage from the job, never
   from its own flag. The history sheet re-reads a page while a job on it is running and can import a checked job. No "fix rows" panel: the
   employee spec has no `fix` routes.
 - **Add Employee:** eleven steps, seven required. The employee ID is generated (company + appointment-or-working location + department) and
@@ -4901,10 +4941,10 @@ providers `employee_pay_items_provider.dart` (list; `EmployeeBenefitsProvider` /
 - **App bar: Bulk Assign + Bulk.** `Bulk Assign` is its own icon button (`create`, needs a company); `Bulk` is the `layers_outlined` `PopupMenuButton`
   (Bulk Upload, Upload History) shown when the user holds *any* bulk permission, as in [Employee List](#employee-list-add-employee-details--edit-libscreensemployees).
   The FAB keeps model history and Create; the card menu holds the record's history; edit and delete live on the details page.
-- **Bulk upload is the employee one, generalised.** `employee_bulk_modals.dart` / `employee_bulk_providers.dart` / `EmployeeBulkRepository` take what
-  differs as parameters instead of being copied: `EmployeeBulkEndpoints` (the `…/bulk/` route set, `employees` / `benefits` / `deductions`), an
-  `EmployeeBulkFormat` (`xlsx` / `csv` / `json`: route segment, picker extensions, template extension, permission action), and on the sheets `repository`,
-  `formats`, `title`, `intro`, `rowNoun`. `EmployeeBulkUploadModal(repository:)` re-provides the repository to its subtree, so the rows list needs no change.
+- **Bulk upload is the employee one, generalised.** `bulk_upload_modals.dart` / `bulk_upload_providers.dart` / `BulkUploadRepository` take what
+  differs as parameters instead of being copied: `BulkUploadEndpoints` (the `…/bulk/` route set, `employees` / `benefits` / `deductions`), an
+  `BulkUploadFormat` (`xlsx` / `csv` / `json`: route segment, picker extensions, template extension, permission action), and on the sheets `repository`,
+  `formats`, `title`, `intro`, `rowNoun`. `BulkUploadModal(repository:)` re-provides the repository to its subtree, so the rows list needs no change.
   Employees pass nothing and behave as before (Excel only). The benefit / deduction repositories are `EmployeeBenefitBulkRepository` /
   `EmployeeDeductionBulkRepository` (subclasses, so both register next to the employee one); Mess Fooding collections add
   `MessFoodingCollectionBulkRepository` and the sheets' `params` (a feature scoped to a parent record: query params on the template download, a JSON
@@ -5208,7 +5248,7 @@ details page of **two tabs** (Primary Details, Assigned Employees) and **removal
 
 **Files:** `models/businessCompany/company_department_models.dart` (list row, detail model with its employees, `DepartmentOptionList`, the five
 option types, `CompanyDepartmentFormData`, `DepartmentEmployeeActionResult`), `repositories/businessCompanyRepositories/company_department_repository.dart`
-(+ `CompanyDepartmentBulkRepository` / `EmployeeBulkEndpoints.companyDepartments` in `employee_bulk_repository.dart`), providers
+(+ `CompanyDepartmentBulkRepository` / `BulkUploadEndpoints.companyDepartments` in `bulk_upload_repository.dart`), providers
 `CompanyDepartmentProvider` (list, filters, create, bulk create, assign, bulk permissions), `CompanyDepartmentDetailsProvider` (record, update, delete,
 employees + `SelectionModeMixin<String>`), `company_department_options.dart` (`CompanyDepartmentOptions`); screens `company_department_screen.dart`
 (+ `CompanyDepartmentListCard`), `company_department_details_screen.dart`, `company_department_employees_tab.dart` (+ `DepartmentEmployeeCard`);
@@ -5220,7 +5260,7 @@ Tests: `test/helpers/company_department_fixtures.dart` (a fake repository that p
 - **One Bulk menu in the app bar** (`layers_outlined` `PopupMenuButton`, tooltip `Bulk`): Bulk Create (`create`), Bulk Assign Employees (`assign`),
   Bulk Upload and Upload History (any bulk-upload action). Each entry only for who may use it; the whole button is absent when none is held and
   while there is no company. The FAB keeps model history and Create.
-- **Bulk upload is the shared job framework**, not new code: `EmployeeBulkUploadModal` / `EmployeeBulkHistoryModal` over
+- **Bulk upload is the shared job framework**, not new code: `BulkUploadModal` / `BulkUploadHistoryModal` over
   `CompanyDepartmentBulkRepository`. The routes hang **directly under** `company-department/` (`options/`, `template/…`, `upload/…`, `history/`,
   `{job}/status/`) — no `bulk/` segment — so the endpoints' base URL is `ApiEndpoints.companyDepartmentBaseUrl`. `history/` there is the upload history;
   `{pk}/history/` is a department's audit trail. Formats come from permissions: the umbrella **`bulk-upload`** (hyphen — not the employee features'
@@ -5284,7 +5324,7 @@ removal), built from `business_company/views/company_designation_viewset.py`, `u
   `DesignationFieldsEditor`), or debug builds assert "ListTile background color or ink splashes may be invisible".
 
 **Files:** `models/businessCompany/company_designation_models.dart`, `repositories/businessCompanyRepositories/company_designation_repository.dart`
-(+ `CompanyDesignationBulkRepository` in `employee_bulk_repository.dart`), `providers/businessCompanyProviders/company_designation_{provider,
+(+ `CompanyDesignationBulkRepository` in `bulk_upload_repository.dart`), `providers/businessCompanyProviders/company_designation_{provider,
 details_provider,options}.dart`, `screens/businessAndCompany/company_designation_{screen,details_screen,employees_tab}.dart`,
 `modals/company_designation_{modals,assign_modals}.dart`, `utils/company_designation_utils.dart`. Tests: `test/{models,repositories,providers,widgets}/company_designation_*`.
 
@@ -6608,7 +6648,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | Paginated utils sub-lists + cascading filters | `lib/providers/attendanceProviders/workshifts_provider.dart` |
 | Several dependent filters fetched in **one** utils call | `_fetchScopedFilterOptions` in `lib/providers/attendanceProviders/manual_attendance_provider.dart` or `attendance_record_provider.dart` |
 | A list where each row may or may not have a sub-record (one modal = create *or* update) | `lib/screens/attendance/manual_attendance_screen.dart` + `modals/manual_attendance_form_modal.dart` |
-| Bulk spreadsheet upload (template download + multipart upload + row-error report) | `ManualAttendanceBulkUploadModal`, or (job-based: upload → poll → review → commit) `employee_bulk_modals.dart` + `employee_bulk_providers.dart`; the same sheets for another feature (its own routes, several file formats chosen by permission) — `EmployeeBulkEndpoints` / `EmployeeBulkFormat`, see the [Employee Benefits & Deductions case study](#employee-benefits--employee-deductions-libscreensemployees) |
+| Bulk spreadsheet upload (template download + multipart upload + row-error report) | `ManualAttendanceBulkUploadModal`, or (job-based: upload → poll → review → commit) `bulk_upload_modals.dart` + `bulk_upload_providers.dart`; the same sheets for another feature (its own routes, several file formats chosen by permission) — `BulkUploadEndpoints` / `BulkUploadFormat`, see the [Employee Benefits & Deductions case study](#employee-benefits--employee-deductions-libscreensemployees) |
 | Reusable stacked/bar/donut/trend charts | `lib/widgets/charts/app_charts.dart`; see all four together in `attendance_analytics_modal.dart` |
 | An inline multi-select dropdown (chips + search + select-all + paginated, custom row design) | `MultiSelectSearchableDropdown` / `MultiSelectOptionTile` — used in `ManualAttendanceBulkUpdateModal` |
 | A bulk mutation over an entity set × date range | `ManualAttendanceBulkUpdateModal` + `submitBulkUpdate` in `manual_attendance_provider.dart` |
@@ -6624,7 +6664,8 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A company-scoped list with **no details page** (tap = read-only sheet, edit / delete / history in the card menu, company dropdown as the only drawer filter) | `CompanyDepartmentTypeScreen` + `modals/company_department_type_modals.dart` + `CompanyDepartmentTypeProvider` — see the [Company Department Type case study](#company-department-type-libscreensbusinessandcompany) |
 | A list + details feature whose app bar has **one Bulk menu** (create several, assign, upload, upload history), a two-tab details page with a **selection-mode removal tab** over a whole (unpaginated) related list, and company-scoped paged, server-searched option lists loaded in one `utils` call | `CompanyDepartmentScreen` + `CompanyDepartmentDetailsScreen` + `company_department_employees_tab.dart` + `CompanyDepartmentOptions` + `DepartmentFieldsEditor` — see the [Company Department case study](#company-department-libscreensbusinessandcompany) |
 | A Bulk-menu list + details feature whose related list can only be changed **one record per request** (selection-mode removal that loops, reports per record, and stops on a lost connection), and whose picker needs a list `utils` does not offer | `CompanyDesignationRepository.removeEmployees` + `CompanyDesignationOptions` — see the [Company Designation case study](#company-designation-libscreensbusinessandcompany) |
-| Job-based bulk upload for a feature whose routes sit directly under its base URL (no `bulk/` segment) | `EmployeeBulkEndpoints.companyDepartments` + `CompanyDepartmentBulkRepository` |
+| An ERP master page: paged company list, details, create / edit / delete, history, bulk upload, PDF / Excel export | `UomScreen` / `UomDetailsScreen` with `UomListProvider` ([Inventory Management](#inventory-management-libscreensinventorymanagement)) |
+| Job-based bulk upload for a feature whose routes sit directly under its base URL (no `bulk/` segment) | `BulkUploadEndpoints.companyDepartments` + `CompanyDepartmentBulkRepository` |
 | A selection-mode list with **two** bulk decisions (approve / reject) over only the pending rows, a sheet that confirms with remarks and then lists the records the server skipped, and a details page whose workflow buttons come from the record's `can_*` flags | `BonusRecordsScreen` + `BonusRecordProvider` + `modals/bonus_record_decision_modals.dart` + `BonusRecordDetailsScreen` — see the [Bonus Types & Bonus Records case study](#bonus-types--bonus-records-libscreenssalary) |
 | A details page with three tabs (record, an editable sub-collection, a paginated related list whose filter is an `Expansible` body under the search field with an `ExpandableFab`), plus analysis sheets that each own their provider (breakdown / validate / compare / analytics in a `KpiGrid`) | `SalaryStructureDetailsScreen` + `salary_structure_components_tab.dart` + `salary_structure_employees_tab.dart` + `modals/salary_structure_*` — see the [Salary Structures case study](#salary-structures-libscreenssalary) |
 | A details page whose exempted/related list arrives whole with the record (no pagination): local search, selection-mode removal over the whole list that rewrites the parent through a partial PATCH, and a picker that filters out what is already in | `SalaryAppraisalSettingDetailsScreen` + `salary_appraisal_setting_exempted_tab.dart` + `SalaryAppraisalSettingDetailsProvider` + `modals/salary_appraisal_setting_modals.dart` — see the [Company Salary Appraisal Settings case study](#company-salary-appraisal-settings-libscreenssalaryappraisal) |
@@ -6666,7 +6707,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A full-screen editor with a live preview that stays on screen: zoomable page above, draggable multi-snap tool sheet below, re-orderable expandable block list | `ApplicationTemplateEditorScreen` + `utils/template_editor_sheet.dart` + `utils/template_preview_viewport.dart` + `utils/template_block_tile.dart` — see [§7](#split-view-editor-live-preview-above-draggable-tool-sheet-below) |
 | A list whose rows open a details page with a **permission-driven tab list** (a tab per related feature the user may view, a single-tab fallback with no `TabBar`), a summary fed by another feature's list, workflow actions (confirm → submit / finalize) in the app bar and a PDF export | `MessFoodingManagementDetailsScreen` + `MessFoodingHeaderDetailsProvider` — see the [Mess Fooding case study](#mess-fooding-config--management-libscreensmessfooding) |
 | A tab that is the same list for two features (search + date-range sheet, summary slot, add / edit / delete / history, extra FAB actions) over one provider base | `MessFoodingEntryTab<T, P>` + `MessFoodingEntryProviderBase<T>` (`lib/providers/messFoodingProviders/`), configured by `MessFoodingDisbursementsTab` / `MessFoodingCollectionsTab` |
-| Job-based bulk upload scoped to a parent record (template query param + `params` field), offered from a FAB chooser with upload history | `MessFoodingCollectionsTab` + `EmployeeBulkUploadModal(params:)` + `MessFoodingCollectionBulkRepository` |
+| Job-based bulk upload scoped to a parent record (template query param + `params` field), offered from a FAB chooser with upload history | `MessFoodingCollectionsTab` + `BulkUploadModal(params:)` + `MessFoodingCollectionBulkRepository` |
 | Multi-select on a list with per-row eligibility flags, a confirm step and a per-record results dialog | `MessFoodingManagementScreen` + `MessFoodingHeaderProvider` (`SelectionModeMixin`) + `mess_fooding_bulk_action_modals.dart` |
 | Two features that are the same record under two names (a company's named setting, list + details page + create/edit form), where one screen, two providers and one form are shared and the thin files only name the provider, titles, routes and endpoints | `OffboardingPoliciesScreen` + `OffboardingPolicyDetailsScreen` + `OffboardingPoliciesProviderBase` + `OffboardingPolicyFormModal`, configured by `ResignationPolicyScreen` / `TerminationPolicyScreen` — see the [Employee Offboarding case study](#employee-offboarding-libscreensoffboarding) |
 | A create/edit form whose option lists (a company's paged notice policies, optionally its employees) come from narrow source interfaces, so a self-service and an HR repository can both feed it | `OffboardingFormProvider` + `OffboardingNoticePolicySource` / `OffboardingEmployeeSource` (`offboarding_repository_base.dart`), used by `ResignationFormModal` and `TerminationFormModal` |

@@ -6,13 +6,13 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/employee/add_employee_models.dart';
-import 'package:nexora/models/employee/employee_bulk_models.dart';
+import 'package:nexora/models/common/bulk_upload_models.dart';
 import 'package:nexora/models/employee/employee_common_models.dart';
 import 'package:nexora/models/employee/employee_details_models.dart';
 import 'package:nexora/models/employee/employee_export_models.dart';
 import 'package:nexora/models/employee/employee_list_models.dart';
 import 'package:nexora/models/utils_paginated_list_model.dart';
-import 'package:nexora/repositories/employeeRepositories/employee_bulk_repository.dart';
+import 'package:nexora/repositories/common/bulk_upload_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_details_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_form_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_repository.dart';
@@ -263,7 +263,7 @@ AuditHistoryByIdResponse<EmployeeHistoryByIdData> _emptyHistory(String id) =>
 
 // ── Bulk ─────────────────────────────────────────────────────────────────────
 
-EmployeeBulkJob bulkJob({
+BulkUploadJob bulkJob({
   String id = 'job-1',
   String status = 'QUEUED',
   String? statusDisplay,
@@ -281,7 +281,7 @@ EmployeeBulkJob bulkJob({
   String? createdBy,
   String createdAt = '2026-10-20T09:30:00',
   bool? hasErrorReport,
-}) => EmployeeBulkJob.fromJson({
+}) => BulkUploadJob.fromJson({
   'id': id,
   'status': status,
   'status_display': statusDisplay ?? status,
@@ -301,13 +301,13 @@ EmployeeBulkJob bulkJob({
   'has_error_report': ?hasErrorReport,
 });
 
-EmployeeBulkRow bulkRow({
+BulkUploadRow bulkRow({
   int id = 1,
   int rowNumber = 2,
   String? key = 'EMP-010',
   List<String> errors = const ['Department not found'],
   String? commitError,
-}) => EmployeeBulkRow.fromJson({
+}) => BulkUploadRow.fromJson({
   'id': id,
   'row_number': rowNumber,
   'document_key': key,
@@ -628,10 +628,9 @@ class FakeEmployeeFormRepository extends Fake
   }
 }
 
-class FakeEmployeeBulkRepository extends Fake
-    implements EmployeeBulkRepository {
-  List<EmployeeBulkSpec> specs = const [
-    EmployeeBulkSpec(
+class FakeEmployeeBulkRepository extends Fake implements BulkUploadRepository {
+  List<BulkUploadSpec> specs = const [
+    BulkUploadSpec(
       key: 'employee_create',
       label: 'Employees',
       instructions: [
@@ -640,36 +639,36 @@ class FakeEmployeeBulkRepository extends Fake
       ],
     ),
   ];
-  EmployeeBulkJob uploadResult = bulkJob();
+  BulkUploadJob uploadResult = bulkJob();
 
   /// What successive `status/` polls answer; the last one repeats.
-  List<EmployeeBulkJob> statuses = [];
-  EmployeeBulkJob commitResult = bulkJob(status: 'COMMITTING');
-  EmployeeBulkJob cancelResult = bulkJob(status: 'CANCELLED');
-  List<EmployeeBulkRow> rows = [];
-  List<EmployeeBulkJob> history = [];
+  List<BulkUploadJob> statuses = [];
+  BulkUploadJob commitResult = bulkJob(status: 'COMMITTING');
+  BulkUploadJob cancelResult = bulkJob(status: 'CANCELLED');
+  List<BulkUploadRow> rows = [];
+  List<BulkUploadJob> history = [];
 
   ApiException? optionsError;
   ApiException? uploadError;
   ApiException? commitError;
   ApiException? statusError;
 
-  final List<int> optionRequests = [];
+  final List<Object> optionRequests = [];
   final List<({String? specKey, bool strict, String fileName})> uploads = [];
   final List<({String jobId, bool skipInvalid})> commits = [];
   final List<String> cancelled = [];
   final List<String> rowRequests = [];
-  final List<Map<String, int>> historyRequests = [];
+  final List<Map<String, Object>> historyRequests = [];
   int templateDownloads = 0;
-  final List<EmployeeBulkFormat> templateFormats = [];
-  final List<EmployeeBulkFormat> uploadFormats = [];
+  final List<BulkUploadFormat> templateFormats = [];
+  final List<BulkUploadFormat> uploadFormats = [];
   final List<Map<String, String>> templateParams = [];
   final List<Map<String, String>> uploadParams = [];
   final List<String> errorReports = [];
   int statusCalls = 0;
 
   @override
-  Future<List<EmployeeBulkSpec>> fetchOptions({required int companyId}) async {
+  Future<List<BulkUploadSpec>> fetchOptions({required Object companyId}) async {
     optionRequests.add(companyId);
     if (optionsError != null) throw optionsError!;
     return specs;
@@ -677,9 +676,9 @@ class FakeEmployeeBulkRepository extends Fake
 
   @override
   Future<DownloadResult> downloadTemplate({
-    required int companyId,
+    required Object companyId,
     String? specKey,
-    EmployeeBulkFormat format = EmployeeBulkFormat.xlsx,
+    BulkUploadFormat format = BulkUploadFormat.xlsx,
     Map<String, String> params = const {},
   }) async {
     templateDownloads++;
@@ -692,12 +691,12 @@ class FakeEmployeeBulkRepository extends Fake
   }
 
   @override
-  Future<EmployeeBulkJob> upload({
-    required int companyId,
+  Future<BulkUploadJob> upload({
+    required Object companyId,
     required PlatformFile file,
     String? specKey,
     bool strictMode = false,
-    EmployeeBulkFormat format = EmployeeBulkFormat.xlsx,
+    BulkUploadFormat format = BulkUploadFormat.xlsx,
     Map<String, String> params = const {},
   }) async {
     if (uploadError != null) throw uploadError!;
@@ -708,7 +707,7 @@ class FakeEmployeeBulkRepository extends Fake
   }
 
   @override
-  Future<EmployeeBulkJob> fetchStatus(String jobId) async {
+  Future<BulkUploadJob> fetchStatus(String jobId) async {
     statusCalls++;
     if (statusError != null) throw statusError!;
     if (statuses.isEmpty) return uploadResult;
@@ -717,7 +716,7 @@ class FakeEmployeeBulkRepository extends Fake
   }
 
   @override
-  Future<EmployeeBulkPage<EmployeeBulkRow>> fetchRows(
+  Future<BulkUploadPage<BulkUploadRow>> fetchRows(
     String jobId, {
     String state = 'invalid',
     int page = 1,
@@ -726,7 +725,7 @@ class FakeEmployeeBulkRepository extends Fake
   }) async {
     rowRequests.add('$jobId:$state:$page');
     final totalPages = math.max(1, (rows.length / pageSize).ceil());
-    return EmployeeBulkPage(
+    return BulkUploadPage(
       items: rows.skip((page - 1) * pageSize).take(pageSize).toList(),
       currentPage: page,
       totalPages: totalPages,
@@ -735,17 +734,14 @@ class FakeEmployeeBulkRepository extends Fake
   }
 
   @override
-  Future<EmployeeBulkJob> commit(
-    String jobId, {
-    bool skipInvalid = true,
-  }) async {
+  Future<BulkUploadJob> commit(String jobId, {bool skipInvalid = true}) async {
     if (commitError != null) throw commitError!;
     commits.add((jobId: jobId, skipInvalid: skipInvalid));
     return commitResult;
   }
 
   @override
-  Future<EmployeeBulkJob> cancel(String jobId) async {
+  Future<BulkUploadJob> cancel(String jobId) async {
     cancelled.add(jobId);
     return cancelResult;
   }
@@ -760,14 +756,14 @@ class FakeEmployeeBulkRepository extends Fake
   }
 
   @override
-  Future<EmployeeBulkPage<EmployeeBulkJob>> fetchHistory({
-    required int companyId,
+  Future<BulkUploadPage<BulkUploadJob>> fetchHistory({
+    required Object companyId,
     int page = 1,
     int pageSize = 10,
   }) async {
     historyRequests.add({'company_id': companyId, 'page': page});
     final totalPages = math.max(1, (history.length / pageSize).ceil());
-    return EmployeeBulkPage(
+    return BulkUploadPage(
       items: history.skip((page - 1) * pageSize).take(pageSize).toList(),
       currentPage: page,
       totalPages: totalPages,

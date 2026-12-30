@@ -217,6 +217,12 @@ class PermissionFeature {
   static const vendorBill = "vendor-bill";
   static const vendorAdjustment = "vendor-adjustment";
   static const procurementReports = "procurement-reports";
+
+  // Inventory Management
+  static const unitOfMeasurement = "unit-of-measurement";
+
+  /// Its `export` action guards every inventory report and list export.
+  static const inventoryReports = "inventory-reports";
 }
 
 class PermissionAction {

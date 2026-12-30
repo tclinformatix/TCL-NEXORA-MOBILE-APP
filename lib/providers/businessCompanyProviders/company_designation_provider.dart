@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../models/businessCompany/company_designation_models.dart';
-import '../../models/employee/employee_bulk_models.dart';
+import '../../models/common/bulk_upload_models.dart';
 import '../../models/permission_models.dart';
 import '../../repositories/businessCompanyRepositories/company_designation_repository.dart';
 import '../../utils/api_exception.dart';
@@ -70,8 +70,8 @@ class CompanyDesignationProvider extends SafeChangeNotifier
 
   /// The formats the user may upload in: the umbrella grants every one, or each
   /// has its own action.
-  List<EmployeeBulkFormat> get bulkFormats => [
-    for (final format in EmployeeBulkFormat.values)
+  List<BulkUploadFormat> get bulkFormats => [
+    for (final format in BulkUploadFormat.values)
       if (hasPermission(PermissionAction.bulkUpload) ||
           hasPermission(format.permissionAction))
         format,

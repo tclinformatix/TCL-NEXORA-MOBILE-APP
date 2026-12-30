@@ -2,40 +2,39 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../../theme/app_status_colors.dart';
-import '../../../models/employee/employee_bulk_models.dart';
-import '../../../providers/employeeProviders/employee_bulk_providers.dart';
-import '../../../repositories/employeeRepositories/employee_bulk_repository.dart';
-import '../../../theme/app_theme.dart';
-import '../../../utils/common_primitives.dart';
-import '../../../widgets/general/chips.dart';
-import '../../../widgets/general/modal_header_sliver_app_bar.dart';
-import '../../../widgets/general/show_toast_message.dart';
-import '../../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
-import '../../../utils/date_formats.dart';
+import '../../theme/app_status_colors.dart';
+import '../../models/common/bulk_upload_models.dart';
+import '../../providers/common/bulk_upload_providers.dart';
+import '../../repositories/common/bulk_upload_repository.dart';
+import '../../theme/app_theme.dart';
+import '../../utils/common_primitives.dart';
+import '../general/chips.dart';
+import '../general/modal_header_sliver_app_bar.dart';
+import '../general/show_toast_message.dart';
+import '../loaders/skeleton/generic_skeleton_loaders.dart';
+import '../../utils/date_formats.dart';
 
 // The job-based bulk upload: the dialog that takes a filled-in template through
 // check → review → import, the history of past uploads, and the list of rows
-// that need attention both of them show. Written for the employee upload and
-// shared by Employee Benefits and Employee Deductions, which differ only in the
-// repository (their routes), the formats the user may use and a few words.
+// that need attention both of them show. A feature gives it its own repository
+// (its routes), the formats the user may use and a few words.
 
 /// The largest file the server takes (25 MB).
-const int employeeBulkMaxBytes = 25 * 1024 * 1024;
+const int bulkUploadMaxBytes = 25 * 1024 * 1024;
 
 /// Gives everything under [child] the feature's own repository, when it is not
-/// the employee one the app registers: the sheets and the rows list read it
+/// the one the app registers (employees): the sheets and the rows list read it
 /// from the tree.
-Widget _withRepository(EmployeeBulkRepository? repository, Widget child) =>
+Widget _withRepository(BulkUploadRepository? repository, Widget child) =>
     repository == null
     ? child
-    : Provider<EmployeeBulkRepository>.value(value: repository, child: child);
+    : Provider<BulkUploadRepository>.value(value: repository, child: child);
 
 /// What a row of the file creates, in "from an Excel sheet" form.
-String _sourceNoun(EmployeeBulkFormat format) => switch (format) {
-  EmployeeBulkFormat.xlsx => 'an Excel sheet',
-  EmployeeBulkFormat.csv => 'a CSV file',
-  EmployeeBulkFormat.json => 'a JSON file',
+String _sourceNoun(BulkUploadFormat format) => switch (format) {
+  BulkUploadFormat.xlsx => 'an Excel sheet',
+  BulkUploadFormat.csv => 'a CSV file',
+  BulkUploadFormat.json => 'a JSON file',
 };
 
 String _fileSize(int? bytes) {
@@ -46,11 +45,11 @@ String _fileSize(int? bytes) {
 }
 
 Color _jobColor(String status) => switch (status) {
-  EmployeeBulkStatus.completed => AppStatusColors.base(StatusTone.success),
-  EmployeeBulkStatus.partial => AppStatusColors.base(StatusTone.warning),
-  EmployeeBulkStatus.failed => AppTheme.dangerColor,
-  EmployeeBulkStatus.cancelled => AppStatusColors.base(StatusTone.neutral),
-  EmployeeBulkStatus.validated => AppStatusColors.base(StatusTone.info),
+  BulkUploadStatus.completed => AppStatusColors.base(StatusTone.success),
+  BulkUploadStatus.partial => AppStatusColors.base(StatusTone.warning),
+  BulkUploadStatus.failed => AppTheme.dangerColor,
+  BulkUploadStatus.cancelled => AppStatusColors.base(StatusTone.neutral),
+  BulkUploadStatus.validated => AppStatusColors.base(StatusTone.info),
   _ => AppStatusColors.base(StatusTone.neutral),
 };
 
@@ -59,34 +58,34 @@ Color _jobColor(String status) => switch (status) {
 /// The bulk upload sheet for one company. [onCompleted] runs once when an import
 /// finishes, so the list behind it can reload.
 ///
-/// For employees nothing but the company is needed. Another feature passes its
-/// own [repository], the [formats] the user holds the permission for (a chooser
+/// Employees use the registered repository. Another feature passes its own
+/// [repository], the [formats] the user holds the permission for (a chooser
 /// shows when there is more than one), the [title] and what the file does
 /// ([intro], then the company, then the format and [rowNoun]).
-class EmployeeBulkUploadModal extends StatelessWidget {
-  final int companyId;
+class BulkUploadModal extends StatelessWidget {
+  final Object companyId;
   final String companyName;
-  final void Function(EmployeeBulkJob job)? onCompleted;
-  final EmployeeBulkRepository? repository;
-  final List<EmployeeBulkFormat> formats;
+  final void Function(BulkUploadJob job)? onCompleted;
+  final BulkUploadRepository? repository;
+  final List<BulkUploadFormat> formats;
   final String title;
   final String intro;
   final String rowNoun;
 
   /// The record the upload is scoped to (see
-  /// [EmployeeBulkUploadProvider.params]).
+  /// [BulkUploadProvider.params]).
   final Map<String, String> params;
 
-  const EmployeeBulkUploadModal({
+  const BulkUploadModal({
     super.key,
     required this.companyId,
     required this.companyName,
     this.onCompleted,
     this.repository,
-    this.formats = const [EmployeeBulkFormat.xlsx],
-    this.title = 'Bulk Upload Employees',
-    this.intro = 'Create or update employees of ',
-    this.rowNoun = 'employee',
+    this.formats = const [BulkUploadFormat.xlsx],
+    this.title = 'Bulk Upload',
+    this.intro = 'Create records for ',
+    this.rowNoun = 'record',
     this.params = const {},
   });
 
@@ -96,8 +95,8 @@ class EmployeeBulkUploadModal extends StatelessWidget {
       repository,
       Builder(
         builder: (context) => ChangeNotifierProvider(
-          create: (_) => EmployeeBulkUploadProvider(
-            repository: context.read<EmployeeBulkRepository>(),
+          create: (_) => BulkUploadProvider(
+            repository: context.read<BulkUploadRepository>(),
             companyId: companyId,
             formats: formats,
             params: params,
@@ -130,7 +129,7 @@ class _UploadBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<EmployeeBulkUploadProvider>();
+    final provider = context.watch<BulkUploadProvider>();
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
@@ -156,14 +155,11 @@ class _UploadBody extends StatelessWidget {
     );
   }
 
-  List<Widget> _content(
-    BuildContext context,
-    EmployeeBulkUploadProvider provider,
-  ) {
+  List<Widget> _content(BuildContext context, BulkUploadProvider provider) {
     switch (provider.stage) {
-      case EmployeeBulkStage.choose:
+      case BulkUploadStage.choose:
         return _choose(context, provider);
-      case EmployeeBulkStage.working:
+      case BulkUploadStage.working:
         return [
           _JobTimeline(job: provider.job),
           const SizedBox(height: 20),
@@ -172,18 +168,15 @@ class _UploadBody extends StatelessWidget {
             child: const Text('Run in background'),
           ),
         ];
-      case EmployeeBulkStage.review:
+      case BulkUploadStage.review:
         return _review(context, provider);
-      case EmployeeBulkStage.done:
-      case EmployeeBulkStage.failed:
+      case BulkUploadStage.done:
+      case BulkUploadStage.failed:
         return _finished(context, provider);
     }
   }
 
-  List<Widget> _choose(
-    BuildContext context,
-    EmployeeBulkUploadProvider provider,
-  ) {
+  List<Widget> _choose(BuildContext context, BulkUploadProvider provider) {
     final theme = Theme.of(context);
     if (provider.optionsStatus == DataUiStatus.initial ||
         provider.optionsStatus == DataUiStatus.loading) {
@@ -302,14 +295,14 @@ class _UploadBody extends StatelessWidget {
     ];
   }
 
-  Future<void> _pick(EmployeeBulkUploadProvider provider) async {
+  Future<void> _pick(BulkUploadProvider provider) async {
     final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: provider.format.uploadExtensions,
     );
     if (file == null) return;
     final size = await file.length();
-    if (size == null || size > employeeBulkMaxBytes) {
+    if (size == null || size > bulkUploadMaxBytes) {
       CustomToast.showToast(
         size == null
             ? 'Failed to get file size'
@@ -321,10 +314,7 @@ class _UploadBody extends StatelessWidget {
     provider.setFile(file);
   }
 
-  List<Widget> _review(
-    BuildContext context,
-    EmployeeBulkUploadProvider provider,
-  ) {
+  List<Widget> _review(BuildContext context, BulkUploadProvider provider) {
     final theme = Theme.of(context);
     final job = provider.job!;
     final strict = provider.strict;
@@ -349,7 +339,7 @@ class _UploadBody extends StatelessWidget {
       ),
       const SizedBox(height: 16),
       if (job.invalidRows > 0) ...[
-        EmployeeBulkRowsList(jobId: job.id),
+        BulkUploadRowsList(jobId: job.id),
         const SizedBox(height: 12),
         CheckboxListTile(
           contentPadding: EdgeInsets.zero,
@@ -416,10 +406,7 @@ class _UploadBody extends StatelessWidget {
     ];
   }
 
-  List<Widget> _finished(
-    BuildContext context,
-    EmployeeBulkUploadProvider provider,
-  ) {
+  List<Widget> _finished(BuildContext context, BulkUploadProvider provider) {
     final job = provider.job!;
     return [
       _JobTimeline(job: job),
@@ -441,7 +428,7 @@ class _UploadBody extends StatelessWidget {
       ),
       const SizedBox(height: 16),
       if (job.hasRowProblems) ...[
-        EmployeeBulkRowsList(jobId: job.id),
+        BulkUploadRowsList(jobId: job.id),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: provider.downloadErrorReport,
@@ -635,17 +622,17 @@ class _CountTiles extends StatelessWidget {
 /// Where a job is: Reading → Checking → Review → Importing → Completed, a
 /// progress bar and the server's own message about it (written to be shown).
 class _JobTimeline extends StatelessWidget {
-  final EmployeeBulkJob? job;
+  final BulkUploadJob? job;
 
   const _JobTimeline({required this.job});
 
   static const _steps = [
     ('Uploading', <String>[]),
-    ('Reading file', [EmployeeBulkStatus.queued, EmployeeBulkStatus.parsing]),
-    ('Checking rows', [EmployeeBulkStatus.validating]),
-    ('Review', [EmployeeBulkStatus.validated]),
-    ('Importing', [EmployeeBulkStatus.committing]),
-    ('Completed', [EmployeeBulkStatus.completed, EmployeeBulkStatus.partial]),
+    ('Reading file', [BulkUploadStatus.queued, BulkUploadStatus.parsing]),
+    ('Checking rows', [BulkUploadStatus.validating]),
+    ('Review', [BulkUploadStatus.validated]),
+    ('Importing', [BulkUploadStatus.committing]),
+    ('Completed', [BulkUploadStatus.completed, BulkUploadStatus.partial]),
   ];
 
   @override
@@ -653,8 +640,8 @@ class _JobTimeline extends StatelessWidget {
     final theme = Theme.of(context);
     final status = job?.status;
     final failed =
-        status == EmployeeBulkStatus.failed ||
-        status == EmployeeBulkStatus.cancelled;
+        status == BulkUploadStatus.failed ||
+        status == BulkUploadStatus.cancelled;
     var current = _steps.indexWhere((step) => step.$2.contains(status));
     if (current < 0) current = 0;
     final progress = failed
@@ -679,11 +666,11 @@ class _JobTimeline extends StatelessWidget {
           borderRadius: BorderRadius.circular(3),
           color: failed
               ? context.statusColors.readableGraphic(AppTheme.dangerColor)
-              : status == EmployeeBulkStatus.partial
+              : status == BulkUploadStatus.partial
               ? context.statusColors.readableGraphic(
                   AppStatusColors.base(StatusTone.warning),
                 )
-              : status == EmployeeBulkStatus.completed
+              : status == BulkUploadStatus.completed
               ? context.statusColors.readableGraphic(
                   AppStatusColors.base(StatusTone.success),
                 )
@@ -728,7 +715,7 @@ class _JobTimeline extends StatelessWidget {
     final isLast = index == _steps.length - 1;
     final isFinished = isLast && matches.contains(status);
     final waitsForUser =
-        isActive && matches.contains(EmployeeBulkStatus.validated);
+        isActive && matches.contains(BulkUploadStatus.validated);
 
     IconData icon = Icons.radio_button_unchecked_rounded;
     Color? color = theme.hintColor;
@@ -772,17 +759,17 @@ class _JobTimeline extends StatelessWidget {
 
 /// A job's rejected rows (first 25, more on request): the row number, the
 /// employee ID it named and why it was refused.
-class EmployeeBulkRowsList extends StatelessWidget {
+class BulkUploadRowsList extends StatelessWidget {
   final String jobId;
 
-  const EmployeeBulkRowsList({super.key, required this.jobId});
+  const BulkUploadRowsList({super.key, required this.jobId});
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       key: ValueKey(jobId),
-      create: (_) => EmployeeBulkRowsProvider(
-        repository: context.read<EmployeeBulkRepository>(),
+      create: (_) => BulkUploadRowsProvider(
+        repository: context.read<BulkUploadRepository>(),
         jobId: jobId,
       )..load(),
       child: const _RowsBody(),
@@ -795,7 +782,7 @@ class _RowsBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<EmployeeBulkRowsProvider>();
+    final provider = context.watch<BulkUploadRowsProvider>();
     final theme = Theme.of(context);
     switch (provider.status) {
       case DataUiStatus.initial:
@@ -848,7 +835,7 @@ class _RowsBody extends StatelessWidget {
 }
 
 class _RowTile extends StatelessWidget {
-  final EmployeeBulkRow row;
+  final BulkUploadRow row;
 
   const _RowTile({required this.row});
 
@@ -892,22 +879,22 @@ class _RowTile extends StatelessWidget {
 
 /// The upload history sheet: the company's past jobs with their counts, the way
 /// to import a checked one that was left waiting and to download an error report.
-class EmployeeBulkHistoryModal extends StatelessWidget {
-  final int companyId;
+class BulkUploadHistoryModal extends StatelessWidget {
+  final Object companyId;
   final bool canImport;
-  final void Function(EmployeeBulkJob job)? onCompleted;
+  final void Function(BulkUploadJob job)? onCompleted;
 
   /// The feature's own repository and sheet title, as for the upload sheet.
-  final EmployeeBulkRepository? repository;
+  final BulkUploadRepository? repository;
   final String title;
 
-  const EmployeeBulkHistoryModal({
+  const BulkUploadHistoryModal({
     super.key,
     required this.companyId,
     this.canImport = true,
     this.onCompleted,
     this.repository,
-    this.title = 'Employee Bulk Upload History',
+    this.title = 'Bulk Upload History',
   });
 
   @override
@@ -916,8 +903,8 @@ class EmployeeBulkHistoryModal extends StatelessWidget {
       repository,
       Builder(
         builder: (context) => ChangeNotifierProvider(
-          create: (_) => EmployeeBulkHistoryProvider(
-            repository: context.read<EmployeeBulkRepository>(),
+          create: (_) => BulkUploadHistoryProvider(
+            repository: context.read<BulkUploadRepository>(),
             companyId: companyId,
             onCompleted: onCompleted,
           )..load(),
@@ -943,7 +930,7 @@ class _HistoryBodyState extends State<_HistoryBody> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<EmployeeBulkHistoryProvider>();
+    final provider = context.watch<BulkUploadHistoryProvider>();
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -966,7 +953,7 @@ class _HistoryBodyState extends State<_HistoryBody> {
 
   List<Widget> _content(
     BuildContext context,
-    EmployeeBulkHistoryProvider provider,
+    BulkUploadHistoryProvider provider,
   ) {
     final theme = Theme.of(context);
     switch (provider.status) {
@@ -1056,7 +1043,7 @@ class _HistoryBodyState extends State<_HistoryBody> {
 }
 
 class _JobCard extends StatelessWidget {
-  final EmployeeBulkJob job;
+  final BulkUploadJob job;
   final bool expanded;
   final bool committing;
   final bool canImport;
@@ -1173,7 +1160,7 @@ class _JobCard extends StatelessWidget {
                     ),
                 ],
               ),
-              if (expanded) EmployeeBulkRowsList(jobId: job.id),
+              if (expanded) BulkUploadRowsList(jobId: job.id),
             ],
           ),
         ),

@@ -2,7 +2,7 @@ import 'package:dio/dio.dart' show CancelToken;
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/audit_history_models.dart';
-import '../../models/employee/employee_bulk_models.dart';
+import '../../models/common/bulk_upload_models.dart';
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_pay_item_models.dart';
 import '../../models/permission_models.dart';
@@ -74,13 +74,13 @@ class EmployeePayItemsProvider extends SafeChangeNotifier
 
   /// The umbrella `bulk_upload` still grants every format on the backend, so it
   /// unlocks them all here too.
-  bool hasBulkUploadFormat(EmployeeBulkFormat format) =>
+  bool hasBulkUploadFormat(BulkUploadFormat format) =>
       hasPermission(PermissionAction.bulkUploadSnakeCase) ||
       hasPermission(format.permissionAction);
 
   /// The formats the user may upload in.
-  List<EmployeeBulkFormat> get bulkFormats => [
-    for (final format in EmployeeBulkFormat.values)
+  List<BulkUploadFormat> get bulkFormats => [
+    for (final format in BulkUploadFormat.values)
       if (hasBulkUploadFormat(format)) format,
   ];
 

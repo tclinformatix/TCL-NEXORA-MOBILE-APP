@@ -12,7 +12,7 @@ import '../../models/employee/employee_pay_item_models.dart';
 import '../../models/permission_models.dart';
 import '../../models/salary/salary_type_common_models.dart';
 import '../../providers/employeeProviders/employee_pay_items_provider.dart';
-import '../../repositories/employeeRepositories/employee_bulk_repository.dart';
+import '../../repositories/common/bulk_upload_repository.dart';
 import '../../routes/app_routes.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
@@ -32,7 +32,7 @@ import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import '../salary/utils/salary_type_utils.dart';
-import 'modals/employee_bulk_modals.dart';
+import '../../widgets/bulk_upload/bulk_upload_modals.dart';
 import 'modals/employee_pay_item_bulk_assign_modal.dart';
 import 'modals/employee_pay_item_form_modal.dart';
 import 'utils/employee_pay_item_utils.dart';
@@ -55,7 +55,7 @@ class EmployeePayItemsScreen<P extends EmployeePayItemsProvider>
   final EmployeePayItemConfig config;
 
   /// The feature's bulk upload repository (its routes), read from the tree.
-  final EmployeeBulkRepository Function(BuildContext context) bulkRepositoryOf;
+  final BulkUploadRepository Function(BuildContext context) bulkRepositoryOf;
 
   const EmployeePayItemsScreen({
     super.key,
@@ -253,7 +253,7 @@ class _EmployeePayItemsScreenState<P extends EmployeePayItemsProvider>
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (_) => EmployeeBulkUploadModal(
+      builder: (_) => BulkUploadModal(
         companyId: company.id,
         companyName: company.name,
         repository: widget.bulkRepositoryOf(context),
@@ -276,7 +276,7 @@ class _EmployeePayItemsScreenState<P extends EmployeePayItemsProvider>
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (_) => EmployeeBulkHistoryModal(
+      builder: (_) => BulkUploadHistoryModal(
         companyId: company.id,
         repository: widget.bulkRepositoryOf(context),
         title: '${_config.modelName} Bulk Upload History',

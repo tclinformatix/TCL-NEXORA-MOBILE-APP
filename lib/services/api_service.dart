@@ -335,11 +335,13 @@ class ApiService {
     if (decoded is Map<String, dynamic>) {
       final error = decoded['error'];
       if (error is String && error.isNotEmpty) {
-        if (error.contains('string=')) {
-          final extracted = error.split("string='").lastOrNull?.split("', ").firstOrNull;
-          if (extracted != null) return extracted;
-        }
-        return error;
+        // A serializer's errors printed whole: only the words are meant for
+        // the user. Python quotes them with `"` when they hold a `'`.
+        final said = RegExp(
+          r'''string=(['"])(.*?)\1, code=''',
+          dotAll: true,
+        ).allMatches(error).lastOrNull?.group(2);
+        return said ?? error;
       }
       final message = decoded['message'] ?? decoded['messsage'];
       if (message is String && message.isNotEmpty) return message;

@@ -169,7 +169,7 @@ import 'package:nexora/repositories/employeeRepositories/employee_pay_item_repos
 import 'package:nexora/repositories/employeeRepositories/employee_salary_structure_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_reports_repository.dart';
 import 'package:nexora/providers/employeeProviders/employees_provider.dart';
-import 'package:nexora/repositories/employeeRepositories/employee_bulk_repository.dart';
+import 'package:nexora/repositories/common/bulk_upload_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_form_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/working_location_transfer_repository.dart';
@@ -278,6 +278,9 @@ import '../repositories/procurementManagementRepositories/comparative_statement_
 import '../repositories/procurementManagementRepositories/purchase_order_repository.dart';
 import '../repositories/procurementManagementRepositories/procurement_accounting_config_repository.dart';
 import '../repositories/procurementManagementRepositories/terms_and_conditions_repository.dart';
+import '../repositories/common/report_file_repository.dart';
+import '../repositories/inventoryManagementRepositories/uom_bulk_repository.dart';
+import '../repositories/inventoryManagementRepositories/uom_repository.dart';
 import '../repositories/procurementManagementRepositories/vendor_adjustment_repository.dart';
 import '../repositories/procurementManagementRepositories/vendor_bill_repository.dart';
 import '../repositories/assetManagementRepositories/asset_return_repository.dart';
@@ -388,7 +391,7 @@ List<SingleChildWidget> appProviders({
     ),
   ),
   Provider(
-    create: (context) => EmployeeBulkRepository(
+    create: (context) => BulkUploadRepository(
       apiService: context.read<ApiService>(),
       downloadManager: context.read<DownloadManager>(),
     ),
@@ -855,6 +858,21 @@ List<SingleChildWidget> appProviders({
   Provider(
     create: (context) =>
         TermsAndConditionsRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) => UomRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) => UomBulkRepository(
+      apiService: context.read<ApiService>(),
+      downloadManager: context.read<DownloadManager>(),
+    ),
+  ),
+  Provider(
+    create: (context) => ReportFileRepository(
+      apiService: context.read<ApiService>(),
+      downloadManager: context.read<DownloadManager>(),
+    ),
   ),
   Provider(
     create: (context) => ProcurementAccountingConfigRepository(

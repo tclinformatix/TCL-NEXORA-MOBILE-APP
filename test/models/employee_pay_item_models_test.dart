@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nexora/models/employee/employee_bulk_models.dart';
+import 'package:nexora/models/common/bulk_upload_models.dart';
 import 'package:nexora/models/employee/employee_pay_item_models.dart';
 
 import '../helpers/employee_pay_item_fixtures.dart';
@@ -174,12 +174,12 @@ void main() {
     });
   });
 
-  group('EmployeeBulkFormat', () {
+  group('BulkUploadFormat', () {
     test('each format has its own route segment and permission', () {
-      expect(EmployeeBulkFormat.xlsx.segment, 'excel');
-      expect(EmployeeBulkFormat.csv.segment, 'csv');
-      expect(EmployeeBulkFormat.json.segment, 'json');
-      expect(EmployeeBulkFormat.values.map((f) => f.permissionAction), [
+      expect(BulkUploadFormat.xlsx.segment, 'excel');
+      expect(BulkUploadFormat.csv.segment, 'csv');
+      expect(BulkUploadFormat.json.segment, 'json');
+      expect(BulkUploadFormat.values.map((f) => f.permissionAction), [
         'bulk-upload-excel',
         'bulk-upload-csv',
         'bulk-upload-json',
@@ -187,9 +187,9 @@ void main() {
     });
 
     test('the CSV template is a zip but a plain csv uploads too', () {
-      expect(EmployeeBulkFormat.csv.templateExtension, 'zip');
-      expect(EmployeeBulkFormat.csv.uploadExtensions, ['csv', 'zip']);
-      expect(EmployeeBulkFormat.xlsx.uploadExtensions, contains('xlsm'));
+      expect(BulkUploadFormat.csv.templateExtension, 'zip');
+      expect(BulkUploadFormat.csv.uploadExtensions, ['csv', 'zip']);
+      expect(BulkUploadFormat.xlsx.uploadExtensions, contains('xlsm'));
     });
   });
 }

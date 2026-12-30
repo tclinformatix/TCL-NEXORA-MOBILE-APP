@@ -2808,6 +2808,22 @@ class ApiEndpoints {
   static const String utilsWarehousesFetch =
       '$inventoryManagementBaseUrl/warehouse/fetch-warehouses/';
 
+  /// The inventory report engine: `{slug}/pdf/` and `{slug}/excel/`.
+  static const String inventoryReportsBaseUrl =
+      '$inventoryManagementBaseUrl/reports';
+
+  // Unit of Measurement
+  static const String uomBaseUrl = '$inventoryManagementBaseUrl/uom';
+  static const String uomUtils = '$uomBaseUrl/utils/';
+  static const String uomList = '$uomBaseUrl/fetch-uoms/';
+  static String uomDetails(String pk) => '$uomBaseUrl/$pk/details/';
+  static const String uomCreate = '$uomBaseUrl/create-uom/';
+  static String uomUpdate(String pk) => '$uomBaseUrl/$pk/update-uom/';
+  static String uomDelete(String pk) => '$uomBaseUrl/$pk/delete-uom/';
+  static String uomHistoryById(String pk) => '$uomBaseUrl/$pk/get-uom-history/';
+  static const String uomHistory = '$uomBaseUrl/get-uom-model-history/';
+  static const String uomBulkBaseUrl = '$uomBaseUrl/bulk';
+
   // System Manager
   static const String systemManagerBaseUrl = '/system-manager';
 

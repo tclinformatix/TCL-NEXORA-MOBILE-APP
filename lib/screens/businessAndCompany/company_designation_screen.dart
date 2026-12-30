@@ -9,7 +9,7 @@ import '../../models/permission_models.dart';
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
 import '../../providers/businessCompanyProviders/company_designation_provider.dart';
-import '../../repositories/employeeRepositories/employee_bulk_repository.dart';
+import '../../repositories/common/bulk_upload_repository.dart';
 import '../../routes/app_routes.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
@@ -27,7 +27,7 @@ import '../../widgets/general/infinite_scroll.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
-import '../employees/modals/employee_bulk_modals.dart';
+import '../../widgets/bulk_upload/bulk_upload_modals.dart';
 import 'modals/company_designation_assign_modals.dart';
 import 'modals/company_designation_modals.dart';
 import 'utils/company_designation_utils.dart';
@@ -299,7 +299,7 @@ class _CompanyDesignationScreenState extends State<CompanyDesignationScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (_) => EmployeeBulkUploadModal(
+      builder: (_) => BulkUploadModal(
         companyId: company.id,
         companyName: company.name,
         repository: context.read<CompanyDesignationBulkRepository>(),
@@ -322,7 +322,7 @@ class _CompanyDesignationScreenState extends State<CompanyDesignationScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (_) => EmployeeBulkHistoryModal(
+      builder: (_) => BulkUploadHistoryModal(
         companyId: company.id,
         repository: context.read<CompanyDesignationBulkRepository>(),
         title: 'Designation Bulk Upload History',

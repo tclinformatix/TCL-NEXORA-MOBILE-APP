@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/employee/add_employee_models.dart';
-import 'package:nexora/models/employee/employee_bulk_models.dart';
+import 'package:nexora/models/common/bulk_upload_models.dart';
 import 'package:nexora/models/employee/employee_common_models.dart';
 import 'package:nexora/models/employee/employee_edit_models.dart';
 import 'package:nexora/models/employee/employee_export_models.dart';
@@ -273,17 +273,17 @@ void main() {
 
   group('bulk models', () {
     test('a job\'s stage follows its status', () {
-      EmployeeBulkStage stageOf(String status) => bulkJob(status: status).stage;
+      BulkUploadStage stageOf(String status) => bulkJob(status: status).stage;
 
       for (final working in ['QUEUED', 'PARSING', 'VALIDATING', 'COMMITTING']) {
-        expect(stageOf(working), EmployeeBulkStage.working, reason: working);
+        expect(stageOf(working), BulkUploadStage.working, reason: working);
       }
-      expect(stageOf('VALIDATED'), EmployeeBulkStage.review);
-      expect(stageOf('COMPLETED'), EmployeeBulkStage.done);
-      expect(stageOf('PARTIAL'), EmployeeBulkStage.done);
-      expect(stageOf('FAILED'), EmployeeBulkStage.failed);
-      expect(stageOf('CANCELLED'), EmployeeBulkStage.failed);
-      expect(stageOf('SOMETHING_NEW'), EmployeeBulkStage.choose);
+      expect(stageOf('VALIDATED'), BulkUploadStage.review);
+      expect(stageOf('COMPLETED'), BulkUploadStage.done);
+      expect(stageOf('PARTIAL'), BulkUploadStage.done);
+      expect(stageOf('FAILED'), BulkUploadStage.failed);
+      expect(stageOf('CANCELLED'), BulkUploadStage.failed);
+      expect(stageOf('SOMETHING_NEW'), BulkUploadStage.choose);
     });
 
     test('only a validated job waits for the user', () {
@@ -352,13 +352,13 @@ void main() {
     });
 
     test('a page reads its pagination', () {
-      final page = EmployeeBulkPage.fromJson({
+      final page = BulkUploadPage.fromJson({
         'data': [
           {'id': 'a', 'status': 'COMPLETED'},
           {'id': 'b', 'status': 'FAILED'},
         ],
         'pagination': {'current_page': 1, 'total_pages': 3, 'total_count': 25},
-      }, EmployeeBulkJob.fromJson);
+      }, BulkUploadJob.fromJson);
 
       expect(page.items.map((j) => j.id), ['a', 'b']);
       expect(page.totalPages, 3);
@@ -367,7 +367,7 @@ void main() {
     });
 
     test('the options list the upload types and their instructions', () {
-      final specs = employeeBulkSpecs([
+      final specs = bulkUploadSpecs([
         {
           'key': 'employee_create',
           'label': 'Employees',
@@ -381,7 +381,7 @@ void main() {
       expect(specs.single.key, 'employee_create');
       expect(specs.single.prepopulates, isTrue);
       expect(specs.single.instructions, ['One row per employee']);
-      expect(employeeBulkSpecs(null), isEmpty);
+      expect(bulkUploadSpecs(null), isEmpty);
     });
   });
 

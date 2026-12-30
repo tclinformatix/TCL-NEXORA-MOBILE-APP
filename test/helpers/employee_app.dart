@@ -14,7 +14,7 @@ import 'package:nexora/providers/employeeProviders/hierarchy_insights_provider.d
 import 'package:nexora/providers/employeeProviders/hierarchy_lines_provider.dart';
 import 'package:nexora/providers/employeeProviders/hierarchy_org_chart_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
-import 'package:nexora/repositories/employeeRepositories/employee_bulk_repository.dart';
+import 'package:nexora/repositories/common/bulk_upload_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_details_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_form_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_hierarchy_repository.dart';
@@ -121,7 +121,7 @@ Widget employeeApp(
       ),
       Provider<EmployeeRepository>.value(value: fakes.employees),
       Provider<EmployeeFormRepository>.value(value: fakes.form),
-      Provider<EmployeeBulkRepository>.value(value: fakes.bulk),
+      Provider<BulkUploadRepository>.value(value: fakes.bulk),
       Provider<EmployeeDetailsRepository>.value(value: fakes.details),
       Provider<EmployeeReportsRepository>.value(value: fakes.reports),
       Provider<EmployeeHierarchyRepository>.value(value: fakes.hierarchy),

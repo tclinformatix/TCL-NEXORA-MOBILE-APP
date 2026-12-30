@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/audit_history_models.dart';
-import '../../models/employee/employee_bulk_models.dart';
+import '../../models/common/bulk_upload_models.dart';
 import '../../models/payroll/payroll_disbursement_models.dart';
 import '../../models/payroll/payroll_run_models.dart';
 import '../../models/permission_models.dart';
@@ -72,13 +72,13 @@ class PayrollRunPermissions {
   bool get canExport => export || excelExport;
 
   /// The formats the bulk update may be uploaded in.
-  List<EmployeeBulkFormat> get bulkFormats => [
-    for (final format in EmployeeBulkFormat.values)
+  List<BulkUploadFormat> get bulkFormats => [
+    for (final format in BulkUploadFormat.values)
       if (bulkUpload ||
           switch (format) {
-            EmployeeBulkFormat.xlsx => bulkUploadExcel,
-            EmployeeBulkFormat.csv => bulkUploadCsv,
-            EmployeeBulkFormat.json => bulkUploadJson,
+            BulkUploadFormat.xlsx => bulkUploadExcel,
+            BulkUploadFormat.csv => bulkUploadCsv,
+            BulkUploadFormat.json => bulkUploadJson,
           })
         format,
   ];

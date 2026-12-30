@@ -9,7 +9,7 @@ import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/routes/navigation_history.dart';
 import 'package:nexora/screens/employees/add_employee_screen.dart';
 import 'package:nexora/screens/employees/employee_list_screen.dart';
-import 'package:nexora/screens/employees/modals/employee_bulk_modals.dart';
+import 'package:nexora/widgets/bulk_upload/bulk_upload_modals.dart';
 import 'package:nexora/screens/employees/utils/employee_widgets.dart';
 import 'package:nexora/utils/permission_registry.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
@@ -754,7 +754,7 @@ void main() {
       ];
       await openEmployees(
         tester,
-        const Scaffold(body: EmployeeBulkRowsList(jobId: 'job-1')),
+        const Scaffold(body: BulkUploadRowsList(jobId: 'job-1')),
         fakes: fakes,
       );
 

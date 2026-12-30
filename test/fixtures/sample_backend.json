@@ -5777,5 +5777,115 @@
  "POST /api/procurement/vendor-adjustment/{id}/reject/": {},
  "POST /api/procurement/vendor-adjustment/{id}/reverse/": {},
  "POST /api/procurement/vendor-adjustment/{id}/submit/": {},
- "POST /api/procurement/vendor-adjustment/{id}/update/": {}
+ "POST /api/procurement/vendor-adjustment/{id}/update/": {},
+ "GET /api/inventory-management/uom/fetch-uoms/": {
+  "count": 11,
+  "next": "http://erp/next",
+  "results": [
+   {
+    "id": "5c0a9e31-7b24-4f6a-9d8c-1a2b3c4d5e6f",
+    "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+    "company_name": "Tanvir Ltd",
+    "name": "Kilogram",
+    "symbol": "KG"
+   }
+  ]
+ },
+ "GET /api/inventory-management/uom/utils/": {
+  "companies": [
+   {
+    "id": "C1",
+    "reference_id": 7,
+    "company_name": "Tanvir Ltd"
+   }
+  ]
+ },
+ "GET /api/inventory-management/uom/{id}/get-uom-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/inventory-management/uom/get-uom-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/inventory-management/uom/{id}/details/": {
+  "id": "5c0a9e31-7b24-4f6a-9d8c-1a2b3c4d5e6f",
+  "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "company_name": "Tanvir Ltd",
+  "name": "Kilogram",
+  "symbol": "KG",
+  "conversions_as_from_count": 2,
+  "conversions_as_to_count": 1
+ },
+ "POST /api/inventory-management/uom/create-uom/": {
+  "id": "uom-9",
+  "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "company_name": "Tanvir Ltd",
+  "name": "Kilogram",
+  "symbol": "KG"
+ },
+ "PATCH /api/inventory-management/uom/{id}/update-uom/": {},
+ "DELETE /api/inventory-management/uom/{id}/delete-uom/": {},
+ "GET /api/inventory-management/uom/bulk/options/": {
+  "data": [
+   {
+    "key": "uom_create",
+    "label": "Units of Measurement"
+   }
+  ]
+ },
+ "POST /api/inventory-management/uom/bulk/upload/excel/": {
+  "data": {
+   "id": "job-1",
+   "status": "QUEUED"
+  }
+ },
+ "POST /api/inventory-management/uom/bulk/upload/csv/": {
+  "data": {
+   "id": "job-1",
+   "status": "QUEUED"
+  }
+ },
+ "POST /api/inventory-management/uom/bulk/upload/json/": {
+  "data": {
+   "id": "job-1",
+   "status": "QUEUED"
+  }
+ },
+ "GET /api/inventory-management/uom/bulk/job-1/status/": {
+  "data": {
+   "id": "job-1",
+   "status": "QUEUED"
+  }
+ },
+ "GET /api/inventory-management/uom/bulk/job-1/rows/": {
+  "data": [
+   {
+    "id": 1,
+    "row_number": 2,
+    "errors_list": [
+     "symbol: This field is required."
+    ]
+   }
+  ],
+  "pagination": {
+   "current_page": 2,
+   "total_pages": 2
+  }
+ },
+ "POST /api/inventory-management/uom/bulk/job-1/commit/": {
+  "data": {
+   "id": "job-1",
+   "status": "QUEUED"
+  }
+ },
+ "POST /api/inventory-management/uom/bulk/job-1/cancel/": {
+  "data": {
+   "id": "job-1",
+   "status": "QUEUED"
+  }
+ },
+ "GET /api/inventory-management/uom/bulk/history/": {
+  "data": []
+ }
 }
