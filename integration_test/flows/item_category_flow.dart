@@ -6,11 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/inventoryManagement/item_category_details_screen.dart';
-import 'package:nexora/widgets/erp/erp_widgets.dart';
-import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 
 import '../../test/helpers/fake_server.dart';
 import 'app_flows.dart';
+import 'erp_flow_steps.dart';
 
 /// An ERP with two top-level categories, one with a sub-category, and two
 /// ledger accounts.
@@ -85,7 +84,7 @@ class ItemCategoryBackend {
         key: {'count': rows.length, 'next': null, 'results': rows},
       });
 
-  FakeResponse? _answer(RecordedRequest r) {
+  FakeResponse? answer(RecordedRequest r) {
     const base = '/inventory-management/item-category';
     final query = r.uri.queryParameters;
     if (r.path.endsWith('$base/utils/')) {
@@ -184,71 +183,8 @@ class ItemCategoryBackend {
     return null;
   }
 
-  void install(FakeServer server) => server.handle(_answer);
+  void install(FakeServer server) => server.handle(answer);
 }
-
-/// Scrolls the form sheet, if one is open, until [finder] is on it: a tall
-/// form builds its lower part only once it is scrolled to.
-Future<void> _reveal(WidgetTester tester, Finder finder) async {
-  final sheet = find.descendant(
-    of: find.byType(ErpFormSheet),
-    matching: find.byType(Scrollable),
-  );
-  if (finder.evaluate().isEmpty && sheet.evaluate().isNotEmpty) {
-    await tester.scrollUntilVisible(finder, 200, scrollable: sheet.first);
-  }
-}
-
-Future<void> _tap(WidgetTester tester, Finder finder) async {
-  // A toast from the last step may sit over what is tapped next.
-  await clearToasts(tester);
-  // A field still being typed in pulls a tall form back to itself.
-  FocusManager.instance.primaryFocus?.unfocus();
-  await settle(tester);
-  await _reveal(tester, finder);
-  await tester.ensureVisible(finder);
-  await settle(tester);
-  await tester.tap(finder);
-  await settle(tester);
-}
-
-/// Opens the expandable button if it is shut, then picks [tooltip] from it.
-Future<void> _fab(WidgetTester tester, String tooltip) async {
-  await clearToasts(tester);
-  if (find.byTooltip('Collapse Actions').evaluate().isEmpty) {
-    await tester.tap(find.byTooltip('Open Actions'));
-    await settle(tester);
-  }
-  await tester.tap(find.byTooltip(tooltip));
-  await settle(tester);
-}
-
-/// The open button's backdrop covers the page: a tap beside it closes it.
-Future<void> _closeFab(WidgetTester tester) async {
-  if (find.byTooltip('Collapse Actions').evaluate().isEmpty) return;
-  await tester.tapAt(const Offset(200, 400));
-  await settle(tester);
-}
-
-/// Opens the dropdown showing [shown] and picks [option].
-Future<void> _choose(WidgetTester tester, String shown, String option) async {
-  await _tap(tester, find.text(shown).first);
-  await tester.tap(find.text(option).last);
-  await settle(tester);
-}
-
-Finder _field(String label) => find.descendant(
-  of: find.byWidgetPredicate(
-    (w) => w is CustomTextFormField && w.label == label,
-  ),
-  matching: find.byType(EditableText),
-);
-
-Finder _button(String label) => find.widgetWithText(ElevatedButton, label);
-
-Finder _confirm(String label) => find
-    .descendant(of: find.byType(AlertDialog), matching: find.text(label))
-    .last;
 
 void itemCategoryFlows() {
   testWidgets('a category is made under another, changed and deleted', (
@@ -263,14 +199,14 @@ void itemCategoryFlows() {
     expect(find.text('Furniture'), findsOneWidget);
 
     // ── A child of Electronics, costed first in first out ───────────────────
-    await _fab(tester, 'Create Category');
-    await tester.enterText(_field('Name'), 'Laptops');
-    await _choose(tester, 'No parent category', 'Electronics (IC-001)');
-    await _tap(tester, find.text('FIFO'));
-    await _choose(tester, 'Not set', 'Stock on hand (1100)');
-    await _reveal(tester, _field('Category Priority'));
-    await tester.enterText(_field('Category Priority'), '30');
-    await _tap(tester, _button('Create Category'));
+    await fabStep(tester, 'Create Category');
+    await tester.enterText(formField('Name'), 'Laptops');
+    await chooseOption(tester, 'No parent category', 'Electronics (IC-001)');
+    await tapStep(tester, find.text('FIFO'));
+    await chooseOption(tester, 'Not set', 'Stock on hand (1100)');
+    await revealInForm(tester, formField('Category Priority'));
+    await tester.enterText(formField('Category Priority'), '30');
+    await tapStep(tester, submitButton('Create Category'));
 
     expect(backend.writes.last.body, {
       'company': 'c-1',
@@ -291,11 +227,11 @@ void itemCategoryFlows() {
     expect(find.text('Stock on hand'), findsOneWidget);
 
     // ── Renamed and switched off, keeping what was not touched ──────────────
-    await _fab(tester, 'Edit Category');
-    await tester.enterText(_field('Name'), 'Portables');
-    await _reveal(tester, find.byType(Switch));
-    await _tap(tester, find.byType(Switch));
-    await _tap(tester, _button('Save Changes'));
+    await fabStep(tester, 'Edit Category');
+    await tester.enterText(formField('Name'), 'Portables');
+    await revealInForm(tester, find.byType(Switch));
+    await tapStep(tester, find.byType(Switch));
+    await tapStep(tester, submitButton('Save Changes'));
 
     expect(backend.writes.last.method, 'PATCH');
     expect(backend.writes.last.body, {
@@ -315,20 +251,20 @@ void itemCategoryFlows() {
 
     // The list behind has read it again.
     await clearToasts(tester);
-    await _closeFab(tester);
+    await closeFabStep(tester);
     AppRoutes.navigatorKey.currentState!.pop();
     await settle(tester);
     expect(find.text('Portables'), findsOneWidget);
-    await _closeFab(tester);
+    await closeFabStep(tester);
 
     // ── Electronics has sub-categories, so it stays ─────────────────────────
-    await _tap(tester, find.text('Electronics'));
-    await _tap(tester, find.text('Subcategories'));
+    await tapStep(tester, find.text('Electronics'));
+    await tapStep(tester, find.text('Subcategories'));
     expect(find.text('Phones'), findsOneWidget);
-    await _tap(tester, find.text('Overview'));
-    await _fab(tester, 'Delete Category');
+    await tapStep(tester, find.text('Overview'));
+    await fabStep(tester, 'Delete Category');
     await clearToasts(tester);
-    await tester.tap(_confirm('Delete'));
+    await tester.tap(dialogButton('Delete'));
     await settle(tester);
     expect(
       find.textContaining('has associated sub-categories'),
@@ -336,21 +272,21 @@ void itemCategoryFlows() {
     );
     expect(find.byType(ItemCategoryDetailsScreen), findsOneWidget);
     await clearToasts(tester);
-    await _closeFab(tester);
+    await closeFabStep(tester);
     AppRoutes.navigatorKey.currentState!.pop();
     await settle(tester);
-    await _closeFab(tester);
+    await closeFabStep(tester);
 
     // ── The inactive one is found, and deleted ──────────────────────────────
-    await _tap(tester, find.byTooltip('Filters'));
-    await _choose(tester, 'All Statuses', 'Inactive');
+    await tapStep(tester, find.byTooltip('Filters'));
+    await chooseOption(tester, 'All Statuses', 'Inactive');
     await tester.tapAt(const Offset(5, 400));
     await settle(tester);
     expect(find.text('Electronics'), findsNothing);
 
-    await _tap(tester, find.byTooltip('Actions for Portables'));
-    await _tap(tester, find.text('Delete'));
-    await _tap(tester, _confirm('Delete'));
+    await tapStep(tester, find.byTooltip('Actions for Portables'));
+    await tapStep(tester, find.text('Delete'));
+    await tapStep(tester, dialogButton('Delete'));
 
     expect(backend.writes.last.method, 'DELETE');
     expect(find.text('No categories match this search.'), findsOneWidget);

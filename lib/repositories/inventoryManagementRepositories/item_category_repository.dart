@@ -2,12 +2,14 @@ import '../../models/inventoryManagement/inventory_item_models.dart';
 import '../../models/inventoryManagement/item_category_models.dart';
 import '../../models/inventoryManagement/item_sub_category_models.dart';
 import '../../utils/api_endpoints.dart';
+import '../common/catalogue_analytics_reader.dart';
 import '../common/erp_api_repository.dart';
 
 export '../common/erp_api_repository.dart';
 
 /// The categories a company's items are grouped into.
-class ItemCategoryRepository extends ErpApiRepository {
+class ItemCategoryRepository extends ErpApiRepository
+    with CatalogueAnalyticsReader {
   ItemCategoryRepository({required super.apiService, super.backend});
 
   Future<ErpPage<ItemCategory>> fetchCategories({
@@ -88,24 +90,4 @@ class ItemCategoryRepository extends ErpApiRepository {
     }, cancelToken),
     InventoryItem.fromJson,
   );
-
-  /// Both answers come from the item analytics, which ask for the right to see
-  /// items. As on the web, one the server refuses leaves its figures at nothing.
-  Future<ItemCategoryAnalytics> fetchAnalytics(String companyId) async {
-    final query = {'company_id': companyId};
-    final (summary, distribution) = await (
-      getRows(
-        ApiEndpoints.itemCategorySummary,
-        query,
-      ).catchError((Object _) => <Map<String, dynamic>>[]),
-      getJson(
-        ApiEndpoints.itemTypeDistribution,
-        query,
-      ).catchError((Object _) => <String, dynamic>{}),
-    ).wait;
-    return ItemCategoryAnalytics.from(
-      summary: summary,
-      distribution: distribution,
-    );
-  }
 }

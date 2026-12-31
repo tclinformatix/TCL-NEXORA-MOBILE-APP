@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../models/common/erp_json.dart';
 import '../../models/common/erp_utils_models.dart';
 import '../../models/utils_paginated_list_model.dart';
 import '../../repositories/common/erp_api_repository.dart';
@@ -83,6 +84,16 @@ ErpOption erpLocationOption(Map<String, dynamic> json) => ErpOption(
   id: '${json['id']}',
   label: json['location_name']?.toString() ?? '',
 );
+
+/// "Name (code)", as the web labels its accounts and categories.
+ErpOption erpNameAndCodeOption(Map<String, dynamic> json) {
+  final code = erpText(json['code']);
+  final name = erpText(json['name']);
+  return ErpOption(
+    id: erpText(json['id']),
+    label: code.isEmpty ? name : '$name ($code)',
+  );
+}
 
 ErpOption erpEmployeeOption(Map<String, dynamic> json) {
   final employee = ErpEmployee.fromJson(json);

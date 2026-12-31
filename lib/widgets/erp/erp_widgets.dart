@@ -13,6 +13,7 @@ import '../../providers/common/erp_feature_provider.dart';
 import '../../providers/common/paged_list.dart';
 import '../../repositories/common/erp_api_repository.dart';
 import '../../services/api_service.dart';
+import '../../theme/app_status_colors.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../cards/standard_list_card.dart';
@@ -22,10 +23,22 @@ import '../general/chips.dart';
 import '../general/expandable_fab.dart';
 import '../general/infinite_scroll.dart';
 import '../general/modal_header_sliver_app_bar.dart';
+import '../general/show_toast_message.dart';
 
 // What a list card is given, so the pages that build [ErpCard]s need no import.
 export '../cards/standard_list_card.dart' show CardDetail, CardStatus;
 import '../../models/common/erp_utils_models.dart';
+
+/// The chip of a record's active flag.
+CardStatus erpActiveStatus(bool isActive) => isActive
+    ? (label: 'Active', color: AppStatusColors.base(StatusTone.success))
+    : (label: 'Inactive', color: AppStatusColors.base(StatusTone.neutral));
+
+/// Said where the web leads to a page the app does not have yet.
+void erpPageNotInApp(String page) => CustomToast.showToast(
+  'The $page page is not in the app yet.',
+  type: ToastType.info,
+);
 
 // ── Sheets and dialogs ──────────────────────────────────────────────────────
 

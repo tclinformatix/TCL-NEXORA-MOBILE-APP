@@ -13,13 +13,13 @@ import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';
+import '../../widgets/charts/catalogue_analytics_sheet.dart';
 import '../../widgets/erp/erp_list_tools.dart';
 import '../../widgets/erp/erp_paged_list_view.dart';
 import '../../widgets/erp/erp_record_page.dart';
 import '../../widgets/erp/erp_widgets.dart';
 import '../../widgets/filters/debounced_search_controller.dart';
 import '../../widgets/general/expandable_fab.dart';
-import 'modals/item_category_analytics_modal.dart';
 import 'modals/item_category_modals.dart';
 
 /// Opens a category's own page.
@@ -27,11 +27,6 @@ Future<Object?> openItemCategory(String id) async => AppRoutes
     .navigatorKey
     .currentState
     ?.pushNamed(AppRoutes.itemCategoryDetails, arguments: id);
-
-/// The chip of a category's active flag.
-CardStatus itemCategoryStatus(bool isActive) => isActive
-    ? (label: 'Active', color: Colors.green)
-    : (label: 'Inactive', color: Colors.blueGrey);
 
 /// A company's item categories.
 class ItemCategoryScreen extends StatelessWidget {
@@ -137,11 +132,12 @@ class _ListPageState extends State<_ListPage> {
       IconButton(
         tooltip: 'Category Analytics',
         icon: const Icon(Icons.analytics_outlined),
-        onPressed: () => showItemCategoryAnalytics(
+        onPressed: () => showCatalogueAnalytics(
           context,
           repository: provider.repository,
           companyId: company.id,
           companyName: company.companyName,
+          title: 'Category Analytics',
         ),
       ),
       if (provider.canExport)
@@ -250,7 +246,7 @@ class _ListPageState extends State<_ListPage> {
   Widget _card(ItemCategoryListProvider provider, ItemCategory row) => ErpCard(
     tag: row.code,
     title: row.name,
-    status: itemCategoryStatus(row.isActive),
+    status: erpActiveStatus(row.isActive),
     details: [
       CardDetail('Valuation Method', erpOrDash(row.valuationLabel)),
       for (final account in const [

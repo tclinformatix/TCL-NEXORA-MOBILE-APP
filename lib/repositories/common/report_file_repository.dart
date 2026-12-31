@@ -46,9 +46,12 @@ class ReportFileRepository extends HttpRepositoryBase with RepositoryDownloads {
     required ReportFileFormat format,
     required String companyId,
     required String fileName,
+
+    /// The report's own filters, over the company.
+    Map<String, String> params = const {},
   }) => download(
     endpoint: '$reportsUrl/$slug/${format.segment}/',
-    queryParams: {'company_id': companyId},
+    queryParams: {'company_id': companyId, ...params},
     fileName: '$fileName.${format.extension}',
     mimeType: format.mimeType,
     failureMessage: 'Failed to export the report',

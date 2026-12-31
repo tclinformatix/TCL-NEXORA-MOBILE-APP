@@ -22,6 +22,38 @@ Widget erpChipValue(String label, Color color) => Expanded(
   ),
 );
 
+/// A value that leads to the record it names.
+Widget erpLinkValue(
+  String label, {
+  required String tooltip,
+  required VoidCallback onTap,
+}) => Expanded(
+  child: Align(
+    alignment: Alignment.centerRight,
+    child: Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        child: Builder(
+          builder: (context) {
+            final color = context.statusColors.text(StatusTone.accent);
+            return Text(
+              label,
+              textAlign: TextAlign.end,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: color,
+                fontWeight: FontWeight.bold,
+                decoration: TextDecoration.underline,
+                decorationColor: color,
+              ),
+            );
+          },
+        ),
+      ),
+    ),
+  ),
+);
+
 /// A card holding a paragraph.
 class ErpTextCard extends StatelessWidget {
   final String title;

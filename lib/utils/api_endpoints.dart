@@ -2863,6 +2863,29 @@ class ApiEndpoints {
   static const String itemCategoryItems = '$itemCategoryBaseUrl/fetch-items/';
   static const String itemCategoryBulkBaseUrl = '$itemCategoryBaseUrl/bulk';
 
+  // Item Sub Category
+  static const String itemSubCategoryBaseUrl =
+      '$inventoryManagementBaseUrl/item-subcategory';
+  static const String itemSubCategoryUtils = '$itemSubCategoryBaseUrl/utils/';
+  static const String itemSubCategoryList =
+      '$itemSubCategoryBaseUrl/fetch-subcategories/';
+  static String itemSubCategoryDetails(String pk) =>
+      '$itemSubCategoryBaseUrl/$pk/details/';
+  static const String itemSubCategoryCreate =
+      '$itemSubCategoryBaseUrl/create-subcategory/';
+  static String itemSubCategoryUpdate(String pk) =>
+      '$itemSubCategoryBaseUrl/$pk/update-subcategory/';
+  static String itemSubCategoryDelete(String pk) =>
+      '$itemSubCategoryBaseUrl/$pk/delete-subcategory/';
+  static String itemSubCategoryHistoryById(String pk) =>
+      '$itemSubCategoryBaseUrl/$pk/get-item-subcategory-history/';
+  static const String itemSubCategoryHistory =
+      '$itemSubCategoryBaseUrl/get-item-subcategory-model-history/';
+  static const String itemSubCategoryItems =
+      '$itemSubCategoryBaseUrl/fetch-items/';
+  static const String itemSubCategoryBulkBaseUrl =
+      '$itemSubCategoryBaseUrl/bulk';
+
   // Item analytics
   static const String itemCategorySummary =
       '$inventoryManagementBaseUrl/item-analytics/analytics/category-summary/';

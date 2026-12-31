@@ -2022,6 +2022,9 @@ and a module's own folder keeps only what is about that module.
 | `ErpTabbedFormSheet`, `ErpFormTab` | `widgets/erp/erp_tabbed_form_sheet.dart` | A large form over tabs, as tall as the window allows from the first frame; the caller owns the `TabController` (to jump to the tab a refusal is about), tab bodies are kept alive, a `summary` sits above the submit button. |
 | `RichTextEditor`, `RichTextController`, `RichTextView`, `RichDocument` | `widgets/rich_text/` | HTML text fields (terms, remarks, descriptions): editing with bold / italic / underline / strike / headings / quote / lists / links, and read-only display. `htmlForSaving` keeps the original HTML until edited. |
 | `ErpCard`, `ErpAction`, `ErpMessage`, `ErpDetailTab`, `erpFab`, `showErpHistory`, `showAllErpHistory`, `confirmErpDelete`, `confirmErpAction` | `widgets/erp/erp_widgets.dart` | A `StandardListCard` with a popup menu, the empty / error message, a tab with its own FAB, one-or-expandable FAB, audit history sheets and confirmations. |
+| `erpPagedRecordTab<T>` | `widgets/erp/erp_paged_record_tab.dart` | A details tab of rows read on scroll under its own pinned search box, with loading / empty / error states and an optional create button. |
+| `erpActiveStatus`, `erpLinkValue`, `erpPageNotInApp`, `erpNameAndCodeOption` | `widgets/erp/erp_widgets.dart`, `erp_record_page.dart`, `providers/common/erp_pickers.dart` | The Active / Inactive chip, an `InfoRow` value that opens the record it names, the toast for a web page the app lacks, and a "Name (code)" utils option. |
+| `InventoryItemCard`; `showCatalogueAnalytics`, `CatalogueAnalyticsReader` | `widgets/cards/inventory_item_card.dart`; `widgets/charts/catalogue_analytics_sheet.dart`, `repositories/common/catalogue_analytics_reader.dart` | An item's card, and the catalogue figures sheet with the repository mixin that reads them. |
 | `ErpNoOptions` | `providers/common/erp_pickers.dart` | The option set of a list whose only filter is the company. |
 | `ErpReportExport`, `ReportFileRepository`, `ReportFileFormat` | `providers/common/erp_report_export.dart`, `repositories/common/report_file_repository.dart` | Saving a module's `reports/{slug}/{pdf\|excel}/?company_id=` file to Downloads, with the toast either way. A refusal shows the server's words; a file the device cannot save says "Failed to export the report". |
 | `ErpExportMenu`, `ErpBulkMenu` | `widgets/erp/erp_list_tools.dart` | The app-bar "Export" (PDF / Excel) and "Bulk" (Bulk Upload / Upload History) menus of an ERP master's list; put them in `appBarActions`. |
@@ -2647,8 +2650,8 @@ the "not a number" refusal is reached with `1.2.3`.
 ### Inventory Management (`lib/screens/inventoryManagement/`)
 
 Started 2026-12-30 against ERP-API `sakib2186_utils_refactor` (contract) and the web's `inventory-management/` pages on
-HRM-SITE's branch of the same name (behaviour). Built: **Unit of Measurement**, **UoM Conversion**, **Item Category**.
-Still to come, in the web menu's order: Item Sub Category, Item, Warehouse Management, Material Received, QC Inspection, Opening
+HRM-SITE's branch of the same name (behaviour). Built: **Unit of Measurement**, **UoM Conversion**, **Item Category**,
+**Item Sub Category**. Still to come, in the web menu's order: Item, Serial, Batch, Warehouse Management, Material Received, QC Inspection, Opening
 Stock, Stock Management, Stock Adjustment, Material Issue, Stock Transfer, Adjustment Reason Accounts, Inventory
 Reports and GL Reconciliation. The catalog group `inventory-management` lists only built pages.
 
@@ -2712,7 +2715,7 @@ A company's rules for turning a quantity in one unit into another, by a factor o
   the create sheet is taller than the window, so scroll it (`scrollUntilVisible`) before tapping its submit button. Not
   exercised against a live backend.
 
-#### Item Category (`item_category_screen.dart`, `item_category_details_screen.dart`, `modals/item_category_{modals,analytics_modal}.dart`)
+#### Item Category (`item_category_screen.dart`, `item_category_details_screen.dart`, `modals/item_category_modals.dart`)
 
 A company's tree of item categories, each with a costing method and ledger accounts.
 
@@ -2736,13 +2739,44 @@ A company's tree of item categories, each with a costing method and ledger accou
 - **As on the web**, the form has five of the model's eight accounts (no sales, sales return or sales discount), and there
   is no activate / deactivate action although `{id}/toggle-status/` exists: the form's switch does it. The code is the
   server's (`IC-001`, a child `IC-001-001`).
-- **Waiting on the next features:** *Create Subcategory*, *Create Item* and tapping a row in those tabs only say the page
-  is not in the app yet (`_notYet` in the details screen). Point them at the Item Sub Category and Item pages when built.
+- **Subcategories tab:** a row opens the sub-category; *Create Subcategory* opens its form here with this category
+  chosen, then the new record (the web redirects to the sub-category list to do the same).
+- **Waiting on the Item page:** *Create Item* and tapping an item only say the page is not in the app yet
+  (`erpPageNotInApp('Item')`).
 - Tests: `test/widgets/item_category_screens_test.dart` with `test/helpers/item_category_fixtures.dart`
   (`FakeItemCategoryApi`), `test/repositories/inventory/item_category_repository_test.dart`,
   `test/models/item_category_models_test.dart`, `test/providers/world/item_category_providers_test.dart`,
   `integration_test/flows/item_category_flow.dart`. Flow trap: in a tall form, unfocus before scrolling, or the focused
   field pulls the sheet back. Not exercised against a live backend. Synced to ERP-API `23490abc`, HRM-SITE `1cdc5702b`.
+
+#### Item Sub Category (`item_sub_category_screen.dart`, `item_sub_category_details_screen.dart`, `modals/item_sub_category_modals.dart`)
+
+The finer groups inside a category.
+
+- **Routes** `item-subcategory/utils/` (static: companies; `item_categories=true` + `item_categories_search`),
+  `fetch-subcategories/` (`company_id`, `search` over name and code, `category_id`, `page`), `create-subcategory/`
+  (`category`, `name`; returns the new one), `{id}/details/` (not wrapped; counts items as `items_count`, the list as
+  `item_count`), `{id}/update-subcategory/` (PATCH `name` only), `{id}/delete-subcategory/` (refused while it has items),
+  `fetch-items/` (`company_id`, **`sub_category_id`**, `search`, `page`), `{id}/get-item-subcategory-history/`,
+  `get-item-subcategory-model-history/`, `bulk/…` and `inventory-management/reports/item-subcategory/{pdf,excel}/`
+  (takes the list's `category_id`).
+- **Permissions** `item-sub-category`: view, create, update, delete, audit-view, audit-view-model,
+  `bulk-upload-{excel,csv,json}`; `item:create` for the *Create Item* button; `inventory-reports:export`.
+- **List** filters by category. Card: code chip, name, category and item count; menu history / delete. FAB: model
+  history, create (the category filter is chosen in the form; the new record opens). App bar: Catalogue Analytics (the
+  category page's sheet), Export, Bulk.
+- **Details** tabs: *Overview* (the category code opens the category) and *Items*. Renaming is not confirmed, as on the
+  web; the category and code cannot change.
+- **Differences from the web:** its list's Delete action never shows (it tests `is_active`, which the list does not
+  send), so deleting is only on its details page; the app offers both. Its *View All History* calls
+  `item-sub-category/…`, a path the server does not have; the app calls `item-subcategory/…`. The items tab is searched
+  by the server over name and SKU, where the web searches its first page (brand and manufacturer too).
+- **Waiting on the Item page:** *Create Item* and tapping an item only say the page is not in the app yet.
+- Tests: `test/widgets/item_sub_category_screens_test.dart` with `test/helpers/item_sub_category_fixtures.dart`
+  (`FakeItemSubCategoryApi`), `test/repositories/inventory/item_sub_category_repository_test.dart`,
+  `test/models/item_sub_category_models_test.dart`, `test/providers/world/item_sub_category_providers_test.dart`,
+  `integration_test/flows/item_sub_category_flow.dart` (the flows' shared steps are in `flows/erp_flow_steps.dart`).
+  Not exercised against a live backend. Synced to ERP-API `23490abc`, HRM-SITE `1cdc5702b`.
 
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 

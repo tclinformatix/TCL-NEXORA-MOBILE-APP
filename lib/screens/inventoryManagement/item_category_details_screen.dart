@@ -1,30 +1,31 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/common/erp_utils_models.dart';
 import '../../models/inventoryManagement/inventory_item_models.dart';
 import '../../models/inventoryManagement/item_category_models.dart';
 import '../../models/inventoryManagement/item_sub_category_models.dart';
 import '../../models/permission_models.dart';
-import '../../providers/common/paged_list.dart';
 import '../../providers/inventoryManagementProviders/item_category_details_provider.dart';
 import '../../providers/inventoryManagementProviders/item_category_options.dart';
+import '../../providers/inventoryManagementProviders/item_sub_category_options.dart';
 import '../../repositories/inventoryManagementRepositories/item_category_repository.dart';
+import '../../repositories/inventoryManagementRepositories/item_sub_category_repository.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
-import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_card.dart';
+import '../../widgets/cards/inventory_item_card.dart';
+import '../../widgets/erp/erp_paged_record_tab.dart';
 import '../../widgets/erp/erp_record_page.dart';
 import '../../widgets/erp/erp_tabbed_record_page.dart';
 import '../../widgets/erp/erp_widgets.dart';
 import '../../widgets/filters/debounced_search_controller.dart';
-import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/expandable_fab.dart';
-import '../../widgets/general/infinite_scroll.dart';
-import '../../widgets/general/show_toast_message.dart';
-import 'item_category_screen.dart' show itemCategoryStatus;
+import 'item_sub_category_screen.dart' show openItemSubCategory;
 import 'modals/item_category_modals.dart';
+import 'modals/item_sub_category_modals.dart';
 
 /// One item category, with the sub-categories and items under it.
 class ItemCategoryDetailsScreen extends StatelessWidget {
@@ -36,6 +37,7 @@ class ItemCategoryDetailsScreen extends StatelessWidget {
   Widget build(BuildContext context) => ChangeNotifierProvider(
     create: (context) => ItemCategoryDetailsProvider(
       repository: context.read<ItemCategoryRepository>(),
+      subCategoryRepository: context.read<ItemSubCategoryRepository>(),
       id: id,
     ),
     child: const _DetailsPage(),
@@ -114,11 +116,38 @@ class _DetailsPageState extends State<_DetailsPage> {
     name: record.name,
   );
 
-  /// The sub-category and item pages are not in the app yet.
-  void _notYet(String page) => CustomToast.showToast(
-    'The $page page is not in the app yet.',
-    type: ToastType.info,
-  );
+  Future<void> _openSubCategory(String id) async {
+    await openItemSubCategory(id);
+    // It may have been renamed or deleted there.
+    if (mounted) await _provider.load();
+  }
+
+  Future<void> _createSubCategory(ItemCategory record) async {
+    ItemSubCategory? created;
+    await showErpSheet<void>(
+      context,
+      ItemSubCategoryFormModal(
+        options: ItemSubCategoryOptions(
+          _provider.subCategoryRepository,
+          companyId: record.companyId,
+        ),
+        initialCategory: ErpOption(
+          id: record.id,
+          label: '${record.name} (${record.code})',
+        ),
+        onSave: (name, categoryId) async {
+          created = await _provider.createSubCategory(
+            categoryId: categoryId!,
+            name: name,
+          );
+          return created != null;
+        },
+      ),
+    );
+    // As on the web, the new sub-category opens.
+    final id = created?.id;
+    if (id != null && id.isNotEmpty && mounted) await _openSubCategory(id);
+  }
 
   // ── Build ─────────────────────────────────────────────────────────────────
 
@@ -151,7 +180,7 @@ class _DetailsPageState extends State<_DetailsPage> {
           sliver: erpCardsSliver(_cards(record!)),
           fab: _overviewFab(provider, record),
         ),
-        _listTab<ItemSubCategory>(
+        erpPagedRecordTab<ItemSubCategory>(
           key: 'subcategories',
           title: 'Subcategories',
           icon: Icons.account_tree_outlined,
@@ -162,9 +191,9 @@ class _DetailsPageState extends State<_DetailsPage> {
           emptyText: 'No Item Subcategories Found.',
           card: _subCategoryCard,
           create: provider.canEdit ? 'Create Subcategory' : null,
-          onCreate: () => _notYet('Item Sub Category'),
+          onCreate: () => _createSubCategory(record),
         ),
-        _listTab<InventoryItem>(
+        erpPagedRecordTab<InventoryItem>(
           key: 'items',
           title: 'Items',
           icon: Icons.inventory_2_outlined,
@@ -173,9 +202,12 @@ class _DetailsPageState extends State<_DetailsPage> {
           searching: provider.itemSearch != null,
           searchHint: 'Search by name or SKU...',
           emptyText: 'No Items Found.',
-          card: _itemCard,
+          card: (item) => InventoryItemCard(
+            item: item,
+            onTap: () => erpPageNotInApp('Item'),
+          ),
           create: provider.canEdit ? 'Create Item' : null,
-          onCreate: () => _notYet('Item'),
+          onCreate: () => erpPageNotInApp('Item'),
         ),
       ],
     );
@@ -209,7 +241,7 @@ class _DetailsPageState extends State<_DetailsPage> {
   ]);
 
   List<Widget> _cards(ItemCategory record) {
-    final status = itemCategoryStatus(record.isActive);
+    final status = erpActiveStatus(record.isActive);
     return [
       InfoCardDetailed(
         margin: erpCardMargin,
@@ -276,117 +308,10 @@ class _DetailsPageState extends State<_DetailsPage> {
     ];
   }
 
-  /// A tab of rows read a page at a time, under its own search box. [create]
-  /// names its button; null shows none.
-  ErpRecordTab _listTab<T>({
-    required String key,
-    required String title,
-    required IconData icon,
-    required PagedList<T> list,
-    required TextEditingController search,
-    required bool searching,
-    required String searchHint,
-    required String emptyText,
-    required Widget Function(T row) card,
-    required String? create,
-    required VoidCallback onCreate,
-  }) => ErpRecordTab(
-    key: key,
-    title: title,
-    icon: icon,
-    paged: list,
-    header: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: ValueListenableBuilder(
-        valueListenable: search,
-        builder: (context, value, _) => CustomTextFormField(
-          controller: search,
-          hint: searchHint,
-          prefixIcon: const Icon(Icons.search_rounded),
-          suffix: value.text.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: 'Clear search',
-                  onPressed: search.clear,
-                  icon: const Icon(Icons.close_rounded),
-                ),
-          maxLines: 1,
-        ),
-      ),
-    ),
-    sliver: _rows(
-      list,
-      icon: icon,
-      emptyText: searching ? 'Nothing matches this search.' : emptyText,
-      card: card,
-    ),
-    fab: create == null
-        ? null
-        : erpFab([
-            ActionButton(
-              icon: Icons.add_rounded,
-              color: AppTheme.primaryColor,
-              tooltip: create,
-              onPressed: onCreate,
-            ),
-          ]),
-  );
-
-  Widget _rows<T>(
-    PagedList<T> list, {
-    required IconData icon,
-    required String emptyText,
-    required Widget Function(T row) card,
-  }) {
-    // Rows already read stay on screen while they are read again.
-    if (list.items.isEmpty) {
-      return erpCentredSliver(switch (list.status) {
-        DataUiStatus.error => ErpMessage(
-          icon: Icons.error_outline_rounded,
-          text: list.error ?? 'Something went wrong.',
-          onRetry: list.refresh,
-        ),
-        DataUiStatus.empty ||
-        DataUiStatus.loaded => ErpMessage(icon: icon, text: emptyText),
-        _ => const CircularProgressIndicator(),
-      });
-    }
-    return SliverMainAxisGroup(
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.only(top: 8),
-          sliver: SliverList.builder(
-            itemCount: list.items.length,
-            itemBuilder: (context, index) => card(list.items[index]),
-          ),
-        ),
-        PagedListFooter(list: list),
-      ],
-    );
-  }
-
   Widget _subCategoryCard(ItemSubCategory row) => ErpCard(
     tag: row.code,
     title: row.name,
     details: [CardDetail('Items', '${row.itemCount}')],
-    onTap: () => _notYet('Item Sub Category'),
-  );
-
-  Widget _itemCard(InventoryItem item) => ErpCard(
-    tag: item.sku,
-    title: item.name,
-    subtitle: item.subCategoryName,
-    status: itemCategoryStatus(item.isActive),
-    details: [
-      CardDetail('Base UoM', erpOrDash(item.baseUom)),
-      CardDetail('Type', erpOrDash(item.kinds.join(', '))),
-      CardDetail(
-        'Min / Reorder',
-        '${erpQuantity(item.minStockLevel)} / '
-            '${erpQuantity(item.reorderQty)}',
-      ),
-      CardDetail('Batch / Serial', erpOrDash(item.tracking.join(', '))),
-    ],
-    onTap: () => _notYet('Item'),
+    onTap: () => _openSubCategory(row.id),
   );
 }

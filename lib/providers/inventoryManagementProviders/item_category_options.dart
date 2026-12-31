@@ -1,19 +1,8 @@
-import '../../models/common/erp_json.dart';
 import '../../models/common/erp_utils_models.dart';
 import '../../models/utils_paginated_list_model.dart';
 import '../../repositories/inventoryManagementRepositories/item_category_repository.dart';
 import '../../utils/api_endpoints.dart';
 import '../common/erp_pickers.dart';
-
-/// A category or an account: "Name (code)", as the web labels its accounts.
-ErpOption _nameAndCode(Map<String, dynamic> json) {
-  final code = erpText(json['code']);
-  final name = erpText(json['name']);
-  return ErpOption(
-    id: erpText(json['id']),
-    label: code.isEmpty ? name : '$name ($code)',
-  );
-}
 
 /// The parents and ledger accounts a category is chosen with.
 class ItemCategoryOptions extends ErpOptionSource {
@@ -34,7 +23,7 @@ class ItemCategoryOptions extends ErpOptionSource {
             endpoint: endpoint,
             key: 'item_categories',
             companyId: company,
-            parse: _nameAndCode,
+            parse: erpNameAndCodeOption,
             searchText: (option) => option.label,
             search: search,
             pageParams: pageParams,
@@ -56,7 +45,7 @@ class ItemCategoryOptions extends ErpOptionSource {
   /// list it is made on.
   ErpPicker<ErpOption> newAccountPicker() => picker<ErpOption>(
     'accounts',
-    _nameAndCode,
+    erpNameAndCodeOption,
     searchParam: 'account_search',
   );
 }

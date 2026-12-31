@@ -134,12 +134,12 @@ class FakeItemCategoryApi extends FakeAssetApi {
   /// The past bulk uploads.
   List<Map<String, dynamic>> uploads = [];
 
-  static bool _matches(Object? search, List<Object?> texts) {
+  static bool matches(Object? search, List<Object?> texts) {
     final needle = '${search ?? ''}'.toLowerCase();
     return texts.join(' ').toLowerCase().contains(needle);
   }
 
-  static Map<String, dynamic> _paged(
+  static Map<String, dynamic> paged(
     List<Map<String, dynamic>> found,
     Map<String, dynamic> query,
   ) {
@@ -154,27 +154,36 @@ class FakeItemCategoryApi extends FakeAssetApi {
     };
   }
 
-  static Map<String, dynamic> _list(
+  static Map<String, dynamic> listOf(
     List<Map<String, String>> rows,
     Object? search,
   ) {
     final found = [
       for (final row in rows)
-        if (_matches(search, [row['name'], row['code']])) row,
+        if (matches(search, [row['name'], row['code']])) row,
     ];
     return {'count': found.length, 'next': null, 'results': found};
   }
 
   @override
   dynamic answer(String endpoint, Map<String, dynamic> query) {
+    if (endpoint == ApiEndpoints.itemSubCategoryUtils &&
+        query['item_categories'] == 'true') {
+      return {
+        'item_categories': listOf(parentRows, query['item_categories_search']),
+      };
+    }
     if (endpoint == ApiEndpoints.itemCategoryUtils) {
       if (query['item_categories'] == 'true') {
         return {
-          'item_categories': _list(parentRows, query['item_categories_search']),
+          'item_categories': listOf(
+            parentRows,
+            query['item_categories_search'],
+          ),
         };
       }
       if (query['accounts'] == 'true') {
-        return {'accounts': _list(accountRows, query['account_search'])};
+        return {'accounts': listOf(accountRows, query['account_search'])};
       }
       return {
         'valuation_method': {
@@ -188,7 +197,7 @@ class FakeItemCategoryApi extends FakeAssetApi {
       };
     }
     if (endpoint == ApiEndpoints.itemCategoryList) {
-      return _paged([
+      return paged([
         for (final row in rows)
           if (query['company_id'] == ownCompanyId &&
               (query['parent_id'] == null ||
@@ -197,20 +206,20 @@ class FakeItemCategoryApi extends FakeAssetApi {
                   row['valuation_method'] == query['valuation_method']) &&
               (query['is_active'] == null ||
                   '${row['is_active']}' == query['is_active']) &&
-              _matches(query['search'], [row['name'], row['code']]))
+              matches(query['search'], [row['name'], row['code']]))
             row,
       ], query);
     }
     if (endpoint == ApiEndpoints.itemCategorySubCategories) {
-      return _paged([
+      return paged([
         for (final row in subs)
-          if (_matches(query['search'], [row['name'], row['code']])) row,
+          if (matches(query['search'], [row['name'], row['code']])) row,
       ], query);
     }
     if (endpoint == ApiEndpoints.itemCategoryItems) {
-      return _paged([
+      return paged([
         for (final row in items)
-          if (_matches(query['search'], [row['name'], row['sku']])) row,
+          if (matches(query['search'], [row['name'], row['sku']])) row,
       ], query);
     }
     if (endpoint == ApiEndpoints.itemCategorySummary) return summary;
@@ -242,6 +251,9 @@ class FakeItemCategoryApi extends FakeAssetApi {
 
   @override
   dynamic written(String method, String endpoint) {
+    if (endpoint == ApiEndpoints.itemSubCategoryCreate) {
+      return subCategoryJson(9, name: 'Tablets');
+    }
     if (endpoint == ApiEndpoints.itemCategoryCreate) {
       return categoryJson(id: 'cat-9', code: 'IC-003', name: 'Stationery');
     }

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexora/models/common/catalogue_analytics.dart';
 import 'package:nexora/models/inventoryManagement/inventory_item_models.dart';
 import 'package:nexora/models/inventoryManagement/item_category_models.dart';
 import 'package:nexora/models/inventoryManagement/item_sub_category_models.dart';
@@ -75,9 +76,9 @@ void main() {
     });
   });
 
-  group('ItemCategoryAnalytics', () {
+  group('CatalogueAnalytics', () {
     test('puts the fullest category first', () {
-      final analytics = ItemCategoryAnalytics.from(
+      final analytics = CatalogueAnalytics.from(
         summary: const [
           {'category_name': 'Few', 'total_items': 1},
           {'category_name': 'Many', 'total_items': '9'},
@@ -100,7 +101,7 @@ void main() {
     });
 
     test('adds up the categories when there is no count of items', () {
-      final analytics = ItemCategoryAnalytics.from(
+      final analytics = CatalogueAnalytics.from(
         summary: const [
           {'category_name': 'A', 'total_items': 2},
           {'category_name': 'B', 'total_items': 3},

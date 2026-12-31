@@ -801,19 +801,41 @@ void main() {
       expect(find.text('Notebooks'), findsOneWidget);
     });
 
-    testWidgets('says the page to open or create one is not there yet', (
+    testWidgets('a row opens the sub-category, and reads again after', (
       tester,
     ) async {
       await openSubs(tester);
-      const message = 'The Item Sub Category page is not in the app yet.';
 
-      await _tapForToast(tester, find.text('Notebooks'));
-      expect(find.text(message), findsOneWidget);
-      await settleToasts(tester);
+      await tap(tester, find.text('Notebooks'));
+      expect(
+        find.text('opened ${AppRoutes.itemSubCategoryDetails} sub-1'),
+        findsOneWidget,
+      );
 
-      await _tapForToast(tester, find.byTooltip('Create Subcategory'));
-      expect(find.text(message), findsOneWidget);
-      expect(api.writes, isEmpty);
+      api.subs = [subCategoryJson(1, name: 'Ultrabooks')];
+      AppRoutes.navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Ultrabooks'), findsOneWidget);
+    });
+
+    testWidgets('creates one under this category, then opens it', (
+      tester,
+    ) async {
+      await openSubs(tester);
+
+      await tap(tester, find.byTooltip('Create Subcategory'));
+      expect(find.text('Electronics (IC-001)'), findsOneWidget);
+      await tester.enterText(_field('Subcategory Name'), '  Tablets  ');
+      await _press(tester, _button('Create Subcategory'));
+
+      final write = api.writes.single;
+      expect(write.method, 'POST');
+      expect(write.endpoint, ApiEndpoints.itemSubCategoryCreate);
+      expect(write.data, {'category': categoryId, 'name': 'Tablets'});
+      expect(
+        find.text('opened ${AppRoutes.itemSubCategoryDetails} sub-9'),
+        findsOneWidget,
+      );
       await settleToasts(tester);
     });
   });

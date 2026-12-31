@@ -3,6 +3,7 @@ import '../../models/inventoryManagement/item_category_models.dart';
 import '../../models/inventoryManagement/item_sub_category_models.dart';
 import '../../models/permission_models.dart';
 import '../../repositories/inventoryManagementRepositories/item_category_repository.dart';
+import '../../repositories/inventoryManagementRepositories/item_sub_category_repository.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -13,8 +14,12 @@ import '../common/paged_list.dart';
 class ItemCategoryDetailsProvider extends ErpFeatureProvider {
   final String id;
 
+  /// Where the category's new sub-categories are made.
+  final ItemSubCategoryRepository subCategoryRepository;
+
   ItemCategoryDetailsProvider({
     required ItemCategoryRepository repository,
+    required this.subCategoryRepository,
     required this.id,
   }) : super(repository);
 
@@ -148,6 +153,25 @@ class ItemCategoryDetailsProvider extends ErpFeatureProvider {
     if (next == _itemSearch || record == null) return;
     _itemSearch = next;
     await items.refresh();
+  }
+
+  /// Makes a sub-category of a category; the new one, or null when the server
+  /// refused (it is said so).
+  Future<ItemSubCategory?> createSubCategory({
+    required String categoryId,
+    required String name,
+  }) async {
+    ItemSubCategory? created;
+    final saved = await save(
+      () async => created = await subCategoryRepository.create(
+        categoryId: categoryId,
+        name: name,
+      ),
+      done: 'Item Subcategory created successfully.',
+      failed: 'Failed to create item subcategory.',
+    );
+    if (saved) await load();
+    return created;
   }
 
   Future<bool> update(ItemCategoryDraft draft) async {

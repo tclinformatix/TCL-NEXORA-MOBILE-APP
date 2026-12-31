@@ -14,6 +14,7 @@ import 'flows/terms_and_conditions_flow.dart';
 import 'flows/vendor_adjustment_flow.dart';
 import 'flows/vendor_bill_flow.dart';
 import 'flows/item_category_flow.dart';
+import 'flows/item_sub_category_flow.dart';
 import 'flows/uom_conversion_flow.dart';
 import 'flows/unit_of_measurement_flow.dart';
 
@@ -39,5 +40,6 @@ void main() {
   unitOfMeasurementFlows();
   uomConversionFlows();
   itemCategoryFlows();
+  itemSubCategoryFlows();
   procurementAccountingConfigFlows();
 }

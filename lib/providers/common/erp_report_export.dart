@@ -20,6 +20,7 @@ mixin ErpReportExport on ErpFeatureProvider {
     required ReportFileFormat format,
     required String companyId,
     required String fileName,
+    Map<String, String> params = const {},
   }) async {
     if (_isExporting) return;
     _isExporting = true;
@@ -31,6 +32,7 @@ mixin ErpReportExport on ErpFeatureProvider {
         format: format,
         companyId: companyId,
         fileName: fileName,
+        params: params,
       );
       CustomToast.showToast(
         'Exported: ${result.fileName}',

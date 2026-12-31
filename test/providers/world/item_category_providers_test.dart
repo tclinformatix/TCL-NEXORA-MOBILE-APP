@@ -7,6 +7,7 @@ import 'package:nexora/providers/inventoryManagementProviders/item_category_list
 import 'package:nexora/providers/inventoryManagementProviders/item_category_options.dart';
 import 'package:nexora/repositories/common/report_file_repository.dart';
 import 'package:nexora/repositories/inventoryManagementRepositories/item_category_repository.dart';
+import 'package:nexora/repositories/inventoryManagementRepositories/item_sub_category_repository.dart';
 
 import '../../helpers/provider_world.dart';
 
@@ -72,6 +73,7 @@ void main() {
   providerTest('item category record answers every call', (w, backend) async {
     final p = ItemCategoryDetailsProvider(
       repository: w.read<ItemCategoryRepository>(),
+      subCategoryRepository: w.read<ItemSubCategoryRepository>(),
       id: '1',
     );
     await w.attempt(() => p.checkPermissions(w.context));
@@ -83,6 +85,9 @@ void main() {
     await w.attempt(() => p.searchItems('lap'));
     await w.attempt(p.subCategories.loadMore);
     await w.attempt(p.items.loadMore);
+    await w.attempt(
+      () => p.createSubCategory(categoryId: '1', name: 'Tablets'),
+    );
     await w.attempt(() => p.update(_draft));
     await w.attempt(p.delete);
     p.canView;

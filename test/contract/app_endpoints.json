@@ -146,6 +146,11 @@
  },
  {
   "method": "DELETE",
+  "path": "/api/inventory-management/item-subcategory/3f6c1b8a-2d4e-4c9a-8b71-5a0e9d2c6f14/delete-subcategory/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
   "path": "/api/inventory-management/uom-conversion/7d2b1c40-3e55-4a91-8f02-6b7c8d9e0f12/delete-conversion/",
   "backend": "erp"
  },
@@ -1247,6 +1252,36 @@
  {
   "method": "GET",
   "path": "/api/inventory-management/item-category/b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d/get-item-category-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item-subcategory/fetch-items/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item-subcategory/fetch-subcategories/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item-subcategory/get-item-subcategory-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item-subcategory/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item-subcategory/3f6c1b8a-2d4e-4c9a-8b71-5a0e9d2c6f14/details/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item-subcategory/3f6c1b8a-2d4e-4c9a-8b71-5a0e9d2c6f14/get-item-subcategory-history/",
   "backend": "erp"
  },
  {
@@ -3586,6 +3621,11 @@
  },
  {
   "method": "PATCH",
+  "path": "/api/inventory-management/item-subcategory/3f6c1b8a-2d4e-4c9a-8b71-5a0e9d2c6f14/update-subcategory/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
   "path": "/api/inventory-management/uom-conversion/7d2b1c40-3e55-4a91-8f02-6b7c8d9e0f12/update-conversion/",
   "backend": "erp"
  },
@@ -4322,6 +4362,11 @@
  {
   "method": "POST",
   "path": "/api/inventory-management/item-category/create-category/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/inventory-management/item-subcategory/create-subcategory/",
   "backend": "erp"
  },
  {

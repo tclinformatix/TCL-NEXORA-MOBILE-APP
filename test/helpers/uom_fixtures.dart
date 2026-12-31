@@ -5,6 +5,8 @@ import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/repositories/common/report_file_repository.dart';
 import 'package:nexora/repositories/inventoryManagementRepositories/item_category_bulk_repository.dart';
 import 'package:nexora/repositories/inventoryManagementRepositories/item_category_repository.dart';
+import 'package:nexora/repositories/inventoryManagementRepositories/item_sub_category_bulk_repository.dart';
+import 'package:nexora/repositories/inventoryManagementRepositories/item_sub_category_repository.dart';
 import 'package:nexora/repositories/inventoryManagementRepositories/uom_bulk_repository.dart';
 import 'package:nexora/repositories/inventoryManagementRepositories/uom_conversion_repository.dart';
 import 'package:nexora/repositories/inventoryManagementRepositories/uom_repository.dart';
@@ -146,6 +148,13 @@ Future<void> openUomPage(
         Provider(create: (_) => ItemCategoryRepository(apiService: api)),
         Provider(
           create: (_) => ItemCategoryBulkRepository(
+            apiService: api,
+            downloadManager: downloader,
+          ),
+        ),
+        Provider(create: (_) => ItemSubCategoryRepository(apiService: api)),
+        Provider(
+          create: (_) => ItemSubCategoryBulkRepository(
             apiService: api,
             downloadManager: downloader,
           ),
