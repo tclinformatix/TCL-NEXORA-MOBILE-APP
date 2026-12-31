@@ -224,6 +224,8 @@ class PermissionFeature {
   static const itemCategory = "item-category";
   static const itemSubCategory = "item-sub-category";
   static const item = "item";
+  static const serial = "serial";
+  static const batch = "batch";
 
   /// Its `export` action guards every inventory report and list export.
   static const inventoryReports = "inventory-reports";

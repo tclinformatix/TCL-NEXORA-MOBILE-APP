@@ -40,6 +40,14 @@ class StandardListCard extends StatelessWidget {
   final Widget? menu;
   final VoidCallback? onTap;
 
+  /// Vertical only inside a `SelectableListItem`, which insets the row itself.
+  final EdgeInsetsGeometry margin;
+
+  static const defaultMargin = EdgeInsets.symmetric(
+    vertical: 6,
+    horizontal: 16,
+  );
+
   const StandardListCard({
     super.key,
     this.tag,
@@ -51,6 +59,7 @@ class StandardListCard extends StatelessWidget {
     this.footerChips = const [],
     this.menu,
     this.onTap,
+    this.margin = defaultMargin,
   }) : assert(
          tag != null || title != null,
          'A card needs a tag or a title for its top left.',
@@ -79,7 +88,7 @@ class StandardListCard extends StatelessWidget {
           );
 
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
+      margin: margin,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,

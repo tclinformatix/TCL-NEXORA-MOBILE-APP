@@ -7,7 +7,7 @@ import 'package:nexora/utils/api_endpoints.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 
 import '../helpers/collapsing_header.dart';
-import '../helpers/item_sub_category_fixtures.dart';
+import '../helpers/item_fixtures.dart';
 import '../helpers/requisition_fixtures.dart' show ApiCall, FakeDownloadManager;
 import '../helpers/requisition_test_app.dart'
     show openTab, settleToasts, tap, tapFabAction;
@@ -612,17 +612,32 @@ void main() {
       expect(find.text('No Items Found.'), findsOneWidget);
     });
 
-    testWidgets('says the item page is not there yet', (tester) async {
+    testWidgets('opens an item, and makes one already filed here', (
+      tester,
+    ) async {
+      api = FakeItemApi();
       await openItems(tester);
-      const message = 'The Item page is not in the app yet.';
 
-      await _tapForToast(tester, find.text('Office laptop'));
-      expect(find.text(message), findsOneWidget);
-      await settleToasts(tester);
+      await tap(tester, find.text('Office laptop'));
+      expect(
+        find.text('opened ${AppRoutes.itemDetails} item-1'),
+        findsOneWidget,
+      );
+      AppRoutes.navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
 
-      await _tapForToast(tester, find.byTooltip('Create Item'));
-      expect(find.text(message), findsOneWidget);
-      expect(api.writes, isEmpty);
+      await tap(tester, find.byTooltip('Create Item'));
+      await tester.enterText(_field('Item Name'), 'Dock');
+      await _choose(tester, 'Select base UoM', 'Piece (pc)');
+      await openTab(tester, 'Type & Stock');
+      await tap(tester, find.text('Tool'));
+      await _press(tester, _button('Create Item'));
+
+      expect(api.writes.single.data!['sub_category'], subCategoryId);
+      expect(
+        find.text('opened ${AppRoutes.itemDetails} item-9'),
+        findsOneWidget,
+      );
       await settleToasts(tester);
     });
   });

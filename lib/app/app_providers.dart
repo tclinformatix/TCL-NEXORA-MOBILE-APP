@@ -279,8 +279,10 @@ import '../repositories/procurementManagementRepositories/purchase_order_reposit
 import '../repositories/procurementManagementRepositories/procurement_accounting_config_repository.dart';
 import '../repositories/procurementManagementRepositories/terms_and_conditions_repository.dart';
 import '../repositories/common/report_file_repository.dart';
+import '../repositories/inventoryManagementRepositories/item_bulk_repository.dart';
 import '../repositories/inventoryManagementRepositories/item_category_bulk_repository.dart';
 import '../repositories/inventoryManagementRepositories/item_category_repository.dart';
+import '../repositories/inventoryManagementRepositories/item_repository.dart';
 import '../repositories/inventoryManagementRepositories/item_sub_category_bulk_repository.dart';
 import '../repositories/inventoryManagementRepositories/item_sub_category_repository.dart';
 import '../repositories/inventoryManagementRepositories/uom_bulk_repository.dart';
@@ -887,6 +889,15 @@ List<SingleChildWidget> appProviders({
   ),
   Provider(
     create: (context) => ItemSubCategoryBulkRepository(
+      apiService: context.read<ApiService>(),
+      downloadManager: context.read<DownloadManager>(),
+    ),
+  ),
+  Provider(
+    create: (context) => ItemRepository(apiService: context.read<ApiService>()),
+  ),
+  Provider(
+    create: (context) => ItemBulkRepository(
       apiService: context.read<ApiService>(),
       downloadManager: context.read<DownloadManager>(),
     ),

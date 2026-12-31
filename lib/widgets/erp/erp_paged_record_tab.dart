@@ -9,60 +9,64 @@ import '../general/infinite_scroll.dart';
 import 'erp_tabbed_record_page.dart';
 import 'erp_widgets.dart';
 
-/// A details page's tab of rows read a page at a time, under its own search box.
-/// [create] names the tab's button; null shows none.
+/// A details page's tab of rows read a page at a time, under a search box when
+/// it has a [search]. [create] names the tab's button, and [actions] are
+/// offered with it.
 ErpRecordTab erpPagedRecordTab<T>({
   required String key,
   required String title,
   required IconData icon,
   required PagedList<T> list,
-  required TextEditingController search,
-  required bool searching,
-  required String searchHint,
+  TextEditingController? search,
+  bool searching = false,
+  String searchHint = '',
   required String emptyText,
   required Widget Function(T row) card,
   String? create,
   VoidCallback? onCreate,
+  List<ActionButton> actions = const [],
 }) => ErpRecordTab(
   key: key,
   title: title,
   icon: icon,
   paged: list,
-  header: Padding(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-    child: ValueListenableBuilder(
-      valueListenable: search,
-      builder: (context, value, _) => CustomTextFormField(
-        controller: search,
-        hint: searchHint,
-        prefixIcon: const Icon(Icons.search_rounded),
-        suffix: value.text.isEmpty
-            ? null
-            : IconButton(
-                tooltip: 'Clear search',
-                onPressed: search.clear,
-                icon: const Icon(Icons.close_rounded),
-              ),
-        maxLines: 1,
-      ),
-    ),
-  ),
+  header: search == null
+      ? null
+      : Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: ValueListenableBuilder(
+            valueListenable: search,
+            builder: (context, value, _) => CustomTextFormField(
+              controller: search,
+              hint: searchHint,
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffix: value.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: search.clear,
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+              maxLines: 1,
+            ),
+          ),
+        ),
   sliver: _rows(
     list,
     icon: icon,
     emptyText: searching ? 'Nothing matches this search.' : emptyText,
     card: card,
   ),
-  fab: create == null || onCreate == null
-      ? null
-      : erpFab([
-          ActionButton(
-            icon: Icons.add_rounded,
-            color: AppTheme.primaryColor,
-            tooltip: create,
-            onPressed: onCreate,
-          ),
-        ]),
+  fab: erpFab([
+    ...actions,
+    if (create != null && onCreate != null)
+      ActionButton(
+        icon: Icons.add_rounded,
+        color: AppTheme.primaryColor,
+        tooltip: create,
+        onPressed: onCreate,
+      ),
+  ]),
 );
 
 Widget _rows<T>(

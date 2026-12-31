@@ -749,6 +749,15 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Operators'));
         await tester.pumpAndSettle();
+        // After the groups it clears, not on the heading above them.
+        expect(
+          tester.getTopLeft(find.text('All Groups')).dy,
+          greaterThan(
+            tester
+                .getBottomLeft(find.widgetWithText(CheckboxListTile, 'Drivers'))
+                .dy,
+          ),
+        );
         await tester.tap(find.text('All Groups'));
         await tester.pumpAndSettle();
         await tester.tapAt(const Offset(10, 10));

@@ -7,11 +7,13 @@ DetailsBarAction _action(
   List<String>? taps,
   bool loading = false,
   List<DetailsBarMenuEntry>? menu,
+  bool pinned = false,
 }) => DetailsBarAction(
   label: label,
   icon: Icons.star_rounded,
   loading: loading,
   menu: menu,
+  pinned: pinned,
   onPressed: () => taps?.add(label),
 );
 
@@ -68,6 +70,30 @@ void main() {
       expect(find.text('Export'), findsOneWidget);
       expect(find.text('Print'), findsOneWidget);
     });
+  });
+
+  testWidgets('a pinned action stays an icon while the others fold', (
+    tester,
+  ) async {
+    final taps = <String>[];
+    await _pump(
+      tester,
+      signatories: _action('Signatories'),
+      actions: [
+        _action('Summary', pinned: true, taps: taps),
+        _action('Select'),
+        _action('Export'),
+      ],
+    );
+
+    expect(find.byTooltip('Signatories'), findsOneWidget);
+    await tester.tap(find.byTooltip('Summary'));
+    expect(taps, ['Summary']);
+    await tester.tap(_overflow);
+    await tester.pumpAndSettle();
+    expect(find.text('Select'), findsOneWidget);
+    expect(find.text('Export'), findsOneWidget);
+    expect(find.text('Summary'), findsNothing);
   });
 
   group('under three actions', () {

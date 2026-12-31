@@ -18,8 +18,11 @@ import 'package:nexora/services/auth_storage.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/utils/api_endpoints.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
+import 'package:nexora/providers/permissions_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
+
+import '../helpers/my_advance_fixtures.dart' show FakePermissionsProvider;
 
 const _user = <String, dynamic>{
   'id': 'u-1',
@@ -103,6 +106,10 @@ class _App {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<AuthProvider>.value(value: auth),
+          // For the app shell around the screen reached once signed in.
+          ChangeNotifierProvider<PermissionsProvider>(
+            create: (_) => FakePermissionsProvider(),
+          ),
           ChangeNotifierProvider(
             create: (_) => CommonPropertiesProvider(
               repository: CommonPropertiesRepository(apiService: api),
@@ -181,6 +188,23 @@ void main() {
     expect(app.auth.isAuthenticated, isFalse);
     expect(await app.storage.readAccessToken(), isNull);
     expect(await app.storage.readUser(), isNull);
+  });
+
+  testWidgets('the forgot link sits under the current password', (tester) async {
+    final app = _App();
+    await app.open(tester, const ChangePasswordScreen());
+
+    final input = tester.getRect(_field('Current Password'));
+    final link = tester.getRect(
+      find.widgetWithText(TextButton, 'Forgot current password?'),
+    );
+    expect(link.top, greaterThanOrEqualTo(input.bottom));
+    expect(link.right, moreOrLessEquals(input.right, epsilon: 1));
+    // Its label sits as close to its field as the next one's does.
+    double gap(String label) =>
+        tester.getTopLeft(_field(label)).dy -
+        tester.getTopLeft(find.textContaining(label, findRichText: true).first).dy;
+    expect(gap('Current Password'), gap('New Password'));
   });
 
   testWidgets('setting it signs the user in', (tester) async {

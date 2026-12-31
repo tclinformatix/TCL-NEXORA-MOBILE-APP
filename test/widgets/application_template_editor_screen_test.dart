@@ -453,6 +453,17 @@ void main() {
       await tester.tap(find.text('Body').first);
       await tester.pumpAndSettle();
 
+      // Under the field's right edge, not up on the label's row.
+      final input = tester.getRect(find.byType(TextFormField).last);
+      final insert = tester.getRect(
+        find.ancestor(
+          of: find.text('Insert placeholder'),
+          matching: find.byWidgetPredicate((widget) => widget is TextButton),
+        ),
+      );
+      expect(insert.top, greaterThanOrEqualTo(input.bottom));
+      expect(insert.right, moreOrLessEquals(input.right, epsilon: 1));
+
       await tester.tap(find.text('Insert placeholder'));
       await tester.pumpAndSettle();
       // Unavailable placeholders are not offered.

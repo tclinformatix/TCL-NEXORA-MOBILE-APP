@@ -16,7 +16,7 @@ class ItemSubCategoryFormModal extends StatefulWidget {
   /// The category dropdown of a new one. The sheet disposes it.
   final ItemSubCategoryOptions? options;
 
-  /// The category a new one starts in.
+  /// The category a new one starts in. Without [options] it is the only one.
   final ErpOption? initialCategory;
 
   /// Whether the server took it. [categoryId] is null when renaming.
@@ -28,7 +28,7 @@ class ItemSubCategoryFormModal extends StatefulWidget {
     this.options,
     this.initialCategory,
     required this.onSave,
-  }) : assert(record != null || options != null);
+  }) : assert(record != null || options != null || initialCategory != null);
 
   @override
   State<ItemSubCategoryFormModal> createState() =>

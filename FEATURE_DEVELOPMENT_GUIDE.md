@@ -662,7 +662,7 @@ All under `lib/widgets/`. **Check this list before writing a new filter/dropdown
 
 | Widget | Use for |
 |---|---|
-| `SearchableDropdown` | Base single-select dropdown w/ optional search box and pagination (`hasMore`/`isLoadingMore`/`onLoadMore` → appends a "Load More" row). The search box only appears when a `searchController` is passed, and by default it filters nothing — pass `filterLocally: true` for a fully-loaded list (case-insensitive "contains" on the row text; hides the default "All …" row while typing; clears the query when the menu closes), or wire it to a server param yourself. Read the gotcha in [§11](#11-known-gotchas--lessons-learned) before using its search box for anything server-side. |
+| `SearchableDropdown` | Base single-select dropdown w/ optional search box and pagination (`hasMore`/`isLoadingMore`/`onLoadMore` → appends a "Load More" row). The search box only appears when a `searchController` is passed, and by default it filters nothing — pass `filterLocally: true` for a fully-loaded list (case-insensitive "contains" on the row text; hides the default "All …" row while typing; clears the query when the menu closes), or wire it to a server param yourself. Read the gotcha in [§11](#11-known-gotchas--lessons-learned) before using its search box for anything server-side. Its "Clear" is a ✕ inside the field, before the arrow (`ClearableFieldSuffix`), so a compact one is 48 tall too. |
 | `EntityFilterDropdown<T>` | Generic single-select filter field bound to a `List<T>` — wraps `SearchableDropdown` and does the "match picked display string back to the model, extract its id" work via `displayText`/`idOf`/`onChanged(Object? id)`. Use for location/department/project/employee/etc. filters. **Remembers the last item picked through it, per `searchController`**, so a server-searched pick keeps displaying after the host clears the search (which reloads `items` without it) and after a filter drawer / bottom sheet is closed and reopened — see the gotcha in [§11](#11-known-gotchas--lessons-learned) for what that requires of the controller. `filterLocally` (default `false`) is passed through to `SearchableDropdown`. |
 | `CompanyFilterDropdown<T>` | Specialized `EntityFilterDropdown<T>` for company selectors specifically — **use this, not a raw `EntityFilterDropdown`, for every company dropdown** (filter drawer *and* forms). Auto-disables when `items.length <= 1`; defaults `label`/`icon`/`defaultValue` to `'Company'`/`Icons.apartment_rounded`/`'Select Company'`. Optional `enabled` (default `true`, ANDed with the auto-disable check) lets a caller force it read-only, e.g. a view-mode form — see the Overtime case study. Also forwards `searchController`/`searchHint`/`filterLocally`. |
 | `FeatureFilterDrawer` | The `Scaffold.endDrawer` chrome every filter drawer needs — header/close button, skeleton while utils load, error card on failure, optional "Reset Filters" button. Pass your dropdowns as `children`. |
@@ -748,7 +748,7 @@ period report is a smaller `AppBarChart` example.
 
 | Widget | Use for |
 |---|---|
-| `CustomTextFormField` (`lib/widgets/forms/`) | Every text field — search boxes, form inputs, date/time picker triggers (`isReadOnly: true` + `onTap:`). |
+| `CustomTextFormField` (`lib/widgets/forms/`) | Every text field — search boxes, form inputs, date/time picker triggers (`isReadOnly: true` + `onTap:`). A field that can be emptied passes `ClearableFieldSuffix` as its `suffixIcon`. Keep text buttons off the label row: their 48 dp target pushes the label away from the field. |
 | `DeleteDialog` / `ActionConfirmationDialog` (`lib/widgets/dialogs/confirmation_dialogs.dart`) | Delete confirmation and generic confirm-with-optional-form dialogs. |
 | `CupertinoSlidingSegmentedControl<T>` (`package:cupertino_ui/cupertino_ui.dart`) | **Always preferred over Material's `SegmentedButton`** for choosing one of a few options (view mode, number format, alignment, theme). `SegmentedButton` is not used anywhere in the app — don't introduce it. Wrap it in `SizedBox(width: double.infinity)`, give each segment a `Padding(vertical: 8, horizontal: 8)` + `Text` (`bodySmall`, `w600`, white in dark mode — the control's own text colour vanishes into the thumb), and guard `onValueChanged` against `null` and against read-only mode. Examples: `settings_screen.dart`, `template_block_form.dart` (alignment, with icons), `bank_advice_template_editor_screen.dart` (number format). |
 
@@ -1076,8 +1076,10 @@ study for the concrete wiring alongside this general shape.
   selected.
 - **UI**: `SelectionModeBar` + `SelectableListItem` + `BulkActionBar`
   (`lib/widgets/general/selection_mode_widgets.dart`). `SelectionModeBar` is the extra row added
-  under the search field, inside the same `appbarBottomWidget`'s `PreferredSize` — bump that
-  `PreferredSize`'s height when `isSelectionMode` is true to make room for it. `BulkActionBar`
+  under the search field, inside the same `appbarBottomWidget`'s `PreferredSize`. Take that height from
+  `listHeaderHeight(selecting:)` and give the search field 4 below it instead of 8 while selecting. A number of the
+  screen's own overflows once the title scrolls away (it did, by 16, when text buttons grew to 48); a guard test
+  refuses one. `BulkActionBar`
   replaces the screen's `floatingActionButton` while selecting — a `SizedBox(width: screenWidth -
   36)` Row of one or more action buttons (`Expanded` each), per the "screenSize.width - 36" spec;
   this ships as a plain widget for that slot precisely so `AppShell` itself needed no changes.
@@ -1294,10 +1296,11 @@ template), with fake `SignatoryDecisions` that record calls. Dialog tests need t
 #### App bar actions on a details screen
 
 Build a details screen's `CustomSliverAppBar.actions` with `buildDetailsAppBarActions`, never a hand-made list of
-`IconButton`s. Describe each action as a `DetailsBarAction(label:, icon:, onPressed:, color:, loading:, menu:)` and pass the
+`IconButton`s. The ERP list shell (`ErpPagedListView`) builds its lists' app bars with it too. Describe each action as a `DetailsBarAction(label:, icon:, onPressed:, color:, loading:, menu:)` and pass the
 Signatories icon separately as `signatories:`. How they are drawn depends on the count **including Signatories**:
 
-- **more than 3** — Signatories stays an icon button; every other action moves into one overflow `PopupMenuButton`
+- **more than 3** — Signatories and any action marked `pinned:` stay icon buttons (the Item list's summary); every
+  other action moves into one overflow `PopupMenuButton`
   (an action that is itself a menu, like "which PDF", contributes its entries to it);
 - **exactly 3** — three icon buttons at `VisualDensity.compact`;
 - **fewer** — ordinary icon buttons.
@@ -2016,7 +2019,7 @@ and a module's own folder keeps only what is about that module.
 | `ErpPicker<T>`, `ErpOptionSource`, `erpLocationOption`, `erpEmployeeOption` | `providers/common/erp_pickers.dart` | A server-paged, server-searched dropdown over a utils list. A module's option set extends `ErpOptionSource` (assets: `AssetOptions`; procurement: `RaisedRequisitionOptions`). |
 | `ErpStatic`, `ErpOption`, `ErpEmployee` | `models/common/erp_utils_models.dart` | The `static=true` answer: companies and **every** `key -> label` map under its own key (`choice(key)`, `statuses` = `status` or the first `*_status`). A module names the lists it reads with an extension (`AssetChoices` in `asset_choices.dart`). |
 | `erpText`, `erpInt`, `erpRowsOf`, ... | `models/common/erp_json.dart` | Tolerant JSON reads for the ERP's habits (ids as numbers or text, decimals as strings, bare or `results` lists). |
-| `ErpPagedListView<T, P>` | `widgets/erp/erp_paged_list_view.dart` | The list page: app bar with search and `appBarActions` (`searchHint: null` for a list the server cannot search: no box, and the filters button moves to the app bar), filter drawer, cards on an `InfiniteScroll`, FAB `actions`, an optional `header`. |
+| `ErpPagedListView<T, P>` | `widgets/erp/erp_paged_list_view.dart` | The list page: app bar with search and `appBarActions` (`searchHint: null` for a list the server cannot search: no box, and the filters button moves to the app bar), filter drawer, cards on an `InfiniteScroll`, FAB `actions`, an optional `header`. `appBarActions` are `DetailsBarAction`s (more than three fold into one menu); `selection` returns an `ErpListSelection` while rows are ticked, and the shell then shows the count as the title, the `SelectionModeBar` under the search and a `BulkActionBar`. Cards go in a `SelectableListItem` with a vertical-only `margin`. |
 | `ErpRecordPage`, `ErpTabbedRecordPage`, `erpRecordGuard` | `widgets/erp/erp_record_page.dart`, `erp_tabbed_record_page.dart` | A details page of cards, or of tabs (`ErpRecordTab`: title, icon, sliver, **its own FAB**, and optionally a `header` that stays above the scroll, such as a search field, and a `paged` list to read further; laid out by `CollapsingTabsView`); both wait for the permission check and the record. `ErpTextCard`, `erpCardMargin`, `erpChipValue`, `erpOrDash` build its cards. |
 | `ErpFormSheet`, `showErpSheet`, `ErpPickerField`, `ErpChoiceField`, `ErpSegmentedField` (always one of a few), `ErpDateField` | `widgets/erp/erp_widgets.dart`, `erp_date_field.dart` | Bottom-sheet forms and their fields. |
 | `ErpTabbedFormSheet`, `ErpFormTab` | `widgets/erp/erp_tabbed_form_sheet.dart` | A large form over tabs, as tall as the window allows from the first frame; the caller owns the `TabController` (to jump to the tab a refusal is about), tab bodies are kept alive, a `summary` sits above the submit button. |
@@ -2027,7 +2030,7 @@ and a module's own folder keeps only what is about that module.
 | `InventoryItemCard`; `showCatalogueAnalytics`, `CatalogueAnalyticsReader` | `widgets/cards/inventory_item_card.dart`; `widgets/charts/catalogue_analytics_sheet.dart`, `repositories/common/catalogue_analytics_reader.dart` | An item's card, and the catalogue figures sheet with the repository mixin that reads them. |
 | `ErpNoOptions` | `providers/common/erp_pickers.dart` | The option set of a list whose only filter is the company. |
 | `ErpReportExport`, `ReportFileRepository`, `ReportFileFormat` | `providers/common/erp_report_export.dart`, `repositories/common/report_file_repository.dart` | Saving a module's `reports/{slug}/{pdf\|excel}/?company_id=` file to Downloads, with the toast either way. A refusal shows the server's words; a file the device cannot save says "Failed to export the report". |
-| `ErpExportMenu`, `ErpBulkMenu` | `widgets/erp/erp_list_tools.dart` | The app-bar "Export" (PDF / Excel) and "Bulk" (Bulk Upload / Upload History) menus of an ERP master's list; put them in `appBarActions`. |
+| `erpExportAction`, `erpBulkAction` | `widgets/erp/erp_list_tools.dart` | The "Export" (PDF / Excel) and "Bulk" (Bulk Upload / Upload History) app-bar actions of an ERP master's list; put them in `appBarActions`. |
 | `BulkUploadRepository`, `BulkUploadEndpoints`, `BulkUploadProvider`, `BulkUploadModal`, `BulkUploadHistoryModal` | `repositories/common/bulk_upload_repository.dart`, `providers/common/bulk_upload_providers.dart`, `widgets/bulk_upload/` | The job-based bulk upload of **both** backends (not ERP-only). An ERP feature subclasses the repository with its own endpoints, a `filePrefix` (what the template and error report are named) and `backend: BackendSource.erp`; `companyId` is an `Object` (HRM int, ERP UUID). |
 | `HttpRepositoryBase`, `RepositoryDownloads` | `repositories/common/http_repository_base.dart` | The HTTP plumbing under the employee, bulk and report repositories: JSON and multipart calls that throw the server's message, and `download(...)`. |
 | `erpDate`, `erpDateTime`, `erpMoney`, `erpQuantity`, `erpAmount`, `erpApiDate`, `erpCount`, `erpChoiceLabel` | `widgets/erp/erp_widgets.dart` | The ERP formatters. |
@@ -2651,8 +2654,8 @@ the "not a number" refusal is reached with `1.2.3`.
 
 Started 2026-12-30 against ERP-API `sakib2186_utils_refactor` (contract) and the web's `inventory-management/` pages on
 HRM-SITE's branch of the same name (behaviour). Built: **Unit of Measurement**, **UoM Conversion**, **Item Category**,
-**Item Sub Category**. Still to come, in the web menu's order: Item, Serial, Batch, Warehouse Management, Material Received, QC Inspection, Opening
-Stock, Stock Management, Stock Adjustment, Material Issue, Stock Transfer, Adjustment Reason Accounts, Inventory
+**Item Sub Category**, **Item**. Still to come, in the web menu's order: Serial, Batch, Warehouse Management, Material
+Received, QC Inspection, Opening Stock, Stock Management, Stock Adjustment, Material Issue, Stock Transfer, Adjustment Reason Accounts, Inventory
 Reports and GL Reconciliation. The catalog group `inventory-management` lists only built pages.
 
 #### Unit of Measurement (`uom_screen.dart`, `uom_details_screen.dart`, `modals/uom_modals.dart`)
@@ -2741,8 +2744,7 @@ A company's tree of item categories, each with a costing method and ledger accou
   server's (`IC-001`, a child `IC-001-001`).
 - **Subcategories tab:** a row opens the sub-category; *Create Subcategory* opens its form here with this category
   chosen, then the new record (the web redirects to the sub-category list to do the same).
-- **Waiting on the Item page:** *Create Item* and tapping an item only say the page is not in the app yet
-  (`erpPageNotInApp('Item')`).
+- **Items:** tapping one opens the item; *Create Item* opens the item form with this category chosen.
 - Tests: `test/widgets/item_category_screens_test.dart` with `test/helpers/item_category_fixtures.dart`
   (`FakeItemCategoryApi`), `test/repositories/inventory/item_category_repository_test.dart`,
   `test/models/item_category_models_test.dart`, `test/providers/world/item_category_providers_test.dart`,
@@ -2771,12 +2773,57 @@ The finer groups inside a category.
   send), so deleting is only on its details page; the app offers both. Its *View All History* calls
   `item-sub-category/…`, a path the server does not have; the app calls `item-subcategory/…`. The items tab is searched
   by the server over name and SKU, where the web searches its first page (brand and manufacturer too).
-- **Waiting on the Item page:** *Create Item* and tapping an item only say the page is not in the app yet.
+- **Items:** tapping one opens the item; *Create Item* opens the item form with this category and sub-category chosen.
 - Tests: `test/widgets/item_sub_category_screens_test.dart` with `test/helpers/item_sub_category_fixtures.dart`
   (`FakeItemSubCategoryApi`), `test/repositories/inventory/item_sub_category_repository_test.dart`,
   `test/models/item_sub_category_models_test.dart`, `test/providers/world/item_sub_category_providers_test.dart`,
   `integration_test/flows/item_sub_category_flow.dart` (the flows' shared steps are in `flows/erp_flow_steps.dart`).
   Not exercised against a live backend. Synced to ERP-API `23490abc`, HRM-SITE `1cdc5702b`.
+
+#### Item (`item_screen.dart`, `item_details_screen.dart`, `modals/item_modals.dart`, `modals/item_summary_sheet.dart`)
+
+What a company buys, keeps, makes and sells.
+
+- **Routes** `item/utils/` (static: `valuation_method`, companies; searched lists `categories`, `sub_categories` with
+  `category_id`, `uom`, `tax_codes`, `warehouse`, `supplier`, each with `<name>_search`), `fetch-items/` (`company_id`,
+  `search` over name and SKU, `category_id`, `sub_category_id`, `is_active`, `is_stock_item`, `is_service`,
+  `is_producible`, `is_tool`, `page`), `create-item/` (returns the record), `{id}/fetch-item-detail/`,
+  `{id}/update-item/` (PATCH), `{id}/delete-item/`, `{id}/clone-item/` (`new_name`, optional), `bulk-activate/` and
+  `bulk-deactivate/` (`item_ids`), `{id}/suppliers/`, `add-supplier/`, `update-supplier/` (PATCH, `link_id`),
+  `set-preferred-supplier/`, `remove-supplier/?link_id=`, `{id}/get-item-history/`, `get-item-model-history/`, `bulk/…`,
+  `inventory-management/stock/balance/fetch/` (`company_id`, `item`),
+  `item-analytics/analytics/{category-summary,item-type-distribution,low-stock,reorder-suggestions}/` and
+  `inventory-management/reports/item-master/{pdf,excel}/` (takes `category_id`).
+- **Permissions** `item`: view, create, update, delete, audit-view, audit-view-model, `bulk-upload-{excel,csv,json}`;
+  `inventory-reports:export`. The server asks for `update` to clone, to activate or deactivate many and for every
+  supplier change. The record's tabs also need `unit-of-measurement:view`, `uom-conversion:view`, `serial:view` and
+  `batch:view`; the stock read needs `warehouse-stock-balance:view` and says so when refused.
+- **List** filters: category, then its sub-category; status; stock item, service, producible, tool. Card: SKU chip,
+  active chip, name, "Category › Sub category", unit, type, stock levels, tracking, brand and manufacturer. Menu history
+  / clone / view sub-category / delete (active ones). Long press, or *Select Items*, ticks rows to activate or deactivate
+  together (`ErpListSelection`). FAB: model history, create (starts from the filters; the new item opens). App bar:
+  Item Summary, Select Items, Export, Bulk; when all four are allowed the summary keeps its icon and the rest share one
+  menu. A category in the summary narrows the list to it.
+- **Form** (`showCreateItem` / `showEditItem`, also opened from the category and sub-category pages): tabs *Basics*,
+  *Type & Stock*, *Details*. Category, sub-category, name and the three units are required (purchase and sale follow the
+  base unit until chosen), and at least one of stock / service / producible / tool; stock and service exclude each
+  other. *New category* and *New subcategory* make one without leaving (create only). Edit is confirmed and has the
+  active switch. The record names the weight unit, warehouse and tax code by id only, so those show as "Current …" until
+  their lists load.
+- **Details** tabs: *Overview* (FAB history / edit / delete), *Stock* (stock items: position, value by status, balances),
+  *Suppliers* (link, edit terms, prefer, remove; server-searched), *Units* and *Conversions* (the company's, with the
+  same cards and providers as those pages: `widgets/cards/unit_cards.dart`), *Serial Numbers* and *Batches* (only when
+  the item is tracked so).
+- **Differences from the web:** its *Consumable* switch is left out, because the server's create and update serializers
+  do not accept `is_consumable`, so it is never saved. Delete says the item is kept, marked inactive, which is what the
+  server does. Removing a supplier is offered with `delete`, as on the web, although the server asks for `update`.
+- **Waiting on other pages:** the Serial and Batches tabs, a stock balance and the ledger accounts only say the page is
+  not in the app yet.
+- Tests: `test/widgets/item_screens_test.dart` with `test/helpers/item_fixtures.dart` (`FakeItemApi`; pages open with
+  `openUomPage`), `test/repositories/inventory/item_repository_test.dart`, `test/models/item_models_test.dart`,
+  `test/providers/world/item_providers_test.dart`, `integration_test/flows/item_flow.dart`, the page goldens and the
+  sample backend / endpoint contract entries. Not exercised against a live backend. Synced to ERP-API `23490abc`,
+  HRM-SITE `1cdc5702b`.
 
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 

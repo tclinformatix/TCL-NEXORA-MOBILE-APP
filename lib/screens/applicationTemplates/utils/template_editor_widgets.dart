@@ -108,8 +108,10 @@ class _TemplateTextFieldState extends State<TemplateTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final hasMenu =
-        widget.placeholders != null && widget.placeholders!.isNotEmpty;
+    final canInsert =
+        !widget.readOnly &&
+        widget.placeholders != null &&
+        widget.placeholders!.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -120,26 +122,32 @@ class _TemplateTextFieldState extends State<TemplateTextField> {
           minLines: widget.lines,
           maxLines: widget.lines < 4 ? 6 : 14,
           textInputType: TextInputType.multiline,
-          labelTrailing: hasMenu && !widget.readOnly
-              ? TextButton.icon(
+          onChanged: (value) => widget.onChanged(value ?? ''),
+        ),
+        // Under the field: on the label's row its touch target pushes the
+        // label away from the field.
+        if (widget.help != null || canInsert)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: widget.help == null
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 4, bottom: 4),
+                        child: Text(
+                          widget.help!,
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                      ),
+              ),
+              if (canInsert)
+                TextButton.icon(
                   onPressed: _pickPlaceholder,
                   icon: const Icon(Icons.data_object_rounded, size: 18),
                   label: const Text('Insert placeholder'),
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                  ),
-                )
-              : null,
-          onChanged: (value) => widget.onChanged(value ?? ''),
-        ),
-        if (widget.help != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4, bottom: 4),
-            child: Text(
-              widget.help!,
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
+                ),
+            ],
           ),
       ],
     );

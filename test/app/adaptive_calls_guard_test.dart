@@ -185,6 +185,22 @@ void main() {
         reason: 'pass onRangeSelect: () => provider.selectRangeTo(...) (SelectionModeMixin)');
   });
 
+  test('a header holding the selection bar takes its height from the bar', () {
+    final offenders = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      if (!f.path.endsWith('.dart')) continue;
+      final s = f.readAsStringSync();
+      if (s.contains('SelectionModeBar(') &&
+          s.contains('Size.fromHeight(') &&
+          !s.contains('listHeaderHeight(') &&
+          !s.contains('selectionModeBarHeight')) {
+        offenders.add(f.path);
+      }
+    }
+    expect(offenders, isEmpty,
+        reason: 'use listHeaderHeight(selecting: ...): a number of its own overflows');
+  });
+
   test('details pages pushed without a route name still get DetailsSelectionArea', () {
     final offenders = <String>[];
     for (final f in Directory('lib/screens').listSync(recursive: true).whereType<File>()) {

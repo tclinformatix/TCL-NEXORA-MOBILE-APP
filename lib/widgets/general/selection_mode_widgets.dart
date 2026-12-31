@@ -11,6 +11,15 @@ import '../../theme/breakpoints.dart';
 /// the app's overall side padding convention (currently 16) ever changes.
 const double selectionModeLeadingInset = 16;
 
+/// The height of [SelectionModeBar]: its text button's touch target.
+const double selectionModeBarHeight = 48;
+
+/// The height of what a list screen pins under its app bar's title: the search
+/// field, and the [SelectionModeBar] while [selecting]. The field then keeps
+/// 4 below it instead of 8.
+double listHeaderHeight({required bool selecting}) =>
+    kToolbarHeight + 6 + (selecting ? selectionModeBarHeight - 4 : 0);
+
 /// The extra row a list screen adds under its search field (inside the
 /// `appbarBottomWidget`'s `PreferredSize`) while in selection mode — a
 /// "Select All"/"Deselect All" checkbox on the left, a running count, and a
@@ -45,7 +54,8 @@ class SelectionModeBar extends StatelessWidget {
         this.allSelected ??
         (selectableCount > 0 && selectedCount >= selectableCount);
 
-    return Padding(
+    return Container(
+      height: selectionModeBarHeight,
       padding: const EdgeInsets.only(
         left: selectionModeLeadingInset,
         right: 16,

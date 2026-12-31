@@ -5,7 +5,11 @@ class InventoryItem {
   final String id;
   final String sku;
   final String name;
+  final String categoryName;
+  final String subCategoryId;
   final String subCategoryName;
+  final String brand;
+  final String manufacturer;
   final String baseUomName;
   final String baseUomSymbol;
   final bool isStockItem;
@@ -22,7 +26,11 @@ class InventoryItem {
     required this.id,
     this.sku = '',
     this.name = '',
+    this.categoryName = '',
+    this.subCategoryId = '',
     this.subCategoryName = '',
+    this.brand = '',
+    this.manufacturer = '',
     this.baseUomName = '',
     this.baseUomSymbol = '',
     this.isStockItem = false,
@@ -61,7 +69,11 @@ class InventoryItem {
     id: erpText(json['id']),
     sku: erpText(json['sku']),
     name: erpText(json['name']),
+    categoryName: erpText(json['category_name']),
+    subCategoryId: erpText(json['sub_category']),
     subCategoryName: erpText(json['sub_category_name']),
+    brand: erpText(json['brand']),
+    manufacturer: erpText(json['manufacturer']),
     baseUomName: erpText(json['base_uom_name']),
     baseUomSymbol: erpText(json['base_uom_symbol']),
     isStockItem: json['is_stock_item'] == true,

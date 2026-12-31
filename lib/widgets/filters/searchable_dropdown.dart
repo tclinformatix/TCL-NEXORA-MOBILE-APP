@@ -5,6 +5,7 @@ import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
 import '../../theme/app_theme.dart';
+import '../forms/clearable_field_suffix.dart';
 
 /// Searchable, optionally-paginated single-select dropdown used throughout
 /// the app for filter drawers and forms.
@@ -329,44 +330,24 @@ class _SearchableDropdownFieldState extends State<_SearchableDropdownField>
 
   @override
   Widget build(BuildContext context) {
-    final selectedValue = widget.value;
-    final showClear =
-        !widget.isLoading &&
-        widget.enabled &&
-        selectedValue != null &&
-        selectedValue != widget.defaultValue;
-
     return SizedBox(
       width: widget.width,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: RichText(
-                  text: TextSpan(
-                    text: widget.label,
-                    style: Theme.of(context).textTheme.labelLarge,
-                    children: [
-                      TextSpan(
-                        text: widget.isRequired ? ' *' : '',
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: AppTheme.dangerColor,
-                        ),
-                      ),
-                    ],
+          RichText(
+            text: TextSpan(
+              text: widget.label,
+              style: Theme.of(context).textTheme.labelLarge,
+              children: [
+                TextSpan(
+                  text: widget.isRequired ? ' *' : '',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: AppTheme.dangerColor,
                   ),
                 ),
-              ),
-              if (showClear) ...[
-                const SizedBox(width: 8),
-                TextButton(
-                  onPressed: () => widget.onSelected(null),
-                  child: const Text('Clear'),
-                ),
               ],
-            ],
+            ),
           ),
           const SizedBox(height: 8),
           // `OverlayPortal` stays mounted unconditionally — swapping it out
@@ -403,6 +384,10 @@ class _SearchableDropdownFieldState extends State<_SearchableDropdownField>
 
   Widget _buildClosedField(BuildContext context) {
     final displayText = widget.value ?? widget.defaultValue;
+    final showClear =
+        widget.enabled &&
+        widget.value != null &&
+        widget.value != widget.defaultValue;
 
     return GestureDetector(
       key: _fieldKey,
@@ -417,10 +402,13 @@ class _SearchableDropdownFieldState extends State<_SearchableDropdownField>
               ? widget.icon != null ? EdgeInsets.zero : const EdgeInsets.only(left: 8)
               : EdgeInsets.fromLTRB(widget.icon != null ? 0 : 8, 10, 6, 10),
           prefixIcon: widget.icon != null ? Icon(widget.icon) : null,
-          suffixIcon: AnimatedRotation(
-            turns: _open ? 0.5 : 0,
-            duration: const Duration(milliseconds: 150),
-            child: const Icon(Icons.keyboard_arrow_down_rounded),
+          suffixIcon: ClearableFieldSuffix(
+            onClear: showClear ? () => widget.onSelected(null) : null,
+            icon: AnimatedRotation(
+              turns: _open ? 0.5 : 0,
+              duration: const Duration(milliseconds: 150),
+              child: const Icon(Icons.keyboard_arrow_down_rounded),
+            ),
           ),
           border: _open
               ? const OutlineInputBorder(

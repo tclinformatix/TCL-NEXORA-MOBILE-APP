@@ -493,7 +493,7 @@ class _EmergencyAdvancePayoutsScreenState
                           ],
                     appBarBottomWidget: PreferredSize(
                       preferredSize: Size.fromHeight(
-                        kToolbarHeight + 6 + (isSelecting ? 44 : 0),
+                        listHeaderHeight(selecting: isSelecting),
                       ),
                       child: Column(
                         children: [

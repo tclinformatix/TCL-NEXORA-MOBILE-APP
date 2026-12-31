@@ -33,6 +33,9 @@ class DetailsBarAction {
   /// entries.
   final List<DetailsBarMenuEntry>? menu;
 
+  /// Stays an icon when the other actions fold into the overflow menu.
+  final bool pinned;
+
   const DetailsBarAction({
     required this.label,
     required this.icon,
@@ -40,16 +43,18 @@ class DetailsBarAction {
     this.color,
     this.loading = false,
     this.menu,
+    this.pinned = false,
   });
 }
 
-/// The `actions` of a details screen's app bar, for [signatories] (the icon that
+/// The `actions` of a details or list screen's app bar, for [signatories] (the icon that
 /// opens the signatory modal) and the screen's other [actions].
 ///
 /// How many there are decides how they are drawn, so a screen with many never
 /// crowds the title out. With the default [overflowThreshold] of 3:
-///  * more than 3, counting [signatories]: [signatories] stays an icon and every
-///    other action moves into one overflow menu;
+///  * more than 3, counting [signatories]: [signatories] and any
+///    [DetailsBarAction.pinned] action stay icons and every other action moves
+///    into one overflow menu;
 ///  * exactly 3: three icon buttons, at compact visual density;
 ///  * fewer: ordinary icon buttons.
 ///
@@ -76,9 +81,14 @@ List<Widget> buildDetailsAppBarActions({
 
   return [
     if (signatories != null) _iconAction(signatories, density, compactIfNeeded),
-    if (overflow)
-      _overflowMenu(actions)
-    else
+    if (overflow) ...[
+      for (final action in actions)
+        if (action.pinned) _iconAction(action, density, compactIfNeeded),
+      _overflowMenu([
+        for (final action in actions)
+          if (!action.pinned) action,
+      ]),
+    ] else
       for (final action in actions)
         _iconAction(action, density, compactIfNeeded),
   ];

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/common/erp_utils_models.dart';
 import '../../models/inventoryManagement/inventory_item_models.dart';
 import '../../models/inventoryManagement/item_sub_category_models.dart';
 import '../../models/permission_models.dart';
@@ -19,6 +20,8 @@ import '../../widgets/erp/erp_widgets.dart';
 import '../../widgets/filters/debounced_search_controller.dart';
 import '../../widgets/general/expandable_fab.dart';
 import 'item_category_screen.dart' show openItemCategory;
+import 'item_screen.dart' show openItem;
+import 'modals/item_modals.dart';
 import 'modals/item_sub_category_modals.dart';
 
 /// One item sub-category, with the items under it.
@@ -106,6 +109,30 @@ class _DetailsPageState extends State<_DetailsPage> {
     name: record.name,
   );
 
+  Future<void> _openItem(String id) async {
+    await openItem(id);
+    // It may have been changed or deleted there.
+    if (mounted) await _provider.load();
+  }
+
+  Future<void> _createItem(ItemSubCategory record) async {
+    final created = await showCreateItem(
+      context,
+      companyId: record.companyId,
+      category: ErpOption(
+        id: record.categoryId,
+        label: '${record.categoryName} (${record.categoryCode})',
+      ),
+      subCategory: ErpOption(
+        id: record.id,
+        label: '${record.name} (${record.code})',
+      ),
+    );
+    if (created == null || !mounted) return;
+    // As on the web, the new item opens.
+    await _openItem(created.id);
+  }
+
   // ── Build ─────────────────────────────────────────────────────────────────
 
   @override
@@ -146,12 +173,10 @@ class _DetailsPageState extends State<_DetailsPage> {
           searching: provider.itemSearch != null,
           searchHint: 'Search by name or SKU...',
           emptyText: 'No Items Found.',
-          card: (item) => InventoryItemCard(
-            item: item,
-            onTap: () => erpPageNotInApp('Item'),
-          ),
+          card: (item) =>
+              InventoryItemCard(item: item, onTap: () => _openItem(item.id)),
           create: provider.canCreateItem ? 'Create Item' : null,
-          onCreate: () => erpPageNotInApp('Item'),
+          onCreate: () => _createItem(record),
         ),
       ],
     );

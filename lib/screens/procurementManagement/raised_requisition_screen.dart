@@ -10,6 +10,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/filters/debounced_search_controller.dart';
+import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/erp/erp_paged_list_view.dart';
 import '../../widgets/erp/erp_widgets.dart';
@@ -117,10 +118,10 @@ class _ListPageState extends State<_ListPage> {
         filters: _filters,
         appBarActions: (p) => [
           if (p.canView)
-            IconButton(
-              tooltip: 'Raised Requisition Summary',
+            DetailsBarAction(
+              label: 'Raised Requisition Summary',
               onPressed: () => showRaisedSummary(context, p),
-              icon: const Icon(Icons.analytics_outlined),
+              icon: Icons.analytics_outlined,
             ),
         ],
         actions: (p) => [

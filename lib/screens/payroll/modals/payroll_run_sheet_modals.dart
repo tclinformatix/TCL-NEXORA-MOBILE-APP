@@ -199,20 +199,9 @@ class PayrollRunLocationFilterModal extends StatelessWidget {
             ],
             if (groups.isNotEmpty) ...[
               if (counts.length > 1) const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Payroll group — narrows this screen only.',
-                      style: theme.textTheme.labelLarge,
-                    ),
-                  ),
-                  if (pickedGroups.isNotEmpty)
-                    TextButton(
-                      onPressed: provider.clearGroups,
-                      child: const Text('All Groups'),
-                    ),
-                ],
+              Text(
+                'Payroll group — narrows this screen only.',
+                style: theme.textTheme.labelLarge,
               ),
               for (final group in groups)
                 CheckboxListTile(
@@ -226,6 +215,14 @@ class PayrollRunLocationFilterModal extends StatelessWidget {
                     '${group.memberCount} employee'
                     '${group.memberCount == 1 ? '' : 's'}',
                     style: theme.textTheme.labelLarge,
+                  ),
+                ),
+              if (pickedGroups.isNotEmpty)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: provider.clearGroups,
+                    child: const Text('All Groups'),
                   ),
                 ),
             ],

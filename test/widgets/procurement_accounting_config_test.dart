@@ -54,7 +54,7 @@ Future<void> _pick(WidgetTester tester, String label, String option) async {
 
 Future<void> _clear(WidgetTester tester, String label) => tap(
   tester,
-  find.descendant(of: _picker(label), matching: find.text('Clear')),
+  find.descendant(of: _picker(label), matching: find.byTooltip('Clear')),
 );
 
 Future<void> _submit(WidgetTester tester, String label) =>

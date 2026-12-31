@@ -35,6 +35,7 @@ import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
+import '../../widgets/forms/clearable_field_suffix.dart';
 import '../../utils/date_formats.dart';
 
 class VoucherManagement extends StatefulWidget {
@@ -928,16 +929,17 @@ class _VoucherManagementState extends State<VoucherManagement> {
                     CustomTextFormField(
                       controller: _filterDateFromController,
                       label: 'Date From',
-                      labelTrailing: provider.selectedDateFrom != null ? TextButton(
-                        onPressed: () {
-                          _filterDateFromController.clear();
-                          provider.selectFilterDateFrom(null);
-                        },
-                        child: const Text('Clear'),
-                      ) : null,
                       hint: 'dd-mm-yyyy',
                       isReadOnly: true,
-                      suffixIcon: const Icon(Icons.calendar_month_rounded, size: 20,),
+                      suffixIcon: ClearableFieldSuffix(
+                        onClear: provider.selectedDateFrom == null
+                            ? null
+                            : () {
+                                _filterDateFromController.clear();
+                                provider.selectFilterDateFrom(null);
+                              },
+                        icon: const Icon(Icons.calendar_month_rounded, size: 20),
+                      ),
                       onTap: () async {
                         unawaited(_pickStartDate());
                       }
@@ -948,16 +950,17 @@ class _VoucherManagementState extends State<VoucherManagement> {
                     CustomTextFormField(
                       controller: _filterDateToController,
                       label: 'Date To',
-                      labelTrailing: provider.selectedDateTo != null ? TextButton(
-                        onPressed: () {
-                          _filterDateToController.clear();
-                          provider.selectFilterDateTo(null);
-                        },
-                        child: const Text('Clear'),
-                      ) : null,
                       hint: 'dd-mm-yyyy',
                       isReadOnly: true,
-                      suffixIcon: const Icon(Icons.calendar_month_rounded, size: 20,),
+                      suffixIcon: ClearableFieldSuffix(
+                        onClear: provider.selectedDateTo == null
+                            ? null
+                            : () {
+                                _filterDateToController.clear();
+                                provider.selectFilterDateTo(null);
+                              },
+                        icon: const Icon(Icons.calendar_month_rounded, size: 20),
+                      ),
                       onTap: () async {
                         unawaited(_pickEndDate());
                       }

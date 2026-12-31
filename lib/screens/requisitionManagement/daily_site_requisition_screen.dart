@@ -262,9 +262,11 @@ class _DailySiteRequisitionScreenState
               CustomSliverAppBar(
                 floating: true,
                 pinned: true,
-                title: 'Daily Site Requisitions',
-                subtitle: provider.company?.companyName,
-                actions: !ready || !provider.canOpenSummarizer
+                title: selecting
+                    ? '${provider.selectedCount} Selected'
+                    : 'Daily Site Requisitions',
+                subtitle: selecting ? null : provider.company?.companyName,
+                actions: selecting || !ready || !provider.canOpenSummarizer
                     ? null
                     : [
                         IconButton(
@@ -279,7 +281,9 @@ class _DailySiteRequisitionScreenState
                 appBarBottomWidget: !ready
                     ? null
                     : PreferredSize(
-                        preferredSize: Size.fromHeight(selecting ? 164 : 116),
+                        preferredSize: Size.fromHeight(
+                          116 + (selecting ? selectionModeBarHeight : 0),
+                        ),
                         child: _toolbar(context, provider),
                       ),
               ),
@@ -332,15 +336,12 @@ class _DailySiteRequisitionScreenState
           ),
         ),
         if (provider.isSelectionMode)
-          SizedBox(
-            height: 48,
-            child: SelectionModeBar(
-              selectedCount: provider.selectedCount,
-              selectableCount: provider.lines.length,
-              allSelected: provider.allSelected,
-              onToggleSelectAll: provider.toggleSelectAll,
-              onCancel: provider.exitSelectionMode,
-            ),
+          SelectionModeBar(
+            selectedCount: provider.selectedCount,
+            selectableCount: provider.lines.length,
+            allSelected: provider.allSelected,
+            onToggleSelectAll: provider.toggleSelectAll,
+            onCancel: provider.exitSelectionMode,
           ),
       ],
     );

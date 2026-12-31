@@ -13,12 +13,36 @@ import '../filters/entity_filter_dropdown.dart';
 import '../filters/feature_filter_drawer.dart';
 import '../forms/custom_text_form_field.dart';
 import '../general/custom_sliver_app_bar.dart';
+import '../general/details_app_bar_actions.dart';
 import '../general/expandable_fab.dart';
 import '../general/no_permission.dart';
 import '../general/infinite_scroll.dart';
+import '../general/selection_mode_widgets.dart';
 import '../loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../screens/app_shell.dart';
 import 'erp_widgets.dart';
+
+/// What an [ErpPagedListView] shows while its rows are being ticked: the count
+/// in place of the title and its actions, the select-all row under the search,
+/// and [actions] in place of the floating button. The cards wrap themselves in
+/// a [SelectableListItem].
+class ErpListSelection {
+  final int selected;
+  final int selectable;
+  final VoidCallback onToggleSelectAll;
+  final VoidCallback onCancel;
+
+  /// The bulk action buttons.
+  final List<Widget> actions;
+
+  const ErpListSelection({
+    required this.selected,
+    required this.selectable,
+    required this.onToggleSelectAll,
+    required this.onCancel,
+    required this.actions,
+  });
+}
 
 /// The page around an [ErpPagedListProvider]: app bar with search, filter
 /// drawer, and the cards, which load more as the list scrolls.
@@ -47,8 +71,12 @@ class ErpPagedListView<T, P extends ErpPagedListProvider<T>>
 
   final List<ActionButton> Function(P provider) actions;
 
-  /// Icon buttons in the app bar, such as one opening the list's summary.
-  final List<Widget> Function(P provider)? appBarActions;
+  /// The app bar's actions, such as one opening the list's summary. More than
+  /// three fold into one menu ([buildDetailsAppBarActions]).
+  final List<DetailsBarAction> Function(P provider)? appBarActions;
+
+  /// Null outside selection mode, and on a list without one.
+  final ErpListSelection? Function(P provider)? selection;
   final Widget Function(P provider, T row) card;
 
   /// Shown above the cards once there are some, such as a list's totals.
@@ -68,6 +96,7 @@ class ErpPagedListView<T, P extends ErpPagedListProvider<T>>
     required this.filters,
     required this.actions,
     this.appBarActions,
+    this.selection,
     required this.card,
     this.header,
   });
@@ -145,38 +174,43 @@ class _ErpPagedListViewState<T, P extends ErpPagedListProvider<T>>
     child: const Icon(Icons.filter_alt_rounded),
   );
 
-  Widget _searchBox(BuildContext context, P provider) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-    child: CustomTextFormField(
-      controller: _searchController,
-      hint: widget.searchHint,
-      prefixIcon: const Icon(Icons.search_rounded),
-      suffix: _searchController.text.isNotEmpty
-          ? IconButton(
-              tooltip: 'Clear search',
-              onPressed: _clearSearch,
-              icon: const Icon(Icons.close_rounded),
-            )
-          : null,
-      suffixIcon: IconButton(
-        tooltip: 'Filters',
-        onPressed: () => Scaffold.of(context).openEndDrawer(),
-        icon: _filterIcon(provider),
-      ),
-      onChanged: (v) => _onSearchChanged(v ?? ''),
-      maxLines: 1,
-    ),
-  );
+  Widget _searchBox(BuildContext context, P provider, bool selecting) =>
+      Padding(
+        padding: EdgeInsets.fromLTRB(16, 6, 16, selecting ? 4 : 8),
+        child: CustomTextFormField(
+          controller: _searchController,
+          hint: widget.searchHint,
+          prefixIcon: const Icon(Icons.search_rounded),
+          suffix: _searchController.text.isNotEmpty
+              ? IconButton(
+                  tooltip: 'Clear search',
+                  onPressed: _clearSearch,
+                  icon: const Icon(Icons.close_rounded),
+                )
+              : null,
+          suffixIcon: IconButton(
+            tooltip: 'Filters',
+            onPressed: () => Scaffold.of(context).openEndDrawer(),
+            icon: _filterIcon(provider),
+          ),
+          onChanged: (v) => _onSearchChanged(v ?? ''),
+          maxLines: 1,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<P>();
     final searchable = widget.searchHint != null;
+    final selection = widget.selection?.call(provider);
+    final selecting = selection != null;
 
     return AppShell(
       currentRoute: widget.route,
       endDrawer: _drawer(),
-      floatingActionButton: provider.utilsStatus != DataUiStatus.loaded
+      floatingActionButton: selection != null
+          ? BulkActionBar(actions: selection.actions)
+          : provider.utilsStatus != DataUiStatus.loaded
           ? null
           : erpFab(widget.actions(provider)),
       child: Builder(
@@ -190,25 +224,49 @@ class _ErpPagedListViewState<T, P extends ErpPagedListProvider<T>>
                 CustomSliverAppBar(
                   floating: true,
                   pinned: true,
-                  title: widget.title,
-                  subtitle: provider.company?.companyName,
-                  actions: [
-                    ...?widget.appBarActions?.call(provider),
-                    if (!searchable && widget.canView(provider))
-                      IconButton(
-                        tooltip: 'Filters',
-                        onPressed: () => Scaffold.of(context).openEndDrawer(),
-                        icon: _filterIcon(provider),
-                      ),
-                  ],
-                  appBarBottomWidget: searchable
-                      ? PreferredSize(
-                          preferredSize: const Size.fromHeight(
-                            kToolbarHeight + 6,
+                  title: selection == null
+                      ? widget.title
+                      : '${selection.selected} Selected',
+                  subtitle: selecting ? null : provider.company?.companyName,
+                  actions: selecting
+                      ? const []
+                      : [
+                          ...buildDetailsAppBarActions(
+                            actions:
+                                widget.appBarActions?.call(provider) ??
+                                const [],
                           ),
-                          child: _searchBox(context, provider),
-                        )
-                      : null,
+                          if (!searchable && widget.canView(provider))
+                            IconButton(
+                              tooltip: 'Filters',
+                              onPressed: () =>
+                                  Scaffold.of(context).openEndDrawer(),
+                              icon: _filterIcon(provider),
+                            ),
+                        ],
+                  appBarBottomWidget: !searchable && !selecting
+                      ? null
+                      : PreferredSize(
+                          preferredSize: Size.fromHeight(
+                            searchable
+                                ? listHeaderHeight(selecting: selecting)
+                                : selectionModeBarHeight,
+                          ),
+                          child: Column(
+                            children: [
+                              if (searchable)
+                                _searchBox(context, provider, selecting),
+                              if (selection != null)
+                                SelectionModeBar(
+                                  selectedCount: selection.selected,
+                                  selectableCount: selection.selectable,
+                                  onToggleSelectAll:
+                                      selection.onToggleSelectAll,
+                                  onCancel: selection.onCancel,
+                                ),
+                            ],
+                          ),
+                        ),
                 ),
                 ..._body(provider),
               ],

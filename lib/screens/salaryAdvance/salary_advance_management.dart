@@ -415,7 +415,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                         : provider.selectedCompany?.name,
                     appBarBottomWidget: PreferredSize(
                       preferredSize: Size.fromHeight(
-                        kToolbarHeight + 6 + (isSelecting ? 28 : 0),
+                        listHeaderHeight(selecting: isSelecting),
                       ),
                       child: Column(
                         children: [

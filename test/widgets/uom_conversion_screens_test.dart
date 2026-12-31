@@ -355,7 +355,7 @@ void main() {
       await _choose(tester, 'Select To UOM', 'Gram (g)');
       await tester.enterText(_field('Factor'), '2');
 
-      await _press(tester, find.text('Clear').first);
+      await _press(tester, find.byTooltip('Clear').first);
       await _tapForToast(tester, _button('Create Conversion'));
 
       expect(find.text('Please select both From and To UOMs.'), findsOneWidget);

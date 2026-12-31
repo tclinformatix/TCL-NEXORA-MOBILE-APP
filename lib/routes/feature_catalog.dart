@@ -93,6 +93,7 @@ import '../screens/procurementManagement/terms_and_conditions_screen.dart';
 import '../screens/procurementManagement/vendor_adjustment_screen.dart';
 import '../screens/procurementManagement/vendor_bill_screen.dart';
 import '../screens/inventoryManagement/item_category_screen.dart';
+import '../screens/inventoryManagement/item_screen.dart';
 import '../screens/inventoryManagement/item_sub_category_screen.dart';
 import '../screens/inventoryManagement/uom_conversion_screen.dart';
 import '../screens/inventoryManagement/uom_screen.dart';
@@ -1066,6 +1067,12 @@ List<FeatureGroupSpec> buildFeatureCatalog() => [
         'Item Sub Category',
         screen: (context) => const ItemSubCategoryScreen(),
         record: RecordLink(AppRoutes.itemSubCategoryDetails, stringId: true),
+      ),
+      FeatureSpec(
+        'item',
+        'Item',
+        screen: (context) => const ItemScreen(),
+        record: RecordLink(AppRoutes.itemDetails, stringId: true),
       ),
     ],
   ),

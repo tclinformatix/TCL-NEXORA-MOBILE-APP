@@ -59,7 +59,7 @@ class ItemSubCategoryBackend {
       if (categoryId == null || sub['category'] == categoryId) sub,
   ];
 
-  FakeResponse? _answer(RecordedRequest r) {
+  FakeResponse? answer(RecordedRequest r) {
     const base = '/inventory-management/item-subcategory';
     final query = r.uri.queryParameters;
     // The category's own tab lists the same records.
@@ -135,7 +135,7 @@ class ItemSubCategoryBackend {
   }
 
   void install(FakeServer server) =>
-      server.handle((r) => _answer(r) ?? categories.answer(r));
+      server.handle((r) => answer(r) ?? categories.answer(r));
 }
 
 /// Leaves the page, once nothing lies over it.

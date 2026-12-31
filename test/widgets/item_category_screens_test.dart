@@ -7,7 +7,7 @@ import 'package:nexora/utils/api_endpoints.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 
 import '../helpers/collapsing_header.dart';
-import '../helpers/item_category_fixtures.dart';
+import '../helpers/item_fixtures.dart';
 import '../helpers/requisition_fixtures.dart' show ApiCall, FakeDownloadManager;
 import '../helpers/requisition_test_app.dart'
     show openTab, settleToasts, tap, tapFabAction;
@@ -721,7 +721,7 @@ void main() {
       await openEdit(tester, id: childCategoryId);
 
       expect(find.text('Electronics (IC-001)'), findsOneWidget);
-      await _press(tester, find.text('Clear').first);
+      await _press(tester, find.byTooltip('Clear').first);
       await _press(tester, _button('Save Changes'));
 
       expect(api.writes.single.data!['parent'], isNull);
@@ -901,12 +901,24 @@ void main() {
       expect(find.text('No Items Found.'), findsOneWidget);
     });
 
-    testWidgets('says the item page is not there yet', (tester) async {
+    testWidgets('makes an item already in the category', (tester) async {
+      api = FakeItemApi();
       await openItems(tester);
 
-      await _tapForToast(tester, find.byTooltip('Create Item'));
+      await tap(tester, find.byTooltip('Create Item'));
+      await _choose(tester, 'Select sub category', 'Notebooks (IC-001-IS-001)');
+      await tester.enterText(_field('Item Name'), 'Dock');
+      await _choose(tester, 'Select base UoM', 'Piece (pc)');
+      await openTab(tester, 'Type & Stock');
+      await tap(tester, find.text('Tool'));
+      await _press(tester, _button('Create Item'));
 
-      expect(find.text('The Item page is not in the app yet.'), findsOneWidget);
+      expect(api.writes.single.endpoint, ApiEndpoints.itemCreate);
+      expect(api.writes.single.data!['sub_category'], 'sub-1');
+      expect(
+        find.text('opened ${AppRoutes.itemDetails} item-9'),
+        findsOneWidget,
+      );
       await settleToasts(tester);
     });
   });

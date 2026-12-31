@@ -198,6 +198,32 @@ void main() {
     expect(find.text('Disburse Selected (1)'), findsOneWidget);
   });
 
+  testWidgets('the selection bar fits once the title has scrolled away', (
+    tester,
+  ) async {
+    final overflows = <String>[];
+    await _open(tester);
+    tester.view.physicalSize = const Size(420, 420);
+    final onError = FlutterError.onError;
+    FlutterError.onError = (details) {
+      final text = details.exceptionAsString();
+      // Sideways ones come from the test font, which is far wider.
+      if (text.contains('on the bottom')) overflows.add(text);
+      if (!text.contains('overflowed')) onError?.call(details);
+    };
+    addTearDown(() => FlutterError.onError = onError);
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.text('Ahsanul Amin Shanto'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+
+    // Put back before asserting, or a failure has nowhere to be reported.
+    FlutterError.onError = onError;
+    expect(overflows, isEmpty);
+  });
+
   testWidgets('a loan that cannot be paid out cannot be selected', (
     tester,
   ) async {

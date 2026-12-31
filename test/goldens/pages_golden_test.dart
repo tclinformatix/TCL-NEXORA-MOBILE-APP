@@ -88,6 +88,8 @@ const _pages = [
   AppRoutes.itemCategoryDetails,
   AppRoutes.itemSubCategory,
   AppRoutes.itemSubCategoryDetails,
+  AppRoutes.item,
+  AppRoutes.itemDetails,
   AppRoutes.procurementAccountingConfig,
   AppRoutes.vendorBills,
   AppRoutes.vendorBillDetails,

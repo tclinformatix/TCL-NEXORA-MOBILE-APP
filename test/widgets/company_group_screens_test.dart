@@ -653,7 +653,7 @@ void main() {
       );
 
       // The country's own "Clear" comes first; the city has one too.
-      await tester.tap(find.text('Clear').first);
+      await tester.tap(find.byTooltip('Clear').first);
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(_formSubmit);

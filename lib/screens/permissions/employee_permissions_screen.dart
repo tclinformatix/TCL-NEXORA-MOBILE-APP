@@ -241,12 +241,17 @@ class _EmployeePermissionsScreenState extends State<EmployeePermissionsScreen> {
                 actions: selecting ? const [] : _appBarActions(provider),
                 appBarBottomWidget: PreferredSize(
                   preferredSize: Size.fromHeight(
-                    kToolbarHeight + 6 + (selecting ? 40 : 0),
+                    listHeaderHeight(selecting: selecting),
                   ),
                   child: Column(
                     children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          6,
+                          16,
+                          selecting ? 4 : 8,
+                        ),
                         child: CustomTextFormField(
                           controller: _searchController,
                           hint: 'Search name, ID, department or role...',
@@ -273,18 +278,15 @@ class _EmployeePermissionsScreenState extends State<EmployeePermissionsScreen> {
                         ),
                       ),
                       if (selecting)
-                        SizedBox(
-                          height: 40,
-                          child: SelectionModeBar(
-                            selectedCount: provider.selectedCount,
-                            selectableCount: provider.selectableIds.length,
-                            onToggleSelectAll: () =>
-                                provider.selectedCount >=
-                                    provider.selectableIds.length
-                                ? provider.deselectAll()
-                                : provider.selectAll(provider.selectableIds),
-                            onCancel: provider.exitSelectionMode,
-                          ),
+                        SelectionModeBar(
+                          selectedCount: provider.selectedCount,
+                          selectableCount: provider.selectableIds.length,
+                          onToggleSelectAll: () =>
+                              provider.selectedCount >=
+                                  provider.selectableIds.length
+                              ? provider.deselectAll()
+                              : provider.selectAll(provider.selectableIds),
+                          onCancel: provider.exitSelectionMode,
                         ),
                     ],
                   ),

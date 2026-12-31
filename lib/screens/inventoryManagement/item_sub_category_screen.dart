@@ -19,6 +19,7 @@ import '../../widgets/erp/erp_paged_list_view.dart';
 import '../../widgets/erp/erp_record_page.dart';
 import '../../widgets/erp/erp_widgets.dart';
 import '../../widgets/filters/debounced_search_controller.dart';
+import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/expandable_fab.dart';
 import 'modals/item_sub_category_modals.dart';
 
@@ -120,13 +121,13 @@ class _ListPageState extends State<_ListPage> {
     name: row.name,
   );
 
-  List<Widget> _appBarActions(ItemSubCategoryListProvider provider) {
+  List<DetailsBarAction> _appBarActions(ItemSubCategoryListProvider provider) {
     final company = provider.company;
     if (!provider.canView || company == null) return const [];
     return [
-      IconButton(
-        tooltip: 'Catalogue Analytics',
-        icon: const Icon(Icons.analytics_outlined),
+      DetailsBarAction(
+        label: 'Catalogue Analytics',
+        icon: Icons.analytics_outlined,
         onPressed: () => showCatalogueAnalytics(
           context,
           repository: provider.repository,
@@ -136,11 +137,12 @@ class _ListPageState extends State<_ListPage> {
         ),
       ),
       if (provider.canExport)
-        ErpExportMenu(
+        erpExportAction(
           exporting: provider.isExporting,
           onExport: provider.export,
         ),
-      ErpBulkMenu(
+      erpBulkAction(
+        context,
         repository: context.read<ItemSubCategoryBulkRepository>(),
         companyId: company.id,
         companyName: company.companyName,

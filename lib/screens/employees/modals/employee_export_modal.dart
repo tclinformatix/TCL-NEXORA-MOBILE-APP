@@ -311,30 +311,22 @@ class _ExportFormState extends State<_ExportForm> {
           ),
           const SizedBox(height: 16),
 
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Statuses (optional)',
-                  style: theme.textTheme.labelLarge,
-                ),
-              ),
-              if (provider.statuses.isNotEmpty)
-                TextButton(
-                  onPressed: provider.clearStatuses,
-                  child: const Text('Clear'),
-                ),
-            ],
-          ),
+          Text('Statuses (optional)', style: theme.textTheme.labelLarge),
           Wrap(
             spacing: 8,
             runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (final entry in _statusEntries(provider))
                 FilterChip(
                   label: Text(entry.value),
                   selected: provider.statuses.contains(entry.key),
                   onSelected: (_) => provider.toggleStatus(entry.key),
+                ),
+              if (provider.statuses.isNotEmpty)
+                TextButton(
+                  onPressed: provider.clearStatuses,
+                  child: const Text('Clear'),
                 ),
             ],
           ),

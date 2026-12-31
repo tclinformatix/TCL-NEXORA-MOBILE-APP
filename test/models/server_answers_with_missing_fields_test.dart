@@ -73,6 +73,7 @@ import 'package:nexora/models/inventoryManagement/inventory_item_models.dart'
     as niim;
 import 'package:nexora/models/inventoryManagement/item_category_models.dart'
     as nicm;
+import 'package:nexora/models/inventoryManagement/item_models.dart' as nim;
 import 'package:nexora/models/inventoryManagement/item_sub_category_models.dart'
     as niscm;
 import 'package:nexora/models/inventoryManagement/uom_conversion_models.dart'
@@ -224,6 +225,10 @@ final _models = <String, Object? Function(Map<String, dynamic> json)>{
   'UomConversion': nuomc.UomConversion.fromJson,
   'ItemCategory': nicm.ItemCategory.fromJson,
   'ItemSubCategory': niscm.ItemSubCategory.fromJson,
+  'ItemDetail': nim.ItemDetail.fromJson,
+  'ItemSupplier': nim.ItemSupplier.fromJson,
+  'ItemStockBalance': nim.ItemStockBalance.fromJson,
+  'ItemStockAlert': nim.ItemStockAlert.fromJson,
   'InventoryItem': niim.InventoryItem.fromJson,
   'UomOption': nuomc.UomOption.fromJson,
   'AccountingConfigRecord': npc.AccountingConfigRecord.fromJson,

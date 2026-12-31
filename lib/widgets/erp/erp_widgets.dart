@@ -331,7 +331,10 @@ class ErpCard extends StatelessWidget {
     this.footerChips = const [],
     this.onTap,
     this.actions = const [],
+    this.margin = StandardListCard.defaultMargin,
   });
+
+  final EdgeInsetsGeometry margin;
 
   @override
   Widget build(BuildContext context) => StandardListCard(
@@ -345,6 +348,7 @@ class ErpCard extends StatelessWidget {
     footer: footer,
     footerChips: footerChips,
     onTap: onTap,
+    margin: margin,
     menu: actions.isEmpty
         ? null
         : PopupMenuButton<ErpAction>(

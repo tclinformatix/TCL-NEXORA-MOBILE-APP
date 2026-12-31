@@ -319,17 +319,20 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               validator: PasswordValidation.validateExistingPassword,
               onToggleVisibility: () =>
                   setState(() => _obscureCurrent = !_obscureCurrent),
-              // Just used to sign in, so not forgotten.
-              labelTrailing: widget.mustChange
-                  ? null
-                  : TextButton(
-                      onPressed: isSubmitting
-                          ? null
-                          : () => Navigator.pushNamed(context, AppRoutes.resetPassword),
-                      child: const Text('Forgot current password?'),
-                    ),
             ),
-            const SizedBox(height: 16),
+            // Just used to sign in, so not forgotten.
+            if (!widget.mustChange)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: isSubmitting
+                      ? null
+                      : () => Navigator.pushNamed(context, AppRoutes.resetPassword),
+                  child: const Text('Forgot current password?'),
+                ),
+              ),
+            // The link has room of its own under its text.
+            SizedBox(height: widget.mustChange ? 16 : 4),
             CustomTextFormField(
               label: 'New Password',
               hint: 'Create A New Strong Password',

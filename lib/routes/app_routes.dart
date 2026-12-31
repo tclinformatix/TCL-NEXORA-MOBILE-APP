@@ -14,6 +14,7 @@ import 'package:nexora/screens/procurementManagement/terms_and_conditions_detail
 import 'package:nexora/screens/procurementManagement/vendor_adjustment_details_screen.dart';
 import 'package:nexora/screens/procurementManagement/vendor_bill_details_screen.dart';
 import 'package:nexora/screens/inventoryManagement/item_category_details_screen.dart';
+import 'package:nexora/screens/inventoryManagement/item_details_screen.dart';
 import 'package:nexora/screens/inventoryManagement/item_sub_category_details_screen.dart';
 import 'package:nexora/screens/inventoryManagement/uom_conversion_details_screen.dart';
 import 'package:nexora/screens/inventoryManagement/uom_details_screen.dart';
@@ -505,6 +506,8 @@ class AppRoutes {
       '/inventory-management/item-sub-category';
   static const String itemSubCategoryDetails =
       '/inventory-management/item-sub-category/details';
+  static const String item = '/inventory-management/item';
+  static const String itemDetails = '/inventory-management/item/details';
   static const String assetCategory = '/asset-management/asset-category';
   static const String assetSubCategory = '/asset-management/asset-sub-category';
   static const String assetCategoryDetails =
@@ -1126,6 +1129,9 @@ class AppRoutes {
       id: erpRecordArgs(ModalRoute.of(context)?.settings.arguments).id,
     ),
     itemSubCategoryDetails: (context) => ItemSubCategoryDetailsScreen(
+      id: erpRecordArgs(ModalRoute.of(context)?.settings.arguments).id,
+    ),
+    itemDetails: (context) => ItemDetailsScreen(
       id: erpRecordArgs(ModalRoute.of(context)?.settings.arguments).id,
     ),
     assetMeterReadingDetails: (context) => AssetMeterReadingDetailsScreen(

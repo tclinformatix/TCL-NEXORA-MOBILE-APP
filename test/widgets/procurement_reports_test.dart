@@ -8,6 +8,7 @@ import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/procurementManagement/procurement_reports_screen.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/utils/api_endpoints.dart';
+import 'package:nexora/widgets/filters/multi_select_searchable_dropdown.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
@@ -139,9 +140,14 @@ void main() {
 
     // Each pick is a chip; its cross takes it off, and with none left the
     // filter goes.
-    await tap(tester, find.byIcon(Icons.close_rounded).first);
+    // The chips' own: a dropdown above them has a cross of its own.
+    final crosses = find.descendant(
+      of: find.byWidgetPredicate((w) => w is MultiSelectSearchableDropdown),
+      matching: find.byIcon(Icons.close_rounded),
+    );
+    await tap(tester, crosses.first);
     expect(api.lastPreview['vendors'], 'v-2');
-    await tap(tester, find.byIcon(Icons.close_rounded).first);
+    await tap(tester, crosses.first);
     expect(api.lastPreview.containsKey('vendors'), isFalse);
     expect(find.text('All Vendors'), findsOneWidget);
   });

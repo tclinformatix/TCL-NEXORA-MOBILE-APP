@@ -11,9 +11,11 @@ import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';
+import '../../widgets/cards/unit_cards.dart';
 import '../../widgets/erp/erp_list_tools.dart';
 import '../../widgets/erp/erp_paged_list_view.dart';
 import '../../widgets/erp/erp_widgets.dart';
+import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/expandable_fab.dart';
 import 'modals/uom_modals.dart';
 
@@ -86,16 +88,17 @@ class _ListPageState extends State<_ListPage> {
     name: row.name,
   );
 
-  List<Widget> _appBarActions(UomListProvider provider) {
+  List<DetailsBarAction> _appBarActions(UomListProvider provider) {
     final company = provider.company;
     if (!provider.canView || company == null) return const [];
     return [
       if (provider.canExport)
-        ErpExportMenu(
+        erpExportAction(
           exporting: provider.isExporting,
           onExport: provider.export,
         ),
-      ErpBulkMenu(
+      erpBulkAction(
+        context,
         repository: context.read<UomBulkRepository>(),
         companyId: company.id,
         companyName: company.companyName,
@@ -152,23 +155,10 @@ class _ListPageState extends State<_ListPage> {
         card: _card,
       );
 
-  Widget _card(UomListProvider provider, UomRow row) => ErpCard(
-    tag: row.symbol,
-    title: row.name,
+  Widget _card(UomListProvider provider, UomRow row) => UomCard(
+    unit: row,
     onTap: () => _open(row.id),
-    actions: [
-      if (provider.canViewHistory)
-        (
-          icon: Icons.history_rounded,
-          label: 'View History',
-          onTap: () => _history(row),
-        ),
-      if (provider.canDelete)
-        (
-          icon: Icons.delete_outline_rounded,
-          label: 'Delete',
-          onTap: () => _delete(row),
-        ),
-    ],
+    onHistory: provider.canViewHistory ? () => _history(row) : null,
+    onDelete: provider.canDelete ? () => _delete(row) : null,
   );
 }

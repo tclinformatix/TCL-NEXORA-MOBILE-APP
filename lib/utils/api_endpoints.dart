@@ -2886,11 +2886,41 @@ class ApiEndpoints {
   static const String itemSubCategoryBulkBaseUrl =
       '$itemSubCategoryBaseUrl/bulk';
 
+  // Item
+  static const String itemBaseUrl = '$inventoryManagementBaseUrl/item';
+  static const String itemUtils = '$itemBaseUrl/utils/';
+  static const String itemList = '$itemBaseUrl/fetch-items/';
+  static String itemDetails(String pk) => '$itemBaseUrl/$pk/fetch-item-detail/';
+  static const String itemCreate = '$itemBaseUrl/create-item/';
+  static String itemUpdate(String pk) => '$itemBaseUrl/$pk/update-item/';
+  static String itemDelete(String pk) => '$itemBaseUrl/$pk/delete-item/';
+  static String itemClone(String pk) => '$itemBaseUrl/$pk/clone-item/';
+  static const String itemBulkActivate = '$itemBaseUrl/bulk-activate/';
+  static const String itemBulkDeactivate = '$itemBaseUrl/bulk-deactivate/';
+  static String itemSuppliers(String pk) => '$itemBaseUrl/$pk/suppliers/';
+  static String itemAddSupplier(String pk) => '$itemBaseUrl/$pk/add-supplier/';
+  static String itemUpdateSupplier(String pk) =>
+      '$itemBaseUrl/$pk/update-supplier/';
+  static String itemPreferSupplier(String pk) =>
+      '$itemBaseUrl/$pk/set-preferred-supplier/';
+  static String itemRemoveSupplier(String pk) =>
+      '$itemBaseUrl/$pk/remove-supplier/';
+  static String itemHistoryById(String pk) =>
+      '$itemBaseUrl/$pk/get-item-history/';
+  static const String itemHistory = '$itemBaseUrl/get-item-model-history/';
+  static const String itemBulkBaseUrl = '$itemBaseUrl/bulk';
+  static const String stockBalanceList =
+      '$inventoryManagementBaseUrl/stock/balance/fetch/';
+
   // Item analytics
   static const String itemCategorySummary =
       '$inventoryManagementBaseUrl/item-analytics/analytics/category-summary/';
   static const String itemTypeDistribution =
       '$inventoryManagementBaseUrl/item-analytics/analytics/item-type-distribution/';
+  static const String itemLowStock =
+      '$inventoryManagementBaseUrl/item-analytics/analytics/low-stock/';
+  static const String itemReorderSuggestions =
+      '$inventoryManagementBaseUrl/item-analytics/analytics/reorder-suggestions/';
 
   // System Manager
   static const String systemManagerBaseUrl = '/system-manager';

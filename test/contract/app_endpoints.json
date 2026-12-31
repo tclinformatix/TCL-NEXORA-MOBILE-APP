@@ -151,6 +151,16 @@
  },
  {
   "method": "DELETE",
+  "path": "/api/inventory-management/item/7a2e9c14-6b3d-4f8e-9a21-0c5d7e4b1f63/delete-item/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/inventory-management/item/7a2e9c14-6b3d-4f8e-9a21-0c5d7e4b1f63/remove-supplier/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
   "path": "/api/inventory-management/uom-conversion/7d2b1c40-3e55-4a91-8f02-6b7c8d9e0f12/delete-conversion/",
   "backend": "erp"
  },
@@ -1221,6 +1231,16 @@
  },
  {
   "method": "GET",
+  "path": "/api/inventory-management/item-analytics/analytics/low-stock/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item-analytics/analytics/reorder-suggestions/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
   "path": "/api/inventory-management/item-category/fetch-categories/",
   "backend": "erp"
  },
@@ -1282,6 +1302,41 @@
  {
   "method": "GET",
   "path": "/api/inventory-management/item-subcategory/3f6c1b8a-2d4e-4c9a-8b71-5a0e9d2c6f14/get-item-subcategory-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item/fetch-items/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item/get-item-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item/7a2e9c14-6b3d-4f8e-9a21-0c5d7e4b1f63/fetch-item-detail/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item/7a2e9c14-6b3d-4f8e-9a21-0c5d7e4b1f63/get-item-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item/7a2e9c14-6b3d-4f8e-9a21-0c5d7e4b1f63/suppliers/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/stock/balance/fetch/",
   "backend": "erp"
  },
  {
@@ -3626,6 +3681,16 @@
  },
  {
   "method": "PATCH",
+  "path": "/api/inventory-management/item/7a2e9c14-6b3d-4f8e-9a21-0c5d7e4b1f63/update-item/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/inventory-management/item/7a2e9c14-6b3d-4f8e-9a21-0c5d7e4b1f63/update-supplier/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
   "path": "/api/inventory-management/uom-conversion/7d2b1c40-3e55-4a91-8f02-6b7c8d9e0f12/update-conversion/",
   "backend": "erp"
  },
@@ -4367,6 +4432,36 @@
  {
   "method": "POST",
   "path": "/api/inventory-management/item-subcategory/create-subcategory/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/inventory-management/item/bulk-activate/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/inventory-management/item/bulk-deactivate/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/inventory-management/item/create-item/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/inventory-management/item/7a2e9c14-6b3d-4f8e-9a21-0c5d7e4b1f63/add-supplier/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/inventory-management/item/7a2e9c14-6b3d-4f8e-9a21-0c5d7e4b1f63/clone-item/",
+  "backend": "erp"
+ },
+ {
+  "method": "POST",
+  "path": "/api/inventory-management/item/7a2e9c14-6b3d-4f8e-9a21-0c5d7e4b1f63/set-preferred-supplier/",
   "backend": "erp"
  },
  {

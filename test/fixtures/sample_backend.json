@@ -6261,6 +6261,361 @@
   "total_changes": 0
  },
  "PATCH /api/inventory-management/item-subcategory/{id}/update-subcategory/": {},
+ "GET /api/inventory-management/item-analytics/analytics/low-stock/": [
+  {
+   "item_id": "7a2e9c14-6b3d-4f8e-9a21-0c5d7e4b1f63",
+   "sku": "IC-001-IS-001-001",
+   "name": "Office laptop",
+   "base_uom_symbol": "pc",
+   "available_qty": "2.000",
+   "min_stock_level": "5.000",
+   "reorder_qty": "10.000",
+   "shortfall": "3.000",
+   "suggested_order_qty": "10.000"
+  }
+ ],
+ "GET /api/inventory-management/item-analytics/analytics/reorder-suggestions/": [
+  {
+   "item_id": "7a2e9c14-6b3d-4f8e-9a21-0c5d7e4b1f63",
+   "sku": "IC-001-IS-001-001",
+   "name": "Office laptop",
+   "base_uom_symbol": "pc",
+   "available_qty": "2.000",
+   "min_stock_level": "5.000",
+   "reorder_qty": "10.000",
+   "shortfall": "3.000",
+   "suggested_order_qty": "10.000"
+  }
+ ],
+ "POST /api/inventory-management/item/bulk-activate/": {},
+ "POST /api/inventory-management/item/bulk-deactivate/": {},
+ "POST /api/inventory-management/item/create-item/": {
+  "id": "7a2e9c14-6b3d-4f8e-9a21-0c5d7e4b1f63",
+  "sku": "IC-001-IS-001-001",
+  "name": "Office laptop",
+  "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "company_name": "Tanvir Ltd",
+  "category": {
+   "id": "b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d",
+   "code": "IC-001",
+   "name": "Electronics"
+  },
+  "sub_category": "sub-1",
+  "sub_category_detail": {
+   "id": "sub-1",
+   "name": "Notebooks"
+  },
+  "base_uom": "uom-pc",
+  "base_uom_detail": {
+   "id": "uom-pc",
+   "name": "Piece",
+   "symbol": "pc"
+  },
+  "purchase_uom": "uom-box",
+  "purchase_uom_detail": {
+   "id": "uom-box",
+   "name": "Box",
+   "symbol": "bx"
+  },
+  "sale_uom": "uom-pc",
+  "sale_uom_detail": {
+   "id": "uom-pc",
+   "name": "Piece",
+   "symbol": "pc"
+  },
+  "is_stock_item": true,
+  "is_service": false,
+  "is_producible": false,
+  "is_tool": true,
+  "min_stock_level": "5.000",
+  "reorder_qty": "10.000",
+  "is_batch_tracked": false,
+  "is_serial_tracked": true,
+  "is_active": true,
+  "barcode": "880608",
+  "brand": "Lenovo",
+  "manufacturer": "Lenovo Group",
+  "description": "A laptop for the office.",
+  "specification": null,
+  "weight": "1.500",
+  "weight_uom": "uom-kg",
+  "length": "32.000",
+  "width": "22.000",
+  "height": null,
+  "hs_code": "84713000",
+  "default_tax_code": null,
+  "image_url": null,
+  "default_warehouse": "wh-1",
+  "valuation_method_override": "FIFO",
+  "preferred_supplier": {
+   "id": "link-1",
+   "item": "item-1",
+   "item_sku": "IC-001-IS-001-001",
+   "supplier": "sup-1",
+   "supplier_name": "Acme Traders",
+   "supplier_sku": "AC-77",
+   "last_purchase_price": "1250.5000",
+   "lead_time_days": 7,
+   "is_preferred": true
+  },
+  "inventory_account": {
+   "account_id": "acc-1100",
+   "account_name": "Stock on hand",
+   "account_code": "1100"
+  },
+  "cogs_account": {
+   "account_id": "acc-1100",
+   "account_name": "Cost of goods",
+   "account_code": "5100"
+  },
+  "adjustment_account": null
+ },
+ "GET /api/inventory-management/item/fetch-items/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "next": null,
+  "results": [
+   {
+    "id": "7a2e9c14-6b3d-4f8e-9a21-0c5d7e4b1f63",
+    "sku": "IC-001-IS-001-001",
+    "name": "Office laptop",
+    "sub_category_name": "Notebooks",
+    "base_uom_name": "Piece",
+    "base_uom_symbol": "pc",
+    "is_stock_item": true,
+    "is_service": false,
+    "is_producible": false,
+    "is_tool": true,
+    "min_stock_level": "5.000",
+    "reorder_qty": "10.000",
+    "is_batch_tracked": false,
+    "is_serial_tracked": true,
+    "is_active": true,
+    "category_id": "b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d",
+    "category_name": "Electronics",
+    "sub_category": "sub-1",
+    "brand": "Lenovo",
+    "manufacturer": "Lenovo Group"
+   }
+  ]
+ },
+ "GET /api/inventory-management/item/get-item-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/inventory-management/item/utils/": {
+  "companies": [
+   {
+    "id": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+    "reference_id": 7,
+    "company_name": "Tanvir Ltd"
+   }
+  ],
+  "valuation_method": {
+   "WEIGHTED_AVG": "Weighted Average",
+   "FIFO": "FIFO"
+  },
+  "categories": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d",
+     "code": "IC-001",
+     "name": "Electronics"
+    }
+   ]
+  },
+  "sub_categories": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "sub-1",
+     "code": "IC-001-IS-001",
+     "name": "Notebooks",
+     "category_id": "b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d"
+    }
+   ]
+  },
+  "uom": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "uom-pc",
+     "name": "Piece",
+     "symbol": "pc"
+    }
+   ]
+  },
+  "tax_codes": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "tax-1",
+     "code": "VAT15",
+     "name": "VAT 15%"
+    }
+   ]
+  },
+  "warehouse": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "wh-1",
+     "code": "WH-01",
+     "name": "Central Store"
+    }
+   ]
+  },
+  "supplier": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "sup-1",
+     "supplier_name": "Acme Traders"
+    }
+   ]
+  }
+ },
+ "POST /api/inventory-management/item/{id}/add-supplier/": {},
+ "POST /api/inventory-management/item/{id}/clone-item/": {},
+ "DELETE /api/inventory-management/item/{id}/delete-item/": {},
+ "GET /api/inventory-management/item/{id}/fetch-item-detail/": {
+  "id": "7a2e9c14-6b3d-4f8e-9a21-0c5d7e4b1f63",
+  "sku": "IC-001-IS-001-001",
+  "name": "Office laptop",
+  "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "company_name": "Tanvir Ltd",
+  "category": {
+   "id": "b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d",
+   "code": "IC-001",
+   "name": "Electronics"
+  },
+  "sub_category": "sub-1",
+  "sub_category_detail": {
+   "id": "sub-1",
+   "name": "Notebooks"
+  },
+  "base_uom": "uom-pc",
+  "base_uom_detail": {
+   "id": "uom-pc",
+   "name": "Piece",
+   "symbol": "pc"
+  },
+  "purchase_uom": "uom-box",
+  "purchase_uom_detail": {
+   "id": "uom-box",
+   "name": "Box",
+   "symbol": "bx"
+  },
+  "sale_uom": "uom-pc",
+  "sale_uom_detail": {
+   "id": "uom-pc",
+   "name": "Piece",
+   "symbol": "pc"
+  },
+  "is_stock_item": true,
+  "is_service": false,
+  "is_producible": false,
+  "is_tool": true,
+  "min_stock_level": "5.000",
+  "reorder_qty": "10.000",
+  "is_batch_tracked": false,
+  "is_serial_tracked": true,
+  "is_active": true,
+  "barcode": "880608",
+  "brand": "Lenovo",
+  "manufacturer": "Lenovo Group",
+  "description": "A laptop for the office.",
+  "specification": null,
+  "weight": "1.500",
+  "weight_uom": "uom-kg",
+  "length": "32.000",
+  "width": "22.000",
+  "height": null,
+  "hs_code": "84713000",
+  "default_tax_code": null,
+  "image_url": null,
+  "default_warehouse": "wh-1",
+  "valuation_method_override": "FIFO",
+  "preferred_supplier": {
+   "id": "link-1",
+   "item": "item-1",
+   "item_sku": "IC-001-IS-001-001",
+   "supplier": "sup-1",
+   "supplier_name": "Acme Traders",
+   "supplier_sku": "AC-77",
+   "last_purchase_price": "1250.5000",
+   "lead_time_days": 7,
+   "is_preferred": true
+  },
+  "inventory_account": {
+   "account_id": "acc-1100",
+   "account_name": "Stock on hand",
+   "account_code": "1100"
+  },
+  "cogs_account": {
+   "account_id": "acc-1100",
+   "account_name": "Cost of goods",
+   "account_code": "5100"
+  },
+  "adjustment_account": null
+ },
+ "GET /api/inventory-management/item/{id}/get-item-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "DELETE /api/inventory-management/item/{id}/remove-supplier/": {},
+ "POST /api/inventory-management/item/{id}/set-preferred-supplier/": {},
+ "GET /api/inventory-management/item/{id}/suppliers/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "next": null,
+  "results": [
+   {
+    "id": "link-1",
+    "item": "item-1",
+    "item_sku": "IC-001-IS-001-001",
+    "supplier": "sup-1",
+    "supplier_name": "Acme Traders",
+    "supplier_sku": "AC-77",
+    "last_purchase_price": "1250.5000",
+    "lead_time_days": 7,
+    "is_preferred": true
+   }
+  ]
+ },
+ "PATCH /api/inventory-management/item/{id}/update-item/": {},
+ "PATCH /api/inventory-management/item/{id}/update-supplier/": {},
+ "GET /api/inventory-management/stock/balance/fetch/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "next": null,
+  "results": [
+   {
+    "id": "bal-1",
+    "item": "item-1",
+    "warehouse": "wh-1",
+    "warehouse_name": "Central Store",
+    "warehouse_code": "WH-01",
+    "bin_code": "A2",
+    "batch_number": null,
+    "stock_status": "AVAILABLE",
+    "quantity": "12.000",
+    "reserved_quantity": "2.000",
+    "available_to_promise": "10.000",
+    "total_value": "15000.000"
+   }
+  ]
+ },
  "GET /api/inventory-management/item-analytics/analytics/category-summary/": [
   {
    "category_id": "b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d",

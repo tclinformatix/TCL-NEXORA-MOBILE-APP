@@ -10,6 +10,7 @@ import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';
+import '../../widgets/cards/unit_cards.dart';
 import '../../widgets/erp/erp_paged_list_view.dart';
 import '../../widgets/erp/erp_widgets.dart';
 import '../../widgets/filters/debounced_search_controller.dart';
@@ -203,34 +204,10 @@ class _ListPageState extends State<_ListPage> {
   ];
 
   Widget _card(UomConversionListProvider provider, UomConversion row) =>
-      ErpCard(
-        tag: row.typeLabel,
-        title: '${row.fromLabel} → ${row.toLabel}',
-        status: uomConversionStatus(row.isActive),
-        details: row.isFormula
-            ? [
-                CardDetail('Formula', row.formula, maxLines: 2),
-                CardDetail(
-                  'Inverse',
-                  row.inverseFormula.isEmpty ? '—' : row.inverseFormula,
-                  maxLines: 2,
-                ),
-              ]
-            : [CardDetail('Factor', uomFactorText(row.factor))],
+      UomConversionCard(
+        rule: row,
         onTap: () => _open(row.id),
-        actions: [
-          if (provider.canViewHistory)
-            (
-              icon: Icons.history_rounded,
-              label: 'View History',
-              onTap: () => _history(row),
-            ),
-          if (provider.canDelete)
-            (
-              icon: Icons.delete_outline_rounded,
-              label: 'Delete',
-              onTap: () => _delete(row),
-            ),
-        ],
+        onHistory: provider.canViewHistory ? () => _history(row) : null,
+        onDelete: provider.canDelete ? () => _delete(row) : null,
       );
 }
