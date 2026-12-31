@@ -52,6 +52,7 @@ final Map<String, Object?> routeArguments = {
   AppRoutes.termsAndConditionsDetails: 'tc-1',
   AppRoutes.unitOfMeasurementDetails: 'uom-1',
   AppRoutes.uomConversionDetails: 'conv-1',
+  AppRoutes.itemCategoryDetails: 'cat-1',
   AppRoutes.employeesEmployeeDetails: const EmployeeDetailsArgs('e-1'),
   AppRoutes.employeesEditEmployee: const EmployeeEditArgs(employeeId: 'e-1'),
   AppRoutes.employeeBenefitDetails: const EmployeePayItemDetailsArgs(

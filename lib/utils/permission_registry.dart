@@ -221,6 +221,7 @@ class PermissionFeature {
   // Inventory Management
   static const unitOfMeasurement = "unit-of-measurement";
   static const uomConversion = "uom-conversion";
+  static const itemCategory = "item-category";
 
   /// Its `export` action guards every inventory report and list export.
   static const inventoryReports = "inventory-reports";

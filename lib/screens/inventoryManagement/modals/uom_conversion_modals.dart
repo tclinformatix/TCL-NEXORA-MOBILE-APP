@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -172,7 +171,13 @@ class _UomConversionFormModalState extends State<UomConversionFormModal> {
       onSubmit: _submit,
       children: [
         ..._units(),
-        _typeControl(),
+        // One of two ways, so a control that always has one of them picked.
+        ErpSegmentedField(
+          label: 'Conversion Type',
+          choices: widget.choices.types,
+          value: _type,
+          onChanged: (type) => setState(() => _type = type),
+        ),
         if (_type == UomConversionType.factor)
           ..._factorFields()
         else
@@ -194,44 +199,6 @@ class _UomConversionFormModalState extends State<UomConversionFormModal> {
       ],
     ),
   );
-
-  /// One of two ways, so a control that always has one of them picked.
-  Widget _typeControl() {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
-      children: [
-        Text('Conversion Type', style: theme.textTheme.labelLarge),
-        SizedBox(
-          width: double.infinity,
-          child: CupertinoSlidingSegmentedControl<String>(
-            groupValue: _type,
-            children: {
-              for (final MapEntry(key: type, value: name)
-                  in widget.choices.types.entries)
-                type: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Text(
-                    name,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      // The control's own text colour vanishes into the thumb.
-                      color: theme.brightness == Brightness.dark
-                          ? Colors.white
-                          : null,
-                    ),
-                  ),
-                ),
-            },
-            onValueChanged: (type) {
-              if (type != null) setState(() => _type = type);
-            },
-          ),
-        ),
-      ],
-    );
-  }
 
   List<Widget> _units() {
     if (_isEditing) {

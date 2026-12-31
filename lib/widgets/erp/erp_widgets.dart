@@ -1,3 +1,5 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoSlidingSegmentedControl;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/dialogs/app_sheet.dart';
@@ -8,6 +10,7 @@ import '../../modals/audit_history_modal.dart';
 import '../../models/audit_history_models.dart';
 import '../../providers/common/erp_pickers.dart';
 import '../../providers/common/erp_feature_provider.dart';
+import '../../providers/common/paged_list.dart';
 import '../../repositories/common/erp_api_repository.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
@@ -17,6 +20,7 @@ import '../dialogs/confirmation_dialogs.dart';
 import '../filters/entity_filter_dropdown.dart';
 import '../general/chips.dart';
 import '../general/expandable_fab.dart';
+import '../general/infinite_scroll.dart';
 import '../general/modal_header_sliver_app_bar.dart';
 
 // What a list card is given, so the pages that build [ErpCard]s need no import.
@@ -351,12 +355,15 @@ class ErpCard extends StatelessWidget {
 // ── Details tabs ────────────────────────────────────────────────────────────
 
 /// One tab of a details page: its own floating button over a pull-to-refresh
-/// scroll of [sliver].
+/// scroll of [sliver]. A [header], such as a search field, stays above the
+/// scroll; [paged] reads that list's next page as the end comes near.
 class ErpDetailTab extends StatelessWidget {
   final String storageKey;
   final Future<void> Function() onRefresh;
   final Widget sliver;
   final Widget? fab;
+  final Widget? header;
+  final PagedList<Object?>? paged;
 
   const ErpDetailTab({
     super.key,
@@ -364,21 +371,35 @@ class ErpDetailTab extends StatelessWidget {
     required this.onRefresh,
     required this.sliver,
     this.fab,
+    this.header,
+    this.paged,
   });
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    resizeToAvoidBottomInset: false,
-    floatingActionButton: fab,
-    body: RefreshIndicator(
-      onRefresh: onRefresh,
-      child: CustomScrollView(
-        key: PageStorageKey(storageKey),
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [sliver],
-      ),
-    ),
-  );
+  Widget build(BuildContext context) {
+    Widget scroll = CustomScrollView(
+      key: PageStorageKey(storageKey),
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [sliver],
+    );
+    final list = paged;
+    if (list != null) scroll = InfiniteScroll(list: list, child: scroll);
+    Widget body = RefreshIndicator(onRefresh: onRefresh, child: scroll);
+    final above = header;
+    if (above != null) {
+      body = Column(
+        children: [
+          above,
+          Expanded(child: body),
+        ],
+      );
+    }
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      floatingActionButton: fab,
+      body: body,
+    );
+  }
 }
 
 /// Cards from the top, with room under the last for the floating button.
@@ -509,6 +530,60 @@ class ErpChoiceField extends StatelessWidget {
         filterLocally: true,
         onChanged: (v) => onChanged(v as String?),
       );
+}
+
+/// A choice that is always one of a few, as a labelled segmented control.
+/// [choices] are keys to names: at least two, [value] among them.
+class ErpSegmentedField extends StatelessWidget {
+  final String label;
+  final Map<String, String> choices;
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  const ErpSegmentedField({
+    super.key,
+    required this.label,
+    required this.choices,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        Text(label, style: theme.textTheme.labelLarge),
+        SizedBox(
+          width: double.infinity,
+          child: CupertinoSlidingSegmentedControl<String>(
+            groupValue: value,
+            children: {
+              for (final MapEntry(:key, value: name) in choices.entries)
+                key: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Text(
+                    name,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      // The control's own text colour vanishes into the thumb.
+                      color: theme.brightness == Brightness.dark
+                          ? Colors.white
+                          : null,
+                    ),
+                  ),
+                ),
+            },
+            onValueChanged: (key) {
+              if (key != null) onChanged(key);
+            },
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// Asks before doing something. True when the user goes ahead.

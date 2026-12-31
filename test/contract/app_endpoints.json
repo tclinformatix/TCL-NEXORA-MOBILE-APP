@@ -141,6 +141,11 @@
  },
  {
   "method": "DELETE",
+  "path": "/api/inventory-management/item-category/b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d/delete-category/",
+  "backend": "erp"
+ },
+ {
+  "method": "DELETE",
   "path": "/api/inventory-management/uom-conversion/7d2b1c40-3e55-4a91-8f02-6b7c8d9e0f12/delete-conversion/",
   "backend": "erp"
  },
@@ -1198,6 +1203,51 @@
   "method": "GET",
   "path": "/api/employee/employee/salary-structure/utils/",
   "backend": "hrm"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item-analytics/analytics/category-summary/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item-analytics/analytics/item-type-distribution/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item-category/fetch-categories/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item-category/fetch-items/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item-category/fetch-sub-categories/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item-category/get-item-category-model-history/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item-category/utils/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item-category/b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d/details/",
+  "backend": "erp"
+ },
+ {
+  "method": "GET",
+  "path": "/api/inventory-management/item-category/b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d/get-item-category-history/",
+  "backend": "erp"
  },
  {
   "method": "GET",
@@ -3531,6 +3581,11 @@
  },
  {
   "method": "PATCH",
+  "path": "/api/inventory-management/item-category/b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d/update-category/",
+  "backend": "erp"
+ },
+ {
+  "method": "PATCH",
   "path": "/api/inventory-management/uom-conversion/7d2b1c40-3e55-4a91-8f02-6b7c8d9e0f12/update-conversion/",
   "backend": "erp"
  },
@@ -4263,6 +4318,11 @@
   "method": "POST",
   "path": "/api/employee/employee/employee-working-location-transfer-requests/8/submit/",
   "backend": "hrm"
+ },
+ {
+  "method": "POST",
+  "path": "/api/inventory-management/item-category/create-category/",
+  "backend": "erp"
  },
  {
   "method": "POST",

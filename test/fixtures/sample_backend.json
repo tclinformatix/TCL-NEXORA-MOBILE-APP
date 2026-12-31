@@ -5967,5 +5967,222 @@
   "formula": "",
   "inverse_formula": "",
   "is_active": true
+ },
+ "DELETE /api/inventory-management/item-category/{id}/delete-category/": {},
+ "GET /api/inventory-management/item-category/fetch-categories/": {
+  "count": 2,
+  "total_pages": 1,
+  "current_page": 1,
+  "next": null,
+  "results": [
+   {
+    "id": "b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d",
+    "code": "IC-001",
+    "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+    "company_name": "Tanvir Ltd",
+    "name": "Electronics",
+    "parent": null,
+    "parent_name": null,
+    "valuation_method": "WEIGHTED_AVG",
+    "valuation_method_display": "Weighted Average",
+    "inventory_account": "acc-1100",
+    "inventory_account_name": "Stock on hand",
+    "cogs_account": "acc-5100",
+    "cogs_account_name": "Cost of goods",
+    "adjustment_account": null,
+    "adjustment_account_name": null,
+    "wip_account": null,
+    "wip_account_name": null,
+    "direct_cost_account": null,
+    "direct_cost_account_name": null,
+    "is_active": true,
+    "category_priority": 20,
+    "children_count": 1,
+    "subcategory_count": 1
+   },
+   {
+    "id": "cat-2",
+    "code": "IC-001-001",
+    "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+    "company_name": "Tanvir Ltd",
+    "name": "Laptops",
+    "parent": "b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d",
+    "parent_name": "Electronics",
+    "valuation_method": "FIFO",
+    "valuation_method_display": "FIFO",
+    "inventory_account": null,
+    "inventory_account_name": null,
+    "cogs_account": null,
+    "cogs_account_name": null,
+    "adjustment_account": null,
+    "adjustment_account_name": null,
+    "wip_account": null,
+    "wip_account_name": null,
+    "direct_cost_account": null,
+    "direct_cost_account_name": null,
+    "is_active": false,
+    "category_priority": 10,
+    "children_count": 0,
+    "subcategory_count": 1,
+    "parent_code": "IC-001"
+   }
+  ]
+ },
+ "GET /api/inventory-management/item-category/fetch-items/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "next": null,
+  "results": [
+   {
+    "id": "item-1",
+    "sku": "SKU-001",
+    "name": "Office laptop",
+    "sub_category_name": "Notebooks",
+    "base_uom_name": "Piece",
+    "base_uom_symbol": "pc",
+    "is_stock_item": true,
+    "is_service": false,
+    "is_producible": false,
+    "is_tool": true,
+    "min_stock_level": "5.000",
+    "reorder_qty": "10.000",
+    "is_batch_tracked": false,
+    "is_serial_tracked": true,
+    "is_active": true
+   }
+  ]
+ },
+ "GET /api/inventory-management/item-category/fetch-sub-categories/": {
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "next": null,
+  "results": [
+   {
+    "id": "sub-3",
+    "code": "IC-001-IS-003",
+    "name": "Sub category 3",
+    "category": "b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d",
+    "item_count": 3
+   }
+  ]
+ },
+ "GET /api/inventory-management/item-category/get-item-category-model-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "GET /api/inventory-management/item-category/utils/": {
+  "valuation_method": {
+   "WEIGHTED_AVG": "Weighted Average",
+   "FIFO": "FIFO"
+  },
+  "companies": [
+   {
+    "id": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+    "reference_id": 7,
+    "company_name": "Tanvir Ltd"
+   }
+  ],
+  "item_categories": {
+   "count": 1,
+   "next": null,
+   "results": [
+    {
+     "id": "b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d",
+     "code": "IC-001",
+     "name": "Electronics"
+    }
+   ]
+  },
+  "accounts": {
+   "count": 2,
+   "next": null,
+   "results": [
+    {
+     "id": "acc-1100",
+     "code": "1100",
+     "name": "Stock on hand"
+    },
+    {
+     "id": "acc-5100",
+     "code": "5100",
+     "name": "Cost of goods"
+    }
+   ]
+  }
+ },
+ "GET /api/inventory-management/item-category/{id}/details/": {
+  "id": "b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d",
+  "code": "IC-001",
+  "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "company_name": "Tanvir Ltd",
+  "name": "Electronics",
+  "parent": null,
+  "parent_name": null,
+  "valuation_method": "WEIGHTED_AVG",
+  "valuation_method_display": "Weighted Average",
+  "inventory_account": "acc-1100",
+  "inventory_account_name": "Stock on hand",
+  "cogs_account": "acc-5100",
+  "cogs_account_name": "Cost of goods",
+  "adjustment_account": null,
+  "adjustment_account_name": null,
+  "wip_account": null,
+  "wip_account_name": null,
+  "direct_cost_account": null,
+  "direct_cost_account_name": null,
+  "is_active": true,
+  "category_priority": 20,
+  "children_count": 1,
+  "subcategory_count": 1
+ },
+ "GET /api/inventory-management/item-category/{id}/get-item-category-history/": {
+  "history": [],
+  "total_changes": 0
+ },
+ "PATCH /api/inventory-management/item-category/{id}/update-category/": {},
+ "POST /api/inventory-management/item-category/create-category/": {
+  "id": "b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d",
+  "code": "IC-001",
+  "company": "9a1d4e72-0c6f-4b8a-a5e3-7d2c9f1b6e05",
+  "company_name": "Tanvir Ltd",
+  "name": "Electronics",
+  "parent": null,
+  "parent_name": null,
+  "valuation_method": "WEIGHTED_AVG",
+  "valuation_method_display": "Weighted Average",
+  "inventory_account": "acc-1100",
+  "inventory_account_name": "Stock on hand",
+  "cogs_account": "acc-5100",
+  "cogs_account_name": "Cost of goods",
+  "adjustment_account": null,
+  "adjustment_account_name": null,
+  "wip_account": null,
+  "wip_account_name": null,
+  "direct_cost_account": null,
+  "direct_cost_account_name": null,
+  "is_active": true,
+  "category_priority": 20,
+  "children_count": 1,
+  "subcategory_count": 1
+ },
+ "GET /api/inventory-management/item-analytics/analytics/category-summary/": [
+  {
+   "category_id": "b1a7c2d4-5e6f-4a1b-9c8d-0e1f2a3b4c5d",
+   "category_code": "IC-001",
+   "category_name": "Electronics",
+   "total_items": 12,
+   "active_items": 11,
+   "stock_items": 10,
+   "service_items": 2
+  }
+ ],
+ "GET /api/inventory-management/item-analytics/analytics/item-type-distribution/": {
+  "total_items": 12,
+  "stock_items": 10,
+  "service_items": 2,
+  "producible_items": 1,
+  "tool_items": 1
  }
 }

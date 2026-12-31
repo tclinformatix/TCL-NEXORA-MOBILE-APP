@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/permission_models.dart';
+import '../../providers/common/paged_list.dart';
 import '../../utils/common_primitives.dart';
 import '../general/collapsing_tabs_view.dart';
 import '../general/text_item_display_widgets.dart';
@@ -19,12 +20,20 @@ class ErpRecordTab {
   final Widget sliver;
   final Widget? fab;
 
+  /// What stays above the scroll, such as a search field.
+  final Widget? header;
+
+  /// The list to read the next page of as the tab nears its end.
+  final PagedList<Object?>? paged;
+
   const ErpRecordTab({
     required this.key,
     required this.title,
     required this.icon,
     required this.sliver,
     this.fab,
+    this.header,
+    this.paged,
   });
 }
 
@@ -123,6 +132,8 @@ class _ErpTabbedRecordPageState extends State<ErpTabbedRecordPage>
                 onRefresh: widget.onRefresh,
                 sliver: tab.sliver,
                 fab: tab.fab,
+                header: tab.header,
+                paged: tab.paged,
               ),
           ],
         ),

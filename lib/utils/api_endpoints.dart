@@ -2840,6 +2840,35 @@ class ApiEndpoints {
   static const String uomConversionHistory =
       '$uomConversionBaseUrl/get-conversion-model-history/';
 
+  // Item Category
+  static const String itemCategoryBaseUrl =
+      '$inventoryManagementBaseUrl/item-category';
+  static const String itemCategoryUtils = '$itemCategoryBaseUrl/utils/';
+  static const String itemCategoryList =
+      '$itemCategoryBaseUrl/fetch-categories/';
+  static String itemCategoryDetails(String pk) =>
+      '$itemCategoryBaseUrl/$pk/details/';
+  static const String itemCategoryCreate =
+      '$itemCategoryBaseUrl/create-category/';
+  static String itemCategoryUpdate(String pk) =>
+      '$itemCategoryBaseUrl/$pk/update-category/';
+  static String itemCategoryDelete(String pk) =>
+      '$itemCategoryBaseUrl/$pk/delete-category/';
+  static String itemCategoryHistoryById(String pk) =>
+      '$itemCategoryBaseUrl/$pk/get-item-category-history/';
+  static const String itemCategoryHistory =
+      '$itemCategoryBaseUrl/get-item-category-model-history/';
+  static const String itemCategorySubCategories =
+      '$itemCategoryBaseUrl/fetch-sub-categories/';
+  static const String itemCategoryItems = '$itemCategoryBaseUrl/fetch-items/';
+  static const String itemCategoryBulkBaseUrl = '$itemCategoryBaseUrl/bulk';
+
+  // Item analytics
+  static const String itemCategorySummary =
+      '$inventoryManagementBaseUrl/item-analytics/analytics/category-summary/';
+  static const String itemTypeDistribution =
+      '$inventoryManagementBaseUrl/item-analytics/analytics/item-type-distribution/';
+
   // System Manager
   static const String systemManagerBaseUrl = '/system-manager';
 

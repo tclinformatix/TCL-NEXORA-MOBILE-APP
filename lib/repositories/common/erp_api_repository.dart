@@ -85,6 +85,26 @@ abstract class ErpApiRepository {
     ),
   );
 
+  /// An answer that is a bare list of records.
+  Future<List<Map<String, dynamic>>> getRows(
+    String endpoint, [
+    Map<String, dynamic>? params,
+  ]) async {
+    final decoded = _decode(
+      await _apiService.get(
+        endpoint,
+        queryParams: params,
+        requiresAuth: true,
+        backend: backend,
+      ),
+    );
+    return [
+      if (decoded is List)
+        for (final row in decoded)
+          if (row is Map) Map<String, dynamic>.from(row),
+    ];
+  }
+
   Future<Map<String, dynamic>> postJson(
     String endpoint,
     Map<String, dynamic> data,

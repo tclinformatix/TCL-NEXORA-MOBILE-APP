@@ -69,6 +69,12 @@ import 'package:nexora/models/procurementManagement/vendor_bill_models.dart'
     as nvb;
 import 'package:nexora/models/procurementManagement/supplier_quotation_models.dart'
     as nsq;
+import 'package:nexora/models/inventoryManagement/inventory_item_models.dart'
+    as niim;
+import 'package:nexora/models/inventoryManagement/item_category_models.dart'
+    as nicm;
+import 'package:nexora/models/inventoryManagement/item_sub_category_models.dart'
+    as niscm;
 import 'package:nexora/models/inventoryManagement/uom_conversion_models.dart'
     as nuomc;
 import 'package:nexora/models/inventoryManagement/uom_models.dart' as nuom;
@@ -216,6 +222,9 @@ final _models = <String, Object? Function(Map<String, dynamic> json)>{
   'UomRow': nuom.UomRow.fromJson,
   'UomRecord': nuom.UomRecord.fromJson,
   'UomConversion': nuomc.UomConversion.fromJson,
+  'ItemCategory': nicm.ItemCategory.fromJson,
+  'ItemSubCategory': niscm.ItemSubCategory.fromJson,
+  'InventoryItem': niim.InventoryItem.fromJson,
   'UomOption': nuomc.UomOption.fromJson,
   'AccountingConfigRecord': npc.AccountingConfigRecord.fromJson,
   'VendorBillRow': nvb.VendorBillRow.fromJson,

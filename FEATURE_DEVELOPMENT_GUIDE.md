@@ -2017,8 +2017,8 @@ and a module's own folder keeps only what is about that module.
 | `ErpStatic`, `ErpOption`, `ErpEmployee` | `models/common/erp_utils_models.dart` | The `static=true` answer: companies and **every** `key -> label` map under its own key (`choice(key)`, `statuses` = `status` or the first `*_status`). A module names the lists it reads with an extension (`AssetChoices` in `asset_choices.dart`). |
 | `erpText`, `erpInt`, `erpRowsOf`, ... | `models/common/erp_json.dart` | Tolerant JSON reads for the ERP's habits (ids as numbers or text, decimals as strings, bare or `results` lists). |
 | `ErpPagedListView<T, P>` | `widgets/erp/erp_paged_list_view.dart` | The list page: app bar with search and `appBarActions` (`searchHint: null` for a list the server cannot search: no box, and the filters button moves to the app bar), filter drawer, cards on an `InfiniteScroll`, FAB `actions`, an optional `header`. |
-| `ErpRecordPage`, `ErpTabbedRecordPage`, `erpRecordGuard` | `widgets/erp/erp_record_page.dart`, `erp_tabbed_record_page.dart` | A details page of cards, or of tabs (`ErpRecordTab`: title, icon, sliver, **its own FAB**; laid out by `CollapsingTabsView`); both wait for the permission check and the record. `ErpTextCard`, `erpCardMargin`, `erpChipValue`, `erpOrDash` build its cards. |
-| `ErpFormSheet`, `showErpSheet`, `ErpPickerField`, `ErpChoiceField`, `ErpDateField` | `widgets/erp/erp_widgets.dart`, `erp_date_field.dart` | Bottom-sheet forms and their fields. |
+| `ErpRecordPage`, `ErpTabbedRecordPage`, `erpRecordGuard` | `widgets/erp/erp_record_page.dart`, `erp_tabbed_record_page.dart` | A details page of cards, or of tabs (`ErpRecordTab`: title, icon, sliver, **its own FAB**, and optionally a `header` that stays above the scroll, such as a search field, and a `paged` list to read further; laid out by `CollapsingTabsView`); both wait for the permission check and the record. `ErpTextCard`, `erpCardMargin`, `erpChipValue`, `erpOrDash` build its cards. |
+| `ErpFormSheet`, `showErpSheet`, `ErpPickerField`, `ErpChoiceField`, `ErpSegmentedField` (always one of a few), `ErpDateField` | `widgets/erp/erp_widgets.dart`, `erp_date_field.dart` | Bottom-sheet forms and their fields. |
 | `ErpTabbedFormSheet`, `ErpFormTab` | `widgets/erp/erp_tabbed_form_sheet.dart` | A large form over tabs, as tall as the window allows from the first frame; the caller owns the `TabController` (to jump to the tab a refusal is about), tab bodies are kept alive, a `summary` sits above the submit button. |
 | `RichTextEditor`, `RichTextController`, `RichTextView`, `RichDocument` | `widgets/rich_text/` | HTML text fields (terms, remarks, descriptions): editing with bold / italic / underline / strike / headings / quote / lists / links, and read-only display. `htmlForSaving` keeps the original HTML until edited. |
 | `ErpCard`, `ErpAction`, `ErpMessage`, `ErpDetailTab`, `erpFab`, `showErpHistory`, `showAllErpHistory`, `confirmErpDelete`, `confirmErpAction` | `widgets/erp/erp_widgets.dart` | A `StandardListCard` with a popup menu, the empty / error message, a tab with its own FAB, one-or-expandable FAB, audit history sheets and confirmations. |
@@ -2647,8 +2647,8 @@ the "not a number" refusal is reached with `1.2.3`.
 ### Inventory Management (`lib/screens/inventoryManagement/`)
 
 Started 2026-12-30 against ERP-API `sakib2186_utils_refactor` (contract) and the web's `inventory-management/` pages on
-HRM-SITE's branch of the same name (behaviour). Built: **Unit of Measurement**, **UoM Conversion**. Still to come, in
-the web menu's order: Item Category, Item Sub Category, Item, Warehouse Management, Material Received, QC Inspection, Opening
+HRM-SITE's branch of the same name (behaviour). Built: **Unit of Measurement**, **UoM Conversion**, **Item Category**.
+Still to come, in the web menu's order: Item Sub Category, Item, Warehouse Management, Material Received, QC Inspection, Opening
 Stock, Stock Management, Stock Adjustment, Material Issue, Stock Transfer, Adjustment Reason Accounts, Inventory
 Reports and GL Reconciliation. The catalog group `inventory-management` lists only built pages.
 
@@ -2711,6 +2711,38 @@ A company's rules for turning a quantity in one unit into another, by a factor o
   `test/providers/world/uom_conversion_providers_test.dart`, `integration_test/flows/uom_conversion_flow.dart`. Flow trap:
   the create sheet is taller than the window, so scroll it (`scrollUntilVisible`) before tapping its submit button. Not
   exercised against a live backend.
+
+#### Item Category (`item_category_screen.dart`, `item_category_details_screen.dart`, `modals/item_category_{modals,analytics_modal}.dart`)
+
+A company's tree of item categories, each with a costing method and ledger accounts.
+
+- **Routes** `item-category/utils/` (static: `valuation_method`, companies; `item_categories=true` +
+  `item_categories_search`; `accounts=true` + **`account_search`**), `fetch-categories/` (`company_id`, `search` over name
+  and code, `parent_id`, `valuation_method`, `is_active`, `page`), `create-category/` (returns the new one),
+  `{id}/details/` (not wrapped), `{id}/update-category/` (PATCH), `{id}/delete-category/`,
+  `fetch-sub-categories/` and `fetch-items/` (`company_id`, `category_id`, `search`, `page`),
+  `{id}/get-item-category-history/`, `get-item-category-model-history/`, `bulk/…`,
+  `inventory-management/reports/item-category/{pdf,excel}/`, and for the analytics
+  `item-analytics/analytics/{category-summary,item-type-distribution}/` (a bare list and a bare map).
+- **Permissions** `item-category`: view, create, update, delete, audit-view, audit-view-model,
+  `bulk-upload-{excel,csv,json}`. Export is `inventory-reports:export`. The analytics endpoints ask for **`item:view`**;
+  when refused, the sheet shows zeros, as the web's strip does.
+- **List** card: code chip, name, active chip; method, inventory / COGS / adjustment accounts, priority. Menu history /
+  delete. FAB: model history, create (starts from the filters, priority 10; the new category then opens). App bar:
+  Category Analytics, Export, Bulk.
+- **Details** tabs: *Overview* (specifications and ledger accounts; FAB history / edit / delete), *Subcategories* and
+  *Items* (server-searched, read on scroll; the web searches only its first page). Edit is not confirmed, as on the web.
+  The parent picker leaves the category itself out; the server refuses deeper cycles.
+- **As on the web**, the form has five of the model's eight accounts (no sales, sales return or sales discount), and there
+  is no activate / deactivate action although `{id}/toggle-status/` exists: the form's switch does it. The code is the
+  server's (`IC-001`, a child `IC-001-001`).
+- **Waiting on the next features:** *Create Subcategory*, *Create Item* and tapping a row in those tabs only say the page
+  is not in the app yet (`_notYet` in the details screen). Point them at the Item Sub Category and Item pages when built.
+- Tests: `test/widgets/item_category_screens_test.dart` with `test/helpers/item_category_fixtures.dart`
+  (`FakeItemCategoryApi`), `test/repositories/inventory/item_category_repository_test.dart`,
+  `test/models/item_category_models_test.dart`, `test/providers/world/item_category_providers_test.dart`,
+  `integration_test/flows/item_category_flow.dart`. Flow trap: in a tall form, unfocus before scrolling, or the focused
+  field pulls the sheet back. Not exercised against a live backend. Synced to ERP-API `23490abc`, HRM-SITE `1cdc5702b`.
 
 ### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
 
